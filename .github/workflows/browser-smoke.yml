@@ -35,3 +35,4 @@ jobs:
 
       - name: Run browser tests
         run: node tests/browser-smoke.mjs
+
