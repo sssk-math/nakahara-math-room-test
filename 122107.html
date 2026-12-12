@@ -89,13 +89,18 @@
       if(i>0&&practiceProgress[i-1]<1)return;if(!practiceMode)savedQuizData=quizData;
       practiceMode=true;practiceCurrentIndex=i;quizData=[FIXED_PROBLEMS[i]];currentQuestionIndex=0;
       showSelectionScreen("screen-kentei");document.querySelector(".timer-container").style.display="flex";
-      document.getElementById("quiz-screen").style.display="flex";document.getElementById("practice-back-btn").style.display="block";
+      document.getElementById("quiz-screen").style.display="flex";document.getElementById("practice-back-btn").textContent="←問題選択へ";document.getElementById("practice-back-btn").style.display="block";
       showStartLayout();startQuizGame();
     }
     function saveCurrentPracticeResult(){if(!practiceMode||practiceCurrentIndex===null)return;const star=currentQuestionWrongCount>0?1:2;practiceProgress[practiceCurrentIndex]=Math.max(practiceProgress[practiceCurrentIndex]||0,star);savePracticeProgress()}
     function advancePracticeToNext(){const n=practiceCurrentIndex+1;if(n<FIXED_PROBLEMS.length)startPractice(n);else exitPracticeToGrid()}
-    function exitPracticeToGrid(){clearInterval(questionTimerId);clearInterval(timerInterval);practiceMode=false;practiceCurrentIndex=null;quizData=savedQuizData||generateQuizData();gameStarted=false;isCompleted=false;showSelectionScreen("screen-mondai");renderMondaiGrid()}
-    function enterNormalMode(){practiceMode=false;practiceCurrentIndex=null;quizData=generateQuizData();showSelectionScreen("screen-kentei");document.querySelector(".timer-container").style.display="flex";document.getElementById("quiz-screen").style.display="flex";showStartLayout()}
+    function exitPracticeToGrid(){
+      clearInterval(questionTimerId);clearInterval(timerInterval);
+      if(!practiceMode){gameStarted=false;isCompleted=false;showSelectionScreen("screen-start");return}
+      practiceMode=false;practiceCurrentIndex=null;quizData=savedQuizData||generateQuizData();gameStarted=false;isCompleted=false;
+      showSelectionScreen("screen-mondai");renderMondaiGrid()
+    }
+    function enterNormalMode(){practiceMode=false;practiceCurrentIndex=null;quizData=generateQuizData();showSelectionScreen("screen-kentei");document.querySelector(".timer-container").style.display="flex";document.getElementById("quiz-screen").style.display="flex";document.getElementById("practice-back-btn").textContent="←開始画面へ";document.getElementById("practice-back-btn").style.display="block";showStartLayout()}
 
     </script>
     <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
