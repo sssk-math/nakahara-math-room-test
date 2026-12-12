@@ -740,20 +740,7 @@
     /* ==========================================================================
        9. 正解・不正解メッセージ・フッターのスタイル
        ========================================================================== */
-    .result-message {
-        font-size: 17px;
-        font-weight: bold;
-        min-height: 48px; 
-        text-align: center;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        margin-left: auto;
-        margin-right: auto;
-        margin-top: 0px;
-        white-space: pre-wrap; 
-        width: 100%;
-    }
+    
 
     .correct { color: #28a745; }
     .incorrect { color: #e67e22; }
@@ -869,12 +856,11 @@
             </div>
             </div>
             
-            <div class="result-message" id="result-message"></div>
-        </div>
+            </div>
 
         <div class="right-panel">
             <div class="hint-container" id="hint-container">
-            <div class="hint-title">💡 考え方のヒント</div>
+            <div class="hint-title">✨ ステップアップノート</div>
             <div class="hint-body" id="hint-text">目指せ！パーフェクト！</div>
             </div>
            <div class="keypad">
@@ -963,8 +949,7 @@
 
     const container = document.getElementById('app-container');
     const formulaBox = document.getElementById('formula-box');
-    const actionBtn = document.getElementById('action-btn');
-    const resultMsgEl = document.getElementById('result-message');
+    const actionBtn = document.getElementById('action-btn');
     const progressEl = document.getElementById('progress');
 
     let mathjaxPromise = Promise.resolve();
@@ -1249,8 +1234,6 @@ function showStartLayout() {
     
     // 既存の3行（actionBtn.textContent...など）を消去し、以下に差し替え
     updateControlKeysState('start');
-    
-    resultMsgEl.textContent = "";
     const hintBody = document.getElementById('hint-text');
     if (hintBody) hintBody.textContent = "目指せ！パーフェクト！";
 }
@@ -1402,10 +1385,6 @@ function showStartLayout() {
         inputBuffers.formulation = "";
         inputBuffers.intermediate = "";
         inputBuffers.answer = "";
-
-        resultMsgEl.textContent = ""; 
-        resultMsgEl.className = "result-message";
-
         const hintBody = document.getElementById('hint-text');
         if (hintBody) hintBody.textContent = "目指せ！パーフェクト！";
         
@@ -1467,11 +1446,9 @@ function showStartLayout() {
             targetGroup.className = "input-box-group locked-correct";
             
             activeStep = 'intermediate';
-            document.getElementById('group-intermediate').className = "input-box-group active-focus";
-            
-            resultMsgEl.textContent = "〇 立式正解！続けて「途中式」を入力しましょう。";
-            resultMsgEl.className = "result-message correct";
-            const hintBody = document.getElementById('hint-text');
+            document.getElementById('group-intermediate').className = "input-box-group active-focus";            const hintBody = document.getElementById('hint-text');
+            if (hintBody) hintBody.innerHTML = "立式は正解だよ。<br>続けて「途中式」を入力しよう。";
+const hintBody = document.getElementById('hint-text');
             if (hintBody) hintBody.textContent = "目指せ！パーフェクト！";
             renderInputFields();
         } else {
@@ -1483,11 +1460,9 @@ function showStartLayout() {
             targetGroup.className = "input-box-group locked-correct";
             
             activeStep = 'answer';
-            document.getElementById('group-answer').className = "input-box-group active-focus";
-            
-            resultMsgEl.textContent = "〇 途中式正解！続けて「答え」を入力しましょう。";
-            resultMsgEl.className = "result-message correct";
-            const hintBody = document.getElementById('hint-text');
+            document.getElementById('group-answer').className = "input-box-group active-focus";            const hintBody = document.getElementById('hint-text');
+            if (hintBody) hintBody.innerHTML = "途中式は正解だよ。<br>続けて「答え」を入力しよう。";
+const hintBody = document.getElementById('hint-text');
             if (hintBody) hintBody.textContent = "目指せ！パーフェクト！";
             renderInputFields();
         } else {
@@ -1504,19 +1479,16 @@ function showStartLayout() {
 
             if (currentQuestionIndex === 5) {
             stopTimerClockAndEvaluate(); 
-            // メッセージが長くて横幅が広がるのを防ぐため、<br>で改行を入れます
-            resultMsgEl.innerHTML = `〇 正解！<br>全 6 問中 ${score} 問ノーミス正解！`;
-            resultMsgEl.className = "result-message correct";
-            progressEl.textContent = (score === 6) ? "全問ノーミスパーフェクト！" : "全問終了！";
+            // メッセージが長くて横幅が広がるのを防ぐため、<br>で改行を入れます            const hintBody = document.getElementById('hint-text');
+            if (hintBody) hintBody.innerHTML = `全 6 問中 ${score} 問ノーミス正解！<br><br>全問終了！<br>『送信』ボタンを押そう。`;
+progressEl.textContent = (score === 6) ? "全問ノーミスパーフェクト！" : "全問終了！";
             
             // ★全問終了時の状態にする（終了・送信・もう一回）
             updateControlKeysState('finished');
             updateSendButtonState();
-            } else {
-            resultMsgEl.textContent = "〇 正解！";
-            resultMsgEl.className = "result-message correct";
-            
-            // ★途中問題のクリア時の状態にする（次の問題へ・消す無効・全消去有効）
+            } else {            const hintBody = document.getElementById('hint-text');
+            if (hintBody) hintBody.innerHTML = "正解だよ。<br>『次の問題へ』を押そう。";
+// ★途中問題のクリア時の状態にする（次の問題へ・消す無効・全消去有効）
             updateControlKeysState('cleared');
             }
         } else {
@@ -1529,10 +1501,7 @@ function showStartLayout() {
         currentQuestionWrongCount++;
         groupEl.classList.remove('error-shake');
         void groupEl.offsetWidth; 
-        groupEl.classList.add('error-shake');
-        resultMsgEl.textContent = "× 不正解！";
-        resultMsgEl.className = "result-message incorrect";
-        const hintBody = document.getElementById('hint-text');
+        groupEl.classList.add('error-shake');const hintBody = document.getElementById('hint-text');
         if (hintBody) hintBody.textContent = msg;
     }
 
