@@ -17,8 +17,6 @@ function loadQuestion() {
             isCompleted = false;
             currentQuestionWrongCount = 0; 
             lastSubmittedInput = ""; 
-            resultMsgEl.textContent = ""; 
-            resultMsgEl.className = "result-message";
 
             const gAns = document.getElementById('group-answer');
             gAns.className = "input-box-group active-focus";
@@ -177,16 +175,13 @@ function checkAnswer() {
                 refreshMathJaxPreview();
                 if (currentQuestionIndex === 5) {
                     stopTimerClockAndEvaluate(); 
-                    resultMsgEl.textContent = `全 6 問中 ${score} 問ノーミス正解！`;
-                    resultMsgEl.className = "result-message correct";
-
+                    hintBody.innerHTML = `全 6 問中 ${score} 問ノーミス正解！<br><br>${HINT_MASTER.status.sendPrompt}`;
                     progressEl.textContent = (score === 6) ? HINT_MASTER.status.perfect : HINT_MASTER.status.finished;
                     hintBody.innerHTML = HINT_MASTER.status.sendPrompt;
 
                     updateControlKeysState('finished');
                     updateSendButtonState();
                 } else {
-                    resultMsgEl.textContent = "";
 
                     if (currentQuestionWrongCount === 0) hintBody.innerHTML = HINT_MASTER.status.correctFirst;
                     else hintBody.innerHTML = HINT_MASTER.status.correctFixed;
