@@ -1406,30 +1406,6 @@ function updateMathJax(elements) {
     }
 
 
-    /* --- 物理キーボード入力（A系統と同じ操作感） --- */
-    document.addEventListener('keydown', (event) => {
-        if (!gameStarted || isCompleted) return;
-        const quizScreen = document.getElementById('screen-kentei');
-        if (!quizScreen || quizScreen.style.display === 'none') return;
-        if (event.ctrlKey || event.metaKey || event.altKey) return;
-
-        const key = event.key;
-        if (/^[0-9]$/.test(key) || ['+', '-', 'x', 'X', '(', ')'].includes(key)) {
-            event.preventDefault();
-            pressKey(key === 'X' ? 'x' : key);
-            return;
-        }
-        if (key === 'Backspace') {
-            event.preventDefault();
-            pressKey('Backspace');
-            return;
-        }
-        if (key === 'Enter') {
-            event.preventDefault();
-            handleAction();
-        }
-    });
-
     /* ==========================================================================
        JS: 生徒番号用ミニテンキー制御
        ========================================================================== */
