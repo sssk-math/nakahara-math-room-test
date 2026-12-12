@@ -831,6 +831,7 @@
       <div class="record-cards">
         <div class="record-card"><div class="record-card-label">問題選択：クリア問題数</div><div class="record-card-value" id="kiroku-mondai-count">★：0問／☆：0問</div></div>
         <div class="record-card"><div class="record-card-label">検定：ベストタイム</div><div class="record-card-value" id="kiroku-best-time">--:--.-</div></div>
+        <div class="record-card"><div class="record-card-label">検定：連続正解記録</div><div class="record-card-value" id="kiroku-streak">現在：0問／最高：0問</div></div>
       </div>
       <button class="selection-back" onclick="showSelectionScreen('screen-start')">←開始画面へ</button>
     </div>
@@ -1245,7 +1246,14 @@ function updateMathJax(elements) {
             isCompleted = true;
             targetGroup.className = "input-box-group locked-correct";
             renderInputFields();
-            if (currentQuestionWrongCount === 0) score++;
+            if (currentQuestionWrongCount === 0) {
+                score++;
+                if (!practiceMode) {
+                    correctStreakCount++;
+                    if (correctStreakCount > maxStreakCount) maxStreakCount = correctStreakCount;
+                    saveKenteiRecords();
+                }
+            }
 
             if (practiceMode) {
                 saveCurrentPracticeResult();
@@ -1277,6 +1285,10 @@ function updateMathJax(elements) {
     /* --- ステップのエラーを表示する関数 --- */
     function showStepError(groupEl) {
         currentQuestionWrongCount++;
+        if (!practiceMode && correctStreakCount !== 0) {
+            correctStreakCount = 0;
+            saveKenteiRecords();
+        }
         groupEl.classList.remove('error-shake');
         void groupEl.offsetWidth; 
         groupEl.classList.add('error-shake');
@@ -1954,6 +1966,7 @@ function updateMathJax(elements) {
     const PRACTICE_PROGRESS_KEY='mojishiki_kagen_step7_practice_progress_v1';
     const KENTEI_RECORDS_KEY='mojishiki_kagen_step7_kentei_records_v1';
     let pendingResetType=null;
+    let correctStreakCount=0,maxStreakCount=0;
     let FIXED_PROBLEMS=[],practiceMode=false,practiceCurrentIndex=null,practiceProgress=[],savedQuizData=null;
     function fTerm(v,first){if(v===0)return"";const s=v===1?"x":v===-1?"-x":v+"x";return(!first&&v>0?"+":"")+s}
     function fNum(v,first){if(v===0)return"";return(!first&&v>0?"+":"")+String(v)}
@@ -2008,12 +2021,14 @@ function updateMathJax(elements) {
         const raw=localStorage.getItem(KENTEI_RECORDS_KEY);
         const parsed=raw?JSON.parse(raw):null;
         bestNormalTimeMs=parsed&&typeof parsed.bestTimeMs==="number"?parsed.bestTimeMs:null;
+        correctStreakCount=parsed&&typeof parsed.streak==="number"?parsed.streak:0;
+        maxStreakCount=parsed&&typeof parsed.maxStreak==="number"?parsed.maxStreak:0;
       }catch(e){bestNormalTimeMs=null}
       const best=document.getElementById("best-normal-display");
       if(best) best.innerText="ベストタイム(6問): "+(bestNormalTimeMs===null?"--:--.-":formatMs(bestNormalTimeMs));
     }
     function saveKenteiRecords(){
-      try{localStorage.setItem(KENTEI_RECORDS_KEY,JSON.stringify({bestTimeMs:bestNormalTimeMs}))}catch(e){}
+      try{localStorage.setItem(KENTEI_RECORDS_KEY,JSON.stringify({bestTimeMs:bestNormalTimeMs,streak:correctStreakCount,maxStreak:maxStreakCount}))}catch(e){}
     }
     function renderKirokuScreen(){
       const perfect=practiceProgress.filter(v=>v===2).length;
@@ -2022,6 +2037,8 @@ function updateMathJax(elements) {
       const best=document.getElementById("kiroku-best-time");
       if(count) count.textContent=`★：${perfect}問／☆：${mistake}問`;
       if(best) best.textContent=bestNormalTimeMs===null?"--:--.-":formatMs(bestNormalTimeMs);
+      const streak=document.getElementById("kiroku-streak");
+      if(streak) streak.textContent=`現在：${correctStreakCount}問／最高：${maxStreakCount}問`;
     }
     function openResetConfirm(type){
       pendingResetType=type;
@@ -2044,6 +2061,8 @@ function updateMathJax(elements) {
         renderMondaiGrid();
       }else if(pendingResetType==="kiroku"){
         bestNormalTimeMs=null;
+        correctStreakCount=0;
+        maxStreakCount=0;
         saveKenteiRecords();
         const best=document.getElementById("best-normal-display");
         if(best) best.innerText="ベストタイム(6問): --:--.-";
