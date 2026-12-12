@@ -3376,7 +3376,8 @@ function build122108Question(patternId, values) {
   const intermediate = firstExpr + make122108Intermediate(isAdd ? C : -C, isAdd ? D : -D, secondXFirst);
   const answerX = isAdd ? A + C : A - C;
   const answerNumber = isAdd ? B + D : B - D;
-  const answer = (format122108Term(answerX, true) + format122108Number(answerNumber, answerX === "")) || "0";
+  const answerTerm = format122108Term(answerX, true);
+  const answer = (answerTerm + format122108Number(answerNumber, answerTerm === "")) || "0";
   const html = isAdd
     ? "$" + firstExpr + "$　と　$" + secondExpr + "$　をたす"
     : "$" + firstExpr + "$　から　$" + secondExpr + "$　をひく";
