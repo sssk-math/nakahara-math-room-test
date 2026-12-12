@@ -726,20 +726,7 @@
            9. 正解・不正解メッセージ・フッター
            ========================================================================== */
         /* --- 結果メッセージの表示スタイル --- */
-        .result-message { 
-            font-size: 17px; 
-            font-weight: bold; 
-            min-height: 48px; 
-            text-align: center; 
-            display: flex; 
-            align-items: center; 
-            justify-content: center; 
-            margin-left: auto; 
-            margin-right: auto; 
-            margin-top: 0px; 
-            white-space: pre-wrap; 
-            width: 100%; 
-        }
+        
 
         /* --- 正解時のメッセージカラー --- */
         .correct { 
@@ -1247,12 +1234,11 @@
                         </div>
                     </div>
                     
-                    <div class="result-message" id="result-message"></div>
-                </div>
+                    </div>
 
                 <div class="right-panel">
                     <div class="hint-container" id="hint-container">
-                        <div class="hint-title">💡 考え方のヒント</div>
+                        <div class="hint-title">✨ ステップアップノート</div>
                         <div class="hint-body" id="hint-text">目指せ！パーフェクト！</div>
                     </div>
 
@@ -1342,7 +1328,7 @@
         const actionBtn            = document.getElementById('action-btn');
         const clearBtn             = document.getElementById('clear-btn');
         const clearAllBtn          = document.getElementById('clear-all-btn');
-        const resultMsgEl          = document.getElementById('result-message');
+
         const progressEl           = document.getElementById('progress');
 
         let mathjaxPromise         = Promise.resolve();
@@ -1783,8 +1769,7 @@ function showStartLayout() {
         
             document.getElementById('group-answer').className = "input-box-group locked-disabled";
             updateControlKeysState('start');
-            resultMsgEl.textContent = "";
-            
+
             refreshMathJaxPreview();
         }
 
@@ -2528,8 +2513,6 @@ function loadQuestion() {
             isCompleted = false;
             currentQuestionWrongCount = 0; 
             lastSubmittedInput = ""; 
-            resultMsgEl.textContent = ""; 
-            resultMsgEl.className = "result-message";
 
             const gAns = document.getElementById('group-answer');
             gAns.className = "input-box-group active-focus";
@@ -2688,16 +2671,13 @@ function checkAnswer() {
                 refreshMathJaxPreview();
                 if (currentQuestionIndex === 5) {
                     stopTimerClockAndEvaluate(); 
-                    resultMsgEl.textContent = `全 6 問中 ${score} 問ノーミス正解！`;
-                    resultMsgEl.className = "result-message correct";
-
+                    hintBody.innerHTML = `全 6 問中 ${score} 問ノーミス正解！<br><br>${HINT_MASTER.status.sendPrompt}`;
                     progressEl.textContent = (score === 6) ? HINT_MASTER.status.perfect : HINT_MASTER.status.finished;
                     hintBody.innerHTML = HINT_MASTER.status.sendPrompt;
 
                     updateControlKeysState('finished');
                     updateSendButtonState();
                 } else {
-                    resultMsgEl.textContent = "";
 
                     if (currentQuestionWrongCount === 0) hintBody.innerHTML = HINT_MASTER.status.correctFirst;
                     else hintBody.innerHTML = HINT_MASTER.status.correctFixed;
