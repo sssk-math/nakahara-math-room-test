@@ -330,20 +330,16 @@ function renderMondaiGrid() {
   if (!wrap) return;
   wrap.classList.add("mondai-grid-five-columns");
   let html = "";
-  for (let group = 1; group <= 40; group++) {
-    html += '<div class="mondai-group-heading">第' + group + 'グループ</div>';
-    for (let offset = 0; offset < 8; offset++) {
-      const index = (group - 1) * 8 + offset;
-      const q = FIXED_PROBLEMS[index], status = practiceProgress[index] || 0;
-      const unlocked = index === 0 || practiceProgress[index - 1] >= 1;
-      let cls = "grid-cell", star = "";
-      if (!unlocked) cls += " locked";
-      else if (status === 2) { cls += " star-perfect"; star = '<span class="grid-cell-star star-perfect-mark">★</span>'; }
-      else if (status === 1) { cls += " star-mistake"; star = '<span class="grid-cell-star star-mistake-mark">☆</span>'; }
-      else cls += " available";
-      html += '<button type="button" class="' + cls + '" ' + (unlocked ? 'onclick="startPractice(' + index + ')"' : "disabled") + '>';
-      html += star + '<span class="grid-cell-num">' + (index + 1) + '</span><span class="grid-cell-formula">' + q.html + '</span></button>';
-    }
+  for (let index = 0; index < 320; index++) {
+    const q = FIXED_PROBLEMS[index], status = practiceProgress[index] || 0;
+    const unlocked = index === 0 || practiceProgress[index - 1] >= 1;
+    let cls = "grid-cell", star = "";
+    if (!unlocked) cls += " locked";
+    else if (status === 2) { cls += " star-perfect"; star = '<span class="grid-cell-star star-perfect-mark">★</span>'; }
+    else if (status === 1) { cls += " star-mistake"; star = '<span class="grid-cell-star star-mistake-mark">☆</span>'; }
+    else cls += " available";
+    html += '<button type="button" class="' + cls + '" ' + (unlocked ? 'onclick="startPractice(' + index + ')"' : "disabled") + '>';
+    html += star + '<span class="grid-cell-num">' + (index + 1) + '</span><span class="grid-cell-formula">' + q.html + '</span></button>';
   }
   wrap.innerHTML = html;
   const target = wrap.querySelectorAll(".grid-cell")[getMondaiGridFocusIndex()];
