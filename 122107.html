@@ -1143,7 +1143,6 @@
         <div id="screen-mondai" class="app-screen" style="display:none;">
             <div class="sub-screen-header">
                 <h1>📚 問題選択</h1>
-                <div id="mondai-progress-count"></div>
             </div>
             <div id="mondai-grid-wrap" class="mondai-grid"></div>
             <div style="text-align:center; margin-top:8px;">
@@ -3560,7 +3559,6 @@ function saveCurrentPracticeResult(){if(!practiceMode||practiceCurrentIndex===nu
 function renderMondaiGrid(){
  const wrap=document.getElementById('mondai-grid-wrap');if(!wrap)return;wrap.innerHTML='';
  FIXED_PROBLEMS.forEach((q,i)=>{const status=practiceProgress[i]||0,unlocked=i===0||practiceProgress[i-1]>=1,b=document.createElement('button');b.type='button';b.disabled=!unlocked;b.className='grid-cell '+(!unlocked?'locked':status===2?'star-perfect':status===1?'star-mistake':'available');b.innerHTML=`${status?`<span class="grid-cell-star">${status===2?'★':'☆'}</span>`:''}<span class="grid-cell-num">${i+1}</span><span class="grid-cell-formula">${q.html}</span>`;if(unlocked)b.addEventListener('click',()=>startPractice(i));wrap.appendChild(b)});
- const done=practiceProgress.filter(x=>x>=1).length,perfect=practiceProgress.filter(x=>x===2).length,count=document.getElementById('mondai-progress-count');if(count)count.textContent=`（クリア ${done}/300・★ ${perfect}）`;
  const focus=getMondaiGridFocusIndex(),target=wrap.querySelectorAll('.grid-cell')[focus];if(target){target.focus();target.scrollIntoView({block:'nearest'})}updateMathJax([wrap]);
 }
 function startPractice(index){
