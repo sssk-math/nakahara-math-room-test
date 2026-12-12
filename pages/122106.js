@@ -268,3 +268,4 @@ function generateQuizData() {
         }
         return list;
     }
+initializeFixedProblems();
