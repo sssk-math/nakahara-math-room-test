@@ -208,7 +208,17 @@ try {
       assert.match(await page.locator('#hint-text').innerText(), /全\s*6\s*問中\s*6\s*問/);
       assert.match(await page.locator('#action-btn').innerText(), /送信/);
       assert.equal(await page.evaluate(() => isCorrectState), true, '6問終了時に検定が完了状態になること');
-      console.log('PASS 追加：検定6問終了時の結果表示');
+
+      // 送信処理そのものは外部フォームへ送らず、送信済み状態だけを模擬する
+      await page.evaluate(() => {
+        window.isAlreadySubmitted = false;
+        manualSendToGoogleForm = () => { window.isAlreadySubmitted = true; };
+      });
+      await page.keyboard.press('Enter');
+      assert.equal(await page.evaluate(() => window.isAlreadySubmitted), true, '終了後1回目のEnterで送信されること');
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(() => document.getElementById('screen-start').style.display !== 'none');
+      console.log('PASS 追加：検定終了後のEnterで送信 → もう一回');
     } finally { await context.close(); }
   }
 } finally {
