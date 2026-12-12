@@ -9,7 +9,8 @@ const pages = {
   "122103.html": { title: "文字式の加減（Step3：同類項の和差）", subtitle: "Step3：同類項の和差", practiceKey: "doukou_no_wasa_practice_progress_v1", kenteiKey: "doukou_no_wasa_kentei_records_v1", pageFile: "pages/122103.js" },
   "122104.html": { title: "文字式の加減（Step4：3項の同類項）", subtitle: "Step4：3項の同類項", practiceKey: "doukou_3koumoku_practice_progress_v1", kenteiKey: "doukou_3koumoku_kentei_records_v1", pageFile: "pages/122104.js" },
   "122105.html": { title: "文字式の加減（Step5：文字と数の3,4項）", subtitle: "Step5：文字と数の3,4項", practiceKey: "mojisuu_34koumoku_practice_progress_v1", kenteiKey: "mojisuu_34koumoku_kentei_records_v1", pageFile: "pages/122105.js" },
-  "122106.html": { title: "文字式の加減（Step6：文字の和）", subtitle: "Step6：文字の和", practiceKey: "mojishiki_kagen_step6_practice_progress_v1", kenteiKey: "mojishiki_kagen_step6_kentei_records_v1", pageFile: "pages/122106.js" }
+  "122106.html": { title: "文字式の加減（Step6：文字の和）", subtitle: "Step6：文字の和", practiceKey: "mojishiki_kagen_step6_practice_progress_v1", kenteiKey: "mojishiki_kagen_step6_kentei_records_v1", pageFile: "pages/122106.js" },
+  "122107.html": { title: "文字式の加減（Step7：文字式の差）", subtitle: "Step7：文字式の差", practiceKey: "mojishiki_kagen_step7_practice_progress_v1", kenteiKey: "mojishiki_kagen_step7_kentei_records_v1", pageFile: "pages/122107.js" }
 };
 
 const template = await readFile(path.join(root, "templates/main.html"), "utf8");
