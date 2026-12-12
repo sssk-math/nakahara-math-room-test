@@ -2736,32 +2736,23 @@ function updateDynamicHint(userStr, q) {
             if (!hintBody) return;
 
             if (isStepMode) {
-                // ステップモード中のミス
                 if (currentStep === 1) {
-                    // 途中式を入力させている最中
-                    hintBody.innerHTML = `係数をまとめて<br>「$${q.ansStep}$」と入力しよう`;
+                    hintBody.innerHTML = `正解の途中式は「$\u0024{q.ansStep}$」だよ。<br>見ながら入力しよう。`;
                 } else {
-                    // 最後の答えを入力させている最中
-                    hintBody.innerHTML = HINT_MASTER.mistakes.stepMode.giveUp;
+                    hintBody.innerHTML = `正解は「$\u0024{q.answer}$」だよ。<br>そのまま入力しよう。`;
                 }
-
+            } else if (currentQuestionWrongCount === 1) {
+                hintBody.innerHTML = getFirstMistakeHint(userStr, q);
             } else {
-                // 通常モード中のミス
-                if (currentQuestionWrongCount === 1) {
-                    hintBody.innerHTML = getFirstMistakeHint(userStr, q);
-                } else {
-                    // 万が一のフォールバック
-                    hintBody.innerHTML = HINT_MASTER.mistakes.first.otherWrong;
-                }
+                hintBody.innerHTML = HINT_MASTER.mistakes.first.otherWrong;
             }
-            
-            // MathJaxで数式を再描画
+
             if (typeof updateMathJax === 'function') {
                 updateMathJax([hintBody]);
             }
         }
 
-function getFirstMistakeHint(userStr, q) {
+        function getFirstMistakeHint(userStr, q) {
             // ① 正解の要素を抽出
             const isCorrectNegative = q.answer.startsWith('-');
             const correctAbs = q.answer.replace('-', '');
