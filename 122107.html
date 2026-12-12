@@ -17,8 +17,7 @@
         enableMenu: false
         }
     };
-    
-</script>
+    </script>
     <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
     
     <style>
@@ -1926,11 +1925,11 @@ function updateMathJax(elements) {
         }
     };
 
-        const PRACTICE_PROGRESS_KEY='mojishiki_kagen_step7_practice_progress_v1';
+    
+    const PRACTICE_PROGRESS_KEY='mojishiki_kagen_step7_practice_progress_v1';
     let FIXED_PROBLEMS=[],practiceMode=false,practiceCurrentIndex=null,practiceProgress=[],savedQuizData=null;
     function fTerm(v,first){if(v===0)return"";const s=v===1?"x":v===-1?"-x":v+"x";return(!first&&v>0?"+":"")+s}
     function fNum(v,first){if(v===0)return"";return(!first&&v>0?"+":"")+String(v)}
-    function fixedExpr(c,k,xFirst){const a=xFirst?fTerm(c,true):fNum(k,true);const b=xFirst?fNum(k,a===""):fTerm(c,a==="");return a+b}
     function seededShuffle(list,seed){let s=seed>>>0,a=list.slice();const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296};for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
     function makeFixedQuestion(p,A,B,C,D){
       let L="",R="",mid="",xt=0,nt=0;
@@ -1941,26 +1940,7 @@ function updateMathJax(elements) {
       else if(p===5){L=fNum(A,true)+fTerm(B,false);R=fTerm(C,true)+fNum(D,false);mid=L+fTerm(-C,false)+fNum(-D,false);xt=B-C;nt=A-D}
       else{L=fNum(A,true)+fTerm(B,false);R=fNum(C,true)+fTerm(D,false);mid=L+fNum(-C,false)+fTerm(-D,false);xt=B-D;nt=A-C}
       const tx=fTerm(xt,true),tn=fNum(nt,tx===""),answer=(tx+tn)||"0";
-      return{html:`${p<=2?L+" - ("+R+")":"("+L+") - ("+R+")"}<!DOCTYPE html>
-<html lang="ja">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>文字式の加減（Step7：文字式の差）</title>
-    <script>
-    /* ==========================================================================
-       1. MathJaxの基本設定
-       ========================================================================== */
-    window.MathJax = {
-        tex: {
-        inlineMath: [['$', '$']],
-        displayMath: [['$$', '$$']]
-        },
-        options: {
-        enableMenu: false
-        }
-    };
-    ,ansStep:mid,intermediate:mid,answer,pattern:String(p),coefficients:[A,B,C,D]};
+      return{html:`$${p<=2?L+" - ("+R+")":"("+L+") - ("+R+")"}$`,ansStep:mid,intermediate:mid,answer,pattern:String(p),coefficients:[A,B,C,D]};
     }
     function initializeFixedProblems(){
       const vals=[];for(let a=-9;a<=9;a++)for(let b=-9;b<=9;b++)for(let c=-9;c<=9;c++)for(let d=-9;d<=9;d++)if(a&&b&&c&&d)vals.push([a,b,c,d]);
@@ -2008,9 +1988,12 @@ function updateMathJax(elements) {
       practiceMode=false;practiceCurrentIndex=null;quizData=savedQuizData||generateQuizData();gameStarted=false;isCompleted=false;
       showSelectionScreen("screen-mondai");renderMondaiGrid()
     }
-    function enterNormalMode(){practiceMode=false;practiceCurrentIndex=null;quizData=generateQuizData();showSelectionScreen("screen-kentei");document.querySelector(".timer-container").style.display="flex";document.getElementById("quiz-screen").style.display="flex";document.getElementById("practice-back-btn").textContent="←開始画面へ";document.getElementById("practice-back-btn").style.display="block";showStartLayout()}
+    function enterNormalMode(){
+      practiceMode=false;practiceCurrentIndex=null;quizData=generateQuizData();showSelectionScreen("screen-kentei");
+      document.querySelector(".timer-container").style.display="flex";document.getElementById("quiz-screen").style.display="flex";
+      document.getElementById("practice-back-btn").textContent="←開始画面へ";document.getElementById("practice-back-btn").style.display="block";showStartLayout()
+    }
 
-    
     </script>
 </body>
 </html>
