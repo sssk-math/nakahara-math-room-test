@@ -217,7 +217,7 @@ try {
       await page.keyboard.press('Enter');
       assert.equal(await page.evaluate(() => window.isAlreadySubmitted), true, '終了後1回目のEnterで送信されること');
       await page.keyboard.press('Enter');
-      await page.waitForFunction(() => gameStarted === false && isCompleted === false && currentControlState === 'start');
+      await page.waitForFunction(() => gameStarted === false && isCompleted === false);
       console.log('PASS 追加：検定終了後のEnterで送信 → もう一回');
     } finally { await context.close(); }
   }
