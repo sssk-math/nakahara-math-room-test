@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{PAGE_TITLE}}</title>
+    <script>
+        /* ==========================================================================
+           1. MathJaxの基本設定
+           ========================================================================== */
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$']],
+                displayMath: [['$$', '$$']]
+            },
+            options: {
+                enableMenu: false
+            }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+    
+    <style>{{COMMON_CSS}}</style>
+</head>
+
+<body>
+    <div id="app-container">
+        <div id="screen-start" class="app-screen start-screen">
+            <div class="start-title" style="text-align:center;">
+                <div class="start-title-main">文字式の加減</div>
+                <div class="start-title-sub">{{PAGE_SUBTITLE}}</div>
+            </div>
+            <div class="start-number-area">
+<div class="number-field-wrapper" id="wrapper-area">
+                <input type="text" id="number-field" class="login-input" placeholder="生徒番号" readonly autocomplete="off">
+                
+                <div class="input-tooltip" id="number-tooltip">
+                    <div class="tooltip-hint">
+                        💡 1年2組34番 → 「1234」<br>
+                        <span style="font-size: 10px; color: #888;">クラス: 1〜5組 / 番号: 01〜35</span>
+                    </div>
+                    
+                    <div class="keypad-mini">
+                        <button class="key-mini" onclick="pressNum('7')">7</button>
+                        <button class="key-mini" onclick="pressNum('8')">8</button>
+                        <button class="key-mini" onclick="pressNum('9')">9</button>
+                        
+                        <button class="key-mini" onclick="pressNum('4')">4</button>
+                        <button class="key-mini" onclick="pressNum('5')">5</button>
+                        <button class="key-mini" onclick="pressNum('6')">6</button>
+                        
+                        <button class="key-mini" onclick="pressNum('1')">1</button>
+                        <button class="key-mini" onclick="pressNum('2')">2</button>
+                        <button class="key-mini" onclick="pressNum('3')">3</button>
+                        
+                        <button class="key-mini" onclick="pressNum('0')">0</button>
+                        <button class="key-mini btn-clear" onclick="pressClear()">⌫ 消す</button>
+                    </div>
+                    
+                    <div class="error-msg" id="error-display">存在しない番号です</div>
+                </div>
+            </div>
+            </div>
+            <div class="start-menu">
+                <button class="start-menu-btn" onclick="showScreen('screen-mondai'); renderMondaiGrid();">📚 問題選択</button>
+                <button class="start-menu-btn" onclick="enterKenteiScreen()">📝 検定</button>
+                <button class="start-menu-btn" onclick="showScreen('screen-kiroku'); renderKirokuScreen();">🏆 記録</button>
+                <button class="start-menu-btn" onclick="showScreen('screen-settei')">⚙️ 設定</button>
+            </div>
+        </div>
+
+        <div id="screen-mondai" class="app-screen" style="display:none;">
+            <div class="sub-screen-header">
+                <h1>📚 問題選択</h1>
+            </div>
+            <div id="mondai-grid-wrap" class="mondai-grid"></div>
+            <div style="text-align:center; margin-top:8px;">
+                <button class="btn-tutorial-hud-secondary" onclick="showScreen('screen-start')">←開始画面へ</button>
+            </div>
+        </div>
+
+        <div id="screen-kiroku" class="app-screen" style="display:none; align-items:center; justify-content:center; gap:20px;">
+            <div class="sub-screen-header"><h1>🏆 記録</h1></div>
+            <div class="kiroku-cards">
+                <div class="kiroku-card">
+                    <div class="kiroku-card-label">問題選択：クリア問題数</div>
+                    <div class="kiroku-card-value" id="kiroku-mondai-count">★：0問／☆：0問</div>
+                </div>
+                <div class="kiroku-card">
+                    <div class="kiroku-card-label">検定：ベストタイム</div>
+                    <div class="kiroku-card-value" id="kiroku-best-time">--:--.-</div>
+                </div>
+                <div class="kiroku-card">
+                    <div class="kiroku-card-label">検定：連続正解記録</div>
+                    <div class="kiroku-card-value" id="kiroku-streak">現在：0問／最高：0問</div>
+                </div>
+            </div>
+            <button class="btn-tutorial-hud-secondary" onclick="showScreen('screen-start')">←開始画面へ</button>
+        </div>
+
+        <div id="screen-settei" class="app-screen placeholder-screen" style="display:none;">
+            <div class="sub-screen-header"><h1>⚙️ 設定</h1></div>
+            <div class="settei-reset-buttons">
+                <button class="settei-reset-btn" onclick="openResetConfirm('mondai')">🗑️ 問題選択をリセットする</button>
+                <button class="settei-reset-btn" onclick="openResetConfirm('kiroku')">🗑️ 記録をリセットする</button>
+            </div>
+            <button class="btn-tutorial-hud-secondary" onclick="showScreen('screen-start')">←開始画面へ</button>
+        </div>
+
+        <div id="reset-confirm-modal" class="reset-confirm-overlay" style="display:none;">
+            <div class="reset-confirm-box">
+                <div class="reset-confirm-message" id="reset-confirm-message"></div>
+                <div class="reset-confirm-buttons">
+                    <button class="reset-confirm-cancel" onclick="closeResetConfirm()">キャンセル</button>
+                    <button class="reset-confirm-ok" onclick="confirmReset()">リセットする</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="screen-kentei" class="app-screen" style="display:none;">
+        <header>
+            <div class="title-bar">
+                <button class="title-hand-btn" id="hand-left-btn" onclick="changeHandedness('left')">👈 左利き</button>
+                <h1>{{PAGE_TITLE}}</h1>
+                <button class="title-hand-btn active" id="hand-right-btn" onclick="changeHandedness('right')">右利き 👉</button>
+            </div>
+        </header>
+
+        <div class="timer-container" id="timer-container-area">
+            <div style="display: flex; align-items: center; gap: 15px;">
+                <div id="timer-display">⏱️ 00:00.0</div>
+                <div class="record-box">
+                    <div id="best-update-message"></div>
+                    <div class="best-label-container">
+                        <div id="best-normal-display">ベストタイム(6問): --:--.-</div>
+                    </div>
+                </div>
+            </div>
+            
+            </div>
+        
+        <div class="main-content" id="quiz-screen">
+            <div class="game-layout">
+                <div class="left-panel">
+                    <div class="question-wrapper">
+                        <span class="question-text">次の計算をしなさい。</span>
+                        <span id="countdown-timer" style="display:none; color:#e57373; font-weight:bold; margin-left:15px; font-size:18px;"></span>
+                        <span class="progress" id="progress">スタートボタンを押してください。</span>
+                    </div>
+                    <div class="formula-display" id="formula-box"></div>
+
+                    <div class="input-block-container" id="dynamic-input-container">
+
+                        <!-- 途中式の枠（初期状態は非表示） -->
+                        <div class="input-box-group" id="group-expression" style="display: none; ">
+                            <div class="input-label">
+                                <span>途中式</span>
+                                <span class="step-badge" id="badge-expression">入力中</span>
+                            </div>
+
+                            <!-- プレビュー表示用の領域 -->
+                            <div id="math-preview-expression" class="mathjax-render-zone"></div>
+                            <div id="math-editor-expression" class="math-editor-container"></div>
+                        </div>
+
+                        <!-- 答えの枠 -->
+                        <div class="input-box-group locked-disabled" id="group-answer">
+                            <div class="input-label">
+                                <span id="label-answer-text">答え</span>
+                                <span class="step-badge" id="badge-answer">ロック中</span>
+                            </div>
+
+                            <!-- プレビュー表示用の領域 -->
+                            <div id="math-preview-answer" class="mathjax-render-zone"></div>
+                            <div id="math-editor-answer" class="math-editor-container"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="result-message" id="result-message"></div>
+                </div>
+
+                <div class="right-panel">
+                    <div class="hint-container" id="hint-container">
+                        <div class="hint-title">💡 考え方のヒント</div>
+                        <div class="hint-body" id="hint-text">目指せ！パーフェクト！</div>
+                    </div>
+
+                    <div class="keypad">
+                        <button class="key num-btn" onmousedown="event.preventDefault()" onclick="pressKey('7')">$7$</button>
+                        <button class="key num-btn" onmousedown="event.preventDefault()" onclick="pressKey('8')">$8$</button>
+                        <button class="key num-btn" onmousedown="event.preventDefault()" onclick="pressKey('9')">$9$</button>
+                        <button class="key var-btn" disabled></button>
+                        <button class="key var-btn" disabled></button>
+
+                        <button class="key num-btn" onmousedown="event.preventDefault()" onclick="pressKey('4')">$4$</button>
+                        <button class="key num-btn" onmousedown="event.preventDefault()" onclick="pressKey('5')">$5$</button>
+                        <button class="key num-btn" onmousedown="event.preventDefault()" onclick="pressKey('6')">$6$</button>
+                        <button class="key op-btn" onmousedown="event.preventDefault()" onclick="pressKey('+')">$+$</button>
+                        <button class="key op-btn" onmousedown="event.preventDefault()" onclick="pressKey('-')">$-$</button>
+
+                        <button class="key num-btn" onmousedown="event.preventDefault()" onclick="pressKey('1')">$1$</button>
+                        <button class="key num-btn" onmousedown="event.preventDefault()" onclick="pressKey('2')">$2$</button>
+                        <button class="key num-btn" onmousedown="event.preventDefault()" onclick="pressKey('3')">$3$</button>
+                        <button class="key op-btn" onmousedown="event.preventDefault()" onclick="pressKey('×')" disabled>$×$</button>
+                        <button class="key op-btn" onmousedown="event.preventDefault()" onclick="pressKey('÷')" disabled>$÷$</button>
+
+                        <button class="key num-btn" onmousedown="event.preventDefault()" onclick="pressKey('0')">$0$</button>
+                        <button class="key paren-btn" onmousedown="event.preventDefault()" onclick="pressKey('(')" disabled>$($</button>
+                        <button class="key paren-btn" onmousedown="event.preventDefault()" onclick="pressKey(')')" disabled>$)$</button>
+                        <button class="key var-btn" onmousedown="event.preventDefault()" onclick="pressKey('x')">$x$</button>
+                        <button class="key var-btn" disabled></button>
+                     </div>
+                    <div class="control-keys">
+                        <button class="key action-btn" id="action-btn" onclick="handleAction()">スタート</button>
+                        <button class="key clear-btn" id="clear-btn" onmousedown="event.preventDefault()" onclick="handleCenterBtn()">消す</button>
+                        <button class="key clear-btn" id="clear-all-btn" onmousedown="event.preventDefault()" onclick="handleRightBtn()">全消去</button>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+        </div>
+
+        <footer>
+            © 中原先生の数学部屋
+        </footer>
+    </div>
+
+    <iframe name="hidden_iframe" id="hidden_iframe" style="display:none;"></iframe>
+
+    <script>{{INLINE_JS}}</script>
+</body>
+</html>

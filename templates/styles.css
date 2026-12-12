@@ -1,0 +1,1072 @@
+
+        /* ==========================================================================
+           2. 画面全体の基本デザイン
+           ========================================================================== */
+        /* --- 全称要素の基本設定 --- */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            touch-action: manipulation;
+        }
+
+        /* --- ボディの基本スタイル --- */
+        body {
+            background-color: #ffffff;
+            font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        /* --- アプリコンテナのレイアウト設定 --- */
+        #app-container {
+            width: 960px;
+            height: 640px;
+            flex-shrink: 0;
+            min-width: 960px;
+            min-height: 640px;
+            background-color: #ffffff;
+            border: 2px solid #333333;
+            border-radius: 12px;
+            position: fixed;
+            left: 0;
+            top: 0;
+            transform-origin: top left;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            padding: 10px 20px;
+        }
+
+        /* ==========================================================================
+           3. ヘッダー・タイトル・利き手切り替えボタン
+           ========================================================================== */
+        /* --- ヘッダー領域のレイアウト設定 --- */
+        header { 
+            text-align: center; 
+        }
+
+        /* --- タイトル見出しのスタイル --- */
+        h1 { 
+            font-size: 24px; 
+            color: #333; 
+            margin-bottom: 5px; 
+        }
+
+        /* --- タイトルバーのグリッドレイアウト --- */
+        .title-bar {
+            display: grid;
+            grid-template-columns: auto 1fr auto;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 0px;
+        }
+
+        /* --- 利き手設定ボタンの共通スタイル --- */
+        .title-hand-btn {
+            padding: 6px 14px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            background-color: #e0e0e0;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        /* --- 利き手設定ボタンの活性状態スタイル --- */
+        .title-hand-btn.active { 
+            background-color: #1a73e8;
+            color: white;
+        }
+
+        /* --- 左利きレイアウト（反転配置）のスタイル --- */
+        .game-layout.left-handed {
+            flex-direction: row-reverse;
+        }
+
+        /* ==========================================================================
+           4. タイマー・自己ベスト・生徒番号入力エリア
+           ========================================================================== */
+        /* --- タイマーコンテナのレイアウト設定 --- */
+        .timer-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: #f1f3f4;
+            padding: 8px 16px;
+            border-radius: 6px;
+            margin-top: 8px;
+            margin-bottom: 0px;
+            font-weight: bold;
+            box-sizing: border-box;
+            height: 52px;
+        }
+
+        /* --- タイマー表示のスタイル --- */
+        #timer-display {
+            font-size: 20px;
+            color: #1a73e8;
+            font-variant-numeric: tabular-nums;
+            min-width: 110px;
+        }
+        
+        /* --- 記録表示ボックスのスタイル --- */
+        .record-box {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            justify-content: center;
+            border-left: 2px solid #ccc;
+            padding-left: 12px;
+            height: 100%;
+        }
+
+        /* --- ベスト記録更新メッセージのスタイル --- */
+        #best-update-message {
+            font-size: 12px;
+            font-weight: bold;
+            color: #1a73e8;
+            white-space: nowrap;
+            height: 1.2em;
+            margin-bottom: 1px;
+        }
+
+        /* --- ベスト記録ラベルのコンテナスタイル --- */
+        .best-label-container {
+            display: flex;
+            gap: 15px;
+            font-size: 12px;
+            color: #5f6368;
+            white-space: nowrap;
+        }
+
+        /* --- 生徒番号入力エリアのスタイル --- */
+        .number-field-wrapper {
+            position: relative;
+            display: inline-block;
+        }
+
+        /* --- ログイン入力フィールドの共通スタイル --- */
+        .login-input {
+            text-align: center;
+            font-size: 15px;
+            padding: 4px 8px;
+            border: 2px solid #ccc;
+            border-radius: 6px;
+            outline: none;
+            box-sizing: border-box;
+            font-weight: normal;
+            width: 140px;
+        }
+
+        /* --- 入力フィールドのフォーカス時スタイル --- */
+        .login-input:focus {
+            border-color: #1a73e8;
+        }
+
+        /* --- 専用テンキー付き吹き出しのスタイル --- */
+        .input-tooltip {
+            display: none;
+            position: absolute;
+            top: 120%;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #ffffff;
+            border: 2px solid #333333;
+            color: #333333;
+            padding: 12px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+            z-index: 100;
+            width: 210px;
+        }
+
+        /* --- input-tooltipのツールチップ表示用スタイル --- */
+        .input-tooltip::before {
+            content: "";
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 8px;
+            border-style: solid;
+            border-color: transparent transparent #333333 transparent;
+        }
+
+        /* --- ツールチップを表示状態にするスタイル --- */
+        .input-tooltip.show {
+            display: block;
+        }
+
+        /* --- ヒント表示用のツールチップスタイル --- */
+        .tooltip-hint {
+            font-size: 11px;
+            font-weight: bold;
+            color: #5f6368;
+            margin-bottom: 8px;
+            text-align: center;
+            line-height: 1.4;
+            white-space: nowrap;
+        }
+
+        /* --- ミニテンキーのグリッド配置 --- */
+        .keypad-mini {
+            display: grid;
+            grid-template-columns: repeat(3, 56px);
+            gap: 6px;
+            justify-content: center;
+        }
+
+        /* --- 小さなボタンやキーのスタイル --- */
+        .key-mini {
+            height: 40px;
+            font-size: 18px;
+            font-weight: bold;
+            background-color: #f1f3f5;
+            border: 1px solid #ced4da;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+        }
+
+        /* --- 小さなボタンが押下された時のスタイル --- */
+        .key-mini:active {
+            background-color: #dee2e6;
+        }
+
+        /* --- クリアボタン(小)のスタイル --- */
+        .key-mini.btn-clear {
+            grid-column: span 2;
+            background-color: #ffebee;
+            border-color: #ffcdd2;
+            color: #c62828;
+            font-size: 14px;
+        }
+
+        /* --- クリアボタン(小)が押下された時のスタイル --- */
+        .key-mini.btn-clear:active {
+            background-color: #ffcdd2;
+        }
+
+        /* --- エラーメッセージ表示用のスタイル --- */
+        .error-msg {
+            color: #d32f2f;
+            font-size: 12px;
+            margin-top: 8px;
+            font-weight: bold;
+            display: none;
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        /* ==========================================================================
+           5. メインゲーム画面・左右パネル
+           ========================================================================== */
+        /* --- ゲームメインレイアウトの構造設定 --- */
+        .game-layout {
+            display: flex;
+            flex-grow: 1;
+            width: 100%;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 20px;
+            margin-top: 8px;
+        }
+
+        /* --- 左パネル（問題表示エリア）のレイアウト --- */
+        .left-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            align-items: center;
+            height: 100%;
+        }
+
+        /* --- 右パネル（操作・キーパッドエリア）のレイアウト --- */
+        .right-panel {
+            width: 285px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* ==========================================================================
+           6. 問題文・出題数式表示エリア
+           ========================================================================== */
+        /* ---問題表示のレイアウト --- */
+        .question-wrapper {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+        }
+
+        /* --- 問題文のテキスト表示スタイル --- */
+        .question-text { 
+            font-size: 20px; 
+            color: #333; 
+            font-weight: bold; 
+        }
+
+        /* --- 進捗表示のスタイル --- */
+        .progress { 
+            font-size: 16px; 
+            color: #666; 
+        }
+        
+        /* --- 数式表示エリアのスタイル設定 --- */
+        .formula-display {
+            font-size: 28px;
+            line-height: 1.4;
+            text-align: center;
+            color: #000;
+            margin-bottom: 12px;
+            background-color: #f8f9fa;
+            padding: 10px 15px;
+            border-radius: 8px;
+            border: 2px solid #ccc;
+            height: 95px;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* --- 数式表示コンテナのレイアウト設定 --- */
+        .formula-display mjx-container { 
+            display: inline !important; 
+            white-space: normal; 
+        }
+
+        /* ==========================================================================
+           7. 入力枠のスタイル
+           ========================================================================== */
+        /* --- 入力ブロックコンテナのレイアウト設定 --- */
+        .input-block-container { 
+            display: flex; 
+            flex-direction: column; 
+            gap: 3px; 
+            width: 100%; 
+            margin-bottom: 10px; 
+        }
+
+        /* --- 入力グループの基本レイアウト設定 --- */
+        .input-box-group {
+            background: #ffffff;
+            border: 2px solid #ced4da;
+            border-radius: 8px;
+            padding: 8px 14px;
+            height: auto;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            position: relative;
+            cursor: pointer;
+        }
+
+        /* --- 入力グループのフォーカス状態スタイル --- */
+        .input-box-group.active-focus { 
+            border-color: #007bff; 
+            background-color: #f0f7ff; 
+            box-shadow: 0 0 0 3px rgba(0,123,255,0.15); 
+        }
+
+        /* --- 入力グループの正解確定時スタイル --- */
+        .input-box-group.locked-correct { 
+            border-color: #81c784; 
+            background-color: #e8f5e9; 
+            cursor: default; 
+        }
+
+        /* --- 入力グループの無効化状態スタイル --- */
+        .input-box-group.locked-disabled { 
+            border-color: #e9ecef; 
+            background-color: #f8f9fa; 
+            opacity: 0.6; 
+            cursor: not-allowed; 
+        }
+
+        /* --- 入力グループの入力エラー時スタイル --- */
+        .input-box-group.error-shake { 
+            border-color: #e57373; 
+            background-color: #ffebee; 
+        }
+
+        /* --- 入力ラベルのスタイル --- */
+        .input-label { 
+            font-size: 13px; 
+            color: #495057; 
+            font-weight: bold; 
+            margin-bottom: 2px; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+        }
+
+        /* --- ステップバッジのスタイル --- */
+        .step-badge { 
+            font-size: 11px; 
+            padding: 1px 6px; 
+            border-radius: 4px; 
+            background-color: #dee2e6; 
+            color: #495057; 
+        }
+
+        /* --- 正解確定時のステップバッジスタイル --- */
+        .locked-correct .step-badge { 
+            background-color: #28a745; 
+            color: white; 
+        }
+
+        /* --- 数式レンダリング領域のスタイル --- */
+        .mathjax-render-zone { 
+            min-height: 38px; 
+            font-size: 24px; 
+            padding-left: 30px; 
+            color: #212529; 
+            display: flex; 
+            align-items: center; 
+            justify-content: flex-start; 
+            overflow: hidden; 
+        }
+
+        /* --- 途中式と答えの入力枠を、ユーザーのタップ・クリック操作から完全に遮断 --- */
+        #math-editor-expression,
+        #math-editor-answer {
+            pointer-events: none;
+        }
+
+        /* --- プレースホルダーのスタイル --- */
+        .placeholder-text {
+            font-size: 16px;
+            color: #adb5bd;
+        }
+
+        /* --- プレースホルダー（入力ヒント）専用のスタイル --- */
+        .editor-text-node::placeholder {
+            font-size: 16px;
+            color: #adb5bd; 
+        }
+
+        /* ==========================================================================
+           10. ヒント枠のスタイル（右パネル下部）
+           ========================================================================== */
+        /* --- ヒントコンテナのレイアウト設定 --- */
+        .hint-container { 
+            width: 100%; 
+            height: 205px; 
+            background-color: #fff9db; 
+            border: 1px dashed #f59f00; 
+            border-radius: 8px; 
+            padding: 10px 12px; 
+            box-sizing: border-box; 
+            display: flex; 
+            flex-direction: column; 
+            overflow-y: auto; 
+            margin-bottom: 8px; 
+        }
+
+        /* --- ヒントタイトルのスタイル --- */
+        .hint-title { 
+            font-size: 13px; 
+            font-weight: bold; 
+            color: #f59f00; 
+            margin-bottom: 4px; 
+            text-align: left; 
+        }
+
+        /* --- ヒント本文のスタイル --- */
+        .hint-body { 
+            font-size: 16px; 
+            font-weight: bold;
+            color: #495057; 
+            line-height: 1.4; 
+            text-align: left; 
+        }
+
+        /* ==========================================================================
+           8. ソフトキーパッドおよび各種ボタン
+           ========================================================================== */
+        /* --- キーパッドのグリッドレイアウト設定 --- */
+        .keypad { 
+            display: grid; 
+            grid-template-columns: repeat(5, 56px); 
+            gap: 1px; 
+            margin-bottom: 8px; 
+        }
+
+        /* --- 各キーの共通スタイル --- */
+        .key {
+            height: 46px;
+            font-size: 24px;
+            font-weight: bold;
+            background-color: #f1f3f5;
+            border: 1px solid #ced4da;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.1s;
+        }
+
+        /* --- キー押下時のインタラクションスタイル --- */
+        .key:active:not(:disabled) { 
+            background-color: #dee2e6; 
+            transform: scale(0.95); 
+        }
+        
+        /* --- 数字キーのスタイル --- */
+        .key.num-btn { 
+            font-family: 'MathJax_Main', 'Times New Roman', Times, serif; 
+        }
+
+        /* --- 演算子キーのスタイル --- */
+        .key.op-btn { 
+            background-color: #e7f5ff; 
+            border-color: #a5d8ff; 
+            color: #007bff; 
+            font-size: 20px; 
+        }
+
+        /* --- 変数キーのスタイル --- */
+        .key.var-btn { 
+            background-color: #f3f0ff; 
+            border-color: #d0bfff; 
+            color: #6f42c1; 
+            font-family: 'MathJax_Math', 'Times New Roman', Times, serif; 
+            font-style: italic; 
+            font-weight: normal; 
+            font-size: 26px; 
+        }
+
+        /* --- 単位キーのスタイル --- */
+        .key.unit-btn { 
+            background-color: #fff0f6; 
+            border-color: #ffdeeb; 
+            color: #d6336c; 
+            font-size: 18px; 
+            font-weight: bold; 
+        }
+
+        /* --- 分数キーのスタイル --- */
+        .key.frac-btn { 
+            background-color: #fff9db; 
+            border-color: #fff3bf; 
+            color: #f59f00; 
+            font-size: 18px; 
+        }
+
+        /* --- 括弧キーのスタイル --- */
+        .key.paren-btn { 
+            background-color: #ebfbee; 
+            border-color: #b2f2bb; 
+            color: #2b8a3e; 
+            font-size: 20px; 
+        }
+
+        /* --- 方向キーのスタイル --- */
+        .key.arrow-btn { 
+            background-color: #fff3e0; 
+            border-color: #ffe0b2; 
+            color: #e65100; 
+            font-weight: bold; 
+        }
+
+        /* --- 無効化されたキーのスタイル --- */
+        .keypad button:disabled { 
+            background-color: #d1d5db !important; 
+            color: #9ca3af !important; 
+            border-color: #cbd5e1 !important; 
+            cursor: not-allowed; 
+            opacity: 0.6; 
+            box-shadow: none !important; 
+            transform: none !important; 
+        }
+
+        /* --- 制御キー（アクション・クリア）のレイアウト設定 --- */
+        .control-keys { 
+            display: grid; 
+            grid-template-columns: repeat(3, 92px); 
+            gap: 4px; 
+            width: 100%; 
+            justify-content: center; 
+        }
+
+        /* --- アクションボタンのスタイル --- */
+        .key.action-btn { 
+            background-color: #28a745; 
+            color: #fff; 
+            font-size: 18px; 
+            height: 46px; 
+            border-color: #1e7e34; 
+            width: 100%; 
+        }
+
+        /* --- 判定モード時のアクションボタンスタイル --- */
+        .key.action-btn.judge-mode { 
+            background-color: #007bff; 
+            border-color: #0069d9; 
+        }
+
+        /* --- クリアボタンのスタイル --- */
+        .key.clear-btn { 
+            background-color: #e9ecef; 
+            font-size: 16px; 
+            height: 46px; 
+            width: 100%; 
+            color: #333; 
+        }
+
+        /* --- 数式エディタのコンテナスタイル --- */
+        .math-editor-container {
+            position: absolute;
+            opacity: 0;
+            pointer-events: none;
+            z-index: -1;
+            width: 0;
+            height: 0;
+            overflow: hidden;
+        }
+
+        /* --- ワイド分数モード時のコンテナスタイル --- */
+        .math-editor-container.wide-fraction-mode {
+            height: 86px;
+            padding: 4px 14px;
+            flex-wrap: wrap;
+            overflow: visible;
+            border: none !important; 
+            background-color: transparent !important; 
+        }
+
+        /* --- エディタのテキストノードスタイル --- */
+        .editor-text-node {
+            border: none;
+            outline: none;
+            font-size: 26px; 
+            text-align: left;
+            min-width: 20px;
+            height: 38px;
+            background: transparent;
+            color: #000000;
+            pointer-events: none; 
+        }
+
+        /* --- エディタの分数ノードスタイル --- */
+        .editor-fraction-node {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            vertical-align: middle;
+            min-width: 50px;
+            margin: 0 4px;
+        }
+
+        /* --- @エディタの分数線スタイル --- */
+        .editor-fraction-line {
+            width: 100%;
+            height: 2px;
+            background-color: #333;
+            margin: 3px 0;
+        }
+
+        /* --- エディタの分数フィールドスタイル --- */
+        .editor-fraction-field {
+            width: 50px;
+            height: 30px;
+            font-size: 24px; 
+            text-align: center;
+            border: none !important; 
+            background-color: transparent !important; 
+            outline: none;
+            color: #000000;
+            pointer-events: none; 
+            font-family: 'Times New Roman', Times, serif !important; 
+            font-style: italic !important; 
+        }
+
+        /* ==========================================================================
+           9. 正解・不正解メッセージ・フッター
+           ========================================================================== */
+        /* --- 結果メッセージの表示スタイル --- */
+        .result-message { 
+            font-size: 17px; 
+            font-weight: bold; 
+            min-height: 48px; 
+            text-align: center; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            margin-left: auto; 
+            margin-right: auto; 
+            margin-top: 0px; 
+            white-space: pre-wrap; 
+            width: 100%; 
+        }
+
+        /* --- 正解時のメッセージカラー --- */
+        .correct { 
+            color: #28a745; 
+        }
+
+        /* --- 不正解時のメッセージカラー --- */
+        .incorrect { 
+            color: #e67e22; 
+        }
+
+        /* --- フッターのスタイル --- */
+        footer {
+            width: 100%;
+            text-align: center;
+            font-size: 12px;
+            color: #000000;
+            font-weight: bold;
+            padding-top: 4px;
+            border-top: 1px solid #cfd8dc;
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            background-color: #ffffff;
+            border-radius: 0 0 10px 10px;
+            padding-bottom: 4px;
+        }
+
+        /* ==========================================================================
+           9. 開始画面・問題選択/記録/設定 画面（新規追加分）
+           ========================================================================== */
+        /* --- 各画面の共通コンテナ --- */
+        .app-screen {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-height: 0;
+            background-color: #eceff1;
+        }
+
+        /* --- 検定画面は従来通り白背景のまま --- */
+        #screen-kentei {
+            background-color: #ffffff;
+        }
+
+        /* --- 開始画面 --- */
+        .start-screen {
+            justify-content: center;
+            align-items: center;
+            gap: 28px;
+        }
+
+        .start-title-main {
+            font-size: 18px;
+            font-weight: normal;
+            color: #333;
+        }
+
+        .start-title-sub {
+            font-size: 28px;
+            font-weight: bold;
+            color: #333;
+            margin-top: 4px;
+        }
+
+        .start-number-area {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .start-menu {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            width: 320px;
+        }
+
+        .start-menu-btn {
+            height: 64px;
+            font-size: 20px;
+            font-weight: bold;
+            color: #fff;
+            background-color: #1a73e8;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .start-menu-btn:focus-visible {
+            outline: 4px solid #ffbf47;
+            outline-offset: 4px;
+        }
+
+        .start-menu-btn:active {
+            transform: scale(0.97);
+        }
+
+        /* --- 各サブ画面共通のヘッダー行 --- */
+        .sub-screen-header {
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .sub-screen-header h1 {
+            font-size: 24px;
+            color: #333;
+            margin-bottom: 0;
+        }
+
+        /* --- 戻るボタン（水色ベース、方程式シミュレーターと同系統） --- */
+        .btn-tutorial-hud-secondary {
+            padding: 10px 18px;
+            font-size: 15px;
+            font-weight: bold;
+            background-color: #e3f2fd;
+            color: #1565c0;
+            border: 1px solid #90caf9;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .btn-tutorial-hud-secondary:active {
+            background-color: #bbdefb;
+        }
+
+        /* --- 問題選択・記録・設定：仮のプレースホルダー画面 --- */
+        .placeholder-screen {
+            justify-content: center;
+            align-items: center;
+            gap: 24px;
+        }
+
+        .placeholder-message {
+            font-size: 18px;
+            color: #888;
+        }
+        /* --- 検定画面：問題選択モード中はタイマー等を見た目だけ残してグレーアウト --- */
+        .practice-disabled {
+            opacity: 0.4;
+            pointer-events: none;
+            filter: grayscale(60%);
+        }
+
+        /* --- 問題選択：進捗カウント表示 --- */
+        .mondai-progress-count {
+            font-size: 14px;
+            color: #555;
+            margin-top: 2px;
+        }
+
+        /* --- 問題選択：306問グリッド --- */
+        .mondai-grid {
+            flex: 1;
+            min-height: 0;
+            max-height: 495px;
+            overflow-y: auto;
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 3px;
+            padding: 4px;
+            background-color: #ffffff;
+            border-radius: 8px;
+        }
+
+        .grid-cell {
+            position: relative;
+            height: 34px;
+            font-size: 11px;
+            background-color: #e7f5ff;
+            border: 1px solid #a5d8ff;
+            border-radius: 5px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            padding: 1px;
+        }
+
+        .grid-cell:focus-visible {
+            outline: 3px solid #1a73e8;
+            outline-offset: 1px;
+        }
+
+        .grid-cell.locked {
+            background-color: #e9ecef;
+            border-color: #ced4da;
+            color: #adb5bd;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        .grid-cell.available:active {
+            transform: scale(0.95);
+        }
+
+        .grid-cell.star-perfect {
+            background-color: #fff9db;
+            border-color: #ffe066;
+        }
+
+        .grid-cell.star-mistake {
+            background-color: #f1f3f5;
+            border-color: #ced4da;
+        }
+
+        .grid-cell-star {
+            position: absolute;
+            top: 1px;
+            right: 3px;
+            font-size: 12px;
+        }
+
+        .star-perfect-mark { color: #f5a623; }
+        .star-mistake-mark { color: #999; }
+
+        .grid-cell-formula {
+            font-size: 12px;
+            line-height: 1.1;
+        }
+
+        .grid-cell-num {
+            font-size: 9px;
+            color: #999;
+            margin-top: 1px;
+        }
+        /* --- 戻るボタン専用の配色（もう一回等と区別するオレンジ） --- */
+        .key.action-btn-back {
+            background-color: #fb8c00;
+            color: #fff;
+            border: none;
+            font-size: 18px;
+            height: 46px;
+            width: 100%;
+        }
+
+        .key.action-btn-back:disabled {
+            background-color: #ffcc80;
+            color: #fff;
+            cursor: not-allowed;
+        }
+        /* --- 記録画面：カード表示 --- */
+        .kiroku-cards {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            width: 360px;
+            margin: 0 auto;
+        }
+
+        .kiroku-card {
+            background-color: #ffffff;
+            border: 1px solid #dee2e6;
+            border-radius: 10px;
+            padding: 14px 18px;
+            text-align: center;
+        }
+
+        .kiroku-card-label {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 6px;
+        }
+
+        .kiroku-card-value {
+            font-size: 20px;
+            font-weight: bold;
+            color: #1a73e8;
+        }
+        /* --- 設定画面：リセットボタン(中央寄せ) --- */
+        .settei-reset-buttons {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .settei-reset-btn {
+            width: 280px;
+            height: 52px;
+            font-size: 16px;
+            font-weight: bold;
+            color: #c0392b;
+            background-color: #fdecea;
+            border: 1px solid #f1a9a0;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .settei-reset-btn:active {
+            background-color: #f8d3ce;
+        }
+
+        /* --- リセット確認モーダル --- */
+        .reset-confirm-overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: rgba(0, 0, 0, 0.45);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            border-radius: 12px;
+        }
+
+        .reset-confirm-box {
+            width: 340px;
+            background-color: #fff;
+            border-radius: 12px;
+            padding: 24px 20px;
+            text-align: center;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+        }
+
+        .reset-confirm-message {
+            font-size: 15px;
+            color: #333;
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+
+        .reset-confirm-buttons {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+        }
+
+        .reset-confirm-cancel, .reset-confirm-ok {
+            flex: 1;
+            height: 44px;
+            font-size: 15px;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            border: none;
+        }
+
+        .reset-confirm-cancel {
+            background-color: #e9ecef;
+            color: #333;
+        }
+
+        .reset-confirm-ok {
+            background-color: #e74c3c;
+            color: #fff;
+        }
+    
