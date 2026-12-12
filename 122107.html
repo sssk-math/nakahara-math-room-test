@@ -1150,7 +1150,7 @@ function updateMathJax(elements) {
         updateMathJax([formulaBox]);
 
         // ===== 初期ヒント =====
-        document.getElementById('hint-text').innerHTML = HINT_MASTER.status.initial;
+        setHintText(HINT_MASTER.status.initial);
         startQuestionTimer(); // 💡 タイマー始動
     }
 
@@ -1189,93 +1189,89 @@ function updateMathJax(elements) {
         return HINT_MASTER.mistakes.first.otherWrong;
     }
 
+    function setHintText(html){
+        const hintBody=document.getElementById('hint-text');
+        if(!hintBody)return;
+        hintBody.innerHTML=html;
+        if(typeof updateMathJax==='function') updateMathJax([hintBody]);
+    }
+
     /* --- 現在のステップを確認する関数 --- */
     function checkCurrentStep() {
         const q = quizData[currentQuestionIndex];
         const userStr = inputBuffers[activeStep].replace(/\s+/g, "").trim();
         const targetGroup = document.getElementById(`group-${activeStep}`);
-        const hintBody = document.getElementById('hint-text');
 
         if (!userStr) return false;
 
-        // 先頭の「+」チェック
+        // 入力形式のルール
         if (userStr.startsWith('+')) {
-        showStepError(targetGroup);
-        hintBody.innerHTML = HINT_MASTER.rules.noStartingPlus;
-        return;
-        }
-
-        // 「1x」「-1x」のチェック
-        if (/(^|[+\-*/()])1x/.test(userStr) || /(^|[+\-*/()])-1x/.test(userStr)) {
-        showStepError(targetGroup);
-        hintBody.innerHTML = HINT_MASTER.rules.noOneX;
-        return;
-        }
-
-        // 途中式のチェック
-        if (activeStep === 'intermediate') {
-        if (userStr === q.intermediate || userStr === q.intermediateAlt) {
-            stepCompleted.intermediate = true;
-            targetGroup.className = "input-box-group locked-correct";
-
-            activeStep = 'answer';
-            const ansGroup = document.getElementById('group-answer');
-            ansGroup.className = "input-box-group active-focus";
-            
-            // ▼ 変更点：途中式正解時のリザルトメッセージを非表示化（ヒント枠だけで案内する）
-            // 正解時のヒント文言を呼び出し
-            hintBody.innerHTML = "途中式は正解だよ。<br>最後の答えを<br>一気に計算しよう。";
-            renderInputFields();
-            startQuestionTimer();
-
-        } else {
             showStepError(targetGroup);
-            
-            // 不正解時のヒント文言を条件に合わせて呼び出し
-            if (q.isBack && !userStr.includes("×")) {
-            hintBody.innerHTML = `途中式は<br>「$${q.intermediate}$」だよ。<br>そのまま入力しよう。`;
-            } else {
-            hintBody.innerHTML = `途中式は<br>「$${q.intermediate}$」だよ。<br>そのまま入力しよう。`;
-            }
+            setHintText(HINT_MASTER.rules.noStartingPlus);
+            return false;
         }
-        } 
-        // 答えのチェック
-        else if (activeStep === 'answer') {
-        if (userStr === q.answer) {
+        if (/(^|[+\-*/()])1x/.test(userStr) || /(^|[+\-*/()])-1x/.test(userStr)) {
+            showStepError(targetGroup);
+            setHintText(HINT_MASTER.rules.noOneX);
+            return false;
+        }
+
+        // 途中式の確認
+        if (activeStep === 'intermediate') {
+            if (userStr === q.intermediate || userStr === q.intermediateAlt) {
+                stepCompleted.intermediate = true;
+                targetGroup.className = "input-box-group locked-correct";
+                activeStep = 'answer';
+                document.getElementById('group-answer').className = "input-box-group active-focus";
+                setHintText("途中式は正解だよ。<br>最後の答えを<br>一気に計算しよう。");
+                renderInputFields();
+                startQuestionTimer();
+            } else {
+                showStepError(targetGroup);
+                setHintText(`途中式は<br>「${q.intermediate}$」だよ。<br>そのまま入力しよう。`);
+            }
+            return true;
+        }
+
+        // 最後の答えの確認
+        if (activeStep === 'answer') {
+            if (userStr !== q.answer) {
+                showStepError(targetGroup);
+                setHintText(`正解は<br>「${q.answer}$」だよ。<br>そのまま入力しよう。`);
+                return true;
+            }
+
             stepCompleted.answer = true;
             isCompleted = true;
             targetGroup.className = "input-box-group locked-correct";
             renderInputFields();
             if (currentQuestionWrongCount === 0) score++;
-            
+
             if (practiceMode) {
-            saveCurrentPracticeResult();
-            clearInterval(questionTimerId);
-            clearInterval(timerInterval);
-            document.getElementById('countdown-timer').style.display = 'none';
-            hintBody.innerHTML = currentQuestionWrongCount === 0 ? "ノーミスクリア！<br>『次の問題へ』を押そう。" : "クリア！<br>『次の問題へ』を押そう。";
-            progressEl.textContent = `問題 ${practiceCurrentIndex + 1} / 全 300 問`;
-            updateControlKeysState('cleared');
+                saveCurrentPracticeResult();
+                clearInterval(questionTimerId);
+                clearInterval(timerInterval);
+                document.getElementById('countdown-timer').style.display = 'none';
+                setHintText(currentQuestionWrongCount === 0
+                    ? "ノーミスクリア！<br>『次の問題へ』を押そう。"
+                    : "クリア！<br>『次の問題へ』を押そう。");
+                progressEl.textContent = `問題 ${practiceCurrentIndex + 1} / 全 300 問`;
+                updateControlKeysState('cleared');
             } else if (currentQuestionIndex === 5) {
-            stopTimerClockAndEvaluate(); 
-            
-            // ▼ 全問クリア時のリザルトメッセージは残す                    hintBody.innerHTML = `全 6 問中 ${score} 問ノーミス正解！<br><br>${HINT_MASTER.status.sendPrompt}`;
-            progressEl.textContent = (score === 6) ? "全問ノーミスパーフェクト！" : "全問終了！";
-            
-            updateControlKeysState('finished');
-            updateSendButtonState();
+                stopTimerClockAndEvaluate();
+                setHintText(`全 6 問中 ${score} 問ノーミス正解！<br><br>${HINT_MASTER.status.sendPrompt}`);
+                progressEl.textContent = (score === 6) ? HINT_MASTER.status.perfect : HINT_MASTER.status.finished;
+                updateControlKeysState('finished');
+                updateSendButtonState();
             } else {
-            // ▼ 変更点：各問題正解時（クリア以外）のリザルトメッセージを非表示化
-            if (currentQuestionWrongCount === 0) hintBody.innerHTML = HINT_MASTER.status.correctFirst;
-            else hintBody.innerHTML = HINT_MASTER.status.correctFixed;
-            
-            updateControlKeysState('cleared');
+                setHintText(currentQuestionWrongCount === 0
+                    ? HINT_MASTER.status.correctFirst
+                    : HINT_MASTER.status.correctFixed);
+                updateControlKeysState('cleared');
             }
-        } else {
-            showStepError(targetGroup);
-            hintBody.innerHTML = `正解は<br>「$${q.answer}$」だよ。<br>そのまま入力しよう。`;
+            return true;
         }
-        }
+        return false;
     }
 
     /* --- ステップのエラーを表示する関数 --- */
@@ -1339,19 +1335,12 @@ function updateMathJax(elements) {
     /* --- 問題のタイムアウトを処理する関数 --- */
     function handleQuestionTimeout() {
         clearInterval(questionTimerId);
-
-        // 122107は「途中式→答え」の2段階入力なので、現在の入力枠を対象にする
         const targetGroup = document.getElementById('group-' + activeStep);
         if (targetGroup) showStepError(targetGroup);
-
-        // 122106〜108共通の時間切れヒント
-        const hintBody = document.getElementById('hint-text');
-        if (hintBody) {
-        hintBody.innerHTML = HINT_MASTER.timeout.stepMode;
-        }
-
-        startQuestionTimer(); // タイマー再スタート
+        setHintText(HINT_MASTER.timeout.stepMode);
+        startQuestionTimer();
     }
+
     /* ==========================================================================
        JS: 入力枠ステップ・MathJaxレンダリング
        ========================================================================== */
