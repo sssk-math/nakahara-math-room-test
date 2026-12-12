@@ -1296,11 +1296,11 @@ function showStartLayout() {
         
         let timeoutHint = "";
         if (activeStep === 'formulation') {
-            timeoutHint = "時間切れ！<br>かっこをつけて、<br>立式を考えよう！";
+            timeoutHint = "時間切れ！<br>かっこをはずして、<br>途中式を考えよう！";
         } else if (activeStep === 'intermediate') {
             timeoutHint = "時間切れ！<br>かっこをはずして、<br>途中式を考えよう！";
         } else {
-            timeoutHint = "時間切れ！<br>同類項をまとめて、<br>答えを考えよう！";
+            timeoutHint = "時間切れ！<br>かっこをはずして、<br>途中式を考えよう！";
         }
         showStepError(targetGroup, timeoutHint);
         
@@ -1498,7 +1498,7 @@ progressEl.textContent = (score === 6) ? "全問ノーミスパーフェクト�
         groupEl.classList.remove('error-shake');
         void groupEl.offsetWidth; 
         groupEl.classList.add('error-shake');const hintBody = document.getElementById('hint-text');
-        if (hintBody) hintBody.textContent = msg;
+        if (hintBody) hintBody.innerHTML = msg;
     }
 
     function nextQuestion() {
