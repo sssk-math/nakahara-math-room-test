@@ -1213,8 +1213,15 @@ function updateMathJax(elements) {
             renderInputFields();
             if (currentQuestionWrongCount === 0) score++;
             
-            // 全4問なので、インデックス3でクリア
-            if (currentQuestionIndex === 5) {
+            if (practiceMode) {
+            saveCurrentPracticeResult();
+            clearInterval(questionTimerId);
+            clearInterval(timerInterval);
+            document.getElementById('countdown-timer').style.display = 'none';
+            hintBody.innerHTML = currentQuestionWrongCount === 0 ? "ノーミスクリア！<br>『次の問題へ』を押そう。" : "クリア！<br>『次の問題へ』を押そう。";
+            progressEl.textContent = `問題 ${practiceCurrentIndex + 1} / 全 300 問`;
+            updateControlKeysState('cleared');
+            } else if (currentQuestionIndex === 5) {
             stopTimerClockAndEvaluate(); 
             
             // ▼ 全問クリア時のリザルトメッセージは残す                    hintBody.innerHTML = `全 6 問中 ${score} 問ノーミス正解！<br><br>${HINT_MASTER.status.sendPrompt}`;
