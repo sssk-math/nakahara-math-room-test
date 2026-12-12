@@ -1503,6 +1503,17 @@ function build122108Problems() {
   return problems;
 }
 
+function generateQuizData() {
+  const random = make122108Random(Math.floor(Math.random() * 4294967295));
+  const p1 = build122108Question(1, [1,2,3,4].map(() => Math.floor(random()*9)+1));
+  const candidates = shuffle122108([2,3,4,5,6,7,8].map(id => ({
+    id, values: [1,2,3,4].map(() => (random()<0.5?-1:1)*(Math.floor(random()*9)+1))
+  })), random);
+  return [p1, ...candidates.slice(0,5).map(item => build122108Question(item.id,item.values))];
+}
+
+let FIXED_PROBLEMS = build122108Problems();
+
 window.addEventListener('DOMContentLoaded', () => {
             resizeApp();
             initValidationControls();
