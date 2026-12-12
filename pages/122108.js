@@ -1,4 +1,6 @@
 
+document.getElementById("mondai-grid-wrap")?.classList.add("mondai-grid-five-columns");
+
 let answerWrongCount = 0;
 let formulationWrongCount = 0;
 let intermediateRevealed = false;
