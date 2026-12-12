@@ -1122,15 +1122,13 @@ function updateMathJax(elements) {
     function handleAction() {
         if (!gameStarted) { startQuizGame(); return; }
         if (isCompleted) {
-        if (currentQuestionIndex === 5) { restartQuiz(); return; }
-        nextQuestion();
-        return;
+            if (practiceMode) { advancePracticeToNext(); return; }
+            if (currentQuestionIndex === 5) { restartQuiz(); return; }
+            nextQuestion();
+            return;
         }
-
         const isEvaluated = checkCurrentStep();
-        if (isEvaluated) {
-        startQuestionTimer();
-        }
+        if (isEvaluated) startQuestionTimer();
     }
 
     /* --- 回答のミスを分析してヒントを返す関数 --- */
