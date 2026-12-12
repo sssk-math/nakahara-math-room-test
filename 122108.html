@@ -1386,7 +1386,7 @@ function showStartLayout() {
         inputBuffers.intermediate = "";
         inputBuffers.answer = "";
         const hintBody = document.getElementById('hint-text');
-        if (hintBody) hintBody.textContent = "目指せ！パーフェクト！";
+        if (hintBody) hintBody.innerHTML = "「正確に」「素早く」を<br>意識して計算しよう。";
         
         // ★ボタン状態を「プレイ中」に一括変更（これで[消す]ボタンも有効になります）
         updateControlKeysState('playing');
