@@ -907,6 +907,11 @@
             border-radius: 8px;
         }
 
+        /* --- 122108専用：問題選択を5列表示 --- */
+        .mondai-grid.mondai-grid-five-columns {
+            grid-template-columns: repeat(5, 1fr);
+        }
+
         .grid-cell {
             position: relative;
             height: 34px;
@@ -3311,6 +3316,8 @@ function manualSendToGoogleForm() {
         }
 
 
+
+document.getElementById("mondai-grid-wrap")?.classList.add("mondai-grid-five-columns");
 
 let answerWrongCount = 0;
 let formulationWrongCount = 0;
