@@ -740,20 +740,7 @@
        9. 正解・不正解メッセージ・フッター
        ========================================================================== */
     /* --- 結果メッセージの表示スタイル --- */
-    .result-message { 
-        font-size: 17px; 
-        font-weight: bold; 
-        min-height: 48px; 
-        text-align: center; 
-        display: flex; 
-        align-items: center; 
-        justify-content: center; 
-        margin-left: auto; 
-        margin-right: auto; 
-        margin-top: 0px; 
-        white-space: pre-wrap; 
-        width: 100%; 
-    }
+    
 
     /* --- 正解時のメッセージカラー --- */
     .correct { 
@@ -868,11 +855,10 @@
             </div>
             </div>
             
-            <div class="result-message" id="result-message"></div>
-        </div>
+            </div>
         <div class="right-panel">
             <div class="hint-container" id="hint-container">
-            <div class="hint-title">💡 考え方のヒント</div>
+            <div class="hint-title">✨ ステップアップノート</div>
             <div class="hint-body" id="hint-text">目指せ！パーフェクト！</div>
             </div>
             <div class="keypad">
@@ -962,8 +948,7 @@
 
     const container        = document.getElementById('app-container');      // HTML内のメイン表示エリアを取得
     const formulaBox       = document.getElementById('formula-box');    // 問題を表示するためのHTML要素を取得
-    const actionBtn        = document.getElementById('action-btn');     // 操作用ボタン（開始/回答など）を取得
-    const resultMsgEl      = document.getElementById('result-message');     // 結果メッセージを表示するHTML要素を取得
+    const actionBtn        = document.getElementById('action-btn');     // 操作用ボタン（開始/回答など）を取得
     const progressEl       = document.getElementById('progress');       // 進捗状況（何問目かなど）を表示するHTML要素を取得
 
     let mathjaxPromise     = Promise.resolve();
@@ -1051,7 +1036,6 @@ function updateMathJax(elements) {
         document.getElementById('group-intermediate').className = "input-box-group locked-disabled";
         document.getElementById('group-answer').className = "input-box-group locked-disabled";
         updateControlKeysState('start');
-        resultMsgEl.textContent = "";
     }
 
     /* ==========================================================================
@@ -1081,9 +1065,6 @@ function updateMathJax(elements) {
         stepCompleted.answer = false;
         inputBuffers.intermediate = "";
         inputBuffers.answer = "";
-
-        resultMsgEl.textContent = ""; 
-        resultMsgEl.className = "result-message";
         updateControlKeysState('playing');
         const gInt = document.getElementById('group-intermediate');
         const gAns = document.getElementById('group-answer');
@@ -1171,8 +1152,6 @@ function updateMathJax(elements) {
             ansGroup.className = "input-box-group active-focus";
             
             // ▼ 変更点：途中式正解時のリザルトメッセージを非表示化（ヒント枠だけで案内する）
-            resultMsgEl.textContent = ""; 
-            
             // 正解時のヒント文言を呼び出し
             hintBody.innerHTML = HINT_MASTER.intermediate.correct;
             renderInputFields();
@@ -1202,10 +1181,7 @@ function updateMathJax(elements) {
             if (currentQuestionIndex === 5) {
             stopTimerClockAndEvaluate(); 
             
-            // ▼ 全問クリア時のリザルトメッセージは残す
-            resultMsgEl.textContent = `全 6 問中 ${score} 問ノーミス正解！`;
-            resultMsgEl.className = "result-message correct";
-            
+            // ▼ 全問クリア時のリザルトメッセージは残す                    hintBody.innerHTML = `全 6 問中 ${score} 問ノーミス正解！<br><br>${HINT_MASTER.status.sendPrompt}`;
             progressEl.textContent = (score === 6) ? "全問ノーミスパーフェクト！" : "全問終了！";
             hintBody.innerHTML = HINT_MASTER.status.sendPrompt;
             
@@ -1213,8 +1189,6 @@ function updateMathJax(elements) {
             updateSendButtonState();
             } else {
             // ▼ 変更点：各問題正解時（クリア以外）のリザルトメッセージを非表示化
-            resultMsgEl.textContent = ""; 
-            
             if (currentQuestionWrongCount === 0) hintBody.innerHTML = HINT_MASTER.status.correctFirst;
             else hintBody.innerHTML = HINT_MASTER.status.correctFixed;
             
