@@ -1102,19 +1102,22 @@ function updateMathJax(elements) {
 
     /* --- 回答のミスを分析してヒントを返す関数 --- */
     function analyzeMistake(userStr, correctStr) {
-        // 1. 文字（x）のつけ忘れチェック
-        if (correctStr.includes('x') && !userStr.includes('x')) {
-        return HINT_MASTER.mistakes.first.charWrong;
-        }
-        
-        // 2. 符号ミスのチェック（マイナスを外して同じになれば符号ミスと判定）
-        let userAbs = userStr.replace(/\+/g, '').replace(/-/g, '');
-        let correctAbs = correctStr.replace(/\+/g, '').replace(/-/g, '');
-        if (userAbs === correctAbs && userAbs !== "") {
-        return HINT_MASTER.mistakes.first.signWrong;
-        }
-
-        // 3. それ以外の計算ミスなど
+        const correctNegative = correctStr.startsWith('-');
+        const correctAbs = correctStr.replace('-', '');
+        const userNegative = userStr.startsWith('-');
+        const userAbs = userStr.replace(/^[+-]/, '');
+        const hasChar = userAbs.includes('x');
+        const correctNum = correctAbs.replace('x', '');
+        const userNum = userAbs.replace('x', '');
+        const signWrong = userNegative !== correctNegative;
+        const numWrong = userNum !== correctNum;
+        const charWrong = correctStr.includes('x') && !hasChar;
+        if (signWrong && numWrong) return HINT_MASTER.mistakes.first.otherWrong;
+        if (signWrong && charWrong) return HINT_MASTER.mistakes.first.otherWrong;
+        if (numWrong && charWrong) return HINT_MASTER.mistakes.first.otherWrong;
+        if (signWrong) return HINT_MASTER.mistakes.first.signWrong;
+        if (charWrong) return HINT_MASTER.mistakes.first.charWrong;
+        if (numWrong) return HINT_MASTER.mistakes.first.calcWrong;
         return HINT_MASTER.mistakes.first.otherWrong;
     }
 
@@ -1162,9 +1165,9 @@ function updateMathJax(elements) {
             
             // 不正解時のヒント文言を条件に合わせて呼び出し
             if (q.isBack && !userStr.includes("×")) {
-            hintBody.innerHTML = `正解の途中式は「${q.intermediate}$」だよ。<br>見ながら入力しよう。`;
+            hintBody.innerHTML = `正解の途中式は「\\${q.intermediate}$」だよ。<br>見ながら入力しよう。`;
             } else {
-            hintBody.innerHTML = `正解の途中式は「${q.intermediate}$」だよ。<br>見ながら入力しよう。`;
+            hintBody.innerHTML = `正解の途中式は「\\${q.intermediate}$」だよ。<br>見ながら入力しよう。`;
             }
         }
         } 
@@ -1195,7 +1198,7 @@ function updateMathJax(elements) {
             }
         } else {
             showStepError(targetGroup);
-            hintBody.innerHTML = analyzeMistake(userStr, q.answer);
+            hintBody.innerHTML = `正解は「\\${q.answer}$」だよ。<br>そのまま入力しよう。`;
         }
         }
     }
@@ -1861,10 +1864,7 @@ function updateMathJax(elements) {
         },
         // ② 追加：途中式に関するメッセージ
         intermediate: {
-        correct: "途中式バッチリ！<br>その調子で答えを出そう！",
-        errorDefault: "途中式が違うみたい。<br>もう一度計算してみよう！",
-        errorBack: "（分子）×約分した数<br>となるよ！"
-        },
+        correct: "途中式は正解だよ。<br>最後の答えを<br>一気に計算しよう。",        },
 
         status: {
         initial: "「正確に」「素早く」を<br>意識して計算しよう。",
@@ -1884,10 +1884,7 @@ function updateMathJax(elements) {
         },
         stepMode: {
             stepIntro: "2回間違えたので、<br>途中式を書こう。<br>まずはかっこをはずすよ。",
-            stepSuccess: "途中式は正解だよ。<br>最後の答えを<br>一気に計算しよう。",
-            stepWrong: "途中式が違うようだね。<br>「符号（数×逆数）文字」の順序を<br>確かめよう！",
-            giveUp: "数の計算を丁寧に。約分も。<br>符号に気を付けて。"
-        }
+            stepSuccess: "途中式は正解だよ。<br>最後の答えを<br>一気に計算しよう。",        }
         },
         timeout: {
         default: "時間切れ！<br>「途中式」を表示して、<br>計算の進め方を確認しよう。",
