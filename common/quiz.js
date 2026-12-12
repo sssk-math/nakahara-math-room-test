@@ -208,10 +208,10 @@ function updateDynamicHint(userStr, q) {
                 // ステップモード中のミス
                 if (currentStep === 1) {
                     // 途中式を入力させている最中
-                    hintBody.innerHTML = `係数をまとめて<br>「$${q.ansStep}$」と入力しよう`;
+                    hintBody.innerHTML = `正解の途中式は「${q.ansStep}$」だよ。<br>見ながら入力しよう。`;
                 } else {
                     // 最後の答えを入力させている最中
-                    hintBody.innerHTML = HINT_MASTER.mistakes.stepMode.giveUp;
+                    hintBody.innerHTML = `正解は「${q.answer}$」だよ。<br>そのまま入力しよう。`;
                 }
 
             } else {
