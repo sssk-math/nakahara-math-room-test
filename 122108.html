@@ -1296,11 +1296,11 @@ function showStartLayout() {
         
         let timeoutHint = "";
         if (activeStep === 'formulation') {
-            timeoutHint = "⏱️ タイムアップ：かっこをつけて式を作ってみよう！";
+            timeoutHint = "時間切れ！<br>かっこをつけて、<br>立式を考えよう！";
         } else if (activeStep === 'intermediate') {
-            timeoutHint = "⏱️ タイムアップ：かっこをはずした式を入力しよう！";
+            timeoutHint = "時間切れ！<br>かっこをはずして、<br>途中式を考えよう！";
         } else {
-            timeoutHint = "⏱️ タイムアップ：同類項をまとめて計算しよう！";
+            timeoutHint = "時間切れ！<br>同類項をまとめて、<br>答えを考えよう！";
         }
         showStepError(targetGroup, timeoutHint);
         
