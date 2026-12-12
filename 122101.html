@@ -2737,9 +2737,9 @@ function updateDynamicHint(userStr, q) {
 
             if (isStepMode) {
                 if (currentStep === 1) {
-                    hintBody.innerHTML = `正解の途中式は「$\u0024{q.ansStep}$」だよ。<br>見ながら入力しよう。`;
+                    hintBody.innerHTML = `正解の途中式は「$${q.ansStep}$」だよ。<br>見ながら入力しよう。`;
                 } else {
-                    hintBody.innerHTML = `正解は「$\u0024{q.answer}$」だよ。<br>そのまま入力しよう。`;
+                    hintBody.innerHTML = `正解は「$${q.answer}$」だよ。<br>そのまま入力しよう。`;
                 }
             } else if (currentQuestionWrongCount === 1) {
                 hintBody.innerHTML = getFirstMistakeHint(userStr, q);
