@@ -17,6 +17,86 @@
         enableMenu: false
         }
     };
+    
+    const PRACTICE_PROGRESS_KEY='mojishiki_kagen_step7_practice_progress_v1';
+    let FIXED_PROBLEMS=[],practiceMode=false,practiceCurrentIndex=null,practiceProgress=[],savedQuizData=null;
+    function fTerm(v,first){if(v===0)return"";const s=v===1?"x":v===-1?"-x":v+"x";return(!first&&v>0?"+":"")+s}
+    function fNum(v,first){if(v===0)return"";return(!first&&v>0?"+":"")+String(v)}
+    function fixedExpr(c,k,xFirst){const a=xFirst?fTerm(c,true):fNum(k,true);const b=xFirst?fNum(k,a===""):fTerm(c,a==="");return a+b}
+    function seededShuffle(list,seed){let s=seed>>>0,a=list.slice();const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296};for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+    function makeFixedQuestion(p,A,B,C,D){
+      let L="",R="",mid="",xt=0,nt=0;
+      if(p===1){L=fTerm(A,true);R=fTerm(B,true)+fNum(C,false);mid=L+fTerm(-B,false)+fNum(-C,false);xt=A-B;nt=-C}
+      else if(p===2){L=fNum(A,true);R=fTerm(B,true)+fNum(C,false);mid=L+fTerm(-B,false)+fNum(-C,false);xt=-B;nt=A-C}
+      else if(p===3){L=fTerm(A,true)+fNum(B,false);R=fTerm(C,true)+fNum(D,false);mid=L+fTerm(-C,false)+fNum(-D,false);xt=A-C;nt=B-D}
+      else if(p===4){L=fTerm(A,true)+fNum(B,false);R=fNum(C,true)+fTerm(D,false);mid=L+fNum(-C,false)+fTerm(-D,false);xt=A-D;nt=B-C}
+      else if(p===5){L=fNum(A,true)+fTerm(B,false);R=fTerm(C,true)+fNum(D,false);mid=L+fTerm(-C,false)+fNum(-D,false);xt=B-C;nt=A-D}
+      else{L=fNum(A,true)+fTerm(B,false);R=fNum(C,true)+fTerm(D,false);mid=L+fNum(-C,false)+fTerm(-D,false);xt=B-D;nt=A-C}
+      const tx=fTerm(xt,true),tn=fNum(nt,tx===""),answer=(tx+tn)||"0";
+      return{html:`${p<=2?L+" - ("+R+")":"("+L+") - ("+R+")"}<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文字式の加減（Step7：文字式の差）</title>
+    <script>
+    /* ==========================================================================
+       1. MathJaxの基本設定
+       ========================================================================== */
+    window.MathJax = {
+        tex: {
+        inlineMath: [['$', '$']],
+        displayMath: [['$$', '$$']]
+        },
+        options: {
+        enableMenu: false
+        }
+    };
+    ,ansStep:mid,intermediate:mid,answer,pattern:String(p),coefficients:[A,B,C,D]};
+    }
+    function initializeFixedProblems(){
+      const vals=[];for(let a=-9;a<=9;a++)for(let b=-9;b<=9;b++)for(let c=-9;c<=9;c++)for(let d=-9;d<=9;d++)if(a&&b&&c&&d)vals.push([a,b,c,d]);
+      const specs=[
+        {n:5,ok:([a,b,c,d])=>a>0&&b>0&&c>0&&d>0&&new Set([a,b,c,d]).size===4},
+        {n:5,ok:([a,b,c,d])=>a>0&&b>0&&a>c&&b>d},
+        {n:15,ok:([a,b,c,d])=>Math.abs(a)>Math.abs(c)&&Math.abs(b)>Math.abs(d)},
+        {n:25,ok:()=>true}
+      ],used=new Set(),tuples=[];
+      specs.forEach((sp,g)=>{let n=0;for(const t of seededShuffle(vals.filter(sp.ok),20261212+g*7919)){const k=t.join(",");if(used.has(k))continue;used.add(k);tuples.push(t);if(++n===sp.n)break}if(n!==sp.n)throw Error("係数組合せ不足")});
+      FIXED_PROBLEMS=[];tuples.forEach((t,g)=>{const ps=g===0?[1,2,3,4,5,6]:seededShuffle([1,2,3,4,5,6],90125+g*3571);ps.forEach(p=>FIXED_PROBLEMS.push(makeFixedQuestion(p,...t)))});
+      try{const v=JSON.parse(localStorage.getItem(PRACTICE_PROGRESS_KEY)||"null");practiceProgress=Array.isArray(v)&&v.length===300?v.map(x=>x===1||x===2?x:0):new Array(300).fill(0)}catch(e){practiceProgress=new Array(300).fill(0)}
+    }
+    function savePracticeProgress(){try{localStorage.setItem(PRACTICE_PROGRESS_KEY,JSON.stringify(practiceProgress))}catch(e){}}
+    function showSelectionScreen(id){
+      document.getElementById("screen-start").style.display=id==="screen-start"?"flex":"none";
+      document.getElementById("screen-mondai").style.display=id==="screen-mondai"?"flex":"none";
+      document.querySelector(".timer-container").style.display="none";
+      document.getElementById("quiz-screen").style.display="none";
+      document.getElementById("practice-back-btn").style.display="none";
+    }
+    function openProblemSelection(){renderMondaiGrid();showSelectionScreen("screen-mondai")}
+    function renderMondaiGrid(){
+      const w=document.getElementById("mondai-grid-wrap");w.innerHTML="";
+      FIXED_PROBLEMS.forEach((q,i)=>{const s=practiceProgress[i]||0,ok=i===0||practiceProgress[i-1]>=1,b=document.createElement("button");
+        b.type="button";b.disabled=!ok;b.className="selection-cell"+(ok?"":" locked")+(s===2?" star-perfect":s===1?" star-mistake":"");
+        b.innerHTML=`<span class="cell-star">${s===2?"★":s===1?"☆":""}</span><span class="cell-number">${i+1}</span><span class="cell-formula">${q.html}</span>`;
+        if(ok)b.addEventListener("click",()=>startPractice(i));w.appendChild(b)});
+      const c=practiceProgress.filter(x=>x>=1).length,p=practiceProgress.filter(x=>x===2).length;
+      document.getElementById("mondai-progress-count").textContent=`（クリア ${c}/300・★ ${p}）`;
+      if(window.MathJax&&MathJax.typesetPromise)MathJax.typesetPromise([w]).catch(()=>{});
+    }
+    function startPractice(i){
+      if(i>0&&practiceProgress[i-1]<1)return;if(!practiceMode)savedQuizData=quizData;
+      practiceMode=true;practiceCurrentIndex=i;quizData=[FIXED_PROBLEMS[i]];currentQuestionIndex=0;
+      showSelectionScreen("screen-kentei");document.querySelector(".timer-container").style.display="flex";
+      document.getElementById("quiz-screen").style.display="flex";document.getElementById("practice-back-btn").style.display="block";
+      showStartLayout();startQuizGame();
+    }
+    function saveCurrentPracticeResult(){if(!practiceMode||practiceCurrentIndex===null)return;const star=currentQuestionWrongCount>0?1:2;practiceProgress[practiceCurrentIndex]=Math.max(practiceProgress[practiceCurrentIndex]||0,star);savePracticeProgress()}
+    function advancePracticeToNext(){const n=practiceCurrentIndex+1;if(n<FIXED_PROBLEMS.length)startPractice(n);else exitPracticeToGrid()}
+    function exitPracticeToGrid(){clearInterval(questionTimerId);clearInterval(timerInterval);practiceMode=false;practiceCurrentIndex=null;quizData=savedQuizData||generateQuizData();gameStarted=false;isCompleted=false;showSelectionScreen("screen-mondai");renderMondaiGrid()}
+    function enterNormalMode(){practiceMode=false;practiceCurrentIndex=null;quizData=generateQuizData();showSelectionScreen("screen-kentei");document.querySelector(".timer-container").style.display="flex";document.getElementById("quiz-screen").style.display="flex";showStartLayout()}
+
     </script>
     <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
     
@@ -769,7 +849,24 @@
         padding-bottom: 4px;
     }
 
-    </style>
+    
+    .selection-screen{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;padding:22px 28px;background:#eceff1}
+    .selection-title{text-align:center;font-size:24px;font-weight:bold;color:#333;margin:8px 0 18px}
+    .selection-menu{display:flex;flex-direction:column;gap:14px;width:min(320px,80%);margin:auto}
+    .selection-menu button{height:58px;border:0;border-radius:10px;background:#1a73e8;color:#fff;font-size:19px;font-weight:bold;cursor:pointer}
+    .selection-grid{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:5px;background:#fff;border-radius:8px}
+    .selection-cell{min-width:0;height:48px;padding:2px;border:1px solid #a5d8ff;border-radius:5px;background:#e7f5ff;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;position:relative}
+    .selection-cell.locked{background:#e9ecef;border-color:#ced4da;color:#adb5bd;cursor:not-allowed;opacity:.65}
+    .selection-cell .cell-number{font-size:11px;font-weight:bold;line-height:1.1}
+    .selection-cell .cell-formula{font-size:9px;line-height:1.1;white-space:nowrap}
+    .selection-cell .cell-star{position:absolute;right:3px;top:1px;font-size:11px}
+    .selection-cell.star-perfect{background:#fff8d6;border-color:#f0c36d}
+    .selection-cell.star-mistake{background:#f1f3f5;border-color:#adb5bd}
+    .selection-back{display:block;margin:10px auto 0;padding:9px 18px;border:1px solid #90caf9;border-radius:8px;background:#e3f2fd;color:#1565c0;font-weight:bold}
+    #quiz-screen,.timer-container{display:none}
+    #practice-back-btn{display:none;position:absolute;left:12px;top:8px;z-index:5;padding:5px 9px;border:1px solid #90caf9;border-radius:6px;background:#e3f2fd;color:#1565c0;font-weight:bold}
+    @media(max-width:600px){.selection-screen{padding:14px 10px}.selection-cell{height:42px}.selection-cell .cell-formula{font-size:8px}}
+</style>
 </head>
 
 <body>
@@ -781,6 +878,21 @@
         <button class="title-hand-btn active" id="hand-right-btn" onclick="changeHandedness('right')">右利き 👉</button>
         </div>
     </header>
+
+
+    <div id="screen-start" class="selection-screen">
+      <div class="selection-title">文字式の加減（Step7：文字式の差）</div>
+      <div class="selection-menu">
+        <button onclick="openProblemSelection()">📚 問題選択</button>
+        <button onclick="enterNormalMode()">📝 検定</button>
+      </div>
+    </div>
+    <div id="screen-mondai" class="selection-screen" style="display:none;">
+      <div class="selection-title">📚 問題選択 <span id="mondai-progress-count" style="font-size:14px;font-weight:normal;"></span></div>
+      <div id="mondai-grid-wrap" class="selection-grid"></div>
+      <button class="selection-back" onclick="showSelectionScreen('screen-start')">←開始画面へ</button>
+    </div>
+    <button id="practice-back-btn" onclick="exitPracticeToGrid()">←問題選択へ</button>
 
     <div class="timer-container">
         <div style="display: flex; align-items: center; gap: 15px;">
@@ -997,8 +1109,9 @@ function updateMathJax(elements) {
         resizeApp(); 
         initValidationControls();
             restoreStudentNumber(); 
-        quizData = generateQuizData(); 
-        showStartLayout(); 
+        quizData = generateQuizData();
+        initializeFixedProblems();
+        showSelectionScreen("screen-start"); 
     });
 
     /* ==========================================================================
@@ -1075,7 +1188,7 @@ function updateMathJax(elements) {
         renderInputFields();
 
         const q = quizData[currentQuestionIndex];
-        progressEl.textContent = `第 ${currentQuestionIndex + 1} 問 / 全 6 問`;
+        progressEl.textContent = practiceMode ? `問題 ${practiceCurrentIndex + 1} / 全 300 問` : `第 ${currentQuestionIndex + 1} 問 / 全 6 問`;
         formulaBox.innerHTML = q.html;
         updateMathJax([formulaBox]);
 
