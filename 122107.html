@@ -1229,7 +1229,7 @@ function updateMathJax(elements) {
                 startQuestionTimer();
             } else {
                 showStepError(targetGroup);
-                setHintText(`途中式は<br>「${q.intermediate}$」だよ。<br>そのまま入力しよう。`);
+                setHintText(`途中式は<br>「$${q.intermediate}$」だよ。<br>そのまま入力しよう。`);
             }
             return true;
         }
@@ -1238,7 +1238,7 @@ function updateMathJax(elements) {
         if (activeStep === 'answer') {
             if (userStr !== q.answer) {
                 showStepError(targetGroup);
-                setHintText(`正解は<br>「${q.answer}$」だよ。<br>そのまま入力しよう。`);
+                setHintText(`正解は<br>「$${q.answer}$」だよ。<br>そのまま入力しよう。`);
                 return true;
             }
 
