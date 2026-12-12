@@ -1153,7 +1153,7 @@ function updateMathJax(elements) {
             
             // ▼ 変更点：途中式正解時のリザルトメッセージを非表示化（ヒント枠だけで案内する）
             // 正解時のヒント文言を呼び出し
-            hintBody.innerHTML = HINT_MASTER.intermediate.correct;
+            hintBody.innerHTML = "途中式は正解だよ。<br>最後の答えを<br>一気に計算しよう。";
             renderInputFields();
             startQuestionTimer();
 
@@ -1162,9 +1162,9 @@ function updateMathJax(elements) {
             
             // 不正解時のヒント文言を条件に合わせて呼び出し
             if (q.isBack && !userStr.includes("×")) {
-            hintBody.innerHTML = HINT_MASTER.intermediate.errorBack;
+            hintBody.innerHTML = `正解の途中式は「${q.intermediate}$」だよ。<br>見ながら入力しよう。`;
             } else {
-            hintBody.innerHTML = HINT_MASTER.intermediate.errorDefault;
+            hintBody.innerHTML = `正解の途中式は「${q.intermediate}$」だよ。<br>見ながら入力しよう。`;
             }
         }
         } 
@@ -1867,7 +1867,7 @@ function updateMathJax(elements) {
         },
 
         status: {
-        initial: "まずはノーヒントで！",
+        initial: "「正確に」「素早く」を<br>意識して計算しよう。",
         perfect: "全問ノーミスパーフェクト！",
         finished: "全問終了！",
         correctFirst: "一発正解！<br>『次の問題へ』を押そう。",
@@ -1877,21 +1877,21 @@ function updateMathJax(elements) {
         },
         mistakes: {
         first: {
-            signWrong: "計算は正解。<br>でも、中学生は符号が大事！<br>符号を初めに決める習慣を！",
-            calcWrong: "符号は正解。<br>でも、計算間違いをしているよ。<br>逆数のかけ算にした？約分は？",
-            charWrong: "符号も計算も正解。<br>なのに間違ってるってことは、<br>何か忘れてない？", 
-            otherWrong: "何かが違うよ。<br>もう一度、丁寧に。"
+            signWrong: "計算は合ってるよ。 <br>符号（＋や−）の間違いがないか<br>もう一度確認しよう。",
+            calcWrong: "符号は合ってるよ。 <br>数字の計算間違いがないか、<br>もう一度確認しよう。",
+            charWrong: "符号も計算もバッチリ。<br> 文字xを忘れているよ。", 
+            otherWrong: "何かが違うよ。<br>符号・数字・文字を<br>もう一度確認しよう。"
         },
         stepMode: {
-            stepIntro: "2回間違えたので、<br>「途中式：符号（数×逆数）文字」<br>を書いてみよう！",
-            stepSuccess: "途中式バッチリ！<br>その調子で最後の答えを<br>計算しよう！",
+            stepIntro: "2回間違えたので、<br>途中式を書こう。<br>まずはかっこをはずすよ。",
+            stepSuccess: "途中式は正解だよ。<br>最後の答えを<br>一気に計算しよう。",
             stepWrong: "途中式が違うようだね。<br>「符号（数×逆数）文字」の順序を<br>確かめよう！",
             giveUp: "数の計算を丁寧に。約分も。<br>符号に気を付けて。"
         }
         },
         timeout: {
-        default: "時間切れ！<br>小学校で習った<br>分数×数<br>を思い出して！",
-        stepMode: "時間切れ！<br>符号→（数×逆数）→文字の<br>順番で途中式を作ってみよう！"
+        default: "時間切れ！<br>「途中式」を表示して、<br>計算の進め方を確認しよう。",
+        stepMode: "時間切れ！<br>かっこをはずして、<br>途中式を考えよう！"
         }
     };
 
