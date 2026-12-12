@@ -151,6 +151,16 @@
 
                     <div class="input-block-container" id="dynamic-input-container">
 
+                        <!-- 立式の枠（3段階入力ページで使用） -->
+                        <div class="input-box-group" id="group-formulation" style="display:none;">
+                            <div class="input-label">
+                                <span>立式</span>
+                                <span class="step-badge" id="badge-formulation">入力中</span>
+                            </div>
+                            <div id="math-preview-formulation" class="mathjax-render-zone"></div>
+                            <div id="math-editor-formulation" class="math-editor-container"></div>
+                        </div>
+
                         <!-- 途中式の枠（初期状態は非表示） -->
                         <div class="input-box-group" id="group-expression" style="display: none; ">
                             <div class="input-label">
