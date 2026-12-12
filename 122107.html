@@ -1302,26 +1302,19 @@ function updateMathJax(elements) {
     /* --- 問題のタイムアウトを処理する関数 --- */
     function handleQuestionTimeout() {
         clearInterval(questionTimerId);
-        let targetGroup;
-        if (!isStepMode) {
-        targetGroup = document.getElementById('group-' + activeStep);
-        } else {
-        targetGroup = (currentStep === 1) ? document.getElementById('group-expression') : document.getElementById('group-answer');
-        }
-        
-        showStepError(targetGroup);
-        
-        // ▼ タイムアップ専用ヒントを HINT_MASTER から呼び出し ▼[cite: 4]
+
+        // 122107は「途中式→答え」の2段階入力なので、現在の入力枠を対象にする
+        const targetGroup = document.getElementById('group-' + activeStep);
+        if (targetGroup) showStepError(targetGroup);
+
+        // 122106〜108共通の時間切れヒント
         const hintBody = document.getElementById('hint-text');
-        if (isStepMode && currentStep === 1) {
+        if (hintBody) {
         hintBody.innerHTML = HINT_MASTER.timeout.stepMode;
-        } else {
-        hintBody.innerHTML = HINT_MASTER.timeout.default;
         }
-        
+
         startQuestionTimer(); // タイマー再スタート
     }
-
     /* ==========================================================================
        JS: 入力枠ステップ・MathJaxレンダリング
        ========================================================================== */
