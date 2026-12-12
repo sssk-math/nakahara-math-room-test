@@ -890,6 +890,16 @@
             grid-template-columns: repeat(5, 1fr);
         }
 
+        .mondai-group-heading {
+            grid-column: 1 / -1;
+            padding: 5px 8px 2px;
+            font-size: 13px;
+            font-weight: bold;
+            color: #495057;
+            border-bottom: 1px solid #dee2e6;
+            margin-top: 3px;
+        }
+
         .grid-cell {
             position: relative;
             height: 34px;
