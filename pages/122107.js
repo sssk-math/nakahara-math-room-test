@@ -263,13 +263,13 @@ function checkAnswer(){
    group.className='input-box-group locked-correct';document.getElementById('badge-expression').textContent='正解！';
    currentStep=2;activeEditorId='math-editor-answer';document.getElementById('group-answer').className='input-box-group active-focus';document.getElementById('badge-answer').textContent='入力中';
    setHintText('途中式は正解だよ。<br>最後の答えを<br>一気に計算しよう。');focusDefaultNode('math-editor-answer');refreshMathJaxPreview()
-  }else{showStepError(group);setHintText(`途中式は<br>「${q.intermediate}$」だよ。<br>そのまま入力しよう。`)}
+  }else{showStepError(group);setHintText(`途中式は<br>「$${q.intermediate}$」だよ。<br>そのまま入力しよう。`)}
   return;
  }
  if(value!==q.answer){
   const wasStepMode=isStepMode;showStepError(group);
   if(!wasStepMode&&currentQuestionWrongCount===1)setHintText(getFirstMistakeHint(value,q));
-  else if(wasStepMode)setHintText(`正解は<br>「${q.answer}$」だよ。<br>そのまま入力しよう。`);
+  else if(wasStepMode)setHintText(`正解は<br>「$${q.answer}$」だよ。<br>そのまま入力しよう。`);
   return;
  }
  isCompleted=true;isCorrectState=true;clearInterval(questionTimerId);document.getElementById('countdown-timer').style.display='none';group.className='input-box-group locked-correct';document.getElementById('badge-answer').textContent='正解！';
