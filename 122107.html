@@ -1165,9 +1165,9 @@ function updateMathJax(elements) {
             
             // 不正解時のヒント文言を条件に合わせて呼び出し
             if (q.isBack && !userStr.includes("×")) {
-            hintBody.innerHTML = `途中式は<br>「${q.intermediate}$」だよ。<br>そのまま入力しよう。`;
+            hintBody.innerHTML = `途中式は<br>「$${q.intermediate}$」だよ。<br>そのまま入力しよう。`;
             } else {
-            hintBody.innerHTML = `途中式は<br>「${q.intermediate}$」だよ。<br>そのまま入力しよう。`;
+            hintBody.innerHTML = `途中式は<br>「$${q.intermediate}$」だよ。<br>そのまま入力しよう。`;
             }
         }
         } 
@@ -1198,7 +1198,7 @@ function updateMathJax(elements) {
             }
         } else {
             showStepError(targetGroup);
-            hintBody.innerHTML = `正解は<br>「${q.answer}$」だよ。<br>そのまま入力しよう。`;
+            hintBody.innerHTML = `正解は<br>「$${q.answer}$」だよ。<br>そのまま入力しよう。`;
         }
         }
     }
