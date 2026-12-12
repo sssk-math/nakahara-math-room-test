@@ -146,7 +146,7 @@ try {
       assert.equal(saved[0], 2, 'ノーミス正解が★として保存されること');
       await page.locator('#clear-btn').click();
       await page.waitForFunction(() => practiceCurrentIndex === 1);
-      assert.match(await page.locator('#progress-text, .progress').first().innerText().catch(() => ''), /問題\s*2/);
+      assert.match(await page.locator('#progress').first().innerText().catch(() => ''), /問題\s*2/);
       await page.locator('#clear-all-btn').click();
       await page.locator('#screen-mondai').waitFor({ state: 'visible' });
       assert.ok(await page.locator('#mondai-grid-wrap .grid-cell.star-perfect').count() >= 1, '問題一覧に★が表示されること');
