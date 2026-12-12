@@ -13,7 +13,7 @@ const failures = [];
 async function enterTextThroughApp(page, value) {
   await page.evaluate(text => {
     for (const character of text) {
-      if (!/^[0-9x+\\-]$/.test(character)) {
+      if (!"0123456789x+-()".includes(character)) {
         throw new Error(`自動入力で未対応の文字です: ${character}`);
       }
       pressKey(character);
