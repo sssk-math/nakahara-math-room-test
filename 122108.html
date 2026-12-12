@@ -1448,8 +1448,6 @@ function showStartLayout() {
             activeStep = 'intermediate';
             document.getElementById('group-intermediate').className = "input-box-group active-focus";            const hintBody = document.getElementById('hint-text');
             if (hintBody) hintBody.innerHTML = "立式は正解だよ。<br>続けて「途中式」を入力しよう。";
-const hintBody = document.getElementById('hint-text');
-            if (hintBody) hintBody.textContent = "目指せ！パーフェクト！";
             renderInputFields();
         } else {
             showStepError(targetGroup, "ヒント: 問題文の通りに、かっこをつけて式を作りましょう。");
@@ -1462,8 +1460,6 @@ const hintBody = document.getElementById('hint-text');
             activeStep = 'answer';
             document.getElementById('group-answer').className = "input-box-group active-focus";            const hintBody = document.getElementById('hint-text');
             if (hintBody) hintBody.innerHTML = "途中式は正解だよ。<br>続けて「答え」を入力しよう。";
-const hintBody = document.getElementById('hint-text');
-            if (hintBody) hintBody.textContent = "目指せ！パーフェクト！";
             renderInputFields();
         } else {
             showStepError(targetGroup, "ヒント: かっこをそのままはずした式（並び替えや計算はせず）を入力しましょう。");
