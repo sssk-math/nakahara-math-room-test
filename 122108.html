@@ -1462,7 +1462,7 @@ function showStartLayout() {
             if (hintBody) hintBody.innerHTML = "途中式は正解だよ。<br>続けて「答え」を入力しよう。";
             renderInputFields();
         } else {
-            showStepError(targetGroup, `途中式は<br>「${q.intermediate}$」だよ。<br>そのまま入力しよう。`);
+            showStepError(targetGroup, `途中式は<br>「$${q.intermediate}$」だよ。<br>そのまま入力しよう。`);
         }
         } else if (activeStep === 'answer') {
         if (userStr === q.answer) {
@@ -1488,7 +1488,7 @@ progressEl.textContent = (score === 6) ? "全問ノーミスパーフェクト�
             updateControlKeysState('cleared');
             }
         } else {
-            showStepError(targetGroup, `正解は<br>「${q.answer}$」だよ。<br>そのまま入力しよう。`);
+            showStepError(targetGroup, `正解は<br>「$${q.answer}$」だよ。<br>そのまま入力しよう。`);
         }
         }
     }
