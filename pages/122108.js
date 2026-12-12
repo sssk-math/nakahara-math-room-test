@@ -1,4 +1,107 @@
 
+// 122108専用：320問の固定問題データを決定的に生成する
+function make122108Random(seed) {
+  let state = seed >>> 0;
+  return function() {
+    state += 0x6D2B79F5;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function shuffle122108(items, random) {
+  const list = items.slice();
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  return list;
+}
+function format122108Term(value, first) {
+  if (value === 0) return "";
+  const term = value === 1 ? "x" : value === -1 ? "-x" : value + "x";
+  return !first && value > 0 ? "+" + term : term;
+}
+function format122108Number(value, first) {
+  if (value === 0) return "";
+  return !first && value > 0 ? "+" + value : String(value);
+}
+function make122108Expression(coef, constant, xFirst) {
+  const first = xFirst ? format122108Term(coef, true) : format122108Number(constant, true);
+  const second = xFirst ? format122108Number(constant, first === "") : format122108Term(coef, first === "");
+  return first + second;
+}
+function make122108Intermediate(coef, constant, xFirst) {
+  const first = xFirst ? format122108Term(coef, false) : format122108Number(constant, false);
+  const second = xFirst ? format122108Number(constant, false) : format122108Term(coef, false);
+  return first + second;
+}
+function build122108Question(patternId, values) {
+  const [A, B, C, D] = values;
+  const layout = (patternId - 1) % 4;
+  const firstXFirst = layout < 2;
+  const secondXFirst = layout % 2 === 0;
+  const isAdd = patternId <= 4;
+  const firstExpr = make122108Expression(A, B, firstXFirst);
+  const secondExpr = make122108Expression(C, D, secondXFirst);
+  const intermediate = firstExpr + make122108Intermediate(isAdd ? C : -C, isAdd ? D : -D, secondXFirst);
+  const answerX = isAdd ? A + C : A - C;
+  const answerNumber = isAdd ? B + D : B - D;
+  const answer = (format122108Term(answerX, true) + format122108Number(answerNumber, answerX === "")) || "0";
+  const html = isAdd
+    ? "$" + firstExpr + "$　と　$" + secondExpr + "$　をたす"
+    : "$" + firstExpr + "$　から　$" + secondExpr + "$　をひく";
+  const formulation = "(" + firstExpr + ")" + (isAdd ? "+" : "-") + "(" + secondExpr + ")";
+  return { html, formulation, intermediate, answer, pattern: String(patternId), group: 0, coefficients: { A, B, C, D } };
+}
+function build122108Problems() {
+  const random = make122108Random(122108320);
+  const used = new Set();
+  const problems = [];
+  function tupleFor(group) {
+    for (let attempt = 0; attempt < 200000; attempt++) {
+      const pick = () => Math.floor(random() * 9) + 1;
+      let A, B, C, D;
+      if (group <= 5) {
+        A = pick(); B = pick(); C = pick(); D = pick();
+        if (new Set([A, B, C, D]).size !== 4) continue;
+      } else {
+        const signed = () => (random() < 0.5 ? -1 : 1) * pick();
+        A = signed(); B = signed(); C = signed(); D = signed();
+        if (group <= 10 && !(A > 0 && A > C && B > 0 && B > D)) continue;
+        if (group >= 11 && group <= 25 && !(Math.abs(A) > Math.abs(C) && Math.abs(B) > Math.abs(D))) continue;
+      }
+      const key = [A, B, C, D].join(",");
+      if (used.has(key)) continue;
+      used.add(key);
+      return [A, B, C, D];
+    }
+    throw new Error("122108: 重複しない係数を生成できません（グループ " + group + "）");
+  }
+  function add(group, patternId, values) {
+    const q = build122108Question(patternId, values);
+    q.group = group;
+    problems.push(q);
+  }
+  for (let group = 1; group <= 40; group++) {
+    if (group === 1) {
+      for (let pattern = 1; pattern <= 8; pattern++) add(group, pattern, tupleFor(group));
+    } else if (group >= 2 && group <= 5) {
+      const pairs = [[1,5],[2,6],[3,7],[4,8]];
+      const pairTuples = pairs.map(() => tupleFor(group));
+      const tupleByPattern = new Map();
+      pairs.forEach((pair, i) => pair.forEach(pattern => tupleByPattern.set(pattern, pairTuples[i])));
+      [1,5,2,6,3,7,4,8].forEach(pattern => add(group, pattern, tupleByPattern.get(pattern)));
+    } else {
+      shuffle122108([1,2,3,4,5,6,7,8], random).forEach(pattern => add(group, pattern, tupleFor(group)));
+    }
+  }
+  if (problems.length !== 320) throw new Error("122108: 問題数が320問ではありません");
+  return problems;
+}
+
+
 document.getElementById("mondai-grid-wrap")?.classList.add("mondai-grid-five-columns");
 
 let answerWrongCount = 0;
@@ -19,153 +122,15 @@ const HINT_MASTER = {
 function randInt(min,max){return Math.floor(Math.random()*(max-min+1))+min}
 function randRangeExcludeZero(min,max){let v=0;while(v===0)v=randInt(min,max);return v}
 function generateQuizData() {
-        function formatTerm(coef, isFirst) {
-            if (coef === 0) return "";
-            let res = "";
-            if (coef === 1) res = "x";
-            else if (coef === -1) res = "-x";
-            else res = coef + "x";
-            if (!isFirst && coef > 0) return "+" + res;
-            return res;
-        }
+  const random = make122108Random(Math.floor(Math.random() * 4294967295));
+  const p1 = build122108Question(1, [1,2,3,4].map(() => Math.floor(random()*9)+1));
+  const candidates = shuffle122108([2,3,4,5,6,7,8].map(id => ({
+    id, values: [1,2,3,4].map(() => (random()<0.5?-1:1)*(Math.floor(random()*9)+1))
+  })), random);
+  return [p1, ...candidates.slice(0,5).map(item => build122108Question(item.id,item.values))];
+}
 
-        function formatNum(num, isFirst) {
-            if (num === 0) return "";
-            if (!isFirst && num > 0) return "+" + num;
-            return String(num);
-        }
-
-        function makeExprText(c1, c2, isXFirst) {
-            if (isXFirst) {
-                let t1 = formatTerm(c1, true);
-                let t2 = formatNum(c2, t1 === "");
-                return t1 + t2;
-            } else {
-                let t1 = formatNum(c1, true);
-                let t2 = formatTerm(c2, t1 === "");
-                return t1 + t2;
-            }
-        }
-
-        function makeExprIntermediateAdd(c1, c2, isXFirst) {
-            if (isXFirst) {
-                let t1 = formatTerm(c1, false);
-                let t2 = formatNum(c2, false);
-                return t1 + t2;
-            } else {
-                let t1 = formatNum(c1, false);
-                let t2 = formatTerm(c2, false);
-                return t1 + t2;
-            }
-        }
-
-        function makeExprIntermediateSub(c1, c2, isXFirst) {
-            if (isXFirst) {
-                let t1 = formatTerm(-c1, false);
-                let t2 = formatNum(-c2, false);
-                return t1 + t2;
-            } else {
-                let t1 = formatNum(-c1, false);
-                let t2 = formatTerm(-c2, false);
-                return t1 + t2;
-            }
-        }
-
-        function shuffle(array) {
-            for (let i = array.length - 1; i > 0; i--) {
-                let j = Math.floor(Math.random() * (i + 1));
-                [array[i], array[j]] = [array[j], array[i]];
-            }
-            return array;
-        }
-
-        // 8パターンのうち指定されたパターンの問題を1問生成する
-        function generatePattern(patternId) {
-            let A, B, C, D;
-            if (patternId === 1 || patternId === 5) {
-                A = randInt(1, 9); B = randInt(1, 9); C = randInt(1, 9); D = randInt(1, 9);
-            } else {
-                A = randRangeExcludeZero(-9, 9); B = randRangeExcludeZero(-9, 9);
-                C = randRangeExcludeZero(-9, 9); D = randRangeExcludeZero(-9, 9);
-            }
-
-            let expr1, expr2, qText, formulation, inter, ans, tx, tn, isAdd;
-            isAdd = (patternId <= 4);
-
-            if (patternId === 1 || patternId === 5) { // (Ax+B), (Cx+D)
-                expr1 = makeExprText(A, B, true);
-                expr2 = makeExprText(C, D, true);
-                inter = expr1 + (isAdd ? makeExprIntermediateAdd(C, D, true) : makeExprIntermediateSub(C, D, true));
-                tx = formatTerm(isAdd ? A + C : A - C, true);
-                tn = formatNum(isAdd ? B + D : B - D, tx === "");
-            } else if (patternId === 2 || patternId === 6) { // (Ax+B), (C+Dx)
-                expr1 = makeExprText(A, B, true);
-                expr2 = makeExprText(C, D, false);
-                inter = expr1 + (isAdd ? makeExprIntermediateAdd(C, D, false) : makeExprIntermediateSub(C, D, false));
-                tx = formatTerm(isAdd ? A + D : A - D, true);
-                tn = formatNum(isAdd ? B + C : B - C, tx === "");
-            } else if (patternId === 3 || patternId === 7) { // (A+Bx), (Cx+D)
-                expr1 = makeExprText(A, B, false);
-                expr2 = makeExprText(C, D, true);
-                inter = expr1 + (isAdd ? makeExprIntermediateAdd(C, D, true) : makeExprIntermediateSub(C, D, true));
-                tx = formatTerm(isAdd ? B + C : B - C, true);
-                tn = formatNum(isAdd ? A + D : A - D, tx === "");
-            } else if (patternId === 4 || patternId === 8) { // (A+Bx), (C+Dx)
-                expr1 = makeExprText(A, B, false);
-                expr2 = makeExprText(C, D, false);
-                inter = expr1 + (isAdd ? makeExprIntermediateAdd(C, D, false) : makeExprIntermediateSub(C, D, false));
-                tx = formatTerm(isAdd ? B + D : B - D, true);
-                tn = formatNum(isAdd ? A + C : A - C, tx === "");
-            }
-
-            if (isAdd) {
-                qText = `$${expr1}$ 　と　 $${expr2}$ 　をたす`;
-                formulation = `(${expr1})+(${expr2})`;
-            } else {
-                qText = `$${expr1}$ 　から　 $${expr2}$ 　をひく`;
-                formulation = `(${expr1})-(${expr2})`;
-            }
-            ans = (tx + tn === "") ? "0" : tx + tn;
-
-            return { html: qText, formulation: formulation, intermediate: inter, answer: ans };
-        }
-
-        // 8パターンすべての問題を生成
-        let p1 = generatePattern(1);
-        let p2 = generatePattern(2);
-        let p3 = generatePattern(3);
-        let p4 = generatePattern(4);
-        
-        let p5 = generatePattern(5);
-        let p6 = generatePattern(6);
-        let p7 = generatePattern(7);
-        let p8 = generatePattern(8);
-
-        // 問6は⑤〜⑧の中からランダム
-        let subPatterns = [p5, p6, p7, p8];
-        shuffle(subPatterns);
-        let q6 = subPatterns.pop();
-
-        // 問2〜5は残ったもの（②、③、④、⑤〜⑧の残り3つ）からランダムに4つ
-        let pool = [p2, p3, p4].concat(subPatterns);
-        shuffle(pool);
-        let middle4 = pool.slice(0, 4);
-
-        let finalList = [];
-        finalList.push(p1);     // 問1: ①
-        finalList.push(...middle4); // 問2〜5: 残りからランダム
-        finalList.push(q6);     // 問6: ⑤〜⑧からランダム
-
-        return finalList;
-    }
-
-    /* ==========================================================================
-       13. JS: 画面リサイズ・初期化
-       ========================================================================== */
-const FIXED_PROBLEMS = [{
-  html:"$2x+3$　と　$4x+5$　をたす",
-  formulation:"(2x+3)+(4x+5)", intermediate:"2x+3+4x+5", answer:"6x+8", pattern:"1"
-}];
+let FIXED_PROBLEMS = build122108Problems();
 
 function setHintText(html){const el=document.getElementById("hint-text");if(!el)return;el.innerHTML=html;updateMathJax([el])}
 function resetPageEditor(id){const ed=document.getElementById(id);if(!ed)return;ed.innerHTML="";ed.classList.remove("wide-fraction-mode");createTextBlock(ed,"")}
@@ -204,7 +169,7 @@ function loadQuestion(){
   document.getElementById("group-formulation").className="input-box-group active-focus";
   document.getElementById("badge-formulation").textContent="入力中";
   const q=quizData[currentQuestionIndex];
-  progressEl.textContent=practiceMode?`問題 ${practiceCurrentIndex+1} / 全 ${FIXED_PROBLEMS.length} 問`:`第 ${currentQuestionIndex+1} 問 / 全 6 問`;
+  progressEl.textContent=practiceMode?`問題 ${practiceCurrentIndex+1} / 全 320 問`:`第 ${currentQuestionIndex+1} 問 / 全 6 問`;
   formulaBox.innerHTML=q.html;updateMathJax([formulaBox]);setHintText(HINT_MASTER.status.initial);
   updateControlKeysState("playing");
   setTimeout(()=>{focusDefaultNode("math-editor-formulation");refreshMathJaxPreview()},40);
@@ -327,4 +292,107 @@ function handleCenterBtn(){
 function saveCurrentPracticeResult(){
   const i=practiceCurrentIndex;if(i===null||i===undefined)return;
   const status=currentQuestionWrongCount>0?1:2;practiceProgress[i]=Math.max(practiceProgress[i]||0,status);savePracticeProgress();
+}
+
+
+// 122108専用：320問の問題選択・進捗管理
+function loadPracticeProgress() {
+  try {
+    const raw = localStorage.getItem(PRACTICE_PROGRESS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length === 320 && parsed.every(v => v === 0 || v === 1 || v === 2)) {
+        practiceProgress = parsed; return;
+      }
+    }
+  } catch (e) {}
+  practiceProgress = new Array(320).fill(0);
+}
+function savePracticeProgress() {
+  try { localStorage.setItem(PRACTICE_PROGRESS_KEY, JSON.stringify(practiceProgress)); } catch (e) {}
+}
+function resetPracticeProgress() {
+  practiceProgress = new Array(320).fill(0);
+  savePracticeProgress(); renderKirokuScreen(); renderMondaiGrid();
+}
+function getMondaiGridFocusIndex() {
+  if (practiceProgress.every(status => status >= 1)) {
+    const firstMistake = practiceProgress.findIndex(status => status === 1);
+    return firstMistake >= 0 ? firstMistake : 0;
+  }
+  let focus = 0;
+  for (let i = 0; i < 320; i++) if (i === 0 || practiceProgress[i - 1] >= 1) focus = i;
+  return focus;
+}
+function renderMondaiGrid() {
+  const wrap = document.getElementById("mondai-grid-wrap");
+  if (!wrap) return;
+  wrap.classList.add("mondai-grid-five-columns");
+  let html = "";
+  for (let group = 1; group <= 40; group++) {
+    html += '<div class="mondai-group-heading">第' + group + 'グループ</div>';
+    for (let offset = 0; offset < 8; offset++) {
+      const index = (group - 1) * 8 + offset;
+      const q = FIXED_PROBLEMS[index], status = practiceProgress[index] || 0;
+      const unlocked = index === 0 || practiceProgress[index - 1] >= 1;
+      let cls = "grid-cell", star = "";
+      if (!unlocked) cls += " locked";
+      else if (status === 2) { cls += " star-perfect"; star = '<span class="grid-cell-star star-perfect-mark">★</span>'; }
+      else if (status === 1) { cls += " star-mistake"; star = '<span class="grid-cell-star star-mistake-mark">☆</span>'; }
+      else cls += " available";
+      html += '<button type="button" class="' + cls + '" ' + (unlocked ? 'onclick="startPractice(' + index + ')"' : "disabled") + '>';
+      html += star + '<span class="grid-cell-num">' + (index + 1) + '</span><span class="grid-cell-formula">' + q.html + '</span></button>';
+    }
+  }
+  wrap.innerHTML = html;
+  const target = wrap.querySelectorAll(".grid-cell")[getMondaiGridFocusIndex()];
+  if (target) { target.focus(); target.scrollIntoView({ block: "nearest" }); }
+  updateMathJax([wrap]);
+}
+function startPractice(index) {
+  if (!Number.isInteger(index) || index < 0 || index >= 320 || (index > 0 && practiceProgress[index - 1] < 1)) return;
+  if (!practiceMode) {
+    savedQuizData = quizData; savedCurrentQuestionIndex = currentQuestionIndex;
+    const timer = document.getElementById("timer-display"), best = document.getElementById("best-normal-display");
+    savedTimerDisplayText = timer ? timer.innerText : null; savedBestDisplayText = best ? best.innerText : null;
+    if (timer) timer.innerText = "⏱️ --:--.-";
+    if (best) best.innerText = "ベストタイム(6問): --:--.-";
+  }
+  practiceMode = true; practiceCurrentIndex = index; quizData = [FIXED_PROBLEMS[index]]; currentQuestionIndex = 0;
+  const area = document.getElementById("timer-container-area"); if (area) area.classList.add("practice-disabled");
+  showScreen("screen-kentei");
+  const back = document.getElementById("practice-back-btn");
+  if (back) { back.textContent = "←問題選択へ"; back.style.display = "block"; }
+  startQuizGame();
+}
+function exitPracticeMode() {
+  clearInterval(questionTimerId); clearInterval(timerInterval);
+  practiceMode = false; practiceCurrentIndex = null;
+  quizData = savedQuizData || generateQuizData(); currentQuestionIndex = savedCurrentQuestionIndex || 0;
+  gameStarted = false; isCompleted = false;
+  const timer = document.getElementById("timer-display"), best = document.getElementById("best-normal-display");
+  if (timer && savedTimerDisplayText !== null) timer.innerText = savedTimerDisplayText;
+  if (best && savedBestDisplayText !== null) best.innerText = savedBestDisplayText;
+  const area = document.getElementById("timer-container-area"); if (area) area.classList.remove("practice-disabled");
+  const back = document.getElementById("practice-back-btn"); if (back) back.style.display = "none";
+  showStartLayout();
+}
+function saveCurrentPracticeResult() {
+  if (practiceCurrentIndex === null || practiceCurrentIndex === undefined) return;
+  const status = currentQuestionWrongCount > 0 ? 1 : 2;
+  practiceProgress[practiceCurrentIndex] = Math.max(practiceProgress[practiceCurrentIndex] || 0, status);
+  savePracticeProgress();
+}
+function advancePracticeToNext() {
+  saveCurrentPracticeResult();
+  const next = practiceCurrentIndex + 1;
+  if (next < 320) startPractice(next);
+  else { exitPracticeMode(); showScreen("screen-mondai"); renderMondaiGrid(); }
+}
+function recordPracticeResult() {
+  saveCurrentPracticeResult(); exitPracticeMode(); showScreen("screen-mondai"); renderMondaiGrid();
+}
+function goBackFromKentei() {
+  if (practiceMode) { exitPracticeMode(); showScreen("screen-mondai"); renderMondaiGrid(); }
+  else { clearInterval(questionTimerId); clearInterval(timerInterval); showScreen("screen-start"); }
 }
