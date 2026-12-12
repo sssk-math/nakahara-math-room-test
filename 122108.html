@@ -1235,7 +1235,7 @@ function showStartLayout() {
     // 既存の3行（actionBtn.textContent...など）を消去し、以下に差し替え
     updateControlKeysState('start');
     const hintBody = document.getElementById('hint-text');
-    if (hintBody) hintBody.textContent = "目指せ！パーフェクト！";
+    if (hintBody) hintBody.innerHTML = "「正確に」「素早く」を<br>意識して計算しよう。";
 }
 
     function startQuizGame() {
