@@ -1183,7 +1183,6 @@ function updateMathJax(elements) {
             
             // ▼ 全問クリア時のリザルトメッセージは残す                    hintBody.innerHTML = `全 6 問中 ${score} 問ノーミス正解！<br><br>${HINT_MASTER.status.sendPrompt}`;
             progressEl.textContent = (score === 6) ? "全問ノーミスパーフェクト！" : "全問終了！";
-            hintBody.innerHTML = HINT_MASTER.status.sendPrompt;
             
             updateControlKeysState('finished');
             updateSendButtonState();
