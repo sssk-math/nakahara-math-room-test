@@ -14,6 +14,7 @@ try {
     const context = await browser.newContext();
     const page = await context.newPage();
     const pageErrors = [];
+    page.setDefaultTimeout(10000);
     page.on("pageerror", error => pageErrors.push(error.message));
 
     try {
@@ -28,10 +29,15 @@ try {
       await firstProblem.click();
 
       await page.locator("#screen-kentei").waitFor({ state: "visible" });
-      await page.locator("#action-btn").click();
       await page.waitForFunction(() => {
         const formula = document.querySelector("#formula-box");
         return formula && formula.textContent.trim().length > 0;
+      });
+      await page.locator(".keypad button").filter({ hasText: "7" }).first().click();
+      await page.locator("#action-btn:not([disabled])").click();
+      await page.waitForFunction(() => {
+        const hint = document.querySelector("#hint-text");
+        return hint && hint.textContent.trim().length > 0;
       });
 
       assert.deepEqual(pageErrors, [], `${id}: JavaScript実行時エラーがないこと`);
