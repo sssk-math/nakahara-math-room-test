@@ -257,7 +257,6 @@ function saveCurrentPracticeResult(){if(!practiceMode||practiceCurrentIndex===nu
 function renderMondaiGrid(){
  const wrap=document.getElementById('mondai-grid-wrap');if(!wrap)return;wrap.innerHTML='';
  FIXED_PROBLEMS.forEach((q,i)=>{const status=practiceProgress[i]||0,unlocked=i===0||practiceProgress[i-1]>=1,b=document.createElement('button');b.type='button';b.disabled=!unlocked;b.className='grid-cell '+(!unlocked?'locked':status===2?'star-perfect':status===1?'star-mistake':'available');b.innerHTML=`${status?`<span class="grid-cell-star">${status===2?'★':'☆'}</span>`:''}<span class="grid-cell-num">${i+1}</span><span class="grid-cell-formula">${q.html}</span>`;if(unlocked)b.addEventListener('click',()=>startPractice(i));wrap.appendChild(b)});
- const done=practiceProgress.filter(x=>x>=1).length,perfect=practiceProgress.filter(x=>x===2).length,count=document.getElementById('mondai-progress-count');if(count)count.textContent=`（クリア ${done}/300・★ ${perfect}）`;
  const focus=getMondaiGridFocusIndex(),target=wrap.querySelectorAll('.grid-cell')[focus];if(target){target.focus();target.scrollIntoView({block:'nearest'})}updateMathJax([wrap]);
 }
 function startPractice(index){
