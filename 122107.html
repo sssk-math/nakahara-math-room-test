@@ -1165,9 +1165,9 @@ function updateMathJax(elements) {
             
             // 不正解時のヒント文言を条件に合わせて呼び出し
             if (q.isBack && !userStr.includes("×")) {
-            hintBody.innerHTML = `正解の途中式は「\\${q.intermediate}$」だよ。<br>見ながら入力しよう。`;
+            hintBody.innerHTML = `正解の途中式は「$${q.intermediate}$」だよ。<br>見ながら入力しよう。`;
             } else {
-            hintBody.innerHTML = `正解の途中式は「\\${q.intermediate}$」だよ。<br>見ながら入力しよう。`;
+            hintBody.innerHTML = `正解の途中式は「$${q.intermediate}$」だよ。<br>見ながら入力しよう。`;
             }
         }
         } 
@@ -1198,7 +1198,7 @@ function updateMathJax(elements) {
             }
         } else {
             showStepError(targetGroup);
-            hintBody.innerHTML = `正解は「\\${q.answer}$」だよ。<br>そのまま入力しよう。`;
+            hintBody.innerHTML = `正解は「$${q.answer}$」だよ。<br>そのまま入力しよう。`;
         }
         }
     }
@@ -1873,7 +1873,7 @@ function updateMathJax(elements) {
         correctFirst: "一発正解！<br>『次の問題へ』を押そう。",
         correctFixed: "ナイス修正！<br>『次の問題へ』を押そう。",
         sendPrompt: "全問終了！<br>『送信』ボタンを押そう。",
-        manualStep: "丁寧にいこう。<br>符号、数、文字の順に<br>どうなるかな？<br>数は（◯×◯）の形でかこう。" 
+        manualStep: "かっこをはずして<br>途中式を書いてみよう！" 
         },
         mistakes: {
         first: {
