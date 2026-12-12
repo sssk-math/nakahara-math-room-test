@@ -1718,7 +1718,7 @@ window.addEventListener('DOMContentLoaded', () => {
                 e.preventDefault();
 
                 // 検定終了後：1回目のEnterで送信、送信後のEnterでもう一回
-                if (!practiceMode && currentControlState === 'finished') {
+                if (!practiceMode && actionBtn && ['送信', '送信中', '完了'].includes(actionBtn.textContent.trim())) {
                     if (window.isAlreadySubmitted) {
                         restartQuiz();
                     } else {
