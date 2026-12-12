@@ -3548,7 +3548,7 @@ function showStepError(groupEl,message=""){
   if(!practiceMode&&correctStreakCount!==0){correctStreakCount=0;saveKenteiRecords()}
   if(groupEl){groupEl.classList.remove("error-shake");void groupEl.offsetWidth;groupEl.classList.add("error-shake")}
   if(message)setHintText(message);
-  startQuestionTimer();
+  if(currentQuestionWrongCount>=2)startQuestionTimer();
 }
 
 function checkCurrentStep(){
