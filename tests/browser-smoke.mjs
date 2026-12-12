@@ -56,26 +56,60 @@ try {
       const firstHint = await page.locator("#hint-text").innerText();
       assert.ok(firstHint.trim().length > 0, `${id}: 1回目の誤答でヒントが表示されること`);
 
-      // 2回目の誤答：途中式モードへ切り替わること
-      await clearAnswer(page);
-      await enterTextThroughApp(page, "888888");
-      await page.locator("#action-btn:not([disabled])").click();
-      await page.waitForFunction(() => isStepMode === true);
-      await page.locator("#group-expression").waitFor({ state: "visible" });
+      const expected = await page.evaluate(() => ({
+        formulation: quizData[currentQuestionIndex].formulation,
+        intermediate: quizData[currentQuestionIndex].intermediate,
+        step: quizData[currentQuestionIndex].ansStep,
+        answer: quizData[currentQuestionIndex].answer
+      }));
 
-      // 正しい途中式を入力し、答え欄へ移ること
-      const expectedStep = await page.evaluate(() => quizData[currentQuestionIndex].ansStep);
-      assert.ok(expectedStep, `${id}: 正しい途中式データが存在すること`);
-      await enterTextThroughApp(page, expectedStep);
-      await page.locator("#action-btn:not([disabled])").click();
-      await page.waitForFunction(() =>
-        document.querySelector("#badge-expression")?.textContent.includes("正解")
-      );
+      if (id === "122108") {
+        // 122108は「立式 → 答え（必要時に途中式）」の専用3段階構成
+        assert.ok(expected.formulation && expected.intermediate && expected.answer,
+          "122108: 立式・途中式・答えのデータがそろっていること");
+
+        await clearAnswer(page);
+        await enterTextThroughApp(page, "888888");
+        await page.locator("#action-btn:not([disabled])").click();
+        await page.waitForFunction(() => formulationWrongCount === 2);
+
+        await clearAnswer(page);
+        await enterTextThroughApp(page, expected.formulation);
+        await page.locator("#action-btn:not([disabled])").click();
+        await page.waitForFunction(() => activeEditorId === "math-editor-answer");
+
+        // 答えを2回間違えると途中式が表示されること
+        await enterTextThroughApp(page, "999999");
+        await page.locator("#action-btn:not([disabled])").click();
+        await clearAnswer(page);
+        await enterTextThroughApp(page, "888888");
+        await page.locator("#action-btn:not([disabled])").click();
+        await page.locator("#group-expression").waitFor({ state: "visible" });
+        await page.waitForFunction(() => activeEditorId === "math-editor-expression");
+
+        await enterTextThroughApp(page, expected.intermediate);
+        await page.locator("#action-btn:not([disabled])").click();
+        await page.waitForFunction(() => activeEditorId === "math-editor-answer");
+      } else {
+        // ほかのページは2回の誤答で途中式入力モードへ移ること
+        await clearAnswer(page);
+        await enterTextThroughApp(page, "888888");
+        await page.locator("#action-btn:not([disabled])").click();
+        await page.waitForFunction(() => isStepMode === true);
+        await page.locator("#group-expression").waitFor({ state: "visible" });
+
+        const expectedStep = expected.step;
+        assert.ok(expectedStep, `${id}: 正しい途中式データが存在すること`);
+        await enterTextThroughApp(page, expectedStep);
+        await page.locator("#action-btn:not([disabled])").click();
+        await page.waitForFunction(() =>
+          document.querySelector("#badge-expression")?.textContent.includes("正解")
+        );
+      }
 
       // 正しい答えを入力し、問題が完了すること
-      const expectedAnswer = await page.evaluate(() => quizData[currentQuestionIndex].answer);
-      assert.ok(expectedAnswer, `${id}: 正しい答えデータが存在すること`);
-      await enterTextThroughApp(page, expectedAnswer);
+      assert.ok(expected.answer, `${id}: 正しい答えデータが存在すること`);
+      await enterTextThroughApp(page, expected.answer);
       await page.locator("#action-btn:not([disabled])").click();
       await page.waitForFunction(() => isCompleted === true);
       assert.ok(
