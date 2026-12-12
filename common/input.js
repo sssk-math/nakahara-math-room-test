@@ -6,14 +6,27 @@ function updateMathJax(elements) {
             }
         }
 
+function getInputGroupId(editorId) {
+            return editorId.replace('math-editor-', 'group-');
+        }
+
+function getInputPreviewId(editorId) {
+            return editorId.replace('math-editor-', 'math-preview-');
+        }
+
+function getInputPlaceholder(editorId) {
+            if (editorId === 'math-editor-formulation') return 'ここに立式を入力';
+            if (editorId === 'math-editor-expression') return 'ここに途中式を入力';
+            return 'ここに答えを入力';
+        }
+
 function refreshMathJaxPreview() {
-            ['math-editor-expression', 'math-editor-answer'].forEach(editorId => {
+            ['math-editor-formulation', 'math-editor-expression', 'math-editor-answer'].forEach(editorId => {
                 const ed = document.getElementById(editorId);
                 if (!ed) return;
 
                 // 現在アクティブなエディタに対応するプレビュー領域を決定
-                let previewId = (editorId === 'math-editor-expression') ? 'math-preview-expression' : 'math-preview-answer';
-                const preview = document.getElementById(previewId);
+                const preview = document.getElementById(getInputPreviewId(editorId));
                 if (!preview) return;
 
                 let latex = "";
@@ -36,7 +49,7 @@ function refreshMathJaxPreview() {
                         let val = node.value || "";
 
                         if (val === "" && ed.childNodes.length === 1 && (activeNode !== node || editorId !== activeEditorId)) {
-                            let placeholderText = (editorId === 'math-editor-expression') ? "ここに途中式を入力" : "ここに答えを入力";
+                            let placeholderText = getInputPlaceholder(editorId);
                             preview.innerHTML = `<span style="color:#adb5bd; font-size:16px;">${placeholderText}</span>`;
                             return;
                         }
@@ -50,7 +63,7 @@ function refreshMathJaxPreview() {
                     preview.innerHTML = `$` + latex + `$`;
                     updateMathJax([preview]);
                 } else {
-                    let placeholderText = (editorId === 'math-editor-expression') ? "ここに途中式を入力" : "ここに答えを入力";
+                    let placeholderText = getInputPlaceholder(editorId);
                     preview.innerHTML = `<span style="color:#adb5bd; font-size:16px;">${placeholderText}</span>`;
                 }
 
@@ -103,9 +116,7 @@ function pressKey(key) {
 
             if (!active) return;
             // 入力を始めたら、現在対象となっている枠を赤色（error-shake）から青色（active-focus）にする
-            const targetGroup = (activeEditorId === 'math-editor-expression') 
-                ? document.getElementById('group-expression') 
-                : document.getElementById('group-answer');
+            const targetGroup = document.getElementById(getInputGroupId(activeEditorId));
             if (targetGroup && targetGroup.classList.contains('error-shake')) {
                 targetGroup.classList.remove('error-shake');
                 targetGroup.classList.add('active-focus');
@@ -417,8 +428,7 @@ function focusDefaultNode(editorId = activeEditorId) {
             if (!gameStarted || isCompleted) return;
 
             // 追加：対象の枠がロックされている場合は処理を中断し、選択不可にする
-            const targetGroupId = (editorId === 'math-editor-expression') ? 'group-expression' : 'group-answer';
-            const targetGroup = document.getElementById(targetGroupId);
+            const targetGroup = document.getElementById(getInputGroupId(editorId));
             if (targetGroup && targetGroup.classList.contains('locked-disabled')) {
                 return; 
             }
@@ -428,15 +438,10 @@ function focusDefaultNode(editorId = activeEditorId) {
                 activeEditorId = editorId;
                 
                 // 枠のアクティブクラス（見た目の強調）の切り替え
-                if (editorId === 'math-editor-expression') {
-                    document.getElementById('group-expression').classList.add('active-focus');
-                    document.getElementById('group-answer').classList.remove('active-focus');
-                } else {
-                    document.getElementById('group-answer').classList.add('active-focus');
-                    if (document.getElementById('group-expression')) {
-                        document.getElementById('group-expression').classList.remove('active-focus');
-                    }
-                }
+                document.querySelectorAll('#dynamic-input-container .input-box-group').forEach(group => {
+                    group.classList.remove('active-focus');
+                });
+                if (targetGroup) targetGroup.classList.add('active-focus');
                 
                 // 実際の入力フォーカスを当てる
                 const input = ed.querySelector('.editor-text-node') || ed.querySelector('input');
@@ -479,11 +484,7 @@ function createTextBlock(containerEl, initialValue = "") {
             input.inputMode = 'none'; 
             input.readOnly = true;
             if (containerEl.childNodes.length === 0) {
-                if (containerEl.id === 'math-editor-expression') {
-                    input.placeholder = "ここに途中式を入力";
-                } else {
-                    input.placeholder = "ここに答えを入力";
-                }
+                input.placeholder = getInputPlaceholder(containerEl.id);
             }
                 
             input.addEventListener('keydown', handleEditorKeydown);
