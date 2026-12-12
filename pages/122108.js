@@ -194,7 +194,7 @@ function startQuizGame(){
 }
 
 function loadQuestion(){
-  isCompleted=false;isCorrectState=false;currentQuestionWrongCount=0;answerWrongCount=0;intermediateRevealed=false;currentStep=1;isStepMode=true;activeEditorId="math-editor-formulation";
+  isCompleted=false;isCorrectState=false;currentQuestionWrongCount=0;answerWrongCount=0;formulationWrongCount=0;intermediateRevealed=false;currentStep=1;isStepMode=true;activeEditorId="math-editor-formulation";
   ["formulation","expression","answer"].forEach(step=>{
     const group=document.getElementById("group-"+step);group.style.display=step==="expression"?"none":"flex";group.className="input-box-group locked-disabled";
     document.getElementById("badge-"+step).textContent="ロック中";resetPageEditor("math-editor-"+step);
