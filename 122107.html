@@ -2016,6 +2016,13 @@ function updateMathJax(elements) {
       }catch(e){practiceProgress=new Array(300).fill(0)}
     }
     function savePracticeProgress(){try{localStorage.setItem(PRACTICE_PROGRESS_KEY,JSON.stringify(practiceProgress))}catch(e){}}
+    function formatMs(ms){
+      const totalMs=Math.max(0,Math.round(ms));
+      const min=Math.floor(totalMs/60000);
+      const sec=Math.floor((totalMs%60000)/1000);
+      const tenth=Math.floor((totalMs%1000)/100);
+      return `${String(min).padStart(2,"0")}:${String(sec).padStart(2,"0")}.${tenth}`;
+    }
     function loadKenteiRecords(){
       try{
         const raw=localStorage.getItem(KENTEI_RECORDS_KEY);
