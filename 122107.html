@@ -1948,16 +1948,37 @@ function updateMathJax(elements) {
       return{html:`$${p<=2?L+" - ("+R+")":"("+L+") - ("+R+")"}$`,ansStep:mid,intermediate:mid,answer,pattern:String(p),coefficients:[A,B,C,D]};
     }
     function initializeFixedProblems(){
-      const vals=[];for(let a=-9;a<=9;a++)for(let b=-9;b<=9;b++)for(let c=-9;c<=9;c++)for(let d=-9;d<=9;d++)if(a&&b&&c&&d)vals.push([a,b,c,d]);
-      const specs=[
-        {n:5,ok:([a,b,c,d])=>a>0&&b>0&&c>0&&d>0&&new Set([a,b,c,d]).size===4},
-        {n:5,ok:([a,b,c,d])=>a>0&&b>0&&a>c&&b>d},
-        {n:15,ok:([a,b,c,d])=>Math.abs(a)>Math.abs(c)&&Math.abs(b)>Math.abs(d)},
-        {n:25,ok:()=>true}
-      ],used=new Set(),tuples=[];
-      specs.forEach((sp,g)=>{let n=0;for(const t of seededShuffle(vals.filter(sp.ok),20261212+g*7919)){const k=t.join(",");if(used.has(k))continue;used.add(k);tuples.push(t);if(++n===sp.n)break}if(n!==sp.n)throw Error("係数組合せ不足")});
-      FIXED_PROBLEMS=[];tuples.forEach((t,g)=>{const ps=g===0?[1,2,3,4,5,6]:seededShuffle([1,2,3,4,5,6],90125+g*3571);ps.forEach(p=>FIXED_PROBLEMS.push(makeFixedQuestion(p,...t)))});
-      try{const v=JSON.parse(localStorage.getItem(PRACTICE_PROGRESS_KEY)||"null");practiceProgress=Array.isArray(v)&&v.length===300?v.map(x=>x===1||x===2?x:0):new Array(300).fill(0)}catch(e){practiceProgress=new Array(300).fill(0)}
+      const vals=[];
+      for(let a=-9;a<=9;a++)for(let b=-9;b<=9;b++)for(let c=-9;c<=9;c++)for(let d=-9;d<=9;d++){
+        if(a&&b&&c&&d)vals.push([a,b,c,d]);
+      }
+      const used=new Set();
+      FIXED_PROBLEMS=[];
+      for(let group=0;group<50;group++){
+        const filter=group<5
+          ? ([a,b,c,d])=>a>0&&b>0&&c>0&&d>0&&new Set([a,b,c,d]).size===4
+          : group<10
+            ? ([a,b,c,d])=>a>0&&b>0&&a>c&&b>d
+            : group<25
+              ? ([a,b,c,d])=>Math.abs(a)>Math.abs(c)&&Math.abs(b)>Math.abs(d)
+              : ()=>true;
+        const chosen=[];
+        for(const tuple of seededShuffle(vals.filter(filter),20261212+group*7919)){
+          const key=tuple.join(",");
+          if(used.has(key))continue;
+          used.add(key);chosen.push(tuple);
+          if(chosen.length===6)break;
+        }
+        if(chosen.length!==6)throw Error("固定問題の係数組合せを確保できませんでした");
+        const patterns=group===0?[1,2,3,4,5,6]:seededShuffle([1,2,3,4,5,6],90125+group*3571);
+        const tupleByPattern=new Map();
+        [1,2,3,4,5,6].forEach((pattern,index)=>tupleByPattern.set(pattern,chosen[index]));
+        patterns.forEach(pattern=>FIXED_PROBLEMS.push(makeFixedQuestion(pattern,...tupleByPattern.get(pattern))));
+      }
+      try{
+        const v=JSON.parse(localStorage.getItem(PRACTICE_PROGRESS_KEY)||"null");
+        practiceProgress=Array.isArray(v)&&v.length===300?v.map(x=>x===1||x===2?x:0):new Array(300).fill(0);
+      }catch(e){practiceProgress=new Array(300).fill(0)}
     }
     function savePracticeProgress(){try{localStorage.setItem(PRACTICE_PROGRESS_KEY,JSON.stringify(practiceProgress))}catch(e){}}
     function showSelectionScreen(id){
