@@ -1,5 +1,6 @@
 
 let answerWrongCount = 0;
+let formulationWrongCount = 0;
 let intermediateRevealed = false;
 
 const HINT_MASTER = {
@@ -169,7 +170,7 @@ function resetPageEditor(id){const ed=document.getElementById(id);if(!ed)return;
 
 function showStartLayout(){
   window.isAlreadySubmitted=false;gameStarted=false;isCompleted=false;isCorrectState=false;
-  currentQuestionWrongCount=0;answerWrongCount=0;intermediateRevealed=false;isStepMode=true;currentStep=1;activeEditorId="math-editor-formulation";
+  currentQuestionWrongCount=0;answerWrongCount=0;formulationWrongCount=0;intermediateRevealed=false;isStepMode=true;currentStep=1;activeEditorId="math-editor-formulation";
   if(numberField)numberField.disabled=false;
   clearInterval(questionTimerId);clearInterval(timerInterval);
   progressEl.textContent="第 - 問／全 6 問";
@@ -261,7 +262,7 @@ function checkCurrentStep(){
   if(/(^|[+\-*/()])-?1x/.test(value)){showStepError(group,HINT_MASTER.rules.noOneX);return}
   if(stage===1){
     if(value===q.formulation){group.className="input-box-group locked-correct";document.getElementById("badge-formulation").textContent="正解！";isStepMode=false;currentStep=3;setHintText("立式は正解だよ。<br>続けて答えを入力しよう。");setActivePageStep("answer")}
-    else showStepError(group,"ヒント: 問題文の通りに、かっこをつけて式を作りましょう。");
+    else {formulationWrongCount++;showStepError(group,formulationWrongCount===1?"問題文通りに、<br>かっこをつけて立式しよう。":`立式は<br>「${q.formulation}$」だよ<br>そのまま入力しよう。`);}
     return;
   }
   if(stage===2){
