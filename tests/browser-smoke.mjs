@@ -126,6 +126,91 @@ try {
       await context.close();
     }
   }
+
+  // 追加確認1：問題選択モードの★記録、次の問題への移動、再読み込み後の保持
+  {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    page.setDefaultTimeout(10000);
+    try {
+      await page.goto(baseUrl + '/122101.html', { waitUntil: 'domcontentloaded' });
+      await page.evaluate(() => localStorage.clear());
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.getByRole('button', { name: /問題選択/ }).click();
+      await page.locator('#mondai-grid-wrap .grid-cell:not([disabled])').first().click();
+      const answer = await page.evaluate(() => quizData[currentQuestionIndex].answer);
+      await enterTextThroughApp(page, answer);
+      await page.locator('#action-btn:not([disabled])').click();
+      await page.waitForFunction(() => isCompleted === true);
+      const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('doukou_no_wa_practice_progress_v1')));
+      assert.equal(saved[0], 2, 'ノーミス正解が★として保存されること');
+      await page.locator('#clear-btn').click();
+      await page.waitForFunction(() => practiceCurrentIndex === 1);
+      assert.match(await page.locator('#progress-text, .progress').first().innerText().catch(() => ''), /問題\s*2/);
+      await page.locator('#clear-all-btn').click();
+      await page.locator('#screen-mondai').waitFor({ state: 'visible' });
+      assert.ok(await page.locator('#mondai-grid-wrap .grid-cell.star-perfect').count() >= 1, '問題一覧に★が表示されること');
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.getByRole('button', { name: /問題選択/ }).click();
+      await page.locator('#mondai-grid-wrap .grid-cell.star-perfect').first().waitFor({ state: 'visible' });
+      console.log('PASS 追加：★保存 → 次の問題 → 再読み込み後の進捗保持');
+    } finally { await context.close(); }
+  }
+
+  // 追加確認2：途中式の手動表示、☆記録、次の問題への移動
+  {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    page.setDefaultTimeout(10000);
+    try {
+      await page.goto(baseUrl + '/122101.html', { waitUntil: 'domcontentloaded' });
+      await page.evaluate(() => localStorage.clear());
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.getByRole('button', { name: /問題選択/ }).click();
+      await page.locator('#mondai-grid-wrap .grid-cell:not([disabled])').first().click();
+      const expected = await page.evaluate(() => ({ step: quizData[currentQuestionIndex].ansStep, answer: quizData[currentQuestionIndex].answer }));
+      await page.locator('#clear-btn').click();
+      await page.locator('#group-expression').waitFor({ state: 'visible' });
+      assert.equal(await page.evaluate(() => isStepMode), true, '途中式ボタンで途中式入力モードになること');
+      await enterTextThroughApp(page, expected.step);
+      await page.locator('#action-btn:not([disabled])').click();
+      await page.waitForFunction(() => activeEditorId === 'math-editor-answer');
+      await enterTextThroughApp(page, expected.answer);
+      await page.locator('#action-btn:not([disabled])').click();
+      await page.waitForFunction(() => isCompleted === true);
+      const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('doukou_no_wa_practice_progress_v1')));
+      assert.equal(saved[0], 1, '途中式を使ったクリアが☆として保存されること');
+      await page.locator('#clear-btn').click();
+      await page.waitForFunction(() => practiceCurrentIndex === 1);
+      console.log('PASS 追加：途中式の手動表示 → ☆保存 → 次の問題');
+    } finally { await context.close(); }
+  }
+
+  // 追加確認3：検定6問終了時の結果表示
+  {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    page.setDefaultTimeout(10000);
+    try {
+      await page.goto(baseUrl + '/122101.html', { waitUntil: 'domcontentloaded' });
+      await page.getByRole('button', { name: /検定/ }).click();
+      await page.locator('#action-btn').click();
+      for (let i = 0; i < 6; i++) {
+        const answer = await page.evaluate(() => quizData[currentQuestionIndex].answer);
+        await enterTextThroughApp(page, answer);
+        await page.locator('#action-btn:not([disabled])').click();
+        await page.waitForFunction((index) => isCompleted === true && currentQuestionIndex === index, i);
+        if (i < 5) {
+          await page.locator('#action-btn:not([disabled])').click();
+          await page.waitForFunction((index) => currentQuestionIndex === index + 1 && isCompleted === false, i);
+        }
+      }
+      assert.match(await page.locator('#hint-text').innerText(), /全\s*6\s*問中\s*6\s*問/);
+      assert.match(await page.locator('#action-btn').innerText(), /送信/);
+      assert.equal(await page.evaluate(() => isCorrectState), true, '6問終了時に検定が完了状態になること');
+      console.log('PASS 追加：検定6問終了時の結果表示');
+    } finally { await context.close(); }
+  }
 } finally {
   await browser.close();
 }
