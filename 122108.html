@@ -1713,9 +1713,20 @@ window.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            // 検定画面のEnterはフォーカス位置に関係なく、開始・判定・次の問題へ進む
+            // 検定画面のEnterはフォーカス位置に関係なく操作する
             if (visibleScreen.id === 'screen-kentei' && e.key === 'Enter') {
                 e.preventDefault();
+
+                // 検定終了後：1回目のEnterで送信、送信後のEnterでもう一回
+                if (!practiceMode && currentControlState === 'finished') {
+                    if (window.isAlreadySubmitted) {
+                        restartQuiz();
+                    } else {
+                        manualSendToGoogleForm();
+                    }
+                    return;
+                }
+
                 if (!gameStarted || isCompleted) {
                     handleAction();
                 } else if (actionBtn && !actionBtn.disabled) {
