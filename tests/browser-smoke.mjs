@@ -127,7 +127,7 @@ try {
     }
   }
 
-  // 追加確認0：唯一の送信ボタンをクリックすると送信処理が1回実行されること
+  // 追加確認0：検定終了後は終了表示・N再挑戦・Backspaceで開始画面へ戻る
   for (const id of pageIds) {
     const context = await browser.newContext();
     const page = await context.newPage();
@@ -141,25 +141,37 @@ try {
         isCorrectState = true;
         currentControlState = "finished";
         practiceMode = false;
-        window.isAlreadySubmitted = false;
-        confirmedStudentNumber = "1234";
-        numberField.value = "1234";
-        isConfirmed = true;
-        actionBtn.textContent = "送信";
-        actionBtn.disabled = false;
-        window.__formSubmitCount = 0;
-        window.executeFormSubmit = () => { window.__formSubmitCount++; };
+        window.isAlreadySubmitted = true;
+        actionBtn.textContent = "終了";
+        actionBtn.disabled = true;
+        window.__restartCount = 0;
+        window.restartQuiz = () => { window.__restartCount++; };
       });
-      await page.locator("#action-btn").click();
-      assert.equal(await page.evaluate(() => window.__formSubmitCount), 1,
-        `${id}: 画面上の唯一の送信ボタンで送信処理が1回実行されること`);
-      console.log(`PASS ${id}: 単独送信ボタンのクリック`);
+
+      assert.equal(await page.locator("#action-btn").innerText(), "終了",
+        `${id}: 終了表示になること`);
+      assert.equal(await page.locator("#action-btn").isDisabled(), true,
+        `${id}: 終了ボタンは操作できないこと`);
+
+      await page.keyboard.press("Enter");
+      assert.equal(await page.evaluate(() => window.__restartCount), 0,
+        `${id}: 終了後のEnterでは再スタートしないこと`);
+
+      await page.keyboard.press("n");
+      assert.equal(await page.evaluate(() => window.__restartCount), 1,
+        `${id}: Nで再スタートすること`);
+
+      await page.evaluate(() => { window.__restartCount = 0; });
+      await page.keyboard.press("Backspace");
+      assert.equal(await page.locator("#screen-start").evaluate(el => getComputedStyle(el).display !== "none"), true,
+        `${id}: Backspaceで開始画面に戻ること`);
+      console.log(`PASS ${id}: 終了後のN・Backspace・Enter操作`);
     } finally {
       await context.close();
     }
   }
 
-  // 追加確認1：検定終了後のEnterが画面上の送信ボタンを通ること
+  // 追加確認1：終了後の画面ボタンでも再挑戦・開始画面への復帰ができること
   for (const id of pageIds) {
     const context = await browser.newContext();
     const page = await context.newPage();
@@ -170,36 +182,23 @@ try {
         showScreen("screen-kentei");
         gameStarted = true;
         isCompleted = true;
-        isCorrectState = true;
         currentControlState = "finished";
         practiceMode = false;
-        window.isAlreadySubmitted = false;
-        actionBtn.textContent = "送信";
-        actionBtn.disabled = false;
-        window.__sendClickCount = 0;
-        window.manualSendToGoogleForm = () => { window.__sendClickCount++; };
-      });
-      await page.keyboard.press("Enter");
-      assert.equal(await page.evaluate(() => window.__sendClickCount), 1,
-        `${id}: Enterで送信ボタンのonclick経由の処理が1回実行されること`);
-
-      await page.evaluate(() => {
-        actionBtn.textContent = "送信中";
-        window.isAlreadySubmitted = true;
         window.__restartCount = 0;
         window.restartQuiz = () => { window.__restartCount++; };
       });
-      await page.keyboard.press("Enter");
-      assert.equal(await page.evaluate(() => window.__restartCount), 0,
-        `${id}: 送信中はEnterで再スタートしないこと`);
+      await page.locator("#clear-btn").click();
+      assert.equal(await page.evaluate(() => window.__restartCount), 1,
+        `${id}: もう一回ボタンで再スタートすること`);
 
       await page.evaluate(() => {
-        actionBtn.textContent = "完了";
+        showScreen("screen-kentei");
+        currentControlState = "finished";
       });
-      await page.keyboard.press("Enter");
-      assert.equal(await page.evaluate(() => window.__restartCount), 1,
-        `${id}: 送信完了後のEnterで再スタートすること`);
-      console.log(`PASS ${id}: Enter送信 → 送信中ロック → 完了後再スタート`);
+      await page.locator("#clear-all-btn").click();
+      assert.equal(await page.locator("#screen-start").evaluate(el => getComputedStyle(el).display !== "none"), true,
+        `${id}: 戻るボタンで開始画面に戻ること`);
+      console.log(`PASS ${id}: 終了後のボタン操作`);
     } finally {
       await context.close();
     }
