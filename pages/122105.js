@@ -6,7 +6,7 @@ const HINT_MASTER = {
         finished: "全問終了！",
         correctFirst: "一発正解！<br>『次の問題へ』を押そう。",
         correctFixed: "ナイス修正！<br>『次の問題へ』を押そう。",
-        sendPrompt: "全問終了！<br>『送信』ボタンを押そう。",
+        sendPrompt: "全問終了！<br>もう一回・・・[N]<br>戻る・・・[Backspace]",
         manualStep: "「文字の項→数字の項」の順に<br>並び替えた途中式を書こう！" 
         },
         // ② ミスを重ねたときのアドバイス
