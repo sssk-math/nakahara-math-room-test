@@ -270,6 +270,18 @@
                 return;
             }
 
+            // 検定終了後の操作：Nで再挑戦、Enterは何もしない
+            if (visibleScreen.id === 'screen-kentei' &&
+                !practiceMode && currentControlState === 'finished') {
+                if (e.key.toLowerCase() === 'n') {
+                    e.preventDefault();
+                    restartQuiz();
+                } else if (e.key === 'Enter') {
+                    e.preventDefault();
+                }
+                return;
+            }
+
             // 検定画面のEnterはフォーカス位置に関係なく、開始・判定・次の問題へ進む
             if (visibleScreen.id === 'screen-kentei' && e.key === 'Enter') {
                 e.preventDefault();
