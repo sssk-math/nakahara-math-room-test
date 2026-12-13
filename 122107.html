@@ -1107,7 +1107,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.2</div>
+            <div class="version-label">ver.3</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">文字式の加減</div>
                 <div class="start-title-sub">Step7：文字式の差</div>
@@ -3034,11 +3034,11 @@ function stopTimerClockAndEvaluate() {
                 executeFormSubmit(numInput, "", lastClearTimeText, score);
                 window.isAlreadySubmitted = true; 
                 
-                const sendBtnBottom = document.getElementById('action-btn');
-                if (sendBtnBottom) {
-                    sendBtnBottom.textContent = "完了";
-                    sendBtnBottom.disabled = true;
-                    sendBtnBottom.className = "key clear-btn";
+                
+                if (actionBtn) {
+                    actionBtn.textContent = "完了";
+                    actionBtn.disabled = true;
+                    actionBtn.className = "key clear-btn";
                 }
                 if (numberField) numberField.disabled = true;
             } else {
@@ -3258,16 +3258,16 @@ function updateSendButtonState() {
             if (window.isAlreadySubmitted) return;
 
             const numVal = getStudentNumber();
-            const sendBtnBottom = document.getElementById('action-btn');   
+               
 
             // 生徒番号が4桁で確定(isConfirmed)しており、かつゲームクリア状態であれば送信可能
             const canSend = (isCorrectState && numVal !== "" && /^\d{4}$/.test(numVal) && isConfirmed);
             
             if (currentControlState === 'finished') {
-                if (sendBtnBottom) {
-                    sendBtnBottom.disabled = !canSend;
-                    if (!canSend) sendBtnBottom.className = "key clear-btn"; 
-                    else sendBtnBottom.className = "key action-btn judge-mode"; 
+                if (actionBtn) {
+                    actionBtn.disabled = !canSend;
+                    if (!canSend) actionBtn.className = "key clear-btn"; 
+                    else actionBtn.className = "key action-btn judge-mode"; 
                 }
             }
         }
@@ -3302,12 +3302,12 @@ function manualSendToGoogleForm() {
                 return;
             }
             
-            const sendBtnBottom = document.getElementById('action-btn'); 
+             
             
-            if (currentControlState === 'finished' && sendBtnBottom) {
-                sendBtnBottom.textContent = "送信中";
-                sendBtnBottom.disabled = true;
-                sendBtnBottom.className = "key clear-btn"; 
+            if (currentControlState === 'finished' && actionBtn) {
+                actionBtn.textContent = "送信中";
+                actionBtn.disabled = true;
+                actionBtn.className = "key clear-btn"; 
             }
             
             // データ送信
@@ -3321,9 +3321,9 @@ function manualSendToGoogleForm() {
             if (tooltip) tooltip.classList.remove('show');
         
             setTimeout(() => { 
-                if (currentControlState === 'finished' && sendBtnBottom) {
-                    sendBtnBottom.textContent = "完了";
-                    sendBtnBottom.className = "key clear-btn"; 
+                if (currentControlState === 'finished' && actionBtn) {
+                    actionBtn.textContent = "完了";
+                    actionBtn.className = "key clear-btn"; 
                 }
             }, 1000);
         }
