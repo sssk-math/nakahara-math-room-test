@@ -42,7 +42,6 @@ function initValidationControls() {
                     confirmedStudentNumber = '';
                     isConfirmed = false;
                     errorDisplay.style.display = 'none';
-                    updateSendButtonState();
                 }
                 tooltip.classList.add('show');
                 numberField.focus();
@@ -60,7 +59,6 @@ function initValidationControls() {
                     errorDisplay.style.display = 'none';
                     tooltip.classList.remove('show');
                     numberField.blur();
-                    updateSendButtonState();
                 }
             });
         }
