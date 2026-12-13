@@ -193,7 +193,13 @@ function pressKey(key) {
                 }
 
                 const start = active.selectionStart;
-                active.value = active.value.substring(0, start) + key + active.value.substring(active.selectionEnd);
+                const end = active.selectionEnd;
+                const currentLength = getCombinedUserAnswer().length;
+                const replacedLength = end - start;
+                if (currentLength - replacedLength + key.length > 15) {
+                    return;
+                }
+                active.value = active.value.substring(0, start) + key + active.value.substring(end);
                 active.selectionStart = active.selectionEnd = start + key.length;
             }
 
@@ -340,9 +346,9 @@ function updateControlKeysState(state) {
                     clearAllBtn.disabled = true;
                 }
             } else if (state === 'finished') {
-                actionBtn.textContent = "送信";
-                actionBtn.className = "key action-btn judge-mode";
-                actionBtn.disabled = false;
+                actionBtn.textContent = "終了";
+                actionBtn.className = "key clear-btn";
+                actionBtn.disabled = true;
                 clearBtn.textContent = "もう一回";
                 clearBtn.className = "key action-btn";
                 clearBtn.disabled = false;
@@ -502,6 +508,8 @@ function convertDenominatorToFraction() {
                 }
                 if (!currentInputNode) return;
                 const currentText = currentInputNode.value || "";
+                // 分数化すると表示上の「/」が1文字増えるため、15文字を超える場合は変換しない
+                if (getCombinedUserAnswer().length + 1 > 15) return;
                 
                 // 末尾の連続する数字だけを抽出し、手前の記号と切り分ける
                 const match = currentText.match(/^(.*?)(\d+)$/);
