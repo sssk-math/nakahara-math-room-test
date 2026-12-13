@@ -1122,7 +1122,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.2</div>
+            <div class="version-label">ver.3</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">文字式の加減</div>
                 <div class="start-title-sub">Step8【Final】：文字式の和差</div>
@@ -3174,11 +3174,11 @@ function stopTimerClockAndEvaluate() {
                 executeFormSubmit(numInput, "", lastClearTimeText, score);
                 window.isAlreadySubmitted = true; 
                 
-                const sendBtnBottom = document.getElementById('action-btn');
-                if (sendBtnBottom) {
-                    sendBtnBottom.textContent = "完了";
-                    sendBtnBottom.disabled = true;
-                    sendBtnBottom.className = "key clear-btn";
+                
+                if (actionBtn) {
+                    actionBtn.textContent = "完了";
+                    actionBtn.disabled = true;
+                    actionBtn.className = "key clear-btn";
                 }
                 if (numberField) numberField.disabled = true;
             } else {
