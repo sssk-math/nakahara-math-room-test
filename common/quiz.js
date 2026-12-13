@@ -368,7 +368,7 @@ function handleAction() {
                     return;
                 }
                 if (currentControlState === 'finished') {
-                    manualSendToGoogleForm();
+                    return;
                     return;
                 }
                 nextQuestion();
