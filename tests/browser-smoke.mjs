@@ -286,7 +286,9 @@ try {
         }
       }
       assert.match(await page.locator('#hint-text').innerText(), /全\s*6\s*問中\s*6\s*問/);
-      assert.match(await page.locator('#action-btn').innerText(), /送信/);
+      assert.equal(await page.locator('#action-btn').innerText(), '終了');
+      assert.equal(await page.locator('#action-btn').isDisabled(), true);
+      assert.match(await page.locator('#hint-text').innerText(), /もう一回.*N.*戻る.*Backspace/s);
       assert.equal(await page.evaluate(() => isCorrectState), true, '6問終了時に検定が完了状態になること');
 
       console.log('PASS 追加：検定6問終了時の結果表示');
