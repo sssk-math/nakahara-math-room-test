@@ -179,7 +179,6 @@ function checkAnswer() {
                     progressEl.textContent = (score === 6) ? HINT_MASTER.status.perfect : HINT_MASTER.status.finished;
 
                     updateControlKeysState('finished');
-                    updateSendButtonState();
                 } else {
 
                     if (currentQuestionWrongCount === 0) hintBody.innerHTML = HINT_MASTER.status.correctFirst;
@@ -367,10 +366,7 @@ function handleAction() {
                     advancePracticeToNext();
                     return;
                 }
-                if (currentControlState === 'finished') {
-                    manualSendToGoogleForm();
-                    return;
-                }
+                if(currentControlState==='finished'){return}
                 nextQuestion();
                 return;
             }
