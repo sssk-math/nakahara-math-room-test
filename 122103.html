@@ -1094,7 +1094,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.3</div>
+            <div class="version-label">ver.4</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">文字式の加減</div>
                 <div class="start-title-sub">Step3：同類項の和差</div>
@@ -1568,27 +1568,21 @@
                 return;
             }
 
-            // 検定画面のEnterはフォーカス位置に関係なく操作する
+            // 検定終了後の操作：Nで再挑戦、Enterは何もしない
+            if (visibleScreen.id === 'screen-kentei' &&
+                !practiceMode && currentControlState === 'finished') {
+                if (e.key.toLowerCase() === 'n') {
+                    e.preventDefault();
+                    restartQuiz();
+                } else if (e.key === 'Enter') {
+                    e.preventDefault();
+                }
+                return;
+            }
+
+            // 検定中のEnterは従来どおり解答・判定に使用する
             if (visibleScreen.id === 'screen-kentei' && e.key === 'Enter') {
                 e.preventDefault();
-
-                // 検定終了後：画面上のボタンと同じクリック処理を実行
-                if (!practiceMode && actionBtn && ['送信', '送信中', '完了'].includes(actionBtn.textContent.trim())) {
-                    const buttonState = actionBtn.textContent.trim();
-
-                    // 送信演出中はEnterを受け付けない
-                    if (buttonState === '送信中') return;
-
-                    // 送信完了後のEnterで「もう一回」
-                    if (buttonState === '完了' && window.isAlreadySubmitted) {
-                        restartQuiz();
-                    } else if (buttonState === '送信' && !actionBtn.disabled) {
-                        // ボタンのonclick（handleAction）を通して送信する
-                        actionBtn.click();
-                    }
-                    return;
-                }
-
                 if (!gameStarted || isCompleted) {
                     handleAction();
                 } else if (actionBtn && !actionBtn.disabled) {
@@ -2312,9 +2306,9 @@ function updateControlKeysState(state) {
                     clearAllBtn.disabled = true;
                 }
             } else if (state === 'finished') {
-                actionBtn.textContent = "送信";
-                actionBtn.className = "key action-btn judge-mode";
-                actionBtn.disabled = false;
+                actionBtn.textContent = "終了";
+                actionBtn.className = "key clear-btn";
+                actionBtn.disabled = true;
                 clearBtn.textContent = "もう一回";
                 clearBtn.className = "key action-btn";
                 clearBtn.disabled = false;
@@ -2919,7 +2913,6 @@ function handleAction() {
                     return;
                 }
                 if (currentControlState === 'finished') {
-                    manualSendToGoogleForm();
                     return;
                 }
                 nextQuestion();
@@ -3262,21 +3255,10 @@ function advancePracticeToNext() {
 
 
 function updateSendButtonState() {
-            // すでに送信完了している場合は状態を上書きしない
-            if (window.isAlreadySubmitted) return;
-
-            const numVal = getStudentNumber();
-               
-
-            // 生徒番号が4桁で確定(isConfirmed)しており、かつゲームクリア状態であれば送信可能
-            const canSend = (isCorrectState && numVal !== "" && /^\d{4}$/.test(numVal) && isConfirmed);
-            
-            if (currentControlState === 'finished') {
-                if (actionBtn) {
-                    actionBtn.disabled = !canSend;
-                    if (!canSend) actionBtn.className = "key clear-btn"; 
-                    else actionBtn.className = "key action-btn judge-mode"; 
-                }
+            if (currentControlState === 'finished' && actionBtn) {
+                actionBtn.textContent = "終了";
+                actionBtn.disabled = true;
+                actionBtn.className = "key clear-btn";
             }
         }
 
