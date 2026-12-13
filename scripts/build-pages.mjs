@@ -1,4 +1,4 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 const root = process.cwd();
@@ -18,6 +18,8 @@ const template = await readFile(path.join(root, "templates/main.html"), "utf8");
 const css = await readFile(path.join(root, "templates/styles.css"), "utf8");
 const modules = await Promise.all(order.map(name => readFile(path.join(root, "common", name), "utf8")));
 const outputs = [];
+const outputDirectory = path.join(root, "122");
+await mkdir(outputDirectory, { recursive: true });
 
 for (const [outputName, config] of Object.entries(pages)) {
   const pageCode = await readFile(path.join(root, config.pageFile), "utf8");
@@ -36,6 +38,6 @@ for (const [outputName, config] of Object.entries(pages)) {
   outputs.push({ outputName, html });
 }
 for (const output of outputs) {
-  await writeFile(path.join(root, output.outputName), output.html, "utf8");
+  await writeFile(path.join(outputDirectory, output.outputName), output.html, "utf8");
   console.log("Built " + output.outputName);
 }
