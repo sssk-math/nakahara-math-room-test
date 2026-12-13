@@ -116,7 +116,7 @@ const HINT_MASTER = {
     perfect: "全問ノーミスパーフェクト！", finished: "全問終了！",
     correctFirst: "一発正解！<br>『次の問題へ』を押そう。",
     correctFixed: "ナイス修正！<br>『次の問題へ』を押そう。",
-    sendPrompt: "全問終了！<br>『送信』ボタンを押そう。"
+    sendPrompt: "全問終了！<br>もう一回・・・[N]<br>戻る・・・[Backspace]"
   },
   timeout: { stepMode: "時間切れ！<br>かっこをはずして、<br>途中式を考えよう！" }
 };
@@ -253,7 +253,7 @@ function checkCurrentStep(){
   if(currentQuestionIndex===quizData.length-1){
     stopTimerClockAndEvaluate();progressEl.textContent=score===6?HINT_MASTER.status.perfect:HINT_MASTER.status.finished;
     setHintText(`全 6 問中 ${score} 問ノーミス正解！<br><br>${HINT_MASTER.status.sendPrompt}`);
-    updateControlKeysState("finished");updateSendButtonState();
+    updateControlKeysState("finished");
   }else{
     setHintText(currentQuestionWrongCount===0?HINT_MASTER.status.correctFirst:HINT_MASTER.status.correctFixed);
     updateControlKeysState("cleared");
@@ -264,7 +264,7 @@ function handleAction(){
   if(!gameStarted){startQuizGame();return}
   if(isCompleted){
     if(practiceMode)advancePracticeToNext();
-    else if(currentControlState==="finished")manualSendToGoogleForm();
+    else if(currentControlState==="finished")
     else nextQuestion();
     return;
   }
