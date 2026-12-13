@@ -17,7 +17,7 @@ const HINT_MASTER = {
         finished: "全問終了！",
         correctFirst: "一発正解！<br>『次の問題へ』を押そう。",
         correctFixed: "ナイス修正！<br>『次の問題へ』を押そう。",
-        sendPrompt: "全問終了！<br>『送信』ボタンを押そう。",
+        sendPrompt: "全問終了！<br>もう一回・・・[N]<br>戻る・・・[Backspace]",
         manualStep: "丁寧にいこう。<br>符号、数、文字の順に<br>どうなるかな？<br>数は（◯×◯）の形でかこう。" 
         },
         mistakes: {
