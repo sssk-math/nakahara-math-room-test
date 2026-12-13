@@ -1150,6 +1150,38 @@
                 <div class="start-title-main">方程式</div>
                 <div class="start-title-sub">Step6：基本の一次方程式</div>
             </div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <div class="number-field-wrapper" id="wrapper-area">
+                    <input type="text" id="number-field" class="login-input" placeholder="生徒番号" readonly autocomplete="off">
+                    
+                    <div class="input-tooltip" id="number-tooltip">
+                        <div class="tooltip-hint">
+                            💡 1年2組34番 → 「1234」<br>
+                            <span style="font-size: 10px; color: #888;">クラス: 1〜5組 / 番号: 01〜35</span>
+                        </div>
+                        
+                        <div class="keypad-mini">
+                            <button class="key-mini" onclick="pressNum('7')">7</button>
+                            <button class="key-mini" onclick="pressNum('8')">8</button>
+                            <button class="key-mini" onclick="pressNum('9')">9</button>
+                            
+                            <button class="key-mini" onclick="pressNum('4')">4</button>
+                            <button class="key-mini" onclick="pressNum('5')">5</button>
+                            <button class="key-mini" onclick="pressNum('6')">6</button>
+                            
+                            <button class="key-mini" onclick="pressNum('1')">1</button>
+                            <button class="key-mini" onclick="pressNum('2')">2</button>
+                            <button class="key-mini" onclick="pressNum('3')">3</button>
+                            
+                            <button class="key-mini" onclick="pressNum('0')">0</button>
+                            <button class="key-mini btn-clear" onclick="pressClear()">⌫ 消す</button>
+                        </div>
+                        
+                        <div class="error-msg" id="error-display">存在しない番号です</div>
+                    </div>
+                </div>
+                <button id="send-btn" onclick="manualSendToGoogleForm()" disabled>送信</button>
+            </div>
             <div class="start-menu">
                 <button class="start-menu-btn" onclick="openMondaiSelect()">📚 問題選択</button>
                 <button class="start-menu-btn" onclick="enterKenteiScreen()">📝 検定</button>
@@ -1241,38 +1273,6 @@
                 </div>
             </div>
             
-            <div style="display: flex; align-items: center; gap: 8px;">
-                <div class="number-field-wrapper" id="wrapper-area">
-                    <input type="text" id="number-field" class="login-input" placeholder="生徒番号" readonly autocomplete="off">
-                    
-                    <div class="input-tooltip" id="number-tooltip">
-                        <div class="tooltip-hint">
-                            💡 1年2組34番 → 「1234」<br>
-                            <span style="font-size: 10px; color: #888;">クラス: 1〜5組 / 番号: 01〜35</span>
-                        </div>
-                        
-                        <div class="keypad-mini">
-                            <button class="key-mini" onclick="pressNum('7')">7</button>
-                            <button class="key-mini" onclick="pressNum('8')">8</button>
-                            <button class="key-mini" onclick="pressNum('9')">9</button>
-                            
-                            <button class="key-mini" onclick="pressNum('4')">4</button>
-                            <button class="key-mini" onclick="pressNum('5')">5</button>
-                            <button class="key-mini" onclick="pressNum('6')">6</button>
-                            
-                            <button class="key-mini" onclick="pressNum('1')">1</button>
-                            <button class="key-mini" onclick="pressNum('2')">2</button>
-                            <button class="key-mini" onclick="pressNum('3')">3</button>
-                            
-                            <button class="key-mini" onclick="pressNum('0')">0</button>
-                            <button class="key-mini btn-clear" onclick="pressClear()">⌫ 消す</button>
-                        </div>
-                        
-                        <div class="error-msg" id="error-display">存在しない番号です</div>
-                    </div>
-                </div>
-                <button id="send-btn" onclick="manualSendToGoogleForm()" disabled>送信</button>
-            </div>
         </div>
         
         <div class="main-content" id="quiz-screen">
@@ -3422,13 +3422,12 @@ const FIXED_PROBLEMS_A = [
        12. イベントリスナー・初期化【共通】
        ========================================================================== */
 
-    /* --- 物理キーボード操作（Enter判定・終了後Nキー再挑戦） --- */
+    /* --- 物理キーボード操作（文字入力・Enter判定・終了後Nキー再挑戦） --- */
     document.addEventListener('keydown', (e) => {
         const visibleScreen = Array.from(document.querySelectorAll('.app-screen'))
             .find(screen => screen.style.display !== 'none');
         if (!visibleScreen || visibleScreen.id !== 'screen-kentei') return;
 
-        // 検定終了後はNキーで再挑戦。Enterでは送信・画面遷移しない
         if (!practiceMode && currentControlState === 'finished') {
             if (e.key.toLowerCase() === 'n') {
                 e.preventDefault();
@@ -3439,18 +3438,28 @@ const FIXED_PROBLEMS_A = [
             return;
         }
 
-        // 検定中のEnterは、判定・次の問題への進行に使用する
         if (e.key === 'Enter') {
             e.preventDefault();
             if (window.isAlreadySubmitted) return;
-            if (!gameStarted || isCompleted) {
-                handleAction();
-            } else if (actionBtn && !actionBtn.disabled) {
+            if (!gameStarted || isCompleted || (actionBtn && !actionBtn.disabled)) {
                 handleAction();
             }
+            return;
+        }
+
+        // readOnly入力欄への物理キーを、画面キーパッドと同じ処理へ接続
+        let mappedKey = null;
+        if (/^[0-9]$/.test(e.key)) mappedKey = e.key;
+        else if (e.key === 'x' || e.key === 'X') mappedKey = 'x';
+        else if (e.key === '+' || e.key === '-') mappedKey = e.key;
+        else if (e.key === '=') mappedKey = '=';
+        else if (e.key === 'Backspace') mappedKey = 'Backspace';
+
+        if (mappedKey !== null && gameStarted && !isCompleted) {
+            e.preventDefault();
+            pressKey(mappedKey);
         }
     });
-
     /* --- 画面リサイズ時の拡大縮小（resize） --- */
     window.addEventListener('resize', resizeApp);
 
