@@ -127,6 +127,52 @@ try {
     }
   }
 
+  // 追加確認0：検定終了後のEnterが画面上の送信ボタンを通ること
+  for (const id of pageIds) {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    page.setDefaultTimeout(10000);
+    try {
+      await page.goto(`${baseUrl}/${id}.html`, { waitUntil: "domcontentloaded" });
+      await page.evaluate(() => {
+        showScreen("screen-kentei");
+        gameStarted = true;
+        isCompleted = true;
+        isCorrectState = true;
+        currentControlState = "finished";
+        practiceMode = false;
+        window.isAlreadySubmitted = false;
+        actionBtn.textContent = "送信";
+        actionBtn.disabled = false;
+        window.__sendClickCount = 0;
+        window.manualSendToGoogleForm = () => { window.__sendClickCount++; };
+      });
+      await page.keyboard.press("Enter");
+      assert.equal(await page.evaluate(() => window.__sendClickCount), 1,
+        `${id}: Enterで送信ボタンのonclick経由の処理が1回実行されること`);
+
+      await page.evaluate(() => {
+        actionBtn.textContent = "送信中";
+        window.isAlreadySubmitted = true;
+        window.__restartCount = 0;
+        window.restartQuiz = () => { window.__restartCount++; };
+      });
+      await page.keyboard.press("Enter");
+      assert.equal(await page.evaluate(() => window.__restartCount), 0,
+        `${id}: 送信中はEnterで再スタートしないこと`);
+
+      await page.evaluate(() => {
+        actionBtn.textContent = "完了";
+      });
+      await page.keyboard.press("Enter");
+      assert.equal(await page.evaluate(() => window.__restartCount), 1,
+        `${id}: 送信完了後のEnterで再スタートすること`);
+      console.log(`PASS ${id}: Enter送信 → 送信中ロック → 完了後再スタート`);
+    } finally {
+      await context.close();
+    }
+  }
+
   // 追加確認1：問題選択モードの★記録、次の問題への移動、再読み込み後の保持
   {
     const context = await browser.newContext();
