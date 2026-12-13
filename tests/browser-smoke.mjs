@@ -144,8 +144,6 @@ try {
         window.isAlreadySubmitted = true;
         actionBtn.textContent = "終了";
         actionBtn.disabled = true;
-        window.__restartCount = 0;
-        window.restartQuiz = () => { window.__restartCount++; };
       });
 
       assert.equal(await page.locator("#action-btn").innerText(), "終了",
@@ -154,14 +152,19 @@ try {
         `${id}: 終了ボタンは操作できないこと`);
 
       await page.keyboard.press("Enter");
-      assert.equal(await page.evaluate(() => window.__restartCount), 0,
+      assert.equal(await page.evaluate(() => gameStarted), true,
         `${id}: 終了後のEnterでは再スタートしないこと`);
 
       await page.keyboard.press("n");
-      assert.equal(await page.evaluate(() => window.__restartCount), 1,
+      assert.equal(await page.evaluate(() => gameStarted), false,
         `${id}: Nで再スタートすること`);
 
-      await page.evaluate(() => { window.__restartCount = 0; });
+      await page.evaluate(() => {
+        showScreen("screen-kentei");
+        gameStarted = true;
+        isCompleted = true;
+        currentControlState = "finished";
+      });
       await page.keyboard.press("Backspace");
       assert.equal(await page.locator("#screen-start").evaluate(el => getComputedStyle(el).display !== "none"), true,
         `${id}: Backspaceで開始画面に戻ること`);
@@ -185,11 +188,9 @@ try {
         currentControlState = "finished";
         practiceMode = false;
         updateControlKeysState("finished");
-        window.__restartCount = 0;
-        window.restartQuiz = () => { window.__restartCount++; };
       });
       await page.locator("#clear-btn").click();
-      assert.equal(await page.evaluate(() => window.__restartCount), 1,
+      assert.equal(await page.evaluate(() => gameStarted), false,
         `${id}: もう一回ボタンで再スタートすること`);
 
       await page.evaluate(() => {
