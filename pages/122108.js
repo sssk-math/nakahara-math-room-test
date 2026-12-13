@@ -264,7 +264,7 @@ function handleAction(){
   if(!gameStarted){startQuizGame();return}
   if(isCompleted){
     if(practiceMode)advancePracticeToNext();
-    else if(currentControlState==="finished")
+    else if(currentControlState==="finished"){return}
     else nextQuestion();
     return;
   }
