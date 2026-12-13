@@ -337,9 +337,9 @@ function updateControlKeysState(state) {
                     clearAllBtn.disabled = true;
                 }
             } else if (state === 'finished') {
-                actionBtn.textContent = "送信";
-                actionBtn.className = "key action-btn judge-mode";
-                actionBtn.disabled = false;
+                actionBtn.textContent = "終了";
+                actionBtn.className = "key clear-btn";
+                actionBtn.disabled = true;
                 clearBtn.textContent = "もう一回";
                 clearBtn.className = "key action-btn";
                 clearBtn.disabled = false;
