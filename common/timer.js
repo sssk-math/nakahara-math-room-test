@@ -115,16 +115,13 @@ function stopTimerClockAndEvaluate() {
                     sendBtnBottom.textContent = "完了";
                     sendBtnBottom.disabled = true;
                     sendBtnBottom.className = "key clear-btn";
-                }
-                if (numberField) numberField.disabled = true;
-            } else {
-                // ルートB：未入力の場合 → 手動入力のためにロック解除
-                window.isAlreadySubmitted = false;
-                if (numberField) numberField.disabled = false;
+            } else if (numberField) {
+                numberField.disabled = true;
             }
-            
-            updateSendButtonState();
-        }
+                if (numberField) numberField.disabled = true;
+            }
+            }
+}
 
 function formatMs(ms) {
             const totalMs = Math.max(0, Math.round(ms));
