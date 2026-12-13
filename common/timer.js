@@ -115,7 +115,7 @@ function stopTimerClockAndEvaluate() {
                     sendBtnBottom.textContent = "完了";
                     sendBtnBottom.disabled = true;
                     sendBtnBottom.className = "key clear-btn";
-            } else if (numberField) {
+            } else if (numberField) { numberField.disabled = true; } else if (numberField) {
                 numberField.disabled = true;
             }
                 if (numberField) numberField.disabled = true;
