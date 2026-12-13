@@ -116,7 +116,7 @@ const HINT_MASTER = {
     perfect: "全問ノーミスパーフェクト！", finished: "全問終了！",
     correctFirst: "一発正解！<br>『次の問題へ』を押そう。",
     correctFixed: "ナイス修正！<br>『次の問題へ』を押そう。",
-    sendPrompt: "全問終了！<br>『送信』ボタンを押そう。"
+    sendPrompt: "全問終了！<br>もう一回・・・[N]<br>戻る・・・[Backspace]"
   },
   timeout: { stepMode: "時間切れ！<br>かっこをはずして、<br>途中式を考えよう！" }
 };
@@ -264,7 +264,7 @@ function handleAction(){
   if(!gameStarted){startQuizGame();return}
   if(isCompleted){
     if(practiceMode)advancePracticeToNext();
-    else if(currentControlState==="finished")manualSendToGoogleForm();
+    else if(currentControlState==="finished")return;
     else nextQuestion();
     return;
   }
