@@ -34,7 +34,7 @@ try {
     page.on("pageerror", error => pageErrors.push(error.message));
 
     try {
-      const response = await page.goto(`${baseUrl}/${id}.html`, { waitUntil: "domcontentloaded" });
+      const response = await page.goto(`${baseUrl}/122/${id}.html`, { waitUntil: "domcontentloaded" });
       assert.equal(response?.status(), 200, `${id}: ページがHTTP 200で開くこと`);
       await page.locator("#app-container").waitFor({ state: "visible" });
       await page.getByRole("button", { name: /問題選択/ }).click();
@@ -133,7 +133,7 @@ try {
     const page = await context.newPage();
     page.setDefaultTimeout(10000);
     try {
-      await page.goto(`${baseUrl}/${id}.html`, { waitUntil: "domcontentloaded" });
+      await page.goto(`${baseUrl}/122/${id}.html`, { waitUntil: "domcontentloaded" });
       await page.evaluate(() => {
         showScreen("screen-kentei");
         gameStarted = true;
@@ -180,7 +180,7 @@ try {
     const page = await context.newPage();
     page.setDefaultTimeout(10000);
     try {
-      await page.goto(`${baseUrl}/${id}.html`, { waitUntil: "domcontentloaded" });
+      await page.goto(`${baseUrl}/122/${id}.html`, { waitUntil: "domcontentloaded" });
       await page.evaluate(() => {
         showScreen("screen-kentei");
         gameStarted = true;
@@ -213,7 +213,7 @@ try {
     const page = await context.newPage();
     page.setDefaultTimeout(10000);
     try {
-      await page.goto(baseUrl + '/122101.html', { waitUntil: 'domcontentloaded' });
+      await page.goto(baseUrl + '/122/122101.html', { waitUntil: 'domcontentloaded' });
       await page.evaluate(() => localStorage.clear());
       await page.reload({ waitUntil: 'domcontentloaded' });
       await page.getByRole('button', { name: /問題選択/ }).click();
@@ -243,7 +243,7 @@ try {
     const page = await context.newPage();
     page.setDefaultTimeout(10000);
     try {
-      await page.goto(baseUrl + '/122101.html', { waitUntil: 'domcontentloaded' });
+      await page.goto(baseUrl + '/122/122101.html', { waitUntil: 'domcontentloaded' });
       await page.evaluate(() => localStorage.clear());
       await page.reload({ waitUntil: 'domcontentloaded' });
       await page.getByRole('button', { name: /問題選択/ }).click();
@@ -272,7 +272,7 @@ try {
     const page = await context.newPage();
     page.setDefaultTimeout(10000);
     try {
-      await page.goto(baseUrl + '/122101.html', { waitUntil: 'domcontentloaded' });
+      await page.goto(baseUrl + '/122/122101.html', { waitUntil: 'domcontentloaded' });
       await page.getByRole('button', { name: /検定/ }).click();
       await page.locator('#action-btn').click();
       for (let i = 0; i < 6; i++) {
