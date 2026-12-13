@@ -774,9 +774,19 @@
 
         /* --- 開始画面 --- */
         .start-screen {
+            position: relative;
             justify-content: center;
             align-items: center;
             gap: 28px;
+        }
+
+        .version-label {
+            position: absolute;
+            top: 12px;
+            right: 16px;
+            font-size: 12px;
+            color: #888;
+            font-weight: normal;
         }
 
         .start-title-main {
@@ -1084,6 +1094,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
+            <div class="version-label">ver.1</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">文字式の加減</div>
                 <div class="start-title-sub">Step5：文字と数の3,4項</div>
