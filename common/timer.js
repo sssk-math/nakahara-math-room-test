@@ -87,12 +87,12 @@ function startTimerClock() {
 
 function stopTimerClockAndEvaluate() {
             clearInterval(timerInterval);
-            isCorrectState = true; 
+            isCorrectState = true;
             clearInterval(questionTimerId);
             document.getElementById('countdown-timer').style.display = 'none';
             const finalTimeStr = document.getElementById('timer-display').innerText.replace('⏱️ ', '');
             lastClearTimeText = finalTimeStr;
-            
+
             const totalElapsedTimeMs = (Date.now() - startTime) + elapsedBeforeResume;
             elapsedBeforeResume = totalElapsedTimeMs;
             if (bestNormalTimeMs === null || totalElapsedTimeMs < bestNormalTimeMs) {
@@ -101,27 +101,21 @@ function stopTimerClockAndEvaluate() {
                 document.getElementById('best-update-message').innerText = "🎉 ベスト更新！";
                 saveKenteiRecords();
             }
-            
+
             const numInput = getStudentNumber();
-            const isValidNum = (isConfirmed && /^\d{4}$/.test(numInput));
-            
+            const isValidNum = (isConfirmed && /^\\d{4}$/.test(numInput));
             if (isValidNum && !window.isAlreadySubmitted) {
-                // ルートA：事前に入力済みの場合 → 自動送信して完全ロック
                 executeFormSubmit(numInput, "", lastClearTimeText, score);
-                window.isAlreadySubmitted = true; 
-                
+                window.isAlreadySubmitted = true;
                 const sendBtnBottom = document.getElementById('action-btn');
                 if (sendBtnBottom) {
                     sendBtnBottom.textContent = "完了";
                     sendBtnBottom.disabled = true;
                     sendBtnBottom.className = "key clear-btn";
-            } else if (numberField) { numberField.disabled = true; } else if (numberField) {
-                numberField.disabled = true;
+                }
             }
-                if (numberField) numberField.disabled = true;
-            }
-            }
-}
+            if (numberField) numberField.disabled = true;
+        }
 
 function formatMs(ms) {
             const totalMs = Math.max(0, Math.round(ms));
