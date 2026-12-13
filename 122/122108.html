@@ -2073,7 +2073,7 @@ function initValidationControls() {
                     confirmedStudentNumber = '';
                     isConfirmed = false;
                     errorDisplay.style.display = 'none';
-                    updateSendButtonState();
+                    
                 }
                 tooltip.classList.add('show');
                 numberField.focus();
@@ -2091,7 +2091,7 @@ function initValidationControls() {
                     errorDisplay.style.display = 'none';
                     tooltip.classList.remove('show');
                     numberField.blur();
-                    updateSendButtonState();
+                    
                 }
             });
         }
@@ -2323,7 +2323,7 @@ function pressNum(num) {
 
             currentVal += num;
             numberField.value = currentVal;
-            updateSendButtonState();
+            
 
             // 4桁入力された瞬間にバリデーション判定
             if (currentVal.length === 4) {
@@ -2349,7 +2349,7 @@ function completeInput(value) {
             tooltip.classList.remove('show');
             numberField.blur();
             console.log('確定した番号: ' + value);
-            updateSendButtonState();
+            
         }
 
 function pressClear() {
@@ -2366,7 +2366,7 @@ function pressClear() {
             }
             errorDisplay.style.display = 'none';
             isConfirmed = false;
-            updateSendButtonState();
+            
         }
 
 function updateControlKeysState(state) {
@@ -2864,7 +2864,7 @@ function checkAnswer() {
                     progressEl.textContent = (score === 6) ? HINT_MASTER.status.perfect : HINT_MASTER.status.finished;
 
                     updateControlKeysState('finished');
-                    updateSendButtonState();
+                    
                 } else {
 
                     if (currentQuestionWrongCount === 0) hintBody.innerHTML = HINT_MASTER.status.correctFirst;
@@ -3182,13 +3182,12 @@ function stopTimerClockAndEvaluate() {
                     actionBtn.className = "key clear-btn";
                 }
                 if (numberField) numberField.disabled = true;
-            } else {
-                // ルートB：未入力の場合 → 手動入力のためにロック解除
-                window.isAlreadySubmitted = false;
-                if (numberField) numberField.disabled = false;
+            }
+            } else if (numberField) {
+                numberField.disabled = true;
             }
             
-            updateSendButtonState();
+            
         }
 
 function formatMs(ms) {
