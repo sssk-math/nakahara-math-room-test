@@ -339,7 +339,7 @@ function renderMondaiGrid() {
     else if (status === 1) { cls += " star-mistake"; star = '<span class="grid-cell-star star-mistake-mark">☆</span>'; }
     else cls += " available";
     html += '<button type="button" class="' + cls + '" ' + (unlocked ? 'onclick="startPractice(' + index + ')"' : "disabled") + '>';
-    html += star + '<span class="grid-cell-num">' + (index + 1) + '</span><span class="grid-cell-formula">' + q.html + '</span></button>';
+    html += star + '<span class="grid-cell-num">' + (index + 1) + '</span><span class="grid-cell-formula">' + q.html.replaceAll("　", " ") + '</span></button>';
   }
   wrap.innerHTML = html;
   const target = wrap.querySelectorAll(".grid-cell")[getMondaiGridFocusIndex()];
