@@ -1722,7 +1722,7 @@ window.addEventListener('DOMContentLoaded', () => {
                     const buttonState = actionBtn.textContent.trim();
 
                     // 送信演出中（約1秒）はEnterを受け付けない
-                    if (buttonState === '送信中' || actionBtn.disabled) {
+                    if (buttonState === '送信中') {
                         return;
                     }
 
