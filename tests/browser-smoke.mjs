@@ -184,6 +184,7 @@ try {
         isCompleted = true;
         currentControlState = "finished";
         practiceMode = false;
+        updateControlKeysState("finished");
         window.__restartCount = 0;
         window.restartQuiz = () => { window.__restartCount++; };
       });
@@ -194,6 +195,7 @@ try {
       await page.evaluate(() => {
         showScreen("screen-kentei");
         currentControlState = "finished";
+        updateControlKeysState("finished");
       });
       await page.locator("#clear-all-btn").click();
       assert.equal(await page.locator("#screen-start").evaluate(el => getComputedStyle(el).display !== "none"), true,
