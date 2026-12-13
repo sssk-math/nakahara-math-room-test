@@ -127,7 +127,39 @@ try {
     }
   }
 
-  // 追加確認0：検定終了後のEnterが画面上の送信ボタンを通ること
+  // 追加確認0：唯一の送信ボタンをクリックすると送信処理が1回実行されること
+  for (const id of pageIds) {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    page.setDefaultTimeout(10000);
+    try {
+      await page.goto(`${baseUrl}/${id}.html`, { waitUntil: "domcontentloaded" });
+      await page.evaluate(() => {
+        showScreen("screen-kentei");
+        gameStarted = true;
+        isCompleted = true;
+        isCorrectState = true;
+        currentControlState = "finished";
+        practiceMode = false;
+        window.isAlreadySubmitted = false;
+        confirmedStudentNumber = "1234";
+        numberField.value = "1234";
+        isConfirmed = true;
+        actionBtn.textContent = "送信";
+        actionBtn.disabled = false;
+        window.__formSubmitCount = 0;
+        window.executeFormSubmit = () => { window.__formSubmitCount++; };
+      });
+      await page.locator("#action-btn").click();
+      assert.equal(await page.evaluate(() => window.__formSubmitCount), 1,
+        `${id}: 画面上の唯一の送信ボタンで送信処理が1回実行されること`);
+      console.log(`PASS ${id}: 単独送信ボタンのクリック`);
+    } finally {
+      await context.close();
+    }
+  }
+
+  // 追加確認1：検定終了後のEnterが画面上の送信ボタンを通ること
   for (const id of pageIds) {
     const context = await browser.newContext();
     const page = await context.newPage();
