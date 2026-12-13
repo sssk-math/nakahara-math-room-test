@@ -1094,7 +1094,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.1</div>
+            <div class="version-label">ver.2</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">文字式の加減</div>
                 <div class="start-title-sub">Step5：文字と数の3,4項</div>
@@ -1572,20 +1572,19 @@
             if (visibleScreen.id === 'screen-kentei' && e.key === 'Enter') {
                 e.preventDefault();
 
-                // 検定終了後：1回目のEnterで送信、送信後のEnterでもう一回
+                // 検定終了後：画面上のボタンと同じクリック処理を実行
                 if (!practiceMode && actionBtn && ['送信', '送信中', '完了'].includes(actionBtn.textContent.trim())) {
                     const buttonState = actionBtn.textContent.trim();
 
-                    // 送信演出中（約1秒）はEnterを受け付けない
-                    if (buttonState === '送信中') {
-                        return;
-                    }
+                    // 送信演出中はEnterを受け付けない
+                    if (buttonState === '送信中') return;
 
                     // 送信完了後のEnterで「もう一回」
                     if (buttonState === '完了' && window.isAlreadySubmitted) {
                         restartQuiz();
-                    } else if (buttonState === '送信' && !window.isAlreadySubmitted) {
-                        manualSendToGoogleForm();
+                    } else if (buttonState === '送信' && !actionBtn.disabled) {
+                        // ボタンのonclick（handleAction）を通して送信する
+                        actionBtn.click();
                     }
                     return;
                 }
