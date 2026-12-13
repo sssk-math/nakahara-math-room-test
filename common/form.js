@@ -1,19 +1,8 @@
 function updateSendButtonState() {
-            // すでに送信完了している場合は状態を上書きしない
-            if (window.isAlreadySubmitted) return;
-
-            const numVal = getStudentNumber();
-            const sendBtnBottom = document.getElementById('action-btn');   
-
-            // 生徒番号が4桁で確定(isConfirmed)しており、かつゲームクリア状態であれば送信可能
-            const canSend = (isCorrectState && numVal !== "" && /^\d{4}$/.test(numVal) && isConfirmed);
-            
-            if (currentControlState === 'finished') {
-                if (sendBtnBottom) {
-                    sendBtnBottom.disabled = !canSend;
-                    if (!canSend) sendBtnBottom.className = "key clear-btn"; 
-                    else sendBtnBottom.className = "key action-btn judge-mode"; 
-                }
+            if (currentControlState === 'finished' && actionBtn) {
+                actionBtn.textContent = "終了";
+                actionBtn.disabled = true;
+                actionBtn.className = "key clear-btn";
             }
         }
 
