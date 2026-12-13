@@ -319,6 +319,14 @@
             align-items: center;
             gap: 28px;
         }
+        .version-label {
+            position: absolute;
+            top: 12px;
+            right: 16px;
+            font-size: 12px;
+            color: #888;
+            font-weight: normal;
+        }
         /* --- 開始画面のメインタイトル --- */
         .start-title-main {
             font-size: 18px;
@@ -1137,6 +1145,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
+            <div class="version-label">ver.5</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">方程式</div>
                 <div class="start-title-sub">Step6：基本の一次方程式</div>
@@ -2400,6 +2409,22 @@ function isCurrentStageEmpty() {
         if (restartTimer) startQuestionTimer();   // 正解時：タイマーをリセットして再開
     }
 
+    /* --- 入力欄の文字数を取得（分数の「/」も1文字として数える） --- */
+    function getEditorAnswerLength(editorEl) {
+        if (!editorEl) return 0;
+        let result = "";
+        editorEl.childNodes.forEach(node => {
+            if (node.classList && node.classList.contains('editor-fraction-node')) {
+                const top = node.querySelector('.frac-top') ? node.querySelector('.frac-top').value : "";
+                const bottom = node.querySelector('.frac-bottom') ? node.querySelector('.frac-bottom').value : "";
+                result += `${top}/${bottom}`;
+            } else if (node.classList && node.classList.contains('editor-text-node')) {
+                result += node.value || "";
+            }
+        });
+        return result.length;
+    }
+
     /* --- キー入力の処理（pressKey） --- */
     function pressKey(key) {
             if (!gameStarted || isCompleted) return;
@@ -2522,6 +2547,9 @@ function isCurrentStageEmpty() {
             const start = active.selectionStart;
             const end = active.selectionEnd;
             const val = active.value;
+            const currentLength = getEditorAnswerLength(currentEd);
+            const replacedLength = end - start;
+            if (currentLength - replacedLength + key.length > 15) return;
             active.value = val.substring(0, start) + key + val.substring(end);
             active.selectionStart = active.selectionEnd = start + key.length;
 
@@ -2544,6 +2572,8 @@ function isCurrentStageEmpty() {
                 active = inputs[inputs.length - 1];
             }
             if (!active || active.classList.contains('editor-fraction-field')) return;
+            // 分数化で追加される「/」も含めて15文字以内に制限する
+            if (getEditorAnswerLength(currentEd) + 1 > 15) return;
 
             currentEd.classList.add('wide-fraction-mode');
 
@@ -3391,6 +3421,35 @@ const FIXED_PROBLEMS_A = [
     /* ==========================================================================
        12. イベントリスナー・初期化【共通】
        ========================================================================== */
+
+    /* --- 物理キーボード操作（Enter判定・終了後Nキー再挑戦） --- */
+    document.addEventListener('keydown', (e) => {
+        const visibleScreen = Array.from(document.querySelectorAll('.app-screen'))
+            .find(screen => screen.style.display !== 'none');
+        if (!visibleScreen || visibleScreen.id !== 'screen-kentei') return;
+
+        // 検定終了後はNキーで再挑戦。Enterでは送信・画面遷移しない
+        if (!practiceMode && currentControlState === 'finished') {
+            if (e.key.toLowerCase() === 'n') {
+                e.preventDefault();
+                restartQuiz();
+            } else if (e.key === 'Enter') {
+                e.preventDefault();
+            }
+            return;
+        }
+
+        // 検定中のEnterは、判定・次の問題への進行に使用する
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            if (window.isAlreadySubmitted) return;
+            if (!gameStarted || isCompleted) {
+                handleAction();
+            } else if (actionBtn && !actionBtn.disabled) {
+                handleAction();
+            }
+        }
+    });
 
     /* --- 画面リサイズ時の拡大縮小（resize） --- */
     window.addEventListener('resize', resizeApp);
