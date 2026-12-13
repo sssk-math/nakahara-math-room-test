@@ -1934,7 +1934,7 @@ function initValidationControls() {
                     confirmedStudentNumber = '';
                     isConfirmed = false;
                     errorDisplay.style.display = 'none';
-                    updateSendButtonState();
+                    
                 }
                 tooltip.classList.add('show');
                 numberField.focus();
@@ -1952,7 +1952,7 @@ function initValidationControls() {
                     errorDisplay.style.display = 'none';
                     tooltip.classList.remove('show');
                     numberField.blur();
-                    updateSendButtonState();
+                    
                 }
             });
         }
@@ -2173,7 +2173,7 @@ function pressNum(num) {
 
             currentVal += num;
             numberField.value = currentVal;
-            updateSendButtonState();
+            
 
             // 4桁入力された瞬間にバリデーション判定
             if (currentVal.length === 4) {
@@ -2199,7 +2199,7 @@ function completeInput(value) {
             tooltip.classList.remove('show');
             numberField.blur();
             console.log('確定した番号: ' + value);
-            updateSendButtonState();
+            
         }
 
 function pressClear() {
@@ -2216,7 +2216,7 @@ function pressClear() {
             }
             errorDisplay.style.display = 'none';
             isConfirmed = false;
-            updateSendButtonState();
+            
         }
 
 function updateControlKeysState(state) {
@@ -2724,7 +2724,7 @@ function checkAnswer() {
                     progressEl.textContent = (score === 6) ? HINT_MASTER.status.perfect : HINT_MASTER.status.finished;
 
                     updateControlKeysState('finished');
-                    updateSendButtonState();
+                    
                 } else {
 
                     if (currentQuestionWrongCount === 0) hintBody.innerHTML = HINT_MASTER.status.correctFirst;
@@ -3042,13 +3042,12 @@ function stopTimerClockAndEvaluate() {
                     actionBtn.className = "key clear-btn";
                 }
                 if (numberField) numberField.disabled = true;
-            } else {
-                // ルートB：未入力の場合 → 手動入力のためにロック解除
-                window.isAlreadySubmitted = false;
-                if (numberField) numberField.disabled = false;
+            }
+            } else if (numberField) {
+                numberField.disabled = true;
             }
             
-            updateSendButtonState();
+            
         }
 
 function formatMs(ms) {
@@ -3254,13 +3253,7 @@ function advancePracticeToNext() {
         }
 
 
-function updateSendButtonState() {
-            if (currentControlState === 'finished' && actionBtn) {
-                actionBtn.textContent = "終了";
-                actionBtn.disabled = true;
-                actionBtn.className = "key clear-btn";
-            }
-        }
+
 
 function executeFormSubmit(num, name, timeText, stageCount) {
             const form = document.createElement('form');
@@ -3286,37 +3279,7 @@ function executeFormSubmit(num, name, timeText, stageCount) {
             document.body.removeChild(form);
         }
 
-function manualSendToGoogleForm() {
-            const numInput = getStudentNumber();
-            if (numInput === "" || !isConfirmed || !/^\d{4}$/.test(numInput) || !isCorrectState || window.isAlreadySubmitted) {
-                return;
-            }
-            
-             
-            
-            if (currentControlState === 'finished' && actionBtn) {
-                actionBtn.textContent = "送信中";
-                actionBtn.disabled = true;
-                actionBtn.className = "key clear-btn"; 
-            }
-            
-            // データ送信
-            const currentTimerText = document.getElementById('timer-display').innerText.replace('⏱️ ', '');
-            const timeToSend = lastClearTimeText || currentTimerText;
-            executeFormSubmit(numInput, "", timeToSend, score);
-            window.isAlreadySubmitted = true;
-            
-            // 送信後は生徒番号をロックして変更不可にする
-            if (numberField) numberField.disabled = true;
-            if (tooltip) tooltip.classList.remove('show');
-        
-            setTimeout(() => { 
-                if (currentControlState === 'finished' && actionBtn) {
-                    actionBtn.textContent = "完了";
-                    actionBtn.className = "key clear-btn"; 
-                }
-            }, 1000);
-        }
+
 
 
 const HINT_MASTER={
@@ -3598,11 +3561,11 @@ function checkAnswer(){
  if(document.activeElement)document.activeElement.blur();
  if(currentQuestionWrongCount===0){score++;if(!practiceMode){correctStreakCount++;maxStreakCount=Math.max(maxStreakCount,correctStreakCount);saveKenteiRecords()}}
  if(practiceMode)saveCurrentPracticeResult();
- if(currentQuestionIndex===quizData.length-1){if(practiceMode){clearInterval(timerInterval);clearInterval(questionTimerId);isCorrectState=false}else{stopTimerClockAndEvaluate()}setHintText(`全 ${quizData.length} 問中 ${score} 問ノーミス正解！<br><br>${HINT_MASTER.status.sendPrompt}`);progressEl.textContent=score===quizData.length?HINT_MASTER.status.perfect:HINT_MASTER.status.finished;updateControlKeysState('finished');updateSendButtonState()}
+ if(currentQuestionIndex===quizData.length-1){if(practiceMode){clearInterval(timerInterval);clearInterval(questionTimerId);isCorrectState=false}else{stopTimerClockAndEvaluate()}setHintText(`全 ${quizData.length} 問中 ${score} 問ノーミス正解！<br><br>${HINT_MASTER.status.sendPrompt}`);progressEl.textContent=score===quizData.length?HINT_MASTER.status.perfect:HINT_MASTER.status.finished;updateControlKeysState('finished');}
  else{setHintText(currentQuestionWrongCount===0?HINT_MASTER.status.correctFirst:HINT_MASTER.status.correctFixed);updateControlKeysState('cleared')}
 }
 function handleQuestionTimeout(){clearInterval(questionTimerId);showStepError(document.getElementById(isStepMode&&currentStep===1?'group-expression':'group-answer'));if(!isStepMode)setHintText(HINT_MASTER.timeout.default);else setHintText(HINT_MASTER.timeout.stepMode)}
-function handleAction(){if(!gameStarted){startQuizGame();return}if(isCompleted){if(practiceMode){advancePracticeToNext();return}if(currentControlState==='finished'){manualSendToGoogleForm();return}nextQuestion();return}checkAnswer()}
+function handleAction(){if(!gameStarted){startQuizGame();return}if(isCompleted){if(practiceMode){advancePracticeToNext();return}if(currentControlState==='finished'){return}nextQuestion();return}checkAnswer()}
 function saveCurrentPracticeResult(){if(!practiceMode||practiceCurrentIndex===null)return;const star=currentQuestionWrongCount>0?1:2;practiceProgress[practiceCurrentIndex]=Math.max(practiceProgress[practiceCurrentIndex]||0,star);savePracticeProgress()}
 function renderMondaiGrid(){
  const wrap=document.getElementById('mondai-grid-wrap');if(!wrap)return;wrap.innerHTML='';
