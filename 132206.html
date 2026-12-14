@@ -30,6 +30,7 @@
             margin: 0;
             padding: 0;
             user-select: none;
+            touch-action: manipulation;
             -webkit-tap-highlight-color: transparent;
         }
         /* --- ボディの基本スタイル --- */
@@ -1165,7 +1166,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.12</div>
+            <div class="version-label">ver.13</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">方程式</div>
                 <div class="start-title-sub">Step6：基本の一次方程式</div>
@@ -1688,6 +1689,10 @@
                 tooltip.classList.remove('show');
                 numberField.blur();
                 updateSendButtonState();
+                const startScreen = document.getElementById('screen-start');
+                if (startScreen && startScreen.style.display !== 'none') {
+                    focusStartMenu(0);
+                }
             }
         });
     }
