@@ -57,8 +57,10 @@
             background-color: #ffffff;
             border: 2px solid #333333;
             border-radius: 12px;
-            position: relative;
-            transform-origin: top center;
+            position: fixed;
+            left: 0;
+            top: 0;
+            transform-origin: top left;
             display: flex;
             flex-direction: column;
             justify-content: flex-start;
@@ -315,6 +317,7 @@
         }
         /* --- 開始画面のレイアウト --- */
         .start-screen {
+            position: relative;
             justify-content: center;
             align-items: center;
             gap: 28px;
@@ -340,6 +343,11 @@
             color: #333;
             margin-top: 4px;
         }
+        .start-number-area {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
         /* --- 開始メニューのレイアウト --- */
         .start-menu {
             display: flex;
@@ -360,6 +368,11 @@
             transition: all 0.15s;
         }
         /* --- 開始メニューボタンが押下された時のスタイル --- */
+        .start-menu-btn:focus-visible {
+            outline: 4px solid #ffbf47;
+            outline-offset: 4px;
+        }
+        /* --- 開始メニューボタンが押下された時のスタイル --- */
         .start-menu-btn:active {
             transform: scale(0.97);
         }
@@ -374,7 +387,7 @@
         }
         /* --- サブ画面ヘッダーの見出しスタイル --- */
         .sub-screen-header h1 {
-            font-size: 22px;
+            font-size: 24px;
             color: #333;
             margin-bottom: 0;
         }
@@ -434,6 +447,11 @@
             justify-content: center;
             overflow: hidden;
             padding: 1px;
+        }
+        /* --- 問題選択セル（ロック中）のスタイル --- */
+        .grid-cell:focus-visible {
+            outline: 3px solid #1a73e8;
+            outline-offset: 1px;
         }
         /* --- 問題選択セル（ロック中）のスタイル --- */
         .grid-cell.locked {
@@ -496,18 +514,18 @@
             background-color: #ffffff;
             border: 1px solid #dee2e6;
             border-radius: 10px;
-            padding: 10px 18px;
+            padding: 14px 18px;
             text-align: center;
         }
         /* --- 記録カードのラベルスタイル --- */
         .kiroku-card-label {
-            font-size: 13px;
+            font-size: 14px;
             color: #666;
-            margin-bottom: 4px;
+            margin-bottom: 6px;
         }
         /* --- 記録カードの値スタイル --- */
         .kiroku-card-value {
-            font-size: 18px;
+            font-size: 20px;
             font-weight: bold;
             color: #1a73e8;
         }
@@ -734,6 +752,7 @@
         }
         /* --- ログイン入力フィールドの共通スタイル --- */
         .login-input {
+            text-align: center;
             font-size: 15px;
             padding: 4px 8px;
             border: 2px solid #ccc;
@@ -741,7 +760,7 @@
             outline: none;
             box-sizing: border-box;
             font-weight: normal;
-            width: 80px;
+            width: 140px;
         }
         /* --- 入力フィールドのフォーカス時スタイル --- */
         .login-input:focus {
@@ -1146,12 +1165,12 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.7</div>
+            <div class="version-label">ver.8</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">方程式</div>
                 <div class="start-title-sub">Step6：基本の一次方程式</div>
             </div>
-            <div style="display: flex; align-items: center; gap: 8px;">
+            <div class="start-number-area">
                 <div class="number-field-wrapper" id="wrapper-area">
                     <input type="text" id="number-field" class="login-input" placeholder="生徒番号" readonly autocomplete="off">
                     
@@ -1474,6 +1493,10 @@
     /* --- 画面サイズに合わせた全体の拡大縮小（resizeApp） --- */
     function resizeApp() {
         const scale = Math.min(window.innerWidth / 960, window.innerHeight / 640, 1);
+        const scaledWidth = 960 * scale;
+        const left = Math.max(0, (window.innerWidth - scaledWidth) / 2);
+        container.style.left = `${left}px`;
+        container.style.top = '0px';
         container.style.transform = `scale(${scale})`;
     }
 
