@@ -1580,6 +1580,7 @@
     }
 
         submitResultIfReady();
+        if (!window.isAlreadySubmitted && numberField) numberField.disabled = false;
         updateSendButtonState();
     }
 
@@ -1896,6 +1897,7 @@
             correctStreakCount = 0;
             maxStreakCount = 0;
             kenteiAttemptCount = 0;
+            try { localStorage.removeItem(PREVIOUS_EXAM_QUESTIONS_KEY); } catch (e) {}
             saveKenteiRecords();
             if (!practiceMode) {
                 const bestDisplayEl = document.getElementById('best-normal-display');
