@@ -1164,7 +1164,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.22</div>
+            <div class="version-label">ver.23</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">方程式</div>
                 <div class="start-title-sub">Step6：基本の一次方程式</div>
@@ -1949,7 +1949,7 @@
         if (msgEl) {
             msgEl.textContent = (type === 'mondai')
                 ? '問題選択の取り組み（★/☆の記録）がすべてリセットされます。よろしいですか？'
-                : '検定のベストタイム・連続正解記録・受検回数がリセットされます。よろしいですか？';
+                : '検定のベストタイム・連続正解記録・受検回数・ノーミスクリア回数がリセットされます。よろしいですか？';
         }
         const modal = document.getElementById('reset-confirm-modal');
         if (modal) modal.style.display = 'flex';
@@ -2905,10 +2905,13 @@ function isCurrentStageEmpty() {
             const targetGroup = document.getElementById('group-' + currentStage);
             const hintBody = document.getElementById('result-message');
 
+            // 時間切れも通常の誤答と同様に、段階単位の誤答回数へ加算する。
+            currentStageWrongCount++;
+
             // ステージごとのタイムアウト時ヒントを表示
             hintBody.innerHTML = HINT_DATA[stageTimeoutHintKey(currentStage)];
         
-            // エラーアニメーションを実行してタイマー再開
+            // 問題単位の誤答回数も加算し、エラーアニメーションとタイマー処理を行う。
             showStepError(targetGroup);
             startQuestionTimer();
         }
@@ -2930,9 +2933,8 @@ function isCurrentStageEmpty() {
                 result += node.value;
             }
         });
-        let s = result.replace(/\s+/g, "");
-        if (stage !== 'answer' && s.startsWith("+")) s = s.substring(1);
-        return s;
+        // 登録された正答文字列との完全一致で判定するため、自動補正しない。
+        return result;
     }
 
     /* --- 答えの判定（checkAnswer） --- */
