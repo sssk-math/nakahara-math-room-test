@@ -1139,7 +1139,8 @@
             padding-bottom: 4px;
         }
 
-    </style>
+            .math-editor-container.side-locked { opacity: 0.55; pointer-events: none; }
+</style>
 </head>
 
 <body>
@@ -1450,7 +1451,7 @@
     const FORM_TIME_ID        = 'entry.1218861448';  // クリアタイム
     const FORM_STAGE_COUNT_ID = 'entry.2033679053';  // 正解数
 
-    const KENTEI_TIME_LIMIT_MS = 6 * 60 * 1000; // 検定の制限時間（6分）
+    const KENTEI_TIME_LIMIT_MS = 5 * 60 * 1000; // 検定の制限時間（5分）
     const QUESTION_TIME_LIMIT_SEC = 30;          // 1問の制限秒数
     const KENTEI_GROUPS = ['A'];                 // 検定で出すグループ（このアプリはグループA のみ）
     const QUESTION_COUNT = 6;                    // 検定の問題数（generateQuizData の出題数と一致させる）
@@ -1460,6 +1461,7 @@
     const ACTIVE_STAGES = ['transposition', 'arrangement', 'answer']; // このアプリで使うステージ（STAGE_ORDER の並びで指定）
     let currentStage           = ACTIVE_STAGES[0];
     let activeEditorId         = stageFirstEditorId(ACTIVE_STAGES[0]);
+    const lockedEditorSides = { transposition: { left: false, right: false }, arrangement: { left: false, right: false } };
 
     let practiceProgress = { A: [] };
     const PRACTICE_PROGRESS_KEY = 'houtei_kihon_practice_progress_v1';
@@ -2366,6 +2368,22 @@ function isCurrentStageEmpty() {
             : [`math-editor-${stage}-left`, `math-editor-${stage}-right`];
     }
     function stageFirstEditorId(stage) { return stageEditorIds(stage)[0]; }
+    function editorSide(editorId) { return editorId.endsWith('-left') ? 'left' : (editorId.endsWith('-right') ? 'right' : null); }
+    function isEditorSideLocked(editorId) {
+        const stage = stageOfEditorId(editorId);
+        const side = editorSide(editorId);
+        return !!(side && lockedEditorSides[stage] && lockedEditorSides[stage][side]);
+    }
+    function setEditorSideLocked(stage, side, locked) {
+        if (!lockedEditorSides[stage]) return;
+        lockedEditorSides[stage][side] = locked;
+        const editor = document.getElementById(`math-editor-${stage}-${side}`);
+        if (editor) editor.classList.toggle('side-locked', locked);
+    }
+    function resetStageSideLocks(stage) {
+        if (!lockedEditorSides[stage]) return;
+        ['left', 'right'].forEach(side => setEditorSideLocked(stage, side, false));
+    }
     function stageOfEditorId(editorId) {
         return ACTIVE_STAGES.find(s => editorId.includes(s)) || ACTIVE_STAGES[0];
     }
@@ -2395,6 +2413,7 @@ function isCurrentStageEmpty() {
     /* --- 正解後に次のステージへ進む共通の遷移処理（advanceStage） --- */
     function advanceStage(fromStage, restartTimer = true) {
         const next = nextStage(fromStage);
+        if (next) resetStageSideLocks(next);
         document.getElementById(stageGroupId(fromStage)).className = "input-box-group locked-correct";
         document.getElementById(stageBadgeId(fromStage)).textContent = "正解！";
         if (!next) return;
@@ -2431,14 +2450,16 @@ function isCurrentStageEmpty() {
 
             if (key === '=') {
                 if (activeEditorId.endsWith('-left')) {
-                    activeEditorId = activeEditorId.replace('-left', '-right');
+                    const targetId = activeEditorId.replace('-left', '-right');
+                    if (!isEditorSideLocked(targetId)) focusDefaultNode(targetId);
                 } else if (activeEditorId.endsWith('-right') && !activeEditorId.includes('answer')) {
-                    activeEditorId = activeEditorId.replace('-right', '-left');
+                    const targetId = activeEditorId.replace('-right', '-left');
+                    if (!isEditorSideLocked(targetId)) focusDefaultNode(targetId);
                 }
-                focusDefaultNode(activeEditorId);
                 return;
             }
 
+            if (isEditorSideLocked(activeEditorId)) return;
             const currentEd = document.getElementById(activeEditorId);
             if (!currentEd) return;
             let active = document.activeElement;
@@ -2670,6 +2691,14 @@ function isCurrentStageEmpty() {
 
     /* --- 入力欄のテキストブロックの作成（createTextBlock） --- */
     function createTextBlock(containerEl, initialValue = "") {
+        if (!containerEl.dataset.sideFocusHandlerAttached) {
+            containerEl.dataset.sideFocusHandlerAttached = 'true';
+            containerEl.addEventListener('click', () => {
+                if (!gameStarted || isCompleted || isEditorSideLocked(containerEl.id)) return;
+                const stage = stageOfEditorId(containerEl.id);
+                if (stage === currentStage) focusDefaultNode(containerEl.id);
+            });
+        }
         const input = document.createElement('input');
         input.type = 'text';
         input.className = 'editor-text-node';
@@ -2689,6 +2718,7 @@ function isCurrentStageEmpty() {
         const targetGroupId = stageGroupId(stageOfEditorId(editorId));
         const targetGroup = document.getElementById(targetGroupId);
         if (targetGroup && targetGroup.classList.contains('locked-disabled')) return;
+        if (isEditorSideLocked(editorId)) return;
         activeEditorId = editorId;
         STAGE_ORDER.forEach(s => {
             const el = document.getElementById(stageGroupId(s));
@@ -2762,6 +2792,7 @@ function isCurrentStageEmpty() {
         resultMsgEl.className = "result-message";
 
         currentStage = ACTIVE_STAGES[0];
+        ACTIVE_STAGES.forEach(resetStageSideLocks);
         activeEditorId = stageFirstEditorId(ACTIVE_STAGES[0]);
         ACTIVE_STAGES.forEach((s, i) => {
             document.getElementById(stageBadgeId(s)).textContent = (i === 0) ? "入力中" : "ロック中";
@@ -2851,35 +2882,50 @@ function isCurrentStageEmpty() {
     function checkAnswer() {
         const q = quizData[currentQuestionIndex];
 
-        if (currentStage === 'transposition') {
-            let userLeft = getUserAnswerBySide('transposition', 'left');
-            let userRight = getUserAnswerBySide('transposition', 'right');
-            if (!userLeft && !userRight) return;
+        if (currentStage === 'transposition' || currentStage === 'arrangement') {
+            const stage = currentStage;
+            const leftId = `math-editor-${stage}-left`;
+            const rightId = `math-editor-${stage}-right`;
+            const expectedLeft = stage === 'transposition' ? q.transLeftList : [q.arrLeftAns];
+            const expectedRight = stage === 'transposition' ? q.transRightList : [q.arrRightAns];
+            const entered = {
+                left: isEditorSideLocked(leftId) ? '' : getUserAnswerBySide(stage, 'left'),
+                right: isEditorSideLocked(rightId) ? '' : getUserAnswerBySide(stage, 'right')
+            };
+            if (!entered.left && !entered.right) return;
 
-            // 移項の順序違いをリストで判定
-            if (q.transLeftList.includes(userLeft) && q.transRightList.includes(userRight)) {
-                advanceStage('transposition');
-            } else {
-                showStepError(document.getElementById('group-transposition'));
-                document.getElementById('hint-text').innerHTML = HINT_DATA.transpositionError;
-            }
-        } else if (currentStage === 'arrangement') {
-            let userLeft = getUserAnswerBySide('arrangement', 'left');
-            let userRight = getUserAnswerBySide('arrangement', 'right');
-            if (!userLeft && !userRight) return;
+            let hasError = false;
+            ['left', 'right'].forEach(side => {
+                const value = entered[side];
+                if (!value) return;
+                const expected = side === 'left' ? expectedLeft : expectedRight;
+                if (expected.includes(value)) setEditorSideLocked(stage, side, true);
+                else hasError = true;
+            });
 
-            // 整理結果の判定
-            if (userLeft === q.arrLeftAns && userRight === q.arrRightAns) {
-                advanceStage('arrangement');   // 正解時：タイマーをリセットして再開
-            } else {
-                showStepError(document.getElementById('group-arrangement'));
-                document.getElementById('hint-text').innerHTML = HINT_DATA.arrangementError;
+            const leftLocked = isEditorSideLocked(leftId);
+            const rightLocked = isEditorSideLocked(rightId);
+            if (leftLocked && rightLocked) {
+                advanceStage(stage);
+                return;
             }
-        } else if (currentStage === 'answer') {
+
+            if (hasError) {
+                showStepError(document.getElementById(`group-${stage}`));
+                document.getElementById('hint-text').innerHTML =
+                    stage === 'transposition' ? HINT_DATA.transpositionError : HINT_DATA.arrangementError;
+            }
+
+            focusDefaultNode(leftLocked ? rightId : leftId);
+            updateControlKeysState('playing');
+            refreshMathJaxPreview();
+            return;
+        }
+
+        if (currentStage === 'answer') {
             let userAns = getUserAnswerBySide('answer', 'right');
             if (!userAns) return;
 
-            // 最終解の判定
             if (userAns === q.answer) {
                 isCompleted = true;
                 clearInterval(questionTimerId);
