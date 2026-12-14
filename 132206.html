@@ -1165,7 +1165,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.8</div>
+            <div class="version-label">ver.9</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">方程式</div>
                 <div class="start-title-sub">Step6：基本の一次方程式</div>
@@ -2604,7 +2604,6 @@ function isCurrentStageEmpty() {
             topField.type = 'text';
             topField.className = 'editor-fraction-field frac-top';
             topField.readOnly = true;
-            topField.addEventListener('keydown', (e) => e.preventDefault());
 
             const line = document.createElement('div');
             line.className = 'editor-fraction-line';
@@ -2613,7 +2612,6 @@ function isCurrentStageEmpty() {
             bottomField.type = 'text';
             bottomField.className = 'editor-fraction-field frac-bottom';
             bottomField.readOnly = true;
-            bottomField.addEventListener('keydown', (e) => e.preventDefault());
 
             fracNode.appendChild(topField);
             fracNode.appendChild(line);
@@ -2630,7 +2628,6 @@ function isCurrentStageEmpty() {
                     preNode.className = 'editor-text-node';
                     preNode.value = preStr;
                     preNode.readOnly = true;
-                    preNode.addEventListener('keydown', (e) => e.preventDefault());
                     currentEd.insertBefore(preNode, active);
                     
                     bottomField.value = match[0];
@@ -2673,10 +2670,6 @@ function isCurrentStageEmpty() {
                 createTextBlock(targetEd, node.value);
             } else if (node.classList && node.classList.contains('editor-fraction-node')) {
                 const fracNode = node.cloneNode(true);
-                // クローンした input に対しても keydown 無効化イベントを再付与
-                fracNode.querySelectorAll('input').forEach(inp => {
-                    inp.addEventListener('keydown', (e) => e.preventDefault());
-                });
                 targetEd.appendChild(fracNode);
             }
         });
@@ -2706,7 +2699,6 @@ function isCurrentStageEmpty() {
         input.inputMode = 'none'; 
         input.readOnly = true;
             
-        input.addEventListener('keydown', (e) => e.preventDefault());
         containerEl.appendChild(input);
         return input;
     }
@@ -3497,8 +3489,16 @@ const FIXED_PROBLEMS_A = [
             if (['screen-mondai-groups', 'screen-mondai', 'screen-kentei', 'screen-kiroku', 'screen-settei'].includes(visibleScreen.id)) {
                 e.preventDefault();
                 if (visibleScreen.id === 'screen-kentei' && practiceMode) exitPracticeMode();
+                const startMenuIndexByScreen = {
+                    'screen-mondai-groups': 0,
+                    'screen-mondai': 0,
+                    'screen-kentei': 1,
+                    'screen-kiroku': 2,
+                    'screen-settei': 3
+                };
+                const startMenuIndex = startMenuIndexByScreen[visibleScreen.id] ?? 0;
                 showScreen('screen-start');
-                focusStartMenu(0);
+                focusStartMenu(startMenuIndex);
                 return;
             }
         }
