@@ -1949,6 +1949,8 @@
                   + `</button>`;
         });
         wrap.innerHTML = html;
+        const firstUnlocked = wrap.querySelector('.group-select-btn:not(:disabled)');
+        if (firstUnlocked) firstUnlocked.focus();
         updateMathJax([wrap]);
     }
 
@@ -2025,6 +2027,14 @@
         }
         wrap.innerHTML = html;
         wrap.scrollTop = 0;
+        // 直近の解放済み問題に初期フォーカスを合わせる。
+        const cells = Array.from(wrap.querySelectorAll('.grid-cell'));
+        let focusIndex = -1;
+        cells.forEach((cell, index) => { if (!cell.disabled) focusIndex = index; });
+        if (focusIndex >= 0) {
+            cells[focusIndex].focus();
+            cells[focusIndex].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        }
         updateMathJax([wrap]);
     }
 
@@ -3447,44 +3457,133 @@ const FIXED_PROBLEMS_A = [
        12. イベントリスナー・初期化【共通】
        ========================================================================== */
 
-    /* --- 物理キーボード操作（文字入力・Enter判定・終了後Nキー再挑戦） --- */
+    /* --- 物理キーボード操作（画面移動・入力・分数・戻る） --- */
     document.addEventListener('keydown', (e) => {
         const visibleScreen = Array.from(document.querySelectorAll('.app-screen'))
             .find(screen => screen.style.display !== 'none');
-        if (!visibleScreen || visibleScreen.id !== 'screen-kentei') return;
+        if (!visibleScreen) return;
 
-        if (!practiceMode && currentControlState === 'finished') {
+        const moveFocus = (selector, direction, wrapAround = false) => {
+            const buttons = Array.from(document.querySelectorAll(selector)).filter(button => !button.disabled);
+            if (!buttons.length) return;
+            const currentIndex = buttons.indexOf(document.activeElement);
+            let nextIndex = currentIndex < 0
+                ? (direction > 0 ? 0 : buttons.length - 1)
+                : currentIndex + direction;
+            if (wrapAround) nextIndex = (nextIndex + buttons.length) % buttons.length;
+            else nextIndex = Math.max(0, Math.min(buttons.length - 1, nextIndex));
+            buttons[nextIndex].focus();
+            buttons[nextIndex].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        };
+
+        // 開始画面：上下でメニュー移動。Enterは選択中のボタン本来の動作に任せる。
+        if (visibleScreen.id === 'screen-start') {
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                moveFocus('#screen-start .start-menu-btn', e.key === 'ArrowDown' ? 1 : -1, true);
+            }
+            return;
+        }
+
+        // グループ選択画面：上下で選択移動。Enterは選択中のボタン本来の動作に任せる。
+        if (visibleScreen.id === 'screen-mondai-groups') {
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                moveFocus('#group-select-wrap .group-select-btn', e.key === 'ArrowDown' ? 1 : -1);
+            }
+            return;
+        }
+
+        // 問題選択画面：実際の表示列数に合わせて上下左右へ移動する。
+        if (visibleScreen.id === 'screen-mondai') {
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+                const wrap = document.getElementById('mondai-grid-wrap');
+                const cells = Array.from(wrap ? wrap.querySelectorAll('.grid-cell') : []);
+                const currentIndex = cells.indexOf(document.activeElement);
+                if (wrap && currentIndex >= 0) {
+                    e.preventDefault();
+                    const columns = Math.max(1, getComputedStyle(wrap).gridTemplateColumns.split(' ').length);
+                    const col = currentIndex % columns;
+                    let nextIndex = currentIndex;
+                    if (e.key === 'ArrowUp') nextIndex -= columns;
+                    if (e.key === 'ArrowDown') nextIndex += columns;
+                    if (e.key === 'ArrowLeft' && col > 0) nextIndex -= 1;
+                    if (e.key === 'ArrowRight' && col < columns - 1) nextIndex += 1;
+                    const nextCell = cells[nextIndex];
+                    if (nextCell && !nextCell.disabled) {
+                        nextCell.focus();
+                        nextCell.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+                    }
+                }
+            }
+            return;
+        }
+
+        // 検定終了後：Nで再挑戦。Enterは無効、Backspaceは開始画面へ戻る。
+        if (visibleScreen.id === 'screen-kentei' &&
+            !practiceMode && currentControlState === 'finished') {
             if (e.key.toLowerCase() === 'n') {
                 e.preventDefault();
                 restartQuiz();
-            } else if (e.key === 'Enter') {
+                return;
+            }
+            if (e.key === 'Enter') {
                 e.preventDefault();
+                return;
             }
-            return;
         }
 
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            if (window.isAlreadySubmitted) return;
-            if (!gameStarted || isCompleted || (actionBtn && !actionBtn.disabled)) {
-                handleAction();
+        if (visibleScreen.id === 'screen-kentei') {
+            // 最終解答ステージのみ、/キーを画面上の「分の」と同じ処理にする。
+            if (e.key === '/' && gameStarted && !isCompleted && currentStage === 'answer') {
+                e.preventDefault();
+                convertDenominatorToFraction();
+                return;
             }
-            return;
+
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                if (window.isAlreadySubmitted) return;
+                if (!gameStarted || isCompleted || (actionBtn && !actionBtn.disabled)) handleAction();
+                return;
+            }
+
+            // 解答中のBackspaceは入力文字の削除として扱う。
+            if (e.key === 'Backspace' && gameStarted && !isCompleted) {
+                if (e.defaultPrevented) return;
+                e.preventDefault();
+                pressKey('Backspace');
+                return;
+            }
+
+            let mappedKey = null;
+            if (/^[0-9]$/.test(e.key)) mappedKey = e.key;
+            else if (e.key === 'x' || e.key === 'X') mappedKey = 'x';
+            else if (e.key === '+' || e.key === '-') mappedKey = e.key;
+            else if (e.key === '=') mappedKey = '=';
+            if (mappedKey !== null && gameStarted && !isCompleted) {
+                e.preventDefault();
+                pressKey(mappedKey);
+                return;
+            }
         }
 
-        // readOnly入力欄への物理キーを、画面キーパッドと同じ処理へ接続
-        let mappedKey = null;
-        if (/^[0-9]$/.test(e.key)) mappedKey = e.key;
-        else if (e.key === 'x' || e.key === 'X') mappedKey = 'x';
-        else if (e.key === '+' || e.key === '-') mappedKey = e.key;
-        else if (e.key === '=') mappedKey = '=';
-        else if (e.key === 'Backspace') mappedKey = 'Backspace';
-
-        if (mappedKey !== null && gameStarted && !isCompleted) {
+        // 各サブ画面からBackspaceで開始画面へ戻る。
+        if (e.key === 'Backspace' &&
+            ['screen-mondai-groups', 'screen-mondai', 'screen-kentei', 'screen-kiroku', 'screen-settei'].includes(visibleScreen.id)) {
+            if (e.defaultPrevented) return;
             e.preventDefault();
-            pressKey(mappedKey);
+            if (visibleScreen.id === 'screen-kentei' && practiceMode) exitPracticeMode();
+            showScreen('screen-start');
+            focusStartMenu(0);
         }
     });
+
+    // 開始画面のフォーカス制御
+    function focusStartMenu(index = 0) {
+        const buttons = Array.from(document.querySelectorAll('#screen-start .start-menu-btn'));
+        if (buttons[index]) buttons[index].focus();
+    }
     /* --- 画面リサイズ時の拡大縮小（resize） --- */
     window.addEventListener('resize', resizeApp);
 
@@ -3502,6 +3601,7 @@ const FIXED_PROBLEMS_A = [
         if (backFromMondaiBtn && GROUP_ORDER.length === 1) backFromMondaiBtn.textContent = '←戻る';
         showStartLayout();
         showScreen('screen-start');
+        focusStartMenu(0);
     });
 
 </script>
