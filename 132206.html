@@ -449,7 +449,7 @@
             padding: 1px;
         }
         /* --- 問題選択セル（ロック中）のスタイル --- */
-        .grid-cell:focus-visible {
+        .grid-cell:focus {
             outline: 3px solid #1a73e8;
             outline-offset: 1px;
         }
@@ -1165,7 +1165,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.11</div>
+            <div class="version-label">ver.12</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">方程式</div>
                 <div class="start-title-sub">Step6：基本の一次方程式</div>
@@ -1449,6 +1449,8 @@
     const tooltip = document.getElementById('number-tooltip');
     const errorDisplay = document.getElementById('error-display');
     let isConfirmed = false;
+    let confirmedStudentNumber = '';
+    const STUDENT_NUMBER_KEY = 'student_number';
 
     let practiceMode              = false;
     let practiceCurrentGroup      = null;
@@ -1668,6 +1670,7 @@
             e.stopPropagation();
             if (isConfirmed || numberField.value !== '') {
                 numberField.value = '';
+                confirmedStudentNumber = '';
                 isConfirmed = false;
                 errorDisplay.style.display = 'none';
                 updateSendButtonState();
@@ -1692,7 +1695,7 @@
     /* --- 生徒番号の数字入力（pressNum） --- */
     function pressNum(num) {
         if (!numberField) return;
-        let currentVal = numberField.value;
+        let currentVal = isConfirmed ? confirmedStudentNumber : numberField.value;
 
         if (currentVal.length === 4) {
             currentVal = '';
@@ -1711,7 +1714,42 @@
     }
 
     /* --- 生徒番号の確定（completeInput） --- */
+    function formatStudentNumber(value) {
+        if (value === '9999') return '先生用';
+        if (/^[1-3][1-5](0[1-9]|[1-2][0-9]|3[0-5])$/.test(value)) {
+            return `${value[0]}年${value[1]}組${Number(value.slice(2))}番`;
+        }
+        return value;
+    }
+
+    function getStudentNumber() {
+        return confirmedStudentNumber || (numberField ? numberField.value.trim() : '');
+    }
+
+    function restoreStudentNumber() {
+        if (!numberField) return;
+        try {
+            const savedNumber = localStorage.getItem(STUDENT_NUMBER_KEY);
+            if (savedNumber && /^(9999|[1-3][1-5](0[1-9]|[1-2][0-9]|3[0-5]))$/.test(savedNumber)) {
+                confirmedStudentNumber = savedNumber;
+                numberField.value = formatStudentNumber(savedNumber);
+                isConfirmed = true;
+            } else if (savedNumber) {
+                localStorage.removeItem(STUDENT_NUMBER_KEY);
+            }
+        } catch (e) {
+            // 保存データを利用できない場合は、通常の入力を続ける
+        }
+    }
+
     function completeInput(value) {
+        confirmedStudentNumber = value;
+        numberField.value = formatStudentNumber(value);
+        try {
+            localStorage.setItem(STUDENT_NUMBER_KEY, value);
+        } catch (e) {
+            // 保存に失敗しても、その場での入力・演習は続ける
+        }
         isConfirmed = true;
         tooltip.classList.remove('show');
         numberField.blur();
@@ -1723,11 +1761,12 @@
     /* --- 生徒番号の1文字削除（pressClear） --- */
     function pressClear() {
         if (!numberField) return;
-        let currentVal = numberField.value;
+        let currentVal = isConfirmed ? confirmedStudentNumber : numberField.value;
         if (currentVal.length > 0) {
             numberField.value = currentVal.slice(0, -1);
         }
         errorDisplay.style.display = 'none';
+        confirmedStudentNumber = '';
         isConfirmed = false;
         updateSendButtonState();
     }
@@ -1736,7 +1775,7 @@
     function updateSendButtonState() {
         if (window.isAlreadySubmitted) return;
 
-        const numVal = numberField ? numberField.value.trim() : "";
+        const numVal = getStudentNumber();
         const sendBtnTop = document.getElementById('send-btn');       
         const sendBtnBottom = document.getElementById('action-btn');   
     
@@ -1782,7 +1821,7 @@
     /* --- 検定結果の自動送信（submitResultIfReady） --- */
     function submitResultIfReady() {
         if (practiceMode || !isCorrectState || !isConfirmed || window.isAlreadySubmitted) return;
-        const numInput = numberField ? numberField.value.trim() : "";
+        const numInput = getStudentNumber();
         if (!/^\d{4}$/.test(numInput)) return;
 
         const timeText = lastClearTimeText || document.getElementById('timer-display').innerText.replace('⏱️ ', '');
@@ -3634,6 +3673,7 @@ const FIXED_PROBLEMS_A = [
     /* --- 読み込み完了時の初期化（DOMContentLoaded） --- */
     window.addEventListener('DOMContentLoaded', () => {
         resizeApp();
+        restoreStudentNumber();
         initValidationControls();
         quizData = generateQuizData();
         loadPracticeProgress();
