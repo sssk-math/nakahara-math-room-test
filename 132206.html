@@ -1165,7 +1165,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.9</div>
+            <div class="version-label">ver.10</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">方程式</div>
                 <div class="start-title-sub">Step6：基本の一次方程式</div>
@@ -2883,7 +2883,9 @@ function isCurrentStageEmpty() {
                 left: isEditorSideLocked(leftId) ? '' : getUserAnswerBySide(stage, 'left'),
                 right: isEditorSideLocked(rightId) ? '' : getUserAnswerBySide(stage, 'right')
             };
-            if (!entered.left && !entered.right) return;
+            // 未確定の左右両方に入力がそろうまでは、どちらも判定しない。
+            if ((!isEditorSideLocked(leftId) && !entered.left) ||
+                (!isEditorSideLocked(rightId) && !entered.right)) return;
 
             let hasError = false;
             ['left', 'right'].forEach(side => {
@@ -2907,7 +2909,6 @@ function isCurrentStageEmpty() {
                     stage === 'transposition' ? HINT_DATA.transpositionError : HINT_DATA.arrangementError;
             }
 
-            focusDefaultNode(leftLocked ? rightId : leftId);
             updateControlKeysState('playing');
             refreshMathJaxPreview();
             return;
@@ -3484,6 +3485,15 @@ const FIXED_PROBLEMS_A = [
             if (visibleScreen.id === 'screen-kentei' && gameStarted && !isCompleted) {
                 e.preventDefault();
                 pressKey('Backspace');
+                return;
+            }
+            // 練習問題のクリア後は、開始画面ではなく問題選択画面へ戻る。
+            if (visibleScreen.id === 'screen-kentei' && practiceMode && isCompleted) {
+                e.preventDefault();
+                const group = practiceCurrentGroup || currentMondaiGroup;
+                exitPracticeMode();
+                showScreen('screen-mondai');
+                renderMondaiGrid(group);
                 return;
             }
             if (['screen-mondai-groups', 'screen-mondai', 'screen-kentei', 'screen-kiroku', 'screen-settei'].includes(visibleScreen.id)) {
