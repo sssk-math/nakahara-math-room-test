@@ -1164,7 +1164,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.19</div>
+            <div class="version-label">ver.20</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">方程式</div>
                 <div class="start-title-sub">Step6：基本の一次方程式</div>
@@ -1574,7 +1574,7 @@
         resultMsgEl.textContent = `時間切れ！全 ${quizData.length} 問中 ${score} 問ノーミス正解`;
         resultMsgEl.className = "hint-body result-message incorrect";
         progressEl.textContent = "時間切れ！";
-        document.getElementById('result-message').innerHTML = HINT_DATA.allFinished;
+        resultMsgEl.innerHTML = `時間切れ！全 ${quizData.length} 問中 ${score} 問ノーミス正解<br>${HINT_DATA.allFinished}`;
         updateControlKeysState('finished'); updateSendButtonState();
     }
 
@@ -3042,7 +3042,7 @@ function isCurrentStageEmpty() {
                     resultMsgEl.textContent = `全 ${QUESTION_COUNT} 問中 ${score} 問ノーミス正解！`;
                     resultMsgEl.className = "hint-body result-message correct";
                     progressEl.textContent = (score === QUESTION_COUNT) ? HINT_DATA.perfect : HINT_DATA.finished;
-                    document.getElementById('result-message').innerHTML = HINT_DATA.allFinished;
+                    resultMsgEl.innerHTML = `全 ${QUESTION_COUNT} 問中 ${score} 問ノーミス正解！<br>${HINT_DATA.allFinished}`;
                     updateControlKeysState('finished'); updateSendButtonState();
                 } else {
                     resultMsgEl.textContent = "";
