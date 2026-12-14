@@ -1166,7 +1166,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.14</div>
+            <div class="version-label">ver.15</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">方程式</div>
                 <div class="start-title-sub">Step6：基本の一次方程式</div>
@@ -1432,6 +1432,7 @@
     let currentQuestionIndex   = 0;
     let score                  = 0;
     let currentQuestionWrongCount = 0;
+    let currentStageWrongCount = 0;
 
     let questionTimerId        = null;
     let currentControlState    = 'start';
@@ -2462,6 +2463,7 @@ function isCurrentStageEmpty() {
         document.getElementById(stageBadgeId(fromStage)).textContent = "正解！";
         if (!next) return;
         currentStage = next;
+        currentStageWrongCount = 0;
         activeEditorId = stageFirstEditorId(next);
         document.getElementById(stageGroupId(next)).className = "input-box-group active-focus";
         document.getElementById(stageBadgeId(next)).textContent = "入力中";
@@ -2828,6 +2830,7 @@ function isCurrentStageEmpty() {
         resultMsgEl.className = "result-message";
 
         currentStage = ACTIVE_STAGES[0];
+        currentStageWrongCount = 0;
         ACTIVE_STAGES.forEach(resetStageSideLocks);
         activeEditorId = stageFirstEditorId(ACTIVE_STAGES[0]);
         ACTIVE_STAGES.forEach((s, i) => {
@@ -2950,12 +2953,42 @@ function isCurrentStageEmpty() {
 
             if (hasError) {
                 showStepError(document.getElementById(`group-${stage}`));
-                document.getElementById('hint-text').innerHTML =
-                    stage === 'transposition' ? HINT_DATA.transpositionError : HINT_DATA.arrangementError;
+                currentStageWrongCount++;
+                const hintText = document.getElementById('hint-text');
+                const wrongSides = ['left', 'right'].filter(side => {
+                    const id = `math-editor-${stage}-${side}`;
+                    return !isEditorSideLocked(id) &&
+                        entered[side] &&
+                        !(side === 'left' ? expectedLeft : expectedRight).includes(entered[side]);
+                });
+                const hintForSide = side => {
+                    const expected = side === 'left' ? expectedLeft : expectedRight;
+                    if (currentStageWrongCount >= 3) {
+                        return `正解は「${expected[0]}」だよ。<br>見ながら入力しよう。`;
+                    }
+                    if (currentStageWrongCount === 2) {
+                        if (stage === 'transposition') {
+                            return side === 'left'
+                                ? "左辺には $x$ の項を集めよう。移項した項は符号が変わるよ。"
+                                : "右辺には数字の項を集めよう。移項した項は符号が変わるよ。";
+                        }
+                        return side === 'left'
+                            ? "左辺の同類項をまとめて計算しよう。"
+                            : "右辺の数字の項をまとめて計算しよう。";
+                    }
+                    return stage === 'transposition' ? HINT_DATA.transpositionError : HINT_DATA.arrangementError;
+                };
+                if (hintText && wrongSides.length) {
+                    hintText.innerHTML = wrongSides.map(side => hintForSide(side)).join('<br>');
+                    updateMathJax([hintText]);
+                }
             }
 
             updateControlKeysState('playing');
             refreshMathJaxPreview();
+            // 判定後は未正解の入力欄へ戻す。両方不正解なら左側を優先する。
+            const nextSide = !leftLocked ? 'left' : (!rightLocked ? 'right' : null);
+            if (nextSide) focusDefaultNode(`math-editor-${stage}-${nextSide}`);
             return;
         }
 
