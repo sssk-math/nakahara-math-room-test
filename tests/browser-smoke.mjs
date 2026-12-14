@@ -155,6 +155,8 @@ try {
       assert.equal(await page.evaluate(() => gameStarted), true,
         `${id}: 終了後のEnterでは再スタートしないこと`);
 
+      // 初期表示時にフォーカスされた開始画面ボタンを解除し、documentのキー処理を確実に検証する
+      await page.evaluate(() => document.activeElement?.blur());
       await page.keyboard.press("n");
       assert.equal(await page.evaluate(() => gameStarted), false,
         `${id}: Nで再スタートすること`);
