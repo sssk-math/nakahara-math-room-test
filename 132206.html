@@ -1096,16 +1096,14 @@
            ========================================================================== */
         /* --- 結果メッセージの共通スタイル --- */
         .result-message { 
-            font-size: 17px; 
+            font-size: 16px; 
             font-weight: bold; 
-            min-height: 40px; 
-            text-align: center; 
-            display: flex; 
-            align-items: center; 
-            justify-content: center; 
-            margin-left: auto; 
-            margin-right: auto; 
+            min-height: 0; 
+            text-align: left; 
+            display: block; 
+            margin: 0; 
             white-space: pre-wrap; 
+            overflow-wrap: anywhere;
             width: 100%; 
         }
         /* --- 正解メッセージの文字色 --- */
@@ -1166,7 +1164,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.18</div>
+            <div class="version-label">ver.19</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">方程式</div>
                 <div class="start-title-sub">Step6：基本の一次方程式</div>
@@ -1241,6 +1239,10 @@
                 <div class="kiroku-card">
                     <div class="kiroku-card-label">検定：受検回数</div>
                     <div class="kiroku-card-value" id="kiroku-attempts">0回</div>
+                </div>
+                <div class="kiroku-card">
+                    <div class="kiroku-card-label">検定：ノーミスクリア回数</div>
+                    <div class="kiroku-card-value" id="kiroku-perfect-clears">0回</div>
                 </div>
                 <div class="kiroku-card">
                     <div class="kiroku-card-label">検定：ベストタイム</div>
@@ -1357,14 +1359,12 @@
                         </div>
                     </div> <!-- /#dynamic-input-container の閉じタグ -->
 
-                    <!-- ↓↓↓ 以下の1行をここに追加してください ↓↓↓ -->
-                    <div id="result-message" class="result-message"></div>
                 </div>
 
                 <div class="right-panel">
                     <div class="hint-container" id="hint-container">
                         <div class="hint-title">✨ ステップアップノート</div>
-                        <div class="hint-body" id="hint-text">目指せ！パーフェクト！</div>
+                        <div class="hint-body result-message" id="result-message">目指せ！パーフェクト！</div>
                     </div>
 
                     <div class="keypad">
@@ -1422,6 +1422,7 @@
     let timerInterval          = null;
     let bestNormalTimeMs       = null;
     let kenteiAttemptCount     = 0;
+    let perfectClearCount      = 0;
     let lastClearTimeText      = "";
     let elapsedBeforeResume    = 0;
 
@@ -1571,9 +1572,9 @@
         if (document.activeElement) document.activeElement.blur();
         stopTimerClockAndEvaluate(true);   // 送信処理は全問終了時と共通
         resultMsgEl.textContent = `時間切れ！全 ${quizData.length} 問中 ${score} 問ノーミス正解`;
-        resultMsgEl.className = "result-message incorrect";
+        resultMsgEl.className = "hint-body result-message incorrect";
         progressEl.textContent = "時間切れ！";
-        document.getElementById('hint-text').innerHTML = HINT_DATA.allFinished;
+        document.getElementById('result-message').innerHTML = HINT_DATA.allFinished;
         updateControlKeysState('finished'); updateSendButtonState();
     }
 
@@ -1857,6 +1858,7 @@
                 correctStreakCount = (typeof parsed.streak === 'number') ? parsed.streak : 0;
                 maxStreakCount = (typeof parsed.maxStreak === 'number') ? parsed.maxStreak : 0;
                 kenteiAttemptCount = (typeof parsed.attempts === 'number') ? parsed.attempts : 0;
+                perfectClearCount = (typeof parsed.perfectClears === 'number') ? parsed.perfectClears : 0;
                 return;
             }
         } catch (e) { /* 読み込み失敗時は初期化 */ }
@@ -1864,12 +1866,13 @@
         correctStreakCount = 0;
         maxStreakCount = 0;
         kenteiAttemptCount = 0;
+        perfectClearCount = 0;
     }
 
     /* --- 検定記録の保存（saveKenteiRecords） --- */
     function saveKenteiRecords() {
         try {
-            localStorage.setItem(KENTEI_RECORDS_KEY, JSON.stringify({ bestTimeMs: bestNormalTimeMs, streak: correctStreakCount, maxStreak: maxStreakCount, attempts: kenteiAttemptCount }));
+            localStorage.setItem(KENTEI_RECORDS_KEY, JSON.stringify({ bestTimeMs: bestNormalTimeMs, streak: correctStreakCount, maxStreak: maxStreakCount, attempts: kenteiAttemptCount, perfectClears: perfectClearCount }));
         } catch (e) { /* 保存失敗時は何もしない */ }
     }
 
@@ -1935,6 +1938,8 @@
         if (streakEl) streakEl.textContent = `現在：${correctStreakCount}問／最高：${maxStreakCount}問`;
         const attemptsEl = document.getElementById('kiroku-attempts');
         if (attemptsEl) attemptsEl.textContent = `${kenteiAttemptCount}回`;
+        const perfectClearEl = document.getElementById('kiroku-perfect-clears');
+        if (perfectClearEl) perfectClearEl.textContent = `${perfectClearCount}回`;
     }
 
     /* --- リセット確認を開く（openResetConfirm） --- */
@@ -1966,6 +1971,7 @@
             correctStreakCount = 0;
             maxStreakCount = 0;
             kenteiAttemptCount = 0;
+            perfectClearCount = 0;
             try { localStorage.removeItem(PREVIOUS_EXAM_QUESTIONS_KEY); } catch (e) {}
             saveKenteiRecords();
             if (!practiceMode) {
@@ -2467,8 +2473,8 @@ function isCurrentStageEmpty() {
         activeEditorId = stageFirstEditorId(next);
         document.getElementById(stageGroupId(next)).className = "input-box-group active-focus";
         document.getElementById(stageBadgeId(next)).textContent = "入力中";
-        document.getElementById('hint-text').innerHTML = HINT_DATA[stageHintKey(next, 'Init')];
-        updateMathJax([document.getElementById('hint-text')]);
+        document.getElementById('result-message').innerHTML = HINT_DATA[stageHintKey(next, 'Init')];
+        updateMathJax([document.getElementById('result-message')]);
         focusDefaultNode(); refreshMathJaxPreview();
         updateControlKeysState('playing');
         if (restartTimer) startQuestionTimer();   // 正解時：タイマーをリセットして再開
@@ -2787,7 +2793,7 @@ function isCurrentStageEmpty() {
         formulaBox.innerHTML = practiceMode
             ? `<span style="color:#aaa; font-size:24px;">【スタート】を押して挑戦しよう</span>`
             : `<span style="color:#aaa; font-size:24px;">生徒番号を入力→【スタート】</span>`;
-        document.getElementById('hint-text').innerHTML = HINT_DATA.start;
+        document.getElementById('result-message').innerHTML = HINT_DATA.start;
 
         ACTIVE_STAGES.forEach(s => {
             document.getElementById(stageBadgeId(s)).textContent = "ロック中";
@@ -2827,7 +2833,7 @@ function isCurrentStageEmpty() {
         isCompleted = false;
         currentQuestionWrongCount = 0;
         resultMsgEl.textContent = "";
-        resultMsgEl.className = "result-message";
+        resultMsgEl.className = "hint-body result-message";
 
         currentStage = ACTIVE_STAGES[0];
         currentStageWrongCount = 0;
@@ -2856,8 +2862,8 @@ function isCurrentStageEmpty() {
             </div>`;
         updateMathJax([formulaBox]);
 
-        document.getElementById('hint-text').innerHTML = HINT_DATA[stageHintKey(ACTIVE_STAGES[0], 'Init')];
-        updateMathJax([document.getElementById('hint-text')]);
+        document.getElementById('result-message').innerHTML = HINT_DATA[stageHintKey(ACTIVE_STAGES[0], 'Init')];
+        updateMathJax([document.getElementById('result-message')]);
 
         setTimeout(() => { focusDefaultNode(); refreshMathJaxPreview(); }, 50);
         startQuestionTimer();
@@ -2885,7 +2891,7 @@ function isCurrentStageEmpty() {
 
             // 【修正2】現在のステージの入力枠グループを取得
             const targetGroup = document.getElementById('group-' + currentStage);
-            const hintBody = document.getElementById('hint-text');
+            const hintBody = document.getElementById('result-message');
 
             // ステージごとのタイムアウト時ヒントを表示
             hintBody.innerHTML = HINT_DATA[stageTimeoutHintKey(currentStage)];
@@ -2954,7 +2960,7 @@ function isCurrentStageEmpty() {
             if (hasError) {
                 showStepError(document.getElementById(`group-${stage}`));
                 currentStageWrongCount++;
-                const hintText = document.getElementById('hint-text');
+                const hintText = document.getElementById('result-message');
                 const wrongSides = ['left', 'right'].filter(side => {
                     const id = `math-editor-${stage}-${side}`;
                     return !isEditorSideLocked(id) &&
@@ -3028,21 +3034,25 @@ function isCurrentStageEmpty() {
                 refreshMathJaxPreview();
 
                 if (currentQuestionIndex === QUESTION_COUNT - 1) {
+                    if (!practiceMode && score === quizData.length) {
+                        perfectClearCount++;
+                        saveKenteiRecords();
+                    }
                     stopTimerClockAndEvaluate();
                     resultMsgEl.textContent = `全 ${QUESTION_COUNT} 問中 ${score} 問ノーミス正解！`;
-                    resultMsgEl.className = "result-message correct";
+                    resultMsgEl.className = "hint-body result-message correct";
                     progressEl.textContent = (score === QUESTION_COUNT) ? HINT_DATA.perfect : HINT_DATA.finished;
-                    document.getElementById('hint-text').innerHTML = HINT_DATA.allFinished;
+                    document.getElementById('result-message').innerHTML = HINT_DATA.allFinished;
                     updateControlKeysState('finished'); updateSendButtonState();
                 } else {
                     resultMsgEl.textContent = "";
-                    document.getElementById('hint-text').innerHTML = HINT_DATA.nextQuestion;
+                    document.getElementById('result-message').innerHTML = HINT_DATA.nextQuestion;
                     updateControlKeysState('cleared');
                 }
             } else {
                 showStepError(document.getElementById('group-answer'));
                 currentStageWrongCount++;
-                const hintText = document.getElementById('hint-text');
+                const hintText = document.getElementById('result-message');
                 if (hintText) {
                     if (currentStageWrongCount >= 3) {
                         hintText.innerHTML = `正解は「${q.answer}」だよ。<br>見ながら入力しよう。`;
