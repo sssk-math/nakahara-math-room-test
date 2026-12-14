@@ -1164,7 +1164,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.21</div>
+            <div class="version-label">ver.22</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">方程式</div>
                 <div class="start-title-sub">Step6：基本の一次方程式</div>
@@ -2102,11 +2102,23 @@
         }
         wrap.innerHTML = html;
         wrap.scrollTop = 0;
-        // 直近の解放済み問題に初期フォーカスを合わせる。
+        // 全問クリア後は最も番号の小さい☆を優先し、☆がなければ先頭へ。
+        // 途中の場合は、これまでどおり最も番号の大きい解放済み問題へフォーカスする。
         const cells = Array.from(wrap.querySelectorAll('.grid-cell'));
+        const allCompleted = Array.from({ length: total }, (_, index) => progress[index] || 0)
+            .every(status => status >= 1);
         let focusIndex = -1;
-        cells.forEach((cell, index) => { if (!cell.disabled) focusIndex = index; });
-        if (focusIndex >= 0) {
+
+        if (allCompleted) {
+            focusIndex = progress.findIndex(status => status === 1);
+            if (focusIndex < 0) focusIndex = 0;
+        } else {
+            cells.forEach((cell, index) => {
+                if (!cell.disabled) focusIndex = index;
+            });
+        }
+
+        if (focusIndex >= 0 && cells[focusIndex]) {
             cells[focusIndex].focus();
             cells[focusIndex].scrollIntoView({ block: 'nearest', inline: 'nearest' });
         }
@@ -3577,7 +3589,7 @@ const FIXED_PROBLEMS_A = [
         answerError: "最後の一息！解をもう一度確かめよう。",
         timeoutAnswer: "時間切れ！<br>解をもう一度確かめよう。",
         nextQuestion: "正解！<br>『次の問題へ』を押そう。",
-        allFinished: "全問終了！"
+        allFinished: "全問終了！<br>もう一回・・・[N]<br>戻る・・・[Backspace]"
     };
 
 
