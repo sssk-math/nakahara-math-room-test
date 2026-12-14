@@ -827,7 +827,7 @@
             transition: all 0.15s;
         }
 
-        .start-menu-btn:focus-visible {
+        .start-menu-btn:focus {
             outline: 4px solid #ffbf47;
             outline-offset: 4px;
         }
@@ -1094,7 +1094,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.5</div>
+            <div class="version-label">ver.6</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">文字式の加減</div>
                 <div class="start-title-sub">Step1：同類項の和</div>
@@ -2211,6 +2211,7 @@ function completeInput(value) {
             }
             tooltip.classList.remove('show');
             numberField.blur();
+            focusStartMenu(0);
             console.log('確定した番号: ' + value);
             
         }
