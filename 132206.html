@@ -1181,7 +1181,7 @@
                         <div class="error-msg" id="error-display">存在しない番号です</div>
                     </div>
                 </div>
-                <button id="send-btn" onclick="manualSendToGoogleForm()" disabled>送信</button>
+                <button id="send-btn" disabled style="display:none">送信</button>
             </div>
             <div class="start-menu">
                 <button class="start-menu-btn" onclick="openMondaiSelect()">📚 問題選択</button>
@@ -1466,6 +1466,7 @@
     let practiceProgress = { A: [] };
     const PRACTICE_PROGRESS_KEY = 'houtei_kihon_practice_progress_v1';
     const KENTEI_RECORDS_KEY = 'houtei_kihon_kentei_records_v1';
+    const PREVIOUS_EXAM_QUESTIONS_KEY = 'houtei_kihon_previous_exam_questions_v1';
     /* ==========================================================================
        2. 画面・表示【共通】
        ========================================================================== */
@@ -1558,6 +1559,11 @@
         const finalTimeStr = document.getElementById('timer-display').innerText.replace('⏱️ ', '');
         lastClearTimeText = finalTimeStr;
 
+    if (!practiceMode) {
+        try {
+            localStorage.setItem(PREVIOUS_EXAM_QUESTIONS_KEY, JSON.stringify(quizData.map(q => `${q.leftPart}=${q.rightPart}`)));
+        } catch (e) { /* 保存できない場合も検定は続行 */ }
+    }
     const totalElapsedTimeMs = isTimeUp ? KENTEI_TIME_LIMIT_MS : ((Date.now() - startTime) + elapsedBeforeResume);
     elapsedBeforeResume = totalElapsedTimeMs;
 
@@ -1573,30 +1579,7 @@
         saveKenteiRecords();
     }
 
-        const numInput = numberField ? numberField.value.trim() : "";
-        const isValidNum = (isConfirmed && /^\d{4}$/.test(numInput));
-        
-        if (isValidNum && !window.isAlreadySubmitted) {
-            executeFormSubmit(numInput, lastClearTimeText, score);
-            window.isAlreadySubmitted = true; 
-            
-            const sendBtnTop = document.getElementById('send-btn');
-            const sendBtnBottom = document.getElementById('action-btn');
-            if (sendBtnTop) {
-                sendBtnTop.textContent = "完了";
-                sendBtnTop.disabled = true;
-            }
-            if (sendBtnBottom) {
-                sendBtnBottom.textContent = "完了";
-                sendBtnBottom.disabled = true;
-                sendBtnBottom.className = "key clear-btn";
-            }
-            if (numberField) numberField.disabled = true;
-        } else {
-            window.isAlreadySubmitted = false;
-            if (numberField) numberField.disabled = false;
-        }
-        
+        submitResultIfReady();
         updateSendButtonState();
     }
 
@@ -1709,6 +1692,7 @@
         tooltip.classList.remove('show');
         numberField.blur();
         updateSendButtonState();
+        submitResultIfReady();
     }
 
     /* --- 生徒番号の1文字削除（pressClear） --- */
@@ -1770,42 +1754,25 @@
         setTimeout(() => { document.body.removeChild(form); }, 1000);
     }
 
-    /* --- 送信ボタン押下時の送信処理（manualSendToGoogleForm） --- */
-    function manualSendToGoogleForm() {
+    /* --- 検定結果の自動送信（submitResultIfReady） --- */
+    function submitResultIfReady() {
+        if (practiceMode || !isCorrectState || !isConfirmed || window.isAlreadySubmitted) return;
         const numInput = numberField ? numberField.value.trim() : "";
-        if (numInput === "" || !isConfirmed || !/^\d{4}$/.test(numInput) || !isCorrectState || window.isAlreadySubmitted) {
-            return;
-        }
-        
-        const sendBtnTop = document.getElementById('send-btn');
-        const sendBtnBottom = document.getElementById('action-btn'); 
-        
-        if (sendBtnTop) {
-            sendBtnTop.textContent = "送信中";
-            sendBtnTop.disabled = true; 
-        }
-        if (currentControlState === 'finished' && sendBtnBottom) {
-            sendBtnBottom.textContent = "送信中";
-            sendBtnBottom.disabled = true;
-            sendBtnBottom.className = "key clear-btn"; 
-        }
-        
-        const currentTimerText = document.getElementById('timer-display').innerText.replace('⏱️ ', '');
-        const timeToSend = lastClearTimeText || currentTimerText;
-        executeFormSubmit(numInput, timeToSend, score);
+        if (!/^\d{4}$/.test(numInput)) return;
+
+        const timeText = lastClearTimeText || document.getElementById('timer-display').innerText.replace('⏱️ ', '');
         window.isAlreadySubmitted = true;
-        
+        executeFormSubmit(numInput, timeText, score);
         if (numberField) numberField.disabled = true;
-        if (tooltip) tooltip.classList.remove('show');
-    
-        setTimeout(() => { 
-            if (sendBtnTop) sendBtnTop.textContent = "完了"; 
-            if (currentControlState === 'finished' && sendBtnBottom) {
-                sendBtnBottom.textContent = "完了";
-                sendBtnBottom.className = "key clear-btn"; 
-            }
-        }, 1000);
+        const sendBtnTop = document.getElementById('send-btn');
+        if (sendBtnTop) { sendBtnTop.textContent = "完了"; sendBtnTop.disabled = true; }
+        const sendBtnBottom = document.getElementById('action-btn');
+        if (sendBtnBottom && currentControlState === 'finished') {
+            sendBtnBottom.textContent = "終了";
+            sendBtnBottom.disabled = true;
+        }
     }
+
     /* ==========================================================================
        5. 記録の保存・読み込み・記録画面【共通】
        ========================================================================== */
@@ -2202,10 +2169,7 @@
                 recordPracticeResult();
                 return;
             }
-            if (currentControlState === 'finished') {
-                manualSendToGoogleForm();
-                return;
-            }
+            if (currentControlState === 'finished') return;
             nextQuestion();
             return;
         }
@@ -2290,7 +2254,7 @@
                 clearAllBtn.textContent = "全消去"; clearAllBtn.disabled = true;
             }
         } else if (state === 'finished') {
-            actionBtn.textContent = "送信"; actionBtn.className = "key action-btn judge-mode"; actionBtn.disabled = false;
+            actionBtn.textContent = "終了"; actionBtn.className = "key clear-btn"; actionBtn.disabled = true;
             clearBtn.textContent = "もう一回"; clearBtn.className = "key action-btn"; clearBtn.disabled = false;
             clearAllBtn.textContent = "戻る"; clearAllBtn.className = "key action-btn-back"; clearAllBtn.disabled = false;
         }
@@ -3046,6 +3010,12 @@ function isCurrentStageEmpty() {
         }
 
         const questions = [];
+        let previousExamSignatures = new Set();
+        try {
+            const saved = JSON.parse(localStorage.getItem(PREVIOUS_EXAM_QUESTIONS_KEY) || '[]');
+            if (Array.isArray(saved)) previousExamSignatures = new Set(saved);
+        } catch (e) { previousExamSignatures = new Set(); }
+        const currentExamSignatures = new Set();
         const types = [1, 1, 1, 2, 3, 4]; // タイプ①:3問, ②:1問, ③:1問, ④:1問
         const targetSigns = [1, 1, 1, -1, -1, -1]; // (a-c)が正:3問, 負:3問
         shuffleArray(types);
@@ -3095,6 +3065,13 @@ function isCurrentStageEmpty() {
                 leftStr = formatTerm(b, true, false) + formatTerm(a, false, true);
                 rightStr = formatTerm(d, true, false) + formatTerm(c, false, true);
             }
+
+            const examSignature = `${leftStr}=${rightStr}`;
+            if (previousExamSignatures.has(examSignature) || currentExamSignatures.has(examSignature)) {
+                i--;
+                continue;
+            }
+            currentExamSignatures.add(examSignature);
 
             // ① 移項ステップの正解リスト（順序違いの網羅）
             let transLeftAns = [
@@ -3460,7 +3437,7 @@ const FIXED_PROBLEMS_A = [
         answerError: "最後の一息！解をもう一度確かめよう。",
         timeoutAnswer: "時間切れ！<br>解をもう一度確かめよう。",
         nextQuestion: "正解！<br>『次の問題へ』を押そう。",
-        allFinished: "全問終了！<br>『送信』ボタンを押そう。"
+        allFinished: "全問終了！"
     };
 
 
