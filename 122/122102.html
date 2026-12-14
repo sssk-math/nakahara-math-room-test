@@ -1094,7 +1094,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.7</div>
+            <div class="version-label">ver.8</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">文字式の加減</div>
                 <div class="start-title-sub">Step2：同類項の差</div>
@@ -1514,7 +1514,8 @@
                 const currentIndex = cells.indexOf(document.activeElement);
                 if (currentIndex >= 0) {
                     e.preventDefault();
-                    const columns = 9;
+                    const grid = document.getElementById('mondai-grid-wrap');
+                    const columns = grid ? Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(' ').length) : 1;
                     const offsets = {
                         ArrowUp: -columns,
                         ArrowDown: columns,
