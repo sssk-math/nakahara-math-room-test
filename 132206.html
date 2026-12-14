@@ -3030,7 +3030,18 @@ function isCurrentStageEmpty() {
                 }
             } else {
                 showStepError(document.getElementById('group-answer'));
-                document.getElementById('hint-text').innerHTML = HINT_DATA.answerError;
+                currentStageWrongCount++;
+                const hintText = document.getElementById('hint-text');
+                if (hintText) {
+                    if (currentStageWrongCount >= 3) {
+                        hintText.innerHTML = `正解は「${q.answer}」だよ。<br>見ながら入力しよう。`;
+                    } else if (currentStageWrongCount === 2) {
+                        hintText.innerHTML = "両辺を $x$ の係数で割って、$x$ だけにできるか確認しよう。";
+                    } else {
+                        hintText.innerHTML = HINT_DATA.answerError;
+                    }
+                    updateMathJax([hintText]);
+                }
             }
         }
     }
