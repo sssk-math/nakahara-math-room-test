@@ -1146,7 +1146,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.6</div>
+            <div class="version-label">ver.7</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">方程式</div>
                 <div class="start-title-sub">Step6：基本の一次方程式</div>
@@ -3463,6 +3463,23 @@ const FIXED_PROBLEMS_A = [
             .find(screen => screen.style.display !== 'none');
         if (!visibleScreen) return;
 
+        // Backspaceは入力中の削除を優先し、それ以外は開始画面へ戻る。
+        if (e.key === 'Backspace') {
+            if (e.defaultPrevented) return;
+            if (visibleScreen.id === 'screen-kentei' && gameStarted && !isCompleted) {
+                e.preventDefault();
+                pressKey('Backspace');
+                return;
+            }
+            if (['screen-mondai-groups', 'screen-mondai', 'screen-kentei', 'screen-kiroku', 'screen-settei'].includes(visibleScreen.id)) {
+                e.preventDefault();
+                if (visibleScreen.id === 'screen-kentei' && practiceMode) exitPracticeMode();
+                showScreen('screen-start');
+                focusStartMenu(0);
+                return;
+            }
+        }
+
         const moveFocus = (selector, direction, wrapAround = false) => {
             const buttons = Array.from(document.querySelectorAll(selector)).filter(button => !button.disabled);
             if (!buttons.length) return;
@@ -3568,15 +3585,6 @@ const FIXED_PROBLEMS_A = [
             }
         }
 
-        // 各サブ画面からBackspaceで開始画面へ戻る。
-        if (e.key === 'Backspace' &&
-            ['screen-mondai-groups', 'screen-mondai', 'screen-kentei', 'screen-kiroku', 'screen-settei'].includes(visibleScreen.id)) {
-            if (e.defaultPrevented) return;
-            e.preventDefault();
-            if (visibleScreen.id === 'screen-kentei' && practiceMode) exitPracticeMode();
-            showScreen('screen-start');
-            focusStartMenu(0);
-        }
     });
 
     // 開始画面のフォーカス制御
