@@ -1166,7 +1166,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.16</div>
+            <div class="version-label">ver.17</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">方程式</div>
                 <div class="start-title-sub">Step6：基本の一次方程式</div>
@@ -2971,8 +2971,8 @@ function isCurrentStageEmpty() {
                     if (currentStageWrongCount === 2) {
                         if (stage === 'transposition') {
                             return side === 'left'
-                                ? "左辺には $x$ の項を集めよう。移項した項は符号が変わるよ。"
-                                : "右辺には数字の項を集めよう。移項した項は符号が変わるよ。";
+                                ? "左辺には x の項を移項しよう。<br>移項した項は符号を変えよう。"
+                                : "右辺には数字の項を移項しよう。<br>移項した項は符号を変えよう。";
                         }
                         return side === 'left'
                             ? "左辺の同類項をまとめて計算しよう。"
@@ -2983,8 +2983,13 @@ function isCurrentStageEmpty() {
                 if (hintText && wrongSides.length) {
                     if (currentStageWrongCount >= 3 && wrongSides.length === 2) {
                         hintText.innerHTML = `左辺の答えは「${expectedLeft[0]}」、<br>右辺の答えは「${expectedRight[0]}」だよ。<br>そのまま入力しよう。`;
+                    } else if (stage === 'transposition' && currentStageWrongCount === 2 && wrongSides.length === 2) {
+                        hintText.innerHTML = "左辺には x の項を、<br>右辺には数字の項を<br>それぞれ移項しよう。<br>移項した項は符号を変えよう。";
+                    } else if (stage === 'transposition' && currentStageWrongCount === 1) {
+                        hintText.innerHTML = HINT_DATA.transpositionError;
                     } else {
-                        hintText.innerHTML = wrongSides.map(side => hintForSide(side)).join('<br>');
+                        const messages = wrongSides.map(side => hintForSide(side));
+                        hintText.innerHTML = [...new Set(messages)].join('<br>');
                     }
                     updateMathJax([hintText]);
                 }
