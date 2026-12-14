@@ -1164,7 +1164,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.20</div>
+            <div class="version-label">ver.21</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">方程式</div>
                 <div class="start-title-sub">Step6：基本の一次方程式</div>
@@ -2793,6 +2793,7 @@ function isCurrentStageEmpty() {
         formulaBox.innerHTML = practiceMode
             ? `<span style="color:#aaa; font-size:24px;">【スタート】を押して挑戦しよう</span>`
             : `<span style="color:#aaa; font-size:24px;">生徒番号を入力→【スタート】</span>`;
+        resultMsgEl.textContent = "";
         document.getElementById('result-message').innerHTML = HINT_DATA.start;
 
         ACTIVE_STAGES.forEach(s => {
@@ -2809,7 +2810,6 @@ function isCurrentStageEmpty() {
             }
         }));
         updateControlKeysState('start');
-        resultMsgEl.textContent = "";
         refreshMathJaxPreview();
     }
 
