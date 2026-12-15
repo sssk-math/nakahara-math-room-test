@@ -1122,7 +1122,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.12</div>
+            <div class="version-label">ver.13</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">文字式の加減</div>
                 <div class="start-title-sub">Step8【Final】：文字式の和差</div>
@@ -1692,16 +1692,7 @@ window.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            // 問題選択モードの解答中はBackspaceで入力内容を削除する
-            if (e.key === 'Backspace' &&
-                visibleScreen.id === 'screen-kentei' &&
-                practiceMode && gameStarted && !isCompleted) {
-                if (!e.defaultPrevented) {
-                    e.preventDefault();
-                    pressKey('Backspace');
-                }
-                return;
-            }
+            // 解答欄のBackspaceは共通のhandleEditorKeydownだけで処理する（重複削除防止）
 
             // 問題選択モードでクリア後にBackspaceを押した場合は、問題選択画面へ戻る
             if (e.key === 'Backspace' &&
@@ -2430,7 +2421,7 @@ function updateControlKeysState(state) {
                     }
                 }
             } else if (state === 'cleared') {
-                if (practiceMode) {
+                if (practiceMode || Number.isInteger(practiceCurrentIndex)) {
                     actionBtn.textContent = "終了";
                     actionBtn.className = "key clear-btn";
                     actionBtn.disabled = true;
@@ -2561,6 +2552,8 @@ function focusDefaultNode(editorId = activeEditorId) {
         }
 
 function handleEditorKeydown(e) {
+            // 先行する画面操作ハンドラーが処理したキーは二重処理しない
+            if (e.defaultPrevented) return;
             const key = e.key;
             if (!gameStarted || isCompleted) return;
 
@@ -2898,8 +2891,8 @@ function checkAnswer() {
                 }
                 if (document.activeElement) document.activeElement.blur();
                 refreshMathJaxPreview();
-                if (practiceMode) {
-                    // 練習モードは1問ごとにクリア状態へ切り替え、[終了][次へ][戻る]を表示する
+                if (practiceMode || Number.isInteger(practiceCurrentIndex)) {
+                    // 固定問題の練習では、正解直後に必ず[終了][次へ][戻る]へ切り替える
                     if (totalWrongCount === 0) hintBody.innerHTML = HINT_MASTER.status.correctFirst;
                     else hintBody.innerHTML = HINT_MASTER.status.correctFixed;
                     updateControlKeysState('cleared');
