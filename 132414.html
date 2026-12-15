@@ -1164,7 +1164,7 @@
                 <div class="start-title-main">方程式</div>
                 <div class="start-title-sub">Step14：分数式をふくむ方程式</div>
             </div>
-            <div class="version-label">ver.5</div>
+            <div class="version-label">ver.6</div>
             <div class="start-number-area">
                 <div class="number-field-wrapper" id="wrapper-area">
                     <input type="text" id="number-field" class="login-input" placeholder="生徒番号" readonly autocomplete="off">
@@ -3735,7 +3735,6 @@ function buildTransCandidates(q) {
 
         // Backspaceは入力中の削除を優先し、それ以外は開始画面へ戻る。
         if (e.key === 'Backspace') {
-            if (e.defaultPrevented) return;
             if (visibleScreen.id === 'screen-kentei' && gameStarted && !isCompleted) {
                 e.preventDefault();
                 pressKey('Backspace');
@@ -3858,8 +3857,7 @@ function buildTransCandidates(q) {
 
             // 解答中のBackspaceは入力文字の削除として扱う。
             if (e.key === 'Backspace' && gameStarted && !isCompleted) {
-                if (e.defaultPrevented) return;
-                e.preventDefault();
+                    e.preventDefault();
                 pressKey('Backspace');
                 return;
             }
