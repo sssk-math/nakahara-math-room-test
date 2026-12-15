@@ -1122,7 +1122,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.9</div>
+            <div class="version-label">ver.10</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">文字式の加減</div>
                 <div class="start-title-sub">Step8【Final】：文字式の和差</div>
@@ -1249,7 +1249,7 @@
                     <div class="input-block-container" id="dynamic-input-container">
 
                         <!-- 立式の枠（3段階入力ページで使用） -->
-                        <div class="input-box-group" id="group-formulation" style="display:none;">
+                        <div class="input-box-group" id="group-formulation">
                             <div class="input-label">
                                 <span>立式</span>
                                 <span class="step-badge" id="badge-formulation">入力中</span>
@@ -1361,6 +1361,8 @@
         let currentQuestionIndex   = 0;
         let score                  = 0;
         let currentQuestionWrongCount = 0;
+        let formulationWrongCount = 0;
+        let totalWrongCount = 0;
 
         // 💡 ステップモード用変数
         let userInput              = "";
@@ -1908,7 +1910,9 @@ function showStartLayout() {
                 : `<span style="color:#aaa; font-size:24px;">生徒番号を入力→【スタート】</span>`;
             document.getElementById('hint-text').innerHTML = "目指せ！パーフェクト！";
 
-            // 途中式枠・ステップモードのリセット
+            // 立式枠・途中式枠・ステップモードのリセット
+            const gForm = document.getElementById('group-formulation');
+            if (gForm) { gForm.style.display = 'none'; gForm.className = 'input-box-group'; }
             const gExpr = document.getElementById('group-expression');
             if (gExpr) {
                 gExpr.className = "input-box-group";
@@ -2394,8 +2398,8 @@ function updateControlKeysState(state) {
                     if (isEmpty) {
                         actionBtn.disabled = true;
                         clearBtn.textContent = "途中式";
-                        clearBtn.className = "key action-btn"; 
-                        clearBtn.disabled = false;
+                        clearBtn.className = "key action-btn";
+                        clearBtn.disabled = activeEditorId !== 'math-editor-answer';
                         if (practiceMode) {
                             clearAllBtn.textContent = "戻る";
                             clearAllBtn.className = "key action-btn-back";
@@ -2458,7 +2462,7 @@ function updateControlKeysState(state) {
             }
 
             document.querySelectorAll('.key.paren-btn').forEach(btn => {
-                if ((state === 'playing' || state === 'expression') && isStepMode && currentStep === 1) {
+                if ((state === 'playing' || state === 'expression') && ((isStepMode && currentStep === 1) || activeEditorId === 'math-editor-formulation')) {
                     btn.disabled = false;
                 } else {
                     btn.disabled = true;
@@ -2473,7 +2477,7 @@ function handleCenterBtn() {
             }
             if (currentControlState === 'finished') {
                 restartQuiz();
-            } else if ((currentControlState === 'playing' || currentControlState === 'expression') && !isStepMode && getCombinedUserAnswer().length === 0) {
+            } else if ((currentControlState === 'playing' || currentControlState === 'expression') && activeEditorId === 'math-editor-answer' && !isStepMode && getCombinedUserAnswer().length === 0) {
                 // ステップモード（途中式モード）へ移行
                 isStepMode = true;
                 currentStep = 1;
@@ -2704,22 +2708,31 @@ function loadQuestion() {
             currentQuestionWrongCount = 0; 
             lastSubmittedInput = ""; 
 
+            formulationWrongCount = 0;
+            totalWrongCount = 0;
+            const gForm = document.getElementById('group-formulation');
+            gForm.style.display = 'flex';
+            gForm.className = "input-box-group active-focus";
+            document.getElementById('badge-formulation').textContent = "入力中";
             const gAns = document.getElementById('group-answer');
-            gAns.className = "input-box-group active-focus";
-
+            gAns.className = "input-box-group locked-disabled";
+            document.getElementById('badge-answer').textContent = "ロック中";
             const gExpr = document.getElementById('group-expression');
             if (gExpr) {
                 gExpr.className = "input-box-group";
                 gExpr.style.display = 'none';
             }
 
-            const currentEd = document.getElementById(activeEditorId);
-            activeEditorId = 'math-editor-answer';
+            activeEditorId = 'math-editor-formulation';
             isStepMode = false;
             currentStep = 1;
 
-            // 途中式の枠を隠し、答えのラベルを①に戻す
+            // 立式・答えの2段階入力に初期化する
             document.getElementById('label-answer-text').innerText = '答え';
+            const formEd = document.getElementById('math-editor-formulation');
+            formEd.innerHTML = '';
+            formEd.classList.remove('wide-fraction-mode');
+            createTextBlock(formEd, '');
             document.getElementById('badge-expression').textContent = "入力中";
             document.getElementById('badge-answer').textContent = "入力中";
 
@@ -2756,7 +2769,7 @@ function loadQuestion() {
             document.getElementById('math-preview-expression').innerHTML = `<span style="color:#adb5bd; font-size:16px;">ここに途中式を入力</span>`;
             document.getElementById('math-preview-answer').innerHTML = `<span style="color:#adb5bd; font-size:16px;">ここに答えを入力</span>`;
             setTimeout(() => {
-                focusDefaultNode();
+                focusDefaultNode('math-editor-formulation');
                 refreshMathJaxPreview();
             }, 50);
 
@@ -2783,19 +2796,43 @@ function checkAnswer() {
             const q = quizData[currentQuestionIndex];
             startQuestionTimer();
             let userStr = getCombinedUserAnswer().replace(/\s+/g, "").trim();
-            const targetGroup = (isStepMode && activeEditorId === 'math-editor-expression')
-                ? document.getElementById('group-expression')
-                : document.getElementById('group-answer');
+            const targetGroup = activeEditorId === 'math-editor-formulation'
+                ? document.getElementById('group-formulation')
+                : ((isStepMode && activeEditorId === 'math-editor-expression')
+                    ? document.getElementById('group-expression')
+                    : document.getElementById('group-answer'));
 
             // 入力が空、または分数の枠だけの場合は判定を弾く
             if (!userStr || userStr === "/" || userStr.match(/^\/[0-9]+$/) || userStr.match(/^.*\/$/)) return;
-            if (currentQuestionWrongCount > 0 && userStr === lastSubmittedInput) {
+            if (activeEditorId !== 'math-editor-formulation' && currentQuestionWrongCount > 0 && userStr === lastSubmittedInput) {
                 targetGroup.classList.remove('error-shake');
                 void targetGroup.offsetWidth; 
                 targetGroup.classList.add('error-shake');
                 return;
             }
 
+            // 立式入力の判定
+            if (activeEditorId === 'math-editor-formulation') {
+                if (userStr === q.formulation) {
+                    document.getElementById('group-formulation').className = "input-box-group locked-correct";
+                    document.getElementById('badge-formulation').textContent = "正解！";
+                    activeEditorId = 'math-editor-answer';
+                    document.getElementById('group-answer').className = "input-box-group active-focus";
+                    document.getElementById('badge-answer').textContent = "入力中";
+                    focusDefaultNode('math-editor-answer');
+                    updateControlKeysState('playing');
+                    document.getElementById('hint-text').innerHTML = "立式できたね！<br>次は答えを求めよう。";
+                } else {
+                    formulationWrongCount++;
+                    totalWrongCount++;
+                    if (!practiceMode && correctStreakCount !== 0) { correctStreakCount = 0; saveKenteiRecords(); }
+                    targetGroup.classList.remove('error-shake'); void targetGroup.offsetWidth; targetGroup.classList.add('error-shake');
+                    document.getElementById('hint-text').innerHTML = formulationWrongCount === 1
+                        ? '問題文通りに、<br>かっこをつけて立式しよう。'
+                        : '立式は<br>「立式の答え」だよ<br>そのまま入力しよう。';
+                }
+                return;
+            }
             // 分数のUI構造に合わせた文字式の正規化
             userStr = userStr.replace(/([0-9]*)x\/([0-9]+)/g, (match, p1, p2) => {
                 let num = (p1 === "") ? "1" : p1;
@@ -2849,7 +2886,7 @@ function checkAnswer() {
                 }
 
                 const hintBody = document.getElementById('hint-text');
-                if (currentQuestionWrongCount === 0) {
+                if (totalWrongCount === 0) {
                     score++;
                     if (!practiceMode) {
                         correctStreakCount++;
@@ -2868,7 +2905,7 @@ function checkAnswer() {
                     
                 } else {
 
-                    if (currentQuestionWrongCount === 0) hintBody.innerHTML = HINT_MASTER.status.correctFirst;
+                    if (totalWrongCount === 0) hintBody.innerHTML = HINT_MASTER.status.correctFirst;
                     else hintBody.innerHTML = HINT_MASTER.status.correctFixed;
 
                     updateControlKeysState('cleared');
@@ -2972,7 +3009,8 @@ function getFirstMistakeHint(userStr, q) {
         }
 
 function showStepError(groupEl) {
-            currentQuestionWrongCount++;                           
+            currentQuestionWrongCount++;
+            totalWrongCount++;
             if (!practiceMode && correctStreakCount !== 0) {
                 correctStreakCount = 0;
                 saveKenteiRecords();
@@ -3102,7 +3140,16 @@ function updateQuestionTimerUI() {
 function handleQuestionTimeout() {
             clearInterval(questionTimerId);
             let targetGroup;
-            if (!isStepMode) {
+            if (activeEditorId === 'math-editor-formulation') {
+                targetGroup = document.getElementById('group-formulation');
+                formulationWrongCount++; totalWrongCount++;
+                if (!practiceMode && correctStreakCount !== 0) { correctStreakCount = 0; saveKenteiRecords(); }
+                document.getElementById('hint-text').innerHTML = formulationWrongCount === 1
+                    ? '問題文通りに、<br>かっこをつけて立式しよう。'
+                    : '立式は<br>「立式の答え」だよ<br>そのまま入力しよう。';
+                targetGroup.classList.remove('error-shake'); void targetGroup.offsetWidth; targetGroup.classList.add('error-shake');
+                startQuestionTimer(); return;
+            } else if (!isStepMode) {
                 targetGroup = document.getElementById('group-answer');
             } else {
                 targetGroup = (currentStep === 1) ? document.getElementById('group-expression') : document.getElementById('group-answer');
@@ -3320,7 +3367,7 @@ function exitPracticeMode() {
 }
 function saveCurrentPracticeResult() {
   if (practiceCurrentIndex === null || practiceCurrentIndex === undefined) return;
-  const status = currentQuestionWrongCount > 0 ? 1 : 2;
+  const status = totalWrongCount > 0 ? 1 : 2;
   practiceProgress[practiceCurrentIndex] = Math.max(practiceProgress[practiceCurrentIndex] || 0, status);
   savePracticeProgress();
 }
