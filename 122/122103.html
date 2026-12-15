@@ -1094,7 +1094,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.9</div>
+            <div class="version-label">ver.10</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">文字式の加減</div>
                 <div class="start-title-sub">Step3：同類項の和差</div>
@@ -2454,6 +2454,9 @@ function handleEditorKeydown(e) {
             }
         }
 
+        // 物理キーボード入力は122101と同じ共通処理で一元管理する
+        document.addEventListener('keydown', handleEditorKeydown);
+
 function createTextBlock(containerEl, initialValue = "") {
             const input = document.createElement('input');
             input.type = 'text';
@@ -2470,7 +2473,6 @@ function createTextBlock(containerEl, initialValue = "") {
                 }
             }
                 
-            input.addEventListener('keydown', handleEditorKeydown);
             containerEl.appendChild(input);
             return input;
         }
@@ -2513,8 +2515,6 @@ function convertDenominatorToFraction() {
 
                 // 切り分けた数字を分母にセット
                 denInput.value = denValue;
-                numInput.addEventListener('keydown', handleEditorKeydown);
-                denInput.addEventListener('keydown', handleEditorKeydown);
                 fractionNode.appendChild(numInput);
                 fractionNode.appendChild(line);
                 fractionNode.appendChild(denInput);
