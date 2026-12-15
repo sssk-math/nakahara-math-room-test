@@ -1164,7 +1164,7 @@
                 <div class="start-title-main">方程式</div>
                 <div class="start-title-sub">Step14：分数式をふくむ方程式</div>
             </div>
-            <div class="version-label">ver.3</div>
+            <div class="version-label">ver.4</div>
             <div class="start-number-area">
                 <div class="number-field-wrapper" id="wrapper-area">
                     <input type="text" id="number-field" class="login-input" placeholder="生徒番号" readonly autocomplete="off">
@@ -2068,6 +2068,8 @@
                   + `</button>`;
         });
         wrap.innerHTML = html;
+        const firstUnlocked = wrap.querySelector('.group-select-btn:not(:disabled)');
+        if (firstUnlocked) firstUnlocked.focus();
         updateMathJax([wrap]);
     }
 
@@ -2144,6 +2146,23 @@
         }
         wrap.innerHTML = html;
         wrap.scrollTop = 0;
+        // 途中は最も番号の大きい解放済み問題、全問クリア後は最も番号の小さい☆にフォーカスする。
+        const cells = Array.from(wrap.querySelectorAll('.grid-cell'));
+        const allCompleted = Array.from({ length: total }, (_, index) => progress[index] || 0)
+            .every(status => status >= 1);
+        let focusIndex = -1;
+        if (allCompleted) {
+            focusIndex = progress.findIndex(status => status === 1);
+            if (focusIndex < 0) focusIndex = 0;
+        } else {
+            cells.forEach((cell, index) => {
+                if (!cell.disabled) focusIndex = index;
+            });
+        }
+        if (focusIndex >= 0 && cells[focusIndex]) {
+            cells[focusIndex].focus();
+            cells[focusIndex].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        }
         updateMathJax([wrap]);
     }
 
@@ -3731,7 +3750,12 @@ function buildTransCandidates(q) {
                 renderMondaiGrid(group);
                 return;
             }
-            if (['screen-mondai-groups', 'screen-mondai', 'screen-kentei', 'screen-kiroku', 'screen-settei'].includes(visibleScreen.id)) {
+            if (visibleScreen.id === 'screen-mondai') {
+                e.preventDefault();
+                backFromMondaiGrid();
+                return;
+            }
+            if (['screen-mondai-groups', 'screen-kentei', 'screen-kiroku', 'screen-settei'].includes(visibleScreen.id)) {
                 e.preventDefault();
                 if (visibleScreen.id === 'screen-kentei' && practiceMode) exitPracticeMode();
                 const startMenuIndexByScreen = {
