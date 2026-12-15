@@ -1165,7 +1165,7 @@
                 <div class="start-title-main">方程式</div>
                 <div class="start-title-sub">Step14：分数式をふくむ方程式</div>
             </div>
-            <div class="version-label">ver.12</div>
+            <div class="version-label">ver.13</div>
             <div class="start-number-area">
                 <div class="number-field-wrapper" id="wrapper-area">
                     <input type="text" id="number-field" class="login-input" placeholder="生徒番号" readonly autocomplete="off">
@@ -1381,7 +1381,7 @@
 
                 <div class="right-panel">
                     <div class="hint-container" id="hint-container">
-                        <div class="hint-title">💡 考え方のヒント</div>
+                        <div class="hint-title">✨ ステップアップノート</div>
                         <div class="hint-body" id="hint-text">目指せ！パーフェクト！</div>
                     </div>
 
@@ -1450,6 +1450,8 @@
     let currentQuestionIndex   = 0;
     let score                  = 0;
     let currentQuestionWrongCount = 0;
+    // ステージごとの不正解回数（ヒント段階の判定用）。
+    let stageWrongCounts = {};
 
     let questionTimerId        = null;
     let currentControlState    = 'start';
@@ -2457,6 +2459,7 @@ function isCurrentStageEmpty() {
     /* --- ステージの不正解時の処理（showStepError） --- */
     function showStepError(groupEl) {
         currentQuestionWrongCount++;
+        stageWrongCounts[currentStage] = (stageWrongCounts[currentStage] || 0) + 1;
         if (!practiceMode && correctStreakCount !== 0) {
             correctStreakCount = 0;
             saveKenteiRecords();
@@ -2504,6 +2507,45 @@ function isCurrentStageEmpty() {
     function stageTimeoutHintKey(stage) {    // 'clear-denom' → 'timeoutClearDenom'
         const c = stageCamel(stage);
         return 'timeout' + c.charAt(0).toUpperCase() + c.slice(1);
+    }
+
+    /* --- ステージ別の不正解回数に応じたヒントを取得 --- */
+    function getStageErrorHint(stage, q) {
+        const count = stageWrongCounts[stage] || 0;
+        if (count === 1) return HINT_DATA[stageHintKey(stage, 'Error1')];
+        if (count === 2) return HINT_DATA[stageHintKey(stage, 'Error2')];
+
+        if (stage === 'clear-denom') {
+            return `かける数は「${q.clearDenomLeftAns}」だよ。<br>そのまま入力しよう。`;
+        }
+        if (stage === 'answer') {
+            return `正解は「${q.answer}」だよ。<br>そのまま入力しよう。`;
+        }
+
+        let leftAnswer = '';
+        let rightAnswer = '';
+        if (stage === 'expansion') {
+            leftAnswer = q.expLeftList[0];
+            rightAnswer = q.expRightList[0];
+        } else if (stage === 'transposition') {
+            const candidates = buildTransCandidates(q);
+            leftAnswer = (q.transLeftList && q.transLeftList[0]) || Array.from(candidates.left)[0] || '';
+            rightAnswer = (q.transRightList && q.transRightList[0]) || Array.from(candidates.right)[0] || '';
+        } else if (stage === 'arrangement') {
+            leftAnswer = q.arrLeftAns;
+            rightAnswer = q.arrRightAns;
+        }
+
+        const leftLocked = isEditorSideLocked(`math-editor-${stage}-left`);
+        const rightLocked = isEditorSideLocked(`math-editor-${stage}-right`);
+        const parts = [];
+        if (!leftLocked && leftAnswer) parts.push(`左辺は「${leftAnswer}」`);
+        if (!rightLocked && rightAnswer) parts.push(`右辺は「${rightAnswer}」`);
+        const answerText = parts.join('、');
+        const prefix = stage === 'expansion' ? 'かっこを外したら、'
+            : stage === 'transposition' ? '移項したら、'
+            : '整理すると、';
+        return `${prefix}${answerText}だよ。<br>そのまま入力しよう。`;
     }
     function hideInactiveStages() {          // 使わないステージの入力枠を非表示にする
         STAGE_ORDER.forEach(s => {
@@ -2871,6 +2913,7 @@ function isCurrentStageEmpty() {
     function loadQuestion() {
         isCompleted = false;
         currentQuestionWrongCount = 0;
+        stageWrongCounts = {};
         resultMsgEl.textContent = "";
         resultMsgEl.className = "result-message";
 
@@ -3019,7 +3062,7 @@ function buildTransCandidates(q) {
             if (!userLeft && !userRight) return;
             const clean = value => (value || '').replace(/^\\(([0-9x]+)\\)/, '$1').replace(/^\\+/, '');
             if (clean(userLeft) === clean(q.clearDenomLeftAns) && clean(userRight) === clean(q.clearDenomRightAns)) advanceStage('clear-denom');
-            else { showStepError(document.getElementById('group-clear-denom')); document.getElementById('hint-text').innerHTML = HINT_DATA.clearDenomError; }
+            else { showStepError(document.getElementById('group-clear-denom')); document.getElementById('hint-text').innerHTML = getStageErrorHint(currentStage, q); }
         }
         else if (['expansion', 'transposition', 'arrangement'].includes(currentStage)) {
             const stage = currentStage;
@@ -3064,7 +3107,7 @@ function buildTransCandidates(q) {
             }
             if (hasError) {
                 showStepError(document.getElementById(`group-${stage}`));
-                document.getElementById('hint-text').innerHTML = HINT_DATA[stageHintKey(stage, 'Error')];
+                document.getElementById('hint-text').innerHTML = getStageErrorHint(stage, q);
             }
             focusDefaultNode(leftLocked ? rightId : leftId);
             refreshMathJaxPreview();
@@ -3095,16 +3138,16 @@ function buildTransCandidates(q) {
                     resultMsgEl.textContent = `全 ${QUESTION_COUNT} 問中 ${score} 問ノーミス正解！`;
                     resultMsgEl.className = "result-message correct";
                     progressEl.textContent = (score === QUESTION_COUNT) ? "全問ノーミスパーフェクト！" : "全問終了！";
-                    document.getElementById('hint-text').innerHTML = HINT_DATA.allFinished;
+                    document.getElementById('hint-text').innerHTML = HINT_DATA.answerSuccess;
                     updateControlKeysState('finished'); updateSendButtonState();
                 } else {
                     resultMsgEl.textContent = "";
-                    document.getElementById('hint-text').innerHTML = HINT_DATA.nextQuestion;
+                    document.getElementById('hint-text').innerHTML = HINT_DATA.answerSuccess;
                     updateControlKeysState('cleared');
                 }
             } else {
                 showStepError(document.getElementById('group-answer'));
-                document.getElementById('hint-text').innerHTML = HINT_DATA.answerError;
+                document.getElementById('hint-text').innerHTML = getStageErrorHint(currentStage, q);
             }
         }
     }
@@ -3729,22 +3772,27 @@ function buildTransCandidates(q) {
     /* --- ヒント文のデータ（HINT_DATA） --- */
     const HINT_DATA = {
         start: "目指せ！パーフェクト！",
-        clearDenomInit: "両辺に分母の「最小公倍数」をかけて、分母をはらおう！<br>分数の項だけでなく、すべての項に同じ数をかけるよ。",
-        clearDenomError: "異分母のときは分母の「最小公倍数」をかけよう！<br>項が2つ以上ある辺は全体にカッコをつけ、すべての項に掛け忘れないように注意してね。",
-        timeoutClearDenom: "時間切れ！<br>分母の最小公倍数をすべての項にかけよう！",
-        expansionInit: "次は分配法則を使って、かっこをはずそう！",
-        expansionError: "符号に気をつけて展開しよう！",
+        clearDenomInit: "分数を含む方程式だよ。",
+        clearDenomError1: "同じ数を、両辺にかけよう。",
+        clearDenomError2: "分母の最小公倍数を、両辺にかけよう。",
+        timeoutClearDenom: "時間切れ！<br>分母の最小公倍数をすべての項にかけよう。",
+        expansionInit: "次は、かっこをはずそう。",
+        expansionError1: "分配法則を使って、<br>かっこの中のすべての項に<br>かっこの外の数をかけよう。",
+        expansionError2: "分母と数の約分はできてる？",
         timeoutExpansion: "時間切れ！<br>符号に気をつけて展開しよう！",
-        transpositionInit: "かっこがはずれたね！<br>次は $x$ の項を左へ、数字を右へ移項しよう！",
-        transpositionError: "移項すると「符号が変わる」ことに注意しよう！",
+        transpositionInit: "次は、移項しよう。",
+        transpositionError1: "$x$の項を左辺、<br>数字の項を右辺に<br>移項しよう。",
+        transpositionError2: "移項するときは<br>符号が変わるよ。",
         timeoutTransposition: "時間切れ！<br>移項すると符号が変わることに注意しよう！",
+        arrangementInit: "次は、同類項を整理しよう。",
+        arrangementError1: "左辺、右辺それぞれで<br>式をまとめよう。",
+        arrangementError2: "同類項の係数を計算して、<br>式を簡単にしよう。",
         timeoutArrangement: "時間切れ！<br>計算ミスがないかもう一度確かめよう。",
-        arrangementInit: "移項バッチリ！<br>次は両辺を計算して整理しよう。",
-        arrangementError: "計算ミスかも？もう一度確かめよう。",
-        answerInit: "計算バッチリ！<br>最後に解 $x$ を求めよう。",
-        answerError: "最後の一息！解をもう一度確かめよう。",
+        answerInit: "最後に、$x$ の値を求めよう。",
+        answerError1: "$x$ の係数に注目しよう。",
+        answerError2: "両辺を、$x$ の係数で割ろう。",
         timeoutAnswer: "時間切れ！<br>解をもう一度確かめよう。",
-        nextQuestion: "正解！<br>『次の問題へ』を押そう。",
+        answerSuccess: "おめでとう！正解だよ！",
         allFinished: "全問終了！<br>『送信』ボタンを押そう。"
     };
 
