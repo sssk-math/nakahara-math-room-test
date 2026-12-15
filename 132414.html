@@ -1164,7 +1164,7 @@
                 <div class="start-title-main">方程式</div>
                 <div class="start-title-sub">Step14：分数式をふくむ方程式</div>
             </div>
-            <div class="version-label">ver.6</div>
+            <div class="version-label">ver.7</div>
             <div class="start-number-area">
                 <div class="number-field-wrapper" id="wrapper-area">
                     <input type="text" id="number-field" class="login-input" placeholder="生徒番号" readonly autocomplete="off">
@@ -3866,6 +3866,7 @@ function buildTransCandidates(q) {
             if (/^[0-9]$/.test(e.key)) mappedKey = e.key;
             else if (e.key === 'x' || e.key === 'X') mappedKey = 'x';
             else if (e.key === '+' || e.key === '-') mappedKey = e.key;
+            else if (e.key === '*') mappedKey = '×';
             else if (e.key === '=') mappedKey = '=';
             if (mappedKey !== null && gameStarted && !isCompleted) {
                 e.preventDefault();
