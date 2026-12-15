@@ -905,6 +905,10 @@
             border-radius: 8px;
         }
 
+        .mondai-grid.is-122108 {
+            grid-template-columns: repeat(5, 1fr);
+        }
+
         .grid-cell {
             position: relative;
             height: 34px;
@@ -1095,7 +1099,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.16</div>
+            <div class="version-label">ver.17</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">文字式の加減</div>
                 <div class="start-title-sub">Step1：同類項の和</div>
@@ -1143,7 +1147,7 @@
             <div class="sub-screen-header">
                 <h1>📚 問題選択</h1>
             </div>
-            <div id="mondai-grid-wrap" class="mondai-grid"></div>
+            <div id="mondai-grid-wrap" class="mondai-grid is-122108"></div>
             <div style="text-align:center; margin-top:8px;">
                 <button class="btn-tutorial-hud-secondary" onclick="showScreen('screen-start')">←開始画面へ</button>
             </div>
@@ -1311,6 +1315,7 @@
         let score                  = 0;
         let currentQuestionWrongCount = 0;
         let formulationWrongCount = 0;
+        let expressionWrongCount = 0;
         let totalWrongCount = 0;
 
         // 💡 ステップモード用変数
@@ -1775,7 +1780,7 @@ function showStartLayout() {
                 ? `<span style="color:#aaa; font-size:24px;">【スタート】を押して挑戦しよう</span>`
                 : `<span style="color:#aaa; font-size:24px;">生徒番号を入力→【スタート】</span>`;
             document.getElementById('hint-text').innerHTML = "目指せ！パーフェクト！";
-            formulationWrongCount = 0; totalWrongCount = 0;
+            formulationWrongCount = 0; expressionWrongCount = 0; totalWrongCount = 0;
             isStepMode = false; currentStep = 1; activeEditorId = 'math-editor-answer';
             const fg=document.getElementById('group-formulation'), eg=document.getElementById('group-expression'), ag=document.getElementById('group-answer');
             fg.className="input-box-group locked-disabled"; fg.style.display='flex';
@@ -2506,7 +2511,7 @@ function startQuizGame() {
         }
 
 function loadQuestion() {
-            isCompleted=false; currentQuestionWrongCount=0; formulationWrongCount=0; totalWrongCount=0;
+            isCompleted=false; currentQuestionWrongCount=0; formulationWrongCount=0; expressionWrongCount=0; totalWrongCount=0;
             lastSubmittedInput=""; isStepMode=false; currentStep=1;
             const fg=document.getElementById('group-formulation'), eg=document.getElementById('group-expression'), ag=document.getElementById('group-answer');
             fg.style.display='flex'; fg.className="input-box-group active-focus";
@@ -2527,7 +2532,7 @@ function loadQuestion() {
             const q=quizData[currentQuestionIndex];
             progressEl.textContent=practiceMode?`問題 ${practiceCurrentIndex+1} / ${FIXED_PROBLEMS.length}`:`第 ${currentQuestionIndex+1} 問 / 全 6 問`;
             formulaBox.innerHTML=q.html; updateMathJax([formulaBox]);
-            document.getElementById('hint-text').innerHTML=practiceMode?'まずは問題文をよく読み、立式しよう。':'問題文をよく読み、正しく立式しよう。';
+            document.getElementById('hint-text').innerHTML=practiceMode?HINT_MASTER.status.initial:'目指せ！パーフェクト！';
             setTimeout(()=>{focusDefaultNode('math-editor-formulation');refreshMathJaxPreview();},50);
             startQuestionTimer();
         }
@@ -2589,9 +2594,12 @@ function checkAnswer() {
                     focusDefaultNode('math-editor-answer');refreshMathJaxPreview();updateControlKeysState('playing');
                     document.getElementById('hint-text').innerHTML="途中式ができたね！<br>最後に答えを入力しよう。";
                 }else{
-                    lastSubmittedInput=userStr;totalWrongCount++;showStepError(document.getElementById('group-expression'));
-                    document.getElementById('hint-text').innerHTML='途中式を確認して、<br>もう一度入力しよう。';
-                    updateMathJax([document.getElementById('hint-text')]);
+                    lastSubmittedInput=userStr;totalWrongCount++;expressionWrongCount++;showStepError(document.getElementById('group-expression'));
+                    const expressionHint = document.getElementById('hint-text');
+                    expressionHint.innerHTML = expressionWrongCount >= 3
+                        ? `「${q.ansStep}$」だよ。<br>このまま入力しよう。`
+                        : '途中式を確認して、<br>同類項をまとめよう。';
+                    updateMathJax([expressionHint]);
                 }
                 return;
             }
@@ -3103,8 +3111,8 @@ function build122108Question(patternId, values) {
   const answerTerm = format122108Term(answerX, true);
   const answer = (answerTerm + format122108Number(answerNumber, answerTerm === "")) || "0";
   const html = isAdd
-    ? "$" + firstExpr + "$と$" + secondExpr + "$をたす"
-    : "$" + firstExpr + "$から$" + secondExpr + "$をひく";
+    ? "$" + firstExpr + "$ と $" + secondExpr + "$ をたす"
+    : "$" + firstExpr + "$ から $" + secondExpr + "$ をひく";
   const formulation = "(" + firstExpr + ")" + (isAdd ? "+" : "-") + "(" + secondExpr + ")";
   return { html, formulation, intermediate, ansStep: intermediate, answer, pattern: String(patternId), group: 0, coefficients: { A, B, C, D } };
 }
