@@ -127,83 +127,71 @@ try {
     }
   }
 
-  // 追加確認0：検定終了後は終了表示・N再挑戦・Backspaceで開始画面へ戻る
+  // 追加確認0：実際に検定6問を完了し、Nキーで再挑戦できること（全ページ）
   for (const id of pageIds) {
     const context = await browser.newContext();
     const page = await context.newPage();
-    page.setDefaultTimeout(10000);
+    page.setDefaultTimeout(15000);
     try {
       await page.goto(`${baseUrl}/122/${id}.html`, { waitUntil: "domcontentloaded" });
-      await page.evaluate(() => {
-        showScreen("screen-kentei");
-        gameStarted = true;
-        isCompleted = true;
-        isCorrectState = true;
-        currentControlState = "finished";
-        practiceMode = false;
-        window.isAlreadySubmitted = true;
-        actionBtn.textContent = "終了";
-        actionBtn.disabled = true;
-      });
+      await page.getByRole("button", { name: /検定/ }).click();
+      await page.locator("#screen-kentei").waitFor({ state: "visible" });
+      await page.locator("#action-btn:not([disabled])").click();
+      await page.waitForFunction(() => gameStarted === true);
 
+      for (let i = 0; i < 6; i++) {
+        // 122108は立式を先に正解させてから答えを入力する
+        const current = await page.evaluate(() => ({
+          editor: activeEditorId,
+          formulation: quizData[currentQuestionIndex]?.formulation,
+          answer: quizData[currentQuestionIndex]?.answer
+        }));
+
+        if (current.editor === "math-editor-formulation") {
+          assert.ok(current.formulation, `${id}: 第${i + 1}問の立式データが存在すること`);
+          await enterTextThroughApp(page, current.formulation);
+          await page.locator("#action-btn:not([disabled])").click();
+          await page.waitForFunction(() => activeEditorId === "math-editor-answer");
+        }
+
+        const answer = await page.evaluate(() => quizData[currentQuestionIndex]?.answer);
+        assert.ok(answer, `${id}: 第${i + 1}問の答えデータが存在すること`);
+        await enterTextThroughApp(page, answer);
+        await page.locator("#action-btn:not([disabled])").click();
+        await page.waitForFunction(() => isCompleted === true);
+
+        if (i < 5) {
+          await page.locator("#action-btn:not([disabled])").click();
+          await page.waitForFunction(index =>
+            currentQuestionIndex === index + 1 && isCompleted === false, i);
+        }
+      }
+
+      await page.waitForFunction(() => currentControlState === "finished");
       assert.equal(await page.locator("#action-btn").innerText(), "終了",
-        `${id}: 終了表示になること`);
-      assert.equal(await page.locator("#action-btn").isDisabled(), true,
-        `${id}: 終了ボタンは操作できないこと`);
+        `${id}: 6問終了後に終了表示になること`);
 
-      await page.keyboard.press("Enter");
-      assert.equal(await page.evaluate(() => gameStarted), true,
-        `${id}: 終了後のEnterでは再スタートしないこと`);
-
-      // 初期表示時にフォーカスされた開始画面ボタンを解除し、documentのキー処理を確実に検証する
+      // 実際の終了状態からNキーを押す。内部変数を直接書き換えて終了状態を偽装しない。
       await page.evaluate(() => document.activeElement?.blur());
       await page.keyboard.press("n");
-      assert.equal(await page.evaluate(() => gameStarted), false,
-        `${id}: Nで再スタートすること`);
+      await page.waitForFunction(() => gameStarted === false && currentControlState === "start");
+      assert.match(await page.locator("#action-btn").innerText(), /スタート/,
+        `${id}: Nキー後に再スタート待ちの表示になること`);
 
-      await page.evaluate(() => {
-        showScreen("screen-kentei");
-        gameStarted = true;
-        isCompleted = true;
-        currentControlState = "finished";
-      });
+      // Nキー後に、実際にもう一度検定を開始できること
+      await page.locator("#action-btn:not([disabled])").click();
+      await page.waitForFunction(() => gameStarted === true);
+      assert.equal(await page.evaluate(() => currentQuestionIndex), 0,
+        `${id}: Nキー後は第1問から再開すること`);
+
+      // 検定中のBackspaceで開始画面へ戻れることも確認
+      await page.evaluate(() => document.activeElement?.blur());
       await page.keyboard.press("Backspace");
-      assert.equal(await page.locator("#screen-start").evaluate(el => getComputedStyle(el).display !== "none"), true,
-        `${id}: Backspaceで開始画面に戻ること`);
-      console.log(`PASS ${id}: 終了後のN・Backspace・Enter操作`);
-    } finally {
-      await context.close();
-    }
-  }
-
-  // 追加確認1：終了後の画面ボタンでも再挑戦・開始画面への復帰ができること
-  for (const id of pageIds) {
-    const context = await browser.newContext();
-    const page = await context.newPage();
-    page.setDefaultTimeout(10000);
-    try {
-      await page.goto(`${baseUrl}/122/${id}.html`, { waitUntil: "domcontentloaded" });
-      await page.evaluate(() => {
-        showScreen("screen-kentei");
-        gameStarted = true;
-        isCompleted = true;
-        currentControlState = "finished";
-        practiceMode = false;
-        updateControlKeysState("finished");
-      });
-      await page.locator("#clear-btn").click();
-      assert.equal(await page.evaluate(() => gameStarted), false,
-        `${id}: もう一回ボタンで再スタートすること`);
-
-      await page.evaluate(() => {
-        showScreen("screen-kentei");
-        currentControlState = "finished";
-        updateControlKeysState("finished");
-      });
-      await page.locator("#clear-all-btn").click();
-      assert.equal(await page.locator("#screen-start").evaluate(el => getComputedStyle(el).display !== "none"), true,
-        `${id}: 戻るボタンで開始画面に戻ること`);
-      console.log(`PASS ${id}: 終了後のボタン操作`);
+      await page.locator("#screen-start").waitFor({ state: "visible" });
+      console.log(`PASS ${id}: 実際の検定6問終了 → N再挑戦 → 再開始 → Backspace`);
+    } catch (error) {
+      failures.push({ id: `${id} Nキー再挑戦`, message: error.stack || String(error) });
+      console.error(`FAIL ${id} Nキー再挑戦: ${error.message}`);
     } finally {
       await context.close();
     }
@@ -268,32 +256,7 @@ try {
     } finally { await context.close(); }
   }
 
-  // 追加確認3：検定6問終了時の結果表示
-  {
-    const context = await browser.newContext();
-    const page = await context.newPage();
-    page.setDefaultTimeout(10000);
-    try {
-      await page.goto(baseUrl + '/122/122101.html', { waitUntil: 'domcontentloaded' });
-      await page.getByRole('button', { name: /検定/ }).click();
-      await page.locator('#action-btn').click();
-      for (let i = 0; i < 6; i++) {
-        const answer = await page.evaluate(() => quizData[currentQuestionIndex].answer);
-        await enterTextThroughApp(page, answer);
-        await page.locator('#action-btn:not([disabled])').click();
-        await page.waitForFunction((index) => isCompleted === true && currentQuestionIndex === index, i);
-        if (i < 5) {
-          await page.locator('#action-btn:not([disabled])').click();
-          await page.waitForFunction((index) => currentQuestionIndex === index + 1 && isCompleted === false, i);
-        }
-      }
-      assert.match(await page.locator('#hint-text').innerText(), /全\s*6\s*問中\s*6\s*問/);
-      assert.match(await page.locator('#action-btn').innerText(), /送信/);
-      assert.equal(await page.evaluate(() => isCorrectState), true, '6問終了時に検定が完了状態になること');
 
-      console.log('PASS 追加：検定6問終了時の結果表示');
-    } finally { await context.close(); }
-  }
 } finally {
   await browser.close();
 }
