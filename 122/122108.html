@@ -1122,7 +1122,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.11</div>
+            <div class="version-label">ver.12</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">文字式の加減</div>
                 <div class="start-title-sub">Step8【Final】：文字式の和差</div>
@@ -2763,7 +2763,9 @@ function loadQuestion() {
             updateMathJax([formulaBox]);
 
             // ===== 初期ヒント =====
-            document.getElementById('hint-text').innerHTML = HINT_MASTER.status.initial;
+            document.getElementById('hint-text').innerHTML = practiceMode
+                ? '「正確に」「素早く」を<br>意識して計算しよう。'
+                : HINT_MASTER.status.initial;
 
             // プレビューの初期クリーンアップ
             document.getElementById('math-preview-expression').innerHTML = `<span style="color:#adb5bd; font-size:16px;">ここに途中式を入力</span>`;
@@ -2896,18 +2898,19 @@ function checkAnswer() {
                 }
                 if (document.activeElement) document.activeElement.blur();
                 refreshMathJaxPreview();
-                if (currentQuestionIndex === 5) {
+                if (practiceMode) {
+                    // 練習モードは1問ごとにクリア状態へ切り替え、[終了][次へ][戻る]を表示する
+                    if (totalWrongCount === 0) hintBody.innerHTML = HINT_MASTER.status.correctFirst;
+                    else hintBody.innerHTML = HINT_MASTER.status.correctFixed;
+                    updateControlKeysState('cleared');
+                } else if (currentQuestionIndex === 5) {
                     stopTimerClockAndEvaluate(); 
                     hintBody.innerHTML = `全 6 問中 ${score} 問ノーミス正解！<br><br>もう一回・・・[N]<br>戻る・・・[Backspace]`;
                     progressEl.textContent = (score === 6) ? HINT_MASTER.status.perfect : HINT_MASTER.status.finished;
-
                     updateControlKeysState('finished');
-                    
                 } else {
-
                     if (totalWrongCount === 0) hintBody.innerHTML = HINT_MASTER.status.correctFirst;
                     else hintBody.innerHTML = HINT_MASTER.status.correctFixed;
-
                     updateControlKeysState('cleared');
                 }
             } else {
