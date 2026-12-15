@@ -1165,7 +1165,7 @@
                 <div class="start-title-main">方程式</div>
                 <div class="start-title-sub">Step14：分数式をふくむ方程式</div>
             </div>
-            <div class="version-label">ver.10</div>
+            <div class="version-label">ver.11</div>
             <div class="start-number-area">
                 <div class="number-field-wrapper" id="wrapper-area">
                     <input type="text" id="number-field" class="login-input" placeholder="生徒番号" readonly autocomplete="off">
@@ -2586,7 +2586,15 @@ function isCurrentStageEmpty() {
                     const fracNode = active.closest('.editor-fraction-node');
                     const fields = fracNode.querySelectorAll('.editor-fraction-field');
                     
-                    if (fields[0].value.length === 0 && fields[1].value.length === 0) {
+                    const removeAnswerFractionAsUnit =
+                        currentStage === 'answer' &&
+                        activeEditorId === 'math-editor-answer-right' &&
+                        active.classList.contains('frac-top') &&
+                        fields[0].value.length === 0 &&
+                        fields[1].value.length > 0;
+
+                    if ((fields[0].value.length === 0 && fields[1].value.length === 0) ||
+                        removeAnswerFractionAsUnit) {
                         let prev = fracNode.previousSibling;
                         fracNode.remove();
                         
@@ -2678,6 +2686,11 @@ function isCurrentStageEmpty() {
                 active = inputs[inputs.length - 1];
             }
             if (!active || active.classList.contains('editor-fraction-field')) return;
+
+            // 最終解答欄では、空欄から分数入力を開始できないようにする。
+            if (currentStage === 'answer' &&
+                active.classList.contains('editor-text-node') &&
+                active.value.trim() === '') return;
 
             currentEd.classList.add('wide-fraction-mode');
 
@@ -3739,6 +3752,19 @@ function buildTransCandidates(q) {
     /* ==========================================================================
        12. イベントリスナー・初期化【共通】
        ========================================================================== */
+
+    /* --- 分数入力中は、全入力枠へのタップでフォーカスが移らないようにする --- */
+    function blockInputBoxTapDuringFraction(e) {
+        if (!gameStarted || isCompleted) return;
+        const activeEd = document.getElementById(activeEditorId);
+        if (!activeEd || !activeEd.querySelector('.editor-fraction-node')) return;
+        if (!e.target.closest || !e.target.closest('.input-box-group')) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+    }
+    // pointerdownでブラウザ標準のフォーカス移動を防ぎ、clickでも念のため遮断する。
+    document.addEventListener('pointerdown', blockInputBoxTapDuringFraction, true);
+    document.addEventListener('click', blockInputBoxTapDuringFraction, true);
 
     /* --- 物理キーボード操作（画面移動・入力・分数・戻る） --- */
     document.addEventListener('keydown', (e) => {
