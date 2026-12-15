@@ -1191,7 +1191,7 @@
         <header>
             <div class="title-bar">
                 <button class="title-hand-btn" id="hand-left-btn" onclick="changeHandedness('left')">👈 左利き</button>
-                <h1>文字式の加減（Step1：同類項の和）</h1>
+                <h1>文字式の加減（Step8【Final】：文字式の和差）</h1>
                 <button class="title-hand-btn active" id="hand-right-btn" onclick="changeHandedness('right')">右利き 👉</button>
             </div>
         </header>
@@ -2291,10 +2291,8 @@ function handleCenterBtn() {
                 isStepMode = true;
                 currentStep = 1;
                 
-                // ▼ここを変更（自分で「途中式」を押したときの専用ヒントを表示）
-                const op = currentQuestionIndex >= 3 ? '÷' : '×';
-                document.getElementById('hint-text').innerHTML = HINT_MASTER.status.manualStep.replace('×', op);
-                // ▲ここまで
+                // 自分で途中式を表示したときのヒント
+                document.getElementById('hint-text').innerHTML = '途中式を書いて、<br>同類項をまとめよう。';
 
                 // 既存の枠を表示・フォーカスする処理
                 activeEditorId = 'math-editor-expression';
