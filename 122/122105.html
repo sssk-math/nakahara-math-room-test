@@ -1094,7 +1094,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.11</div>
+            <div class="version-label">ver.12</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">文字式の加減</div>
                 <div class="start-title-sub">Step5：文字と数の3,4項</div>
@@ -1534,16 +1534,7 @@
                 return;
             }
 
-            // 問題選択モードの解答中はBackspaceで入力内容を削除する
-            if (e.key === 'Backspace' &&
-                visibleScreen.id === 'screen-kentei' &&
-                practiceMode && gameStarted && !isCompleted) {
-                if (!e.defaultPrevented) {
-                    e.preventDefault();
-                    pressKey('Backspace');
-                }
-                return;
-            }
+            // 演習中の入力削除はhandleEditorKeydownに一元化する
 
             // 問題選択モードでクリア後にBackspaceを押した場合は、問題選択画面へ戻る
             if (e.key === 'Backspace' &&
@@ -1559,7 +1550,8 @@
             // 各サブ画面のBackspaceで開始画面へ戻る
             if (e.key === 'Backspace' &&
                 ['screen-mondai', 'screen-kentei', 'screen-kiroku', 'screen-settei'].includes(visibleScreen.id)) {
-                // 検定画面の解答欄では、既存の文字削除処理を優先する
+                // 検定・練習の入力中は、後続のhandleEditorKeydownに削除処理を任せる
+                if (visibleScreen.id === 'screen-kentei' && gameStarted && !isCompleted) return;
                 if (visibleScreen.id === 'screen-kentei' && e.defaultPrevented) return;
                 e.preventDefault();
                 if (visibleScreen.id === 'screen-kentei' && practiceMode) {
