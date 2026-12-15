@@ -30,6 +30,7 @@
             margin: 0;
             padding: 0;
             user-select: none;
+            touch-action: manipulation;
             -webkit-tap-highlight-color: transparent;
         }
         /* --- ボディの基本スタイル --- */
@@ -366,6 +367,11 @@
             border-radius: 10px;
             cursor: pointer;
             transition: all 0.15s;
+        }
+        /* --- 開始メニューボタンのフォーカス枠 --- */
+        .start-menu-btn:focus {
+            outline: 4px solid #ffbf47;
+            outline-offset: 4px;
         }
         /* --- 開始メニューボタンが押下された時のスタイル --- */
         .start-menu-btn:active {
@@ -743,14 +749,14 @@
         /* --- ログイン入力フィールドの共通スタイル --- */
         .login-input {
             text-align: center;
-            font-size: 18px;
-            padding: 8px 10px;
+            font-size: 15px;
+            padding: 4px 8px;
             border: 2px solid #ccc;
             border-radius: 6px;
             outline: none;
             box-sizing: border-box;
             font-weight: normal;
-            width: 180px;
+            width: 140px;
         }
         /* --- 入力フィールドのフォーカス時スタイル --- */
         .login-input:focus {
@@ -1158,7 +1164,7 @@
                 <div class="start-title-main">方程式</div>
                 <div class="start-title-sub">Step14：分数式をふくむ方程式</div>
             </div>
-            <div class="version-label">ver.1</div>
+            <div class="version-label">ver.2</div>
             <div class="start-number-area">
                 <div class="number-field-wrapper" id="wrapper-area">
                     <input type="text" id="number-field" class="login-input" placeholder="生徒番号" readonly autocomplete="off">
