@@ -960,12 +960,26 @@
         .grid-cell-formula {
             font-size: 12px;
             line-height: 1.1;
+            max-width: 100%;
         }
 
         .grid-cell-num {
+            position: absolute;
+            top: 1px;
+            left: 0;
+            right: 0;
+            z-index: 1;
+            display: block;
+            text-align: center;
             font-size: 9px;
+            line-height: 10px;
             color: #999;
-            margin-top: 1px;
+            white-space: nowrap;
+            pointer-events: none;
+        }
+
+        .grid-cell-formula {
+            margin-top: 10px;
         }
         /* --- 戻るボタン専用の配色（もう一回等と区別するオレンジ） --- */
         .key.action-btn-back {
