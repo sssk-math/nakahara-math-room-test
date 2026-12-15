@@ -171,10 +171,35 @@ try {
       assert.equal(await page.locator("#action-btn").innerText(), "終了",
         `${id}: 6問終了後に終了表示になること`);
 
-      // 実際の終了状態からNキーを押す。内部変数を直接書き換えて終了状態を偽装しない。
-      await page.evaluate(() => document.activeElement?.blur());
+      // 実際の終了状態からNキーを押す。イベント到達と処理前後の状態を診断する。
+      await page.evaluate(() => {
+        document.activeElement?.blur();
+        window.__nKeyDiagnostics = [];
+        const snapshot = (phase, event) => window.__nKeyDiagnostics.push({
+          phase, key: event?.key ?? null, target: event?.target?.tagName ?? null,
+          defaultPrevented: event?.defaultPrevented ?? null, gameStarted, isCompleted,
+          currentControlState,
+          visibleScreen: [...document.querySelectorAll(".app-screen")].find(el => getComputedStyle(el).display !== "none")?.id ?? null,
+          actionText: document.getElementById("action-btn")?.innerText ?? null
+        });
+        window.addEventListener("keydown", event => snapshot("window-capture", event), true);
+        window.addEventListener("keydown", event => snapshot("window-bubble", event));
+      });
+      const beforeN = await page.evaluate(() => ({
+        gameStarted, isCompleted, currentControlState,
+        visibleScreen: [...document.querySelectorAll(".app-screen")].find(el => getComputedStyle(el).display !== "none")?.id ?? null,
+        activeElement: document.activeElement?.tagName ?? null
+      }));
       await page.keyboard.press("n");
-      await page.waitForFunction(() => gameStarted === false && currentControlState === "start");
+      await page.waitForTimeout(300);
+      const afterN = await page.evaluate(() => ({
+        diagnostics: window.__nKeyDiagnostics, gameStarted, isCompleted, currentControlState,
+        visibleScreen: [...document.querySelectorAll(".app-screen")].find(el => getComputedStyle(el).display !== "none")?.id ?? null,
+        actionText: document.getElementById("action-btn")?.innerText ?? null
+      }));
+      console.log("DIAG " + id + " Nキー before=" + JSON.stringify(beforeN) + " after=" + JSON.stringify(afterN));
+      assert.equal(afterN.gameStarted, false, `${id}: Nキー後にgameStartedがfalseになること`);
+      assert.equal(afterN.currentControlState, "start", `${id}: Nキー後にcurrentControlStateがstartになること`);
       assert.match(await page.locator("#action-btn").innerText(), /スタート/,
         `${id}: Nキー後に再スタート待ちの表示になること`);
 
