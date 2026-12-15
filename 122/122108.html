@@ -2597,7 +2597,7 @@ function checkAnswer() {
                     lastSubmittedInput=userStr;totalWrongCount++;expressionWrongCount++;showStepError(document.getElementById('group-expression'));
                     const expressionHint = document.getElementById('hint-text');
                     expressionHint.innerHTML = expressionWrongCount >= 3
-                        ? '「
+                        ? '「' + String.fromCharCode(36) + q.ansStep + String.fromCharCode(36) + '」だよ。<br>このまま入力しよう。'
                         : '途中式を確認して、<br>同類項をまとめよう。';
                     updateMathJax([expressionHint]);
                 }
