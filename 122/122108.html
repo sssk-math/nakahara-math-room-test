@@ -1095,7 +1095,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.14</div>
+            <div class="version-label">ver.15</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">文字式の加減</div>
                 <div class="start-title-sub">Step1：同類項の和</div>
@@ -2271,7 +2271,8 @@ function updateControlKeysState(state) {
             }
 
             document.querySelectorAll('.key.paren-btn').forEach(btn => {
-                if ((state === 'playing' || state === 'expression') && isStepMode && currentStep === 1) {
+                if ((state === 'playing' && activeEditorId === 'math-editor-formulation') ||
+                    ((state === 'playing' || state === 'expression') && isStepMode && currentStep === 1)) {
                     btn.disabled = false;
                 } else {
                     btn.disabled = true;
