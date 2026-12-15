@@ -1165,7 +1165,7 @@
                 <div class="start-title-main">方程式</div>
                 <div class="start-title-sub">Step14：分数式をふくむ方程式</div>
             </div>
-            <div class="version-label">ver.8</div>
+            <div class="version-label">ver.9</div>
             <div class="start-number-area">
                 <div class="number-field-wrapper" id="wrapper-area">
                     <input type="text" id="number-field" class="login-input" placeholder="生徒番号" readonly autocomplete="off">
@@ -2573,7 +2573,8 @@ function isCurrentStageEmpty() {
                 createTextBlock(currentEd, "").focus();
                 currentEd.classList.remove('wide-fraction-mode');
                 updateInputWidths();
-                    refreshMathJaxPreview(); 
+                syncClearDenom();
+                refreshMathJaxPreview(); 
                 updateControlKeysState(currentControlState);
                 return;
             }
@@ -2636,7 +2637,8 @@ function isCurrentStageEmpty() {
                 }
                 updateInputWidths();
                 if (document.activeElement) document.activeElement.focus();
-                    refreshMathJaxPreview();
+                syncClearDenom();
+                refreshMathJaxPreview();
                 updateControlKeysState(currentControlState);
                 return;
             }
@@ -2659,6 +2661,7 @@ function isCurrentStageEmpty() {
 
             updateInputWidths();
             active.focus();
+            syncClearDenom();
             refreshMathJaxPreview();
             updateControlKeysState(currentControlState);
         }
@@ -2730,9 +2733,33 @@ function isCurrentStageEmpty() {
             }
 
             updateInputWidths();
+            syncClearDenom();
             refreshMathJaxPreview();
             updateControlKeysState(currentControlState);
         }
+
+    /* --- 「分母をはらう」ステージの左右の入力欄を同期 --- */
+    function syncClearDenom() {
+        if (!activeEditorId.includes('clear-denom')) return;
+        const sourceEd = document.getElementById(activeEditorId);
+        const targetId = activeEditorId.endsWith('-left') ? 'math-editor-clear-denom-right' : 'math-editor-clear-denom-left';
+        const targetEd = document.getElementById(targetId);
+        if (!sourceEd || !targetEd) return;
+        targetEd.innerHTML = '';
+        targetEd.className = sourceEd.className;
+        sourceEd.childNodes.forEach(node => {
+            if (node.classList && node.classList.contains('editor-text-node')) createTextBlock(targetEd, node.value);
+            else if (node.classList && node.classList.contains('editor-fraction-node')) {
+                const clone = node.cloneNode(true);
+                clone.querySelectorAll('input').forEach(inp => inp.addEventListener('keydown', e => e.preventDefault()));
+                targetEd.appendChild(clone);
+            }
+        });
+        const previous = activeEditorId;
+        activeEditorId = targetId;
+        updateInputWidths();
+        activeEditorId = previous;
+    }
 
     /* --- 入力欄のテキストブロックの作成（createTextBlock） --- */
     /* --- 入力欄のテキストブロックの作成（createTextBlock） --- */
@@ -2973,7 +3000,15 @@ function buildTransCandidates(q) {
     function checkAnswer() {
         const q = quizData[currentQuestionIndex];
 
-        if (['clear-denom', 'expansion', 'transposition', 'arrangement'].includes(currentStage)) {
+        if (currentStage === 'clear-denom') {
+            const userLeft = getUserAnswerBySide('clear-denom', 'left');
+            const userRight = getUserAnswerBySide('clear-denom', 'right');
+            if (!userLeft && !userRight) return;
+            const clean = value => (value || '').replace(/^\\(([0-9x]+)\\)/, '$1').replace(/^\\+/, '');
+            if (clean(userLeft) === clean(q.clearDenomLeftAns) && clean(userRight) === clean(q.clearDenomRightAns)) advanceStage('clear-denom');
+            else { showStepError(document.getElementById('group-clear-denom')); document.getElementById('hint-text').innerHTML = HINT_DATA.clearDenomError; }
+        }
+        else if (['expansion', 'transposition', 'arrangement'].includes(currentStage)) {
             const stage = currentStage;
             const leftId = `math-editor-${stage}-left`;
             const rightId = `math-editor-${stage}-right`;
