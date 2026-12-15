@@ -995,6 +995,7 @@
             overflow: hidden;
         }
         /* --- ワイド分数モード時のコンテナスタイル --- */
+        .math-editor-container.side-locked { opacity: 0.55; pointer-events: none; }
         .math-editor-container.wide-fraction-mode {
             height: 60px;
             padding: 4px 14px;
@@ -1164,7 +1165,7 @@
                 <div class="start-title-main">方程式</div>
                 <div class="start-title-sub">Step14：分数式をふくむ方程式</div>
             </div>
-            <div class="version-label">ver.7</div>
+            <div class="version-label">ver.8</div>
             <div class="start-number-area">
                 <div class="number-field-wrapper" id="wrapper-area">
                     <input type="text" id="number-field" class="login-input" placeholder="生徒番号" readonly autocomplete="off">
@@ -1500,6 +1501,10 @@
     const ACTIVE_STAGES = ['clear-denom', 'expansion', 'transposition', 'arrangement', 'answer']; // このアプリで使うステージ（STAGE_ORDER の並びで指定）
     let currentStage           = ACTIVE_STAGES[0];
     let activeEditorId         = stageFirstEditorId(ACTIVE_STAGES[0]);
+    const lockedEditorSides = {
+        'clear-denom': { left: false, right: false }, expansion: { left: false, right: false },
+        transposition: { left: false, right: false }, arrangement: { left: false, right: false }
+    };
 
     let practiceProgress = { A: [], B: [], C: [], D: [], E: [] };
     const PRACTICE_PROGRESS_KEY = 'bunsushiki_practice_progress_v1';
@@ -2479,6 +2484,10 @@ function isCurrentStageEmpty() {
             : [`math-editor-${stage}-left`, `math-editor-${stage}-right`];
     }
     function stageFirstEditorId(stage) { return stageEditorIds(stage)[0]; }
+    function editorSide(editorId) { return editorId.endsWith('-left') ? 'left' : (editorId.endsWith('-right') ? 'right' : null); }
+    function isEditorSideLocked(editorId) { const stage = stageOfEditorId(editorId), side = editorSide(editorId); return !!(side && lockedEditorSides[stage] && lockedEditorSides[stage][side]); }
+    function setEditorSideLocked(stage, side, locked) { if (!lockedEditorSides[stage]) return; lockedEditorSides[stage][side] = locked; const ed = document.getElementById('math-editor-' + stage + '-' + side); if (ed) ed.classList.toggle('side-locked', locked); }
+    function resetStageSideLocks(stage) { if (!lockedEditorSides[stage]) return; ['left', 'right'].forEach(side => setEditorSideLocked(stage, side, false)); }
     function stageOfEditorId(editorId) {
         return ACTIVE_STAGES.find(s => editorId.includes(s)) || ACTIVE_STAGES[0];
     }
@@ -2508,6 +2517,7 @@ function isCurrentStageEmpty() {
     /* --- 正解後に次のステージへ進む共通の遷移処理（advanceStage） --- */
     function advanceStage(fromStage, restartTimer = true) {
         const next = nextStage(fromStage);
+        if (next) resetStageSideLocks(next);
         document.getElementById(stageGroupId(fromStage)).className = "input-box-group locked-correct";
         document.getElementById(stageBadgeId(fromStage)).textContent = "正解！";
         if (!next) return;
@@ -2519,23 +2529,25 @@ function isCurrentStageEmpty() {
         updateMathJax([document.getElementById('hint-text')]);
         focusDefaultNode(); refreshMathJaxPreview();
         updateControlKeysState('playing');
-        if (restartTimer) startQuestionTimer();   // 正解時：タイマーをリセットして再開
+        if (restartTimer) startQuestionTimer();
     }
 
-    /* --- キー入力の処理（pressKey） --- */
+        /* --- キー入力の処理（pressKey） --- */
     function pressKey(key) {
             if (!gameStarted || isCompleted) return;
 
             if (key === '=') {
                 if (activeEditorId.endsWith('-left')) {
-                    activeEditorId = activeEditorId.replace('-left', '-right');
+                    const targetId = activeEditorId.replace('-left', '-right');
+                    if (!isEditorSideLocked(targetId)) focusDefaultNode(targetId);
                 } else if (activeEditorId.endsWith('-right') && !activeEditorId.includes('answer')) {
-                    activeEditorId = activeEditorId.replace('-right', '-left');
+                    const targetId = activeEditorId.replace('-right', '-left');
+                    if (!isEditorSideLocked(targetId)) focusDefaultNode(targetId);
                 }
-                focusDefaultNode(activeEditorId);
                 return;
             }
 
+            if (isEditorSideLocked(activeEditorId)) return;
             const currentEd = document.getElementById(activeEditorId);
             if (!currentEd) return;
             let active = document.activeElement;
@@ -2561,8 +2573,7 @@ function isCurrentStageEmpty() {
                 createTextBlock(currentEd, "").focus();
                 currentEd.classList.remove('wide-fraction-mode');
                 updateInputWidths();
-                syncClearDenom();
-                refreshMathJaxPreview(); 
+                    refreshMathJaxPreview(); 
                 updateControlKeysState(currentControlState);
                 return;
             }
@@ -2625,8 +2636,7 @@ function isCurrentStageEmpty() {
                 }
                 updateInputWidths();
                 if (document.activeElement) document.activeElement.focus();
-                syncClearDenom();
-                refreshMathJaxPreview();
+                    refreshMathJaxPreview();
                 updateControlKeysState(currentControlState);
                 return;
             }
@@ -2649,7 +2659,6 @@ function isCurrentStageEmpty() {
 
             updateInputWidths();
             active.focus();
-            syncClearDenom();
             refreshMathJaxPreview();
             updateControlKeysState(currentControlState);
         }
@@ -2721,45 +2730,11 @@ function isCurrentStageEmpty() {
             }
 
             updateInputWidths();
-            syncClearDenom();
             refreshMathJaxPreview();
             updateControlKeysState(currentControlState);
         }
 
-    /* --- 「分母をはらう」ステージの左右の入力欄の同期（syncClearDenom） --- */
-        function syncClearDenom() {
-        if (!activeEditorId.includes('clear-denom')) return;
-        const sourceEd = document.getElementById(activeEditorId);
-        const targetId = activeEditorId.endsWith('-left')
-            ? 'math-editor-clear-denom-right'
-            : 'math-editor-clear-denom-left';
-        const targetEd = document.getElementById(targetId);
-        if (!sourceEd || !targetEd) return;
-
-        targetEd.innerHTML = '';
-        targetEd.className = sourceEd.className;
-        
-        sourceEd.childNodes.forEach(node => {
-            if (node.classList && node.classList.contains('editor-text-node')) {
-                // 新しいノードとして正しく再作成する
-                createTextBlock(targetEd, node.value);
-            } else if (node.classList && node.classList.contains('editor-fraction-node')) {
-                const fracNode = node.cloneNode(true);
-                // クローンした input に対しても keydown 無効化イベントを再付与
-                fracNode.querySelectorAll('input').forEach(inp => {
-                    inp.addEventListener('keydown', (e) => e.preventDefault());
-                });
-                targetEd.appendChild(fracNode);
-            }
-        });
-        
-        // コピー先側の入力幅も再計算する
-        const currentActive = activeEditorId;
-        activeEditorId = targetId;
-        updateInputWidths();
-        activeEditorId = currentActive;
-    }
-
+    /* --- 入力欄のテキストブロックの作成（createTextBlock） --- */
     /* --- 入力欄のテキストブロックの作成（createTextBlock） --- */
     function createTextBlock(containerEl, initialValue = "") {
         const input = document.createElement('input');
@@ -2778,9 +2753,14 @@ function isCurrentStageEmpty() {
     /* --- 入力欄の初期フォーカス（focusDefaultNode） --- */
     function focusDefaultNode(editorId = activeEditorId) {
         if (!gameStarted || isCompleted) return;
-        const targetGroupId = stageGroupId(stageOfEditorId(editorId));
-        const targetGroup = document.getElementById(targetGroupId);
+        let targetGroup = document.getElementById(stageGroupId(stageOfEditorId(editorId)));
         if (targetGroup && targetGroup.classList.contains('locked-disabled')) return;
+        if (isEditorSideLocked(editorId)) {
+            const otherId = editorId.endsWith('-left') ? editorId.replace('-left', '-right') : editorId.replace('-right', '-left');
+            if (isEditorSideLocked(otherId)) return;
+            editorId = otherId;
+            targetGroup = document.getElementById(stageGroupId(stageOfEditorId(editorId)));
+        }
         activeEditorId = editorId;
         STAGE_ORDER.forEach(s => {
             const el = document.getElementById(stageGroupId(s));
@@ -2795,7 +2775,7 @@ function isCurrentStageEmpty() {
         refreshMathJaxPreview();
     }
 
-    /* --- 開始画面の表示（showStartLayout） --- */
+        /* --- 開始画面の表示（showStartLayout） --- */
     function showStartLayout() {
         window.isAlreadySubmitted = false;
         const sendBtnTop = document.getElementById('send-btn');
@@ -2813,6 +2793,7 @@ function isCurrentStageEmpty() {
             : `<span style="color:#aaa; font-size:24px;">生徒番号を入力→【スタート】</span>`;
         document.getElementById('hint-text').innerHTML = HINT_DATA.start;
 
+        ACTIVE_STAGES.forEach(s => resetStageSideLocks(s));
         ACTIVE_STAGES.forEach(s => {
             document.getElementById(stageBadgeId(s)).textContent = "ロック中";
             document.getElementById(stageGroupId(s)).className = "input-box-group locked-disabled";
@@ -2854,6 +2835,7 @@ function isCurrentStageEmpty() {
         resultMsgEl.className = "result-message";
 
         currentStage = ACTIVE_STAGES[0];
+        ACTIVE_STAGES.forEach(s => resetStageSideLocks(s));
         activeEditorId = stageFirstEditorId(ACTIVE_STAGES[0]);
         ACTIVE_STAGES.forEach((s, i) => {
             document.getElementById(stageBadgeId(s)).textContent = (i === 0) ? "入力中" : "ロック中";
@@ -2990,69 +2972,64 @@ function buildTransCandidates(q) {
     /* --- 答えの判定（checkAnswer） --- */
     function checkAnswer() {
         const q = quizData[currentQuestionIndex];
-        // ※ここにあった startQuestionTimer(); を削除し、判定が間違っていた場合のみリセットするように変更
-        
-        if (currentStage === 'clear-denom') {
-            let userLeft = getUserAnswerBySide('clear-denom', 'left');
-            let userRight = getUserAnswerBySide('clear-denom', 'right');
-            if (!userLeft && !userRight) return;
-            
-            const clean = str => (str || '').replace(/^\(([0-9x]+)\)/, '$1').replace(/^\+/, '');
-            
-            if (clean(userLeft) === clean(q.clearDenomLeftAns) && clean(userRight) === clean(q.clearDenomRightAns)) {
-                advanceStage('clear-denom');
-            } else {
-                showStepError(document.getElementById('group-clear-denom'));
-                document.getElementById('hint-text').innerHTML = HINT_DATA.clearDenomError;
+
+        if (['clear-denom', 'expansion', 'transposition', 'arrangement'].includes(currentStage)) {
+            const stage = currentStage;
+            const leftId = `math-editor-${stage}-left`;
+            const rightId = `math-editor-${stage}-right`;
+            const entered = {
+                left: isEditorSideLocked(leftId) ? '' : getUserAnswerBySide(stage, 'left'),
+                right: isEditorSideLocked(rightId) ? '' : getUserAnswerBySide(stage, 'right')
+            };
+            if ((!isEditorSideLocked(leftId) && !entered.left) ||
+                (!isEditorSideLocked(rightId) && !entered.right)) return;
+
+            const clean = value => (value || '').replace(/^\(([0-9x]+)\)/, '$1').replace(/^\+/, '');
+            const transCand = stage === 'transposition' ? buildTransCandidates(q) : null;
+            const expected = {
+                left: stage === 'clear-denom' ? [clean(q.clearDenomLeftAns)] :
+                    stage === 'expansion' ? q.expLeftList :
+                    stage === 'transposition' ? [...q.transLeftList, ...transCand.left] : [q.arrLeftAns],
+                right: stage === 'clear-denom' ? [clean(q.clearDenomRightAns)] :
+                    stage === 'expansion' ? q.expRightList :
+                    stage === 'transposition' ? [...q.transRightList, ...transCand.right] : [q.arrRightAns]
+            };
+            if (stage === 'clear-denom') {
+                expected.left = expected.left.map(clean);
+                expected.right = expected.right.map(clean);
             }
+
+            let hasError = false;
+            ['left', 'right'].forEach(side => {
+                const id = side === 'left' ? leftId : rightId;
+                if (isEditorSideLocked(id)) return;
+                const value = stage === 'clear-denom' ? clean(entered[side]) : entered[side];
+                if (expected[side].includes(value)) setEditorSideLocked(stage, side, true);
+                else hasError = true;
+            });
+
+            const leftLocked = isEditorSideLocked(leftId);
+            const rightLocked = isEditorSideLocked(rightId);
+            if (leftLocked && rightLocked) {
+                advanceStage(stage);
+                return;
+            }
+            if (hasError) {
+                showStepError(document.getElementById(`group-${stage}`));
+                document.getElementById('hint-text').innerHTML = HINT_DATA[stageHintKey(stage, 'Error')];
+            }
+            focusDefaultNode(leftLocked ? rightId : leftId);
+            refreshMathJaxPreview();
         }
-        else if (currentStage === 'expansion') {
-            let userLeft = getUserAnswerBySide('expansion', 'left');
-            let userRight = getUserAnswerBySide('expansion', 'right');
-            if (!userLeft && !userRight) return;
-            
-            // expLeftList と expRightList の配列に含まれているか判定
-            if (q.expLeftList.includes(userLeft) && q.expRightList.includes(userRight)) {
-                advanceStage('expansion');
-            } else {
-                showStepError(document.getElementById('group-expansion'));
-                document.getElementById('hint-text').innerHTML = HINT_DATA.expansionError;
-            }
-        }
-        else if (currentStage === 'transposition') {
-            let userLeft = getUserAnswerBySide('transposition', 'left');
-            let userRight = getUserAnswerBySide('transposition', 'right');
-            if (!userLeft && !userRight) return;
-            
-            const transCand = buildTransCandidates(q);
-            if ((q.transLeftList.includes(userLeft) || transCand.left.has(userLeft)) && (q.transRightList.includes(userRight) || transCand.right.has(userRight))) {
-                advanceStage('transposition');
-            } else {
-                showStepError(document.getElementById('group-transposition'));
-                document.getElementById('hint-text').innerHTML = HINT_DATA.transpositionError;
-            }
-        } else if (currentStage === 'arrangement') {
-            let userLeft = getUserAnswerBySide('arrangement', 'left');
-            let userRight = getUserAnswerBySide('arrangement', 'right');
-            if (!userLeft && !userRight) return;
-            
-            if (userLeft === q.arrLeftAns && userRight === q.arrRightAns) {
-                advanceStage('arrangement');   // 正解時：タイマーをリセットして再開
-            } else {
-                showStepError(document.getElementById('group-arrangement'));
-                document.getElementById('hint-text').innerHTML = HINT_DATA.arrangementError;
-            }
-        } else if (currentStage === 'answer') {
+        else if (currentStage === 'answer') {
             let userAns = getUserAnswerBySide('answer', 'right');
             if (!userAns) return;
-            
             if (userAns === q.answer) {
                 isCompleted = true;
                 clearInterval(questionTimerId);
                 document.getElementById('countdown-timer').style.display = 'none';
                 document.getElementById('group-answer').className = "input-box-group locked-correct";
                 document.getElementById('badge-answer').textContent = "正解！";
-
                 if (currentQuestionWrongCount === 0) {
                     score++;
                     if (!practiceMode) {
@@ -3063,7 +3040,6 @@ function buildTransCandidates(q) {
                 }
                 if (document.activeElement) document.activeElement.blur();
                 refreshMathJaxPreview();
-
                 if (currentQuestionIndex === QUESTION_COUNT - 1) {
                     stopTimerClockAndEvaluate();
                     resultMsgEl.textContent = `全 ${QUESTION_COUNT} 問中 ${score} 問ノーミス正解！`;
@@ -3083,7 +3059,7 @@ function buildTransCandidates(q) {
         }
     }
 
-    /* --- 途中式プレビューの更新（refreshMathJaxPreview） --- */
+        /* --- 途中式プレビューの更新（refreshMathJaxPreview） --- */
     function refreshMathJaxPreview() {
             const q = quizData[currentQuestionIndex];
 
@@ -3115,17 +3091,17 @@ function buildTransCandidates(q) {
                 const leftVal = getVal(leftEd);
                 const rightVal = getVal(rightEd);
                 const isCorrect = group && group.classList.contains('locked-correct');
-
+                const leftLocked = leftEdId && isEditorSideLocked(leftEdId);
+                const rightLocked = rightEdId && isEditorSideLocked(rightEdId);
                 let leftHtml, rightHtml;
-
                 if (isCorrect || noSmallBox) {
                     leftHtml = leftVal ? `$${leftVal}$` : `$${leftDefault}$`;
                     rightHtml = rightVal ? `$${rightVal}$` : (noSmallBox && !rightVal ? `<span class="placeholder-text">${rightDefault}</span>` : `$${rightDefault}$`);
                 } else {
                     const leftActive = activeEditorId === leftEdId ? 'active-side' : '';
                     const rightActive = activeEditorId === rightEdId ? 'active-side' : '';
-                    leftHtml = `<span class="step-box-small ${leftActive}">${leftVal ? `$${leftVal}$` : `<span class="placeholder-text">${leftDefault}</span>`}</span>`;
-                    rightHtml = `<span class="step-box-small ${rightActive}">${rightVal ? `$${rightVal}$` : `<span class="placeholder-text">${rightDefault}</span>`}</span>`;
+                    leftHtml = leftLocked ? (leftVal ? `$${leftVal}$` : `$${leftDefault}$`) : `<span class="step-box-small ${leftActive}">${leftVal ? `$${leftVal}$` : `<span class="placeholder-text">${leftDefault}</span>`}</span>`;
+                    rightHtml = rightLocked ? (rightVal ? `$${rightVal}$` : `$${rightDefault}$`) : `<span class="step-box-small ${rightActive}">${rightVal ? `$${rightVal}$` : `<span class="placeholder-text">${rightDefault}</span>`}</span>`;
                 }
 
                 preview.innerHTML = `
@@ -3160,10 +3136,10 @@ function buildTransCandidates(q) {
                     const leftVal = getVal(leftEdCD);
                     const rightVal = getVal(rightEdCD);
                     const isCorrect = groupCD && groupCD.classList.contains('locked-correct');
-
+                    const leftLocked = isEditorSideLocked('math-editor-clear-denom-left');
+                    const rightLocked = isEditorSideLocked('math-editor-clear-denom-right');
                     const leftExpr = wrapExpr(q.leftPart.replace(/\\d?frac/g, '\\frac'));
                     const rightExpr = wrapExpr(q.rightPart.replace(/\\d?frac/g, '\\frac'));
-
                     let leftHtml, rightHtml;
                     if (isCorrect) {
                         leftHtml = `$${leftExpr}${leftVal}$`;
@@ -3171,8 +3147,8 @@ function buildTransCandidates(q) {
                     } else {
                         const leftActive = activeEditorId === 'math-editor-clear-denom-left' ? 'active-side' : '';
                         const rightActive = activeEditorId === 'math-editor-clear-denom-right' ? 'active-side' : '';
-                        leftHtml = `$${leftExpr}$ <span class="step-box-small ${leftActive}">${leftVal ? `$${leftVal}$` : `<span class="placeholder-text">×数</span>`}</span>`;
-                        rightHtml = `$${rightExpr}$ <span class="step-box-small ${rightActive}">${rightVal ? `$${rightVal}$` : `<span class="placeholder-text">×数</span>`}</span>`;
+                        leftHtml = leftLocked ? `$${leftExpr}${leftVal}$` : `$${leftExpr}$ <span class="step-box-small ${leftActive}">${leftVal ? `$${leftVal}$` : `<span class="placeholder-text">×数</span>`}</span>`;
+                        rightHtml = rightLocked ? `$${rightExpr}${rightVal}$` : `$${rightExpr}$ <span class="step-box-small ${rightActive}">${rightVal ? `$${rightVal}$` : `<span class="placeholder-text">×数</span>`}</span>`;
                     }
 
                     previewCD.innerHTML = `
