@@ -1095,7 +1095,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.15</div>
+            <div class="version-label">ver.16</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">文字式の加減</div>
                 <div class="start-title-sub">Step1：同類項の和</div>
@@ -2565,12 +2565,12 @@ function checkAnswer() {
                     focusDefaultNode('math-editor-answer'); updateControlKeysState('playing');
                     document.getElementById('hint-text').innerHTML="立式できたね！<br>次は答えを求めよう。";
                 }else{
-                    formulationWrongCount++;totalWrongCount++;lastSubmittedInput=userStr;
+                    formulationWrongCount++;currentQuestionWrongCount++;totalWrongCount++;lastSubmittedInput=userStr;
                     if(!practiceMode&&correctStreakCount!==0){correctStreakCount=0;saveKenteiRecords();}
                     targetGroup.classList.remove('error-shake');void targetGroup.offsetWidth;targetGroup.classList.add('error-shake');
                     document.getElementById('hint-text').innerHTML=formulationWrongCount===1
                         ?'問題文通りに、<br>かっこをつけて立式しよう。'
-                        :'立式は<br>「立式の答え」だよ。<br>そのまま入力しよう。';
+                        :`立式は<br>${q.formulation}$<br>そのまま入力しよう。`;
                     updateMathJax([document.getElementById('hint-text')]);
                 }
                 return;
@@ -2752,10 +2752,10 @@ function handleQuestionTimeout(){
             clearInterval(questionTimerId);
             const hint=document.getElementById('hint-text');
             if(activeEditorId==='math-editor-formulation'){
-                formulationWrongCount++;totalWrongCount++;
+                formulationWrongCount++;currentQuestionWrongCount++;totalWrongCount++;
                 if(!practiceMode&&correctStreakCount!==0){correctStreakCount=0;saveKenteiRecords();}
                 const g=document.getElementById('group-formulation');g.classList.remove('error-shake');void g.offsetWidth;g.classList.add('error-shake');
-                hint.innerHTML=formulationWrongCount===1?'問題文通りに、<br>かっこをつけて立式しよう。':'立式は<br>「立式の答え」だよ。<br>そのまま入力しよう。';
+                hint.innerHTML=formulationWrongCount===1?'問題文通りに、<br>かっこをつけて立式しよう。':`立式は<br>${quizData[currentQuestionIndex].formulation}$<br>そのまま入力しよう。`;
             }else{
                 const g=isStepMode&&activeEditorId==='math-editor-expression'?document.getElementById('group-expression'):document.getElementById('group-answer');
                 totalWrongCount++;showStepError(g);
@@ -3103,8 +3103,8 @@ function build122108Question(patternId, values) {
   const answerTerm = format122108Term(answerX, true);
   const answer = (answerTerm + format122108Number(answerNumber, answerTerm === "")) || "0";
   const html = isAdd
-    ? "$" + firstExpr + "$　と　$" + secondExpr + "$　をたす"
-    : "$" + firstExpr + "$　から　$" + secondExpr + "$　をひく";
+    ? "$" + firstExpr + "$と$" + secondExpr + "$をたす"
+    : "$" + firstExpr + "$から$" + secondExpr + "$をひく";
   const formulation = "(" + firstExpr + ")" + (isAdd ? "+" : "-") + "(" + secondExpr + ")";
   return { html, formulation, intermediate, ansStep: intermediate, answer, pattern: String(patternId), group: 0, coefficients: { A, B, C, D } };
 }
