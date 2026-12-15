@@ -2570,7 +2570,7 @@ function checkAnswer() {
                     targetGroup.classList.remove('error-shake');void targetGroup.offsetWidth;targetGroup.classList.add('error-shake');
                     document.getElementById('hint-text').innerHTML=formulationWrongCount===1
                         ?'問題文通りに、<br>かっこをつけて立式しよう。'
-                        :`立式は<br>${q.formulation}$<br>そのまま入力しよう。`;
+                        :`立式は<br>$${q.formulation}$<br>そのまま入力しよう。`;
                     updateMathJax([document.getElementById('hint-text')]);
                 }
                 return;
@@ -2755,7 +2755,7 @@ function handleQuestionTimeout(){
                 formulationWrongCount++;currentQuestionWrongCount++;totalWrongCount++;
                 if(!practiceMode&&correctStreakCount!==0){correctStreakCount=0;saveKenteiRecords();}
                 const g=document.getElementById('group-formulation');g.classList.remove('error-shake');void g.offsetWidth;g.classList.add('error-shake');
-                hint.innerHTML=formulationWrongCount===1?'問題文通りに、<br>かっこをつけて立式しよう。':`立式は<br>${quizData[currentQuestionIndex].formulation}$<br>そのまま入力しよう。`;
+                hint.innerHTML=formulationWrongCount===1?'問題文通りに、<br>かっこをつけて立式しよう。':`立式は<br>$${quizData[currentQuestionIndex].formulation}$<br>そのまま入力しよう。`;
             }else{
                 const g=isStepMode&&activeEditorId==='math-editor-expression'?document.getElementById('group-expression'):document.getElementById('group-answer');
                 totalWrongCount++;showStepError(g);
