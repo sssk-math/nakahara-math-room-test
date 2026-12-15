@@ -1165,7 +1165,7 @@
                 <div class="start-title-main">方程式</div>
                 <div class="start-title-sub">Step14：分数式をふくむ方程式</div>
             </div>
-            <div class="version-label">ver.9</div>
+            <div class="version-label">ver.10</div>
             <div class="start-number-area">
                 <div class="number-field-wrapper" id="wrapper-area">
                     <input type="text" id="number-field" class="login-input" placeholder="生徒番号" readonly autocomplete="off">
@@ -3061,6 +3061,8 @@ function buildTransCandidates(q) {
             if (!userAns) return;
             if (userAns === q.answer) {
                 isCompleted = true;
+                // 練習問題のクリア時点で★／☆を確定・保存する（戻り方に依存させない）。
+                if (practiceMode) saveCurrentPracticeResult();
                 clearInterval(questionTimerId);
                 document.getElementById('countdown-timer').style.display = 'none';
                 document.getElementById('group-answer').className = "input-box-group locked-correct";
