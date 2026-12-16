@@ -1165,7 +1165,7 @@
                 <div class="start-title-main">方程式</div>
                 <div class="start-title-sub">Step14：分数式をふくむ方程式</div>
             </div>
-            <div class="version-label">ver.14</div>
+            <div class="version-label">ver.15</div>
             <div class="start-number-area">
                 <div class="number-field-wrapper" id="wrapper-area">
                     <input type="text" id="number-field" class="login-input" placeholder="生徒番号" readonly autocomplete="off">
@@ -2932,7 +2932,7 @@ function isCurrentStageEmpty() {
 
         const q = quizData[currentQuestionIndex];
         progressEl.textContent = practiceMode
-            ? `問題 ${practiceCurrentIndex + 1} / ${GROUP_INFO[practiceCurrentGroup].total}`
+            ? `問題 ${practiceCurrentIndex + 1} / 全 ${GROUP_INFO[practiceCurrentGroup].total} 問`
             : `第 ${currentQuestionIndex + 1} 問 / 全 ${QUESTION_COUNT} 問`;
         
         formulaBox.innerHTML = `
