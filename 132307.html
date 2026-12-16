@@ -1167,7 +1167,7 @@
                 <div class="start-title-main">方程式</div>
                 <div class="start-title-sub">教材名を設定してください</div>
             </div>
-            <div class="version-label">ver.5</div>
+            <div class="version-label">ver.7</div>
             <div class="start-number-area">
                 <div class="number-field-wrapper" id="wrapper-area">
                     <input type="text" id="number-field" class="login-input" placeholder="生徒番号" readonly autocomplete="off">
@@ -1427,7 +1427,7 @@
     const LESSON_CONFIG = {
         categoryTitle: '方程式',
         stepTitle: 'Step7：かっこがある方程式',
-        version: 'ver.6',
+        version: 'ver.7',
         kenteiTimeLimitMs: 6 * 60 * 1000,
         questionTimeLimitSec: 30,
         kenteiProblemCount: 4,
@@ -3388,8 +3388,11 @@ function parseTermsFromExp(str) {
 
     /* --- 移項の正解候補の生成（buildTransCandidates） --- */
 function buildTransCandidates(q) {
-    const L = parseTermsFromExp(q.expLeftList[0]);
-    const R = parseTermsFromExp(q.expRightList[0]);
+    // 問題データは単一文字列(expLeftAns/expRightAns)と候補配列(expLeftList/expRightList)の両形式に対応する。
+    const expLeft = Array.isArray(q.expLeftList) ? q.expLeftList[0] : q.expLeftAns;
+    const expRight = Array.isArray(q.expRightList) ? q.expRightList[0] : q.expRightAns;
+    const L = parseTermsFromExp(expLeft || '');
+    const R = parseTermsFromExp(expRight || '');
     const variants = (terms, isX) => {
         const t = terms.filter(x => x.val !== 0);
         const v = [t];
@@ -3445,13 +3448,16 @@ function buildTransCandidates(q) {
 
             const clean = value => (value || '').replace(/^\(([0-9x]+)\)/, '$1').replace(/^\+/, '');
             const transCand = stage === 'transposition' ? buildTransCandidates(q) : null;
+            const toCandidates = (list, single) =>
+                Array.isArray(list) ? list.filter(v => v != null && v !== '') :
+                (single != null && single !== '' ? [single] : []);
             const expected = {
                 left: stage === 'clear-denom' ? [clean(q.clearDenomLeftAns)] :
-                    stage === 'expansion' ? q.expLeftList :
-                    stage === 'transposition' ? [...q.transLeftList, ...transCand.left] : [q.arrLeftAns],
+                    stage === 'expansion' ? toCandidates(q.expLeftList, q.expLeftAns) :
+                    stage === 'transposition' ? [...toCandidates(q.transLeftList), ...transCand.left] : toCandidates(null, q.arrLeftAns),
                 right: stage === 'clear-denom' ? [clean(q.clearDenomRightAns)] :
-                    stage === 'expansion' ? q.expRightList :
-                    stage === 'transposition' ? [...q.transRightList, ...transCand.right] : [q.arrRightAns]
+                    stage === 'expansion' ? toCandidates(q.expRightList, q.expRightAns) :
+                    stage === 'transposition' ? [...toCandidates(q.transRightList), ...transCand.right] : toCandidates(null, q.arrRightAns)
             };
             if (stage === 'clear-denom') {
                 expected.left = expected.left.map(clean);
