@@ -1427,7 +1427,7 @@
     const LESSON_CONFIG = {
         categoryTitle: '方程式',
         stepTitle: '異分母②',
-        version: 'ver.6',
+        version: 'ver.7',
         kenteiTimeLimitMs: 6 * 60 * 1000,
         questionTimeLimitSec: 45,
         kenteiProblemCount: 5,
@@ -3719,62 +3719,16 @@ function buildTransCandidates(q) {
 
     /* --- 項リストからの式の全パターン生成（buildExpFromTerms） --- */
     // 【追加】展開（かっこはずし）の項リストからの全順列生成（定数項をまとめる前・後どちらも正解にする）
-    const buildExpFromTerms = (terms) => {
-        const validTerms = terms.filter(t => t.val !== 0);
-        if (validTerms.length === 0) return ["0"];
-
-        let results = [];
-
-        // 1. 定数項をまとめる前の全順列パターン（例: 3x+3-6, 3x-6+3 など）
-        function permute(arr, memo = []) {
-            if (arr.length === 0) {
-                let str = "";
-                memo.forEach((term, idx) => {
-                    str += formatCoeffTerm(term.val, term.isX, idx === 0);
-                });
-                results.push(str);
-                return;
-            }
-            for (let i = 0; i < arr.length; i++) {
-                let curr = arr.slice();
-                let next = curr.splice(i, 1);
-                permute(curr, memo.concat(next));
-            }
-        }
-        permute(validTerms);
-
-        // 2. 定数項をまとめ終わった後の順列パターン（例: 3x-3 など）
-        let sumX = 0;
-        let sumConst = 0;
-        validTerms.forEach(t => {
-            if (t.isX) sumX += t.val;
-            else sumConst += t.val;
-        });
-
-        const combinedTerms = [];
-        if (sumX !== 0) combinedTerms.push({val: sumX, isX: true});
-        if (sumConst !== 0) combinedTerms.push({val: sumConst, isX: false});
-        if (combinedTerms.length === 0) combinedTerms.push({val: 0, isX: false});
-
-        function permuteCombined(arr, memo = []) {
-            if (arr.length === 0) {
-                let str = "";
-                memo.forEach((term, idx) => {
-                    str += formatCoeffTerm(term.val, term.isX, idx === 0);
-                });
-                results.push(str);
-                return;
-            }
-            for (let i = 0; i < arr.length; i++) {
-                let curr = arr.slice();
-                let next = curr.splice(i, 1);
-                permuteCombined(curr, memo.concat(next));
-            }
-        }
-        permuteCombined(combinedTerms);
-
-        return Array.from(new Set(results));
+    const buildExp = (coeffX, constTerm) => {
+        if (coeffX === 0) return [formatCoeffTerm(constTerm, false, true)];
+        if (constTerm === 0) return [formatCoeffTerm(coeffX, true, true)];
+        
+        const order1 = formatCoeffTerm(coeffX, true, true) + formatCoeffTerm(constTerm, false, false);
+        const order2 = formatCoeffTerm(constTerm, false, true) + formatCoeffTerm(coeffX, true, false);
+        return [order1, order2];
     };
+
+    // ステップ3：左辺(xの項)の移項順列生成
 
     /* --- 左辺の移項後の式の生成（buildTransL） --- */
     const buildTransL = (L_a, R_a) => {
