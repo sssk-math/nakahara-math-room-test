@@ -1099,7 +1099,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.19</div>
+            <div class="version-label">ver.20</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">文字式の加減</div>
                 <div class="start-title-sub">Step1：同類項の和</div>
@@ -1659,7 +1659,8 @@
         let savedTimerDisplayText      = null;
         let savedBestDisplayText       = null;
 
-        const PRACTICE_PROGRESS_KEY = 'doukou_no_wa_practice_progress_v1';
+        const PRACTICE_PROGRESS_KEY = 'mojishiki_kagen_step8_practice_progress_v1';
+        const LEGACY_PRACTICE_PROGRESS_KEY = 'doukou_no_wa_practice_progress_v1';
 
         /* --- 検定の記録(ベストタイム・連続正解記録) --- */
         let correctStreakCount = 0;
@@ -2866,15 +2867,28 @@ function renderKirokuScreen() {
 
 function loadPracticeProgress() {
             try {
-                const raw = localStorage.getItem(PRACTICE_PROGRESS_KEY);
-                if (raw) {
-                    const parsed = JSON.parse(raw);
-                    if (Array.isArray(parsed) && parsed.length === FIXED_PROBLEMS.length) {
-                        practiceProgress = parsed;
+                // まず122108専用キーを優先して読み込む
+                const currentRaw = localStorage.getItem(PRACTICE_PROGRESS_KEY);
+                if (currentRaw) {
+                    const currentData = JSON.parse(currentRaw);
+                    if (Array.isArray(currentData) && currentData.length === FIXED_PROBLEMS.length) {
+                        practiceProgress = currentData;
                         return;
                     }
                 }
-            } catch (e) { /* 読み込み失敗時は初期化 */ }
+
+                // 旧キーは122101と共有されていたため、122108の320問分と
+                // 長さが一致するデータだけを専用キーへコピーする。旧キーは削除しない。
+                const legacyRaw = localStorage.getItem(LEGACY_PRACTICE_PROGRESS_KEY);
+                if (legacyRaw) {
+                    const legacyData = JSON.parse(legacyRaw);
+                    if (Array.isArray(legacyData) && legacyData.length === FIXED_PROBLEMS.length) {
+                        practiceProgress = legacyData;
+                        localStorage.setItem(PRACTICE_PROGRESS_KEY, JSON.stringify(legacyData));
+                        return;
+                    }
+                }
+            } catch (e) { /* 読み込み・移行失敗時は既存データを削除せず初期化 */ }
             practiceProgress = new Array(FIXED_PROBLEMS.length).fill(0);
         }
 
