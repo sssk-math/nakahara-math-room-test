@@ -1094,7 +1094,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.12</div>
+            <div class="version-label">ver.13</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">文字式の加減</div>
                 <div class="start-title-sub">Step6：文字の和</div>
@@ -1131,7 +1131,7 @@
             </div>
             </div>
             <div class="start-menu">
-                <button class="start-menu-btn" onclick="showScreen('screen-mondai'); renderMondaiGrid();">📚 問題選択</button>
+                <button class="start-menu-btn" onclick="openMondaiScreen()">📚 問題選択</button>
                 <button class="start-menu-btn" onclick="enterKenteiScreen()">📝 検定</button>
                 <button class="start-menu-btn" onclick="showScreen('screen-kiroku'); renderKirokuScreen();">🏆 記録</button>
                 <button class="start-menu-btn" onclick="showScreen('screen-settei')">⚙️ 設定</button>
@@ -1140,7 +1140,7 @@
 
         <div id="screen-mondai" class="app-screen" style="display:none;">
             <div class="sub-screen-header">
-                <h1>📚 問題選択</h1>
+                <h1>📚 問題選択 <span id="mondai-round-info" style="font-size:16px;font-weight:normal;margin-left:8px;">1周目</span></h1>
             </div>
             <div id="mondai-grid-wrap" class="mondai-grid"></div>
             <div style="text-align:center; margin-top:8px;">
@@ -1186,6 +1186,7 @@
             </div>
         </div>
 
+        <div id="round-confirm-modal" class="reset-confirm-overlay" style="display:none;"><div class="reset-confirm-box"><div class="reset-confirm-message">新しい周回に入りますか？<br>前の周回には戻れません</div><div class="reset-confirm-buttons"><button class="reset-confirm-cancel" onclick="cancelNewRound()">いいえ</button><button class="reset-confirm-ok" onclick="confirmNewRound()">はい</button></div></div></div>
         <div id="screen-kentei" class="app-screen" style="display:none;">
         <header>
             <div class="title-bar">
@@ -1656,6 +1657,8 @@
         let practiceMode              = false;
         let practiceCurrentIndex      = null;
         let practiceProgress          = [];   // 0=未挑戦, 1=ミスありクリア, 2=ノーミスクリア（★）
+        let roundState = null;
+        const ROUND_STORAGE_KEY = 'mojishiki_kagen_step6_round_state_v1';
         let savedQuizData              = null;
         let savedCurrentQuestionIndex  = 0;
         let savedTimerDisplayText      = null;
@@ -3309,32 +3312,22 @@ function makeFixedQuestion(p,A,B,C,D){
   return{html:`$${question}$`,ansStep:mid,intermediate:mid,answer,pattern:String(p),coefficients:[A,B,C,D]};
 }
 let FIXED_PROBLEMS=[];
-function initializeFixedProblems(){
+function initializeFixedProblems(seedBase=20261212){
   const values=[];
   for(let a=-9;a<=9;a++)for(let b=-9;b<=9;b++)for(let c=-9;c<=9;c++)for(let d=-9;d<=9;d++)if(a&&b&&c&&d)values.push([a,b,c,d]);
-  const used=new Set();FIXED_PROBLEMS=[];
+  const used=new Set(),problems=[];
   for(let group=0;group<50;group++){
-    const filter=group<5
-      ?([a,b,c,d])=>a>0&&b>0&&c>0&&d>0&&new Set([a,b,c,d]).size===4
-      :group<10
-        ?([a,b,c,d])=>a>0&&b>0&&a>c&&b>d
-        :group<25
-          ?([a,b,c,d])=>Math.abs(a)>Math.abs(c)&&Math.abs(b)>Math.abs(d)
-          :()=>true;
+    const filter=group<5?([a,b,c,d])=>a>0&&b>0&&c>0&&d>0&&new Set([a,b,c,d]).size===4:group<10?([a,b,c,d])=>a>0&&b>0&&a>c&&b>d:group<25?([a,b,c,d])=>Math.abs(a)>Math.abs(c)&&Math.abs(b)>Math.abs(d):()=>true;
     const chosen=[];
-    for(const tuple of seededShuffle(values.filter(filter),20261212+group*7919)){
-      const key=tuple.join(",");if(used.has(key))continue;
-      used.add(key);chosen.push(tuple);if(chosen.length===6)break;
-    }
-    if(chosen.length!==6)throw Error("固定問題の係数組合せを確保できませんでした");
+    for(const tuple of seededShuffle(values.filter(filter),(seedBase+group*7919)>>>0)){const key=tuple.join(',');if(used.has(key))continue;used.add(key);chosen.push(tuple);if(chosen.length===6)break}
+    if(chosen.length!==6)throw Error('固定問題の係数組合せを確保できませんでした');
     const patterns=group===0?[1,2,3,4,5,6]:seededShuffle([1,2,3,4,5,6],90125+group*3571);
-    const tupleByPattern=new Map();[1,2,3,4,5,6].forEach((pattern,index)=>tupleByPattern.set(pattern,chosen[index]));
-    patterns.forEach(pattern=>FIXED_PROBLEMS.push(makeFixedQuestion(pattern,...tupleByPattern.get(pattern))));
+    const byPattern=new Map();[1,2,3,4,5,6].forEach((p,i)=>byPattern.set(p,chosen[i]));
+    patterns.forEach(p=>problems.push(makeFixedQuestion(p,...byPattern.get(p))));
   }
-  try{const v=JSON.parse(localStorage.getItem(PRACTICE_PROGRESS_KEY)||"null");practiceProgress=Array.isArray(v)&&v.length===300?v.map(x=>x===1||x===2?x:0):new Array(300).fill(0)}
-  catch(e){practiceProgress=new Array(300).fill(0)}
+  if(problems.length!==300)throw Error('固定問題が300問ではありません');
+  return problems;
 }
-
 function isCurrentRoundAllPerfect() { return practiceProgress.length === 300 && practiceProgress.every(v => v === 2); }
 function updateCurrentRoundRecord() {
     if (!roundState) return;
@@ -3527,7 +3520,7 @@ function generateQuizData() {
         }
         return list;
     }
-initializeFixedProblems();
+FIXED_PROBLEMS=initializeFixedProblems(20261212);
 </script>
 </body>
 </html>
