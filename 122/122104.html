@@ -1108,7 +1108,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.15</div>
+            <div class="version-label">ver.16</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">文字式の加減</div>
                 <div class="start-title-sub">Step4：3項の同類項</div>
@@ -3354,16 +3354,13 @@ function advancePracticeToNext() {
             const nextIndex = practiceCurrentIndex + 1;
             if (nextIndex < FIXED_PROBLEMS.length) {
                 startPractice(nextIndex);
-            } else {
-                exitPracticeMode();
-                showScreen('screen-mondai');
-                renderMondaiGrid();
+                return;
             }
+            const allPerfect = isCurrentRoundAllPerfect();
+            exitPracticeMode();
+            if (allPerfect) showScreen('screen-start');
+            else { showScreen('screen-mondai'); renderMondaiGrid(); }
         }
-
-
-
-
 function executeFormSubmit(num, name, timeText, stageCount) {
             const form = document.createElement('form');
             form.action = GOOGLE_FORM_URL;
