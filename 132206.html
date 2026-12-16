@@ -1164,7 +1164,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.26</div>
+            <div class="version-label">ver.27</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">方程式</div>
                 <div class="start-title-sub">Step6：基本の一次方程式</div>
@@ -3600,6 +3600,27 @@ const FIXED_PROBLEMS_A = [
        ========================================================================== */
 
     /* --- 物理キーボード操作（画面移動・入力・分数・戻る） --- */
+    // Enterキーはキャプチャ段階で一元処理する。入力欄側のkeydown制御に妨げられない。
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter') return;
+        const visibleScreen = Array.from(document.querySelectorAll('.app-screen'))
+            .find(screen => screen.style.display !== 'none');
+        if (!visibleScreen || visibleScreen.id !== 'screen-kentei') return;
+
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (e.repeat) return;
+
+        // 検定終了後はEnterで送信・再挑戦しない。
+        if (!practiceMode && currentControlState === 'finished') return;
+        if (window.isAlreadySubmitted) return;
+
+        // 開始、解答判定、クリア後の次問題（練習は次の練習問題）を共通処理へ。
+        if (!gameStarted || isCompleted || currentControlState === 'playing') {
+            handleAction();
+        }
+    }, true);
+
     document.addEventListener('keydown', (e) => {
         const visibleScreen = Array.from(document.querySelectorAll('.app-screen'))
             .find(screen => screen.style.display !== 'none');
@@ -3713,13 +3734,6 @@ const FIXED_PROBLEMS_A = [
             if (e.key === '/' && gameStarted && !isCompleted && currentStage === 'answer') {
                 e.preventDefault();
                 convertDenominatorToFraction();
-                return;
-            }
-
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                if (window.isAlreadySubmitted) return;
-                if (!gameStarted || isCompleted || currentControlState === 'playing') handleAction();
                 return;
             }
 
