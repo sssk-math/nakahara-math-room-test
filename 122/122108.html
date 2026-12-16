@@ -1099,7 +1099,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.22</div>
+            <div class="version-label">ver.23</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">文字式の加減</div>
                 <div class="start-title-sub">Step1：同類項の和</div>
@@ -1191,6 +1191,16 @@
                 <div class="reset-confirm-buttons">
                     <button class="reset-confirm-cancel" onclick="closeResetConfirm()">キャンセル</button>
                     <button class="reset-confirm-ok" onclick="confirmReset()">リセットする</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="round-confirm-modal" class="reset-confirm-overlay" style="display:none;">
+            <div class="reset-confirm-box">
+                <div class="reset-confirm-message">新しい周回に入りますか？<br>前の周回には戻れません</div>
+                <div class="reset-confirm-buttons">
+                    <button class="reset-confirm-cancel" onclick="cancelNewRound()">いいえ</button>
+                    <button class="reset-confirm-ok" onclick="confirmNewRound()">はい</button>
                 </div>
             </div>
         </div>
@@ -3427,6 +3437,70 @@ function renderKirokuScreen() {
     if (bestTimeEl) bestTimeEl.textContent = bestNormalTimeMs !== null ? formatMs(bestNormalTimeMs) : '--:--.-';
     var streakEl = document.getElementById('kiroku-streak');
     if (streakEl) streakEl.textContent = '現在：' + correctStreakCount + '問／最高：' + maxStreakCount + '問';
+}
+
+
+function questionKey122108(q) {
+    return q.pattern + '|' + [q.coefficients.A, q.coefficients.B, q.coefficients.C, q.coefficients.D].join(',');
+}
+function makeNextRoundQuestions() {
+    var previousKeys = new Set(roundState.usedQuestionKeys || []);
+    if (previousKeys.size === 0) {
+        (roundState.questions || []).forEach(function(q) { previousKeys.add(questionKey122108(q)); });
+    }
+    var bestQuestions = null;
+    var bestNewCount = -1;
+    for (var attempt = 0; attempt < 6; attempt++) {
+        var seed = (Date.now() + Math.floor(Math.random() * 0x7fffffff) + attempt * 7919) >>> 0;
+        var candidate = build122108Problems(seed);
+        var newCount = candidate.reduce(function(count, q) {
+            return count + (previousKeys.has(questionKey122108(q)) ? 0 : 1);
+        }, 0);
+        if (newCount > bestNewCount) {
+            bestQuestions = candidate;
+            bestNewCount = newCount;
+        }
+        if (newCount === 320) break;
+    }
+    return bestQuestions || build122108Problems((Date.now() ^ 0x122108) >>> 0);
+}
+function beginNextRound() {
+    if (!roundState || !isCurrentRoundAllPerfect()) return;
+    if (!Array.isArray(roundState.usedQuestionKeys)) roundState.usedQuestionKeys = [];
+    (roundState.questions || []).forEach(function(q) {
+        var key = questionKey122108(q);
+        if (!roundState.usedQuestionKeys.includes(key)) roundState.usedQuestionKeys.push(key);
+    });
+    var nextQuestions = makeNextRoundQuestions();
+    roundState.currentRound += 1;
+    roundState.questions = nextQuestions;
+    roundState.progress = new Array(320).fill(0);
+    roundState.completed = false;
+    FIXED_PROBLEMS = nextQuestions;
+    practiceProgress = roundState.progress.slice();
+    savePracticeProgress();
+}
+function openMondaiScreen() {
+    if (roundState && roundState.completed && isCurrentRoundAllPerfect()) {
+        var modal = document.getElementById('round-confirm-modal');
+        if (modal) modal.style.display = 'flex';
+        return;
+    }
+    showScreen('screen-mondai');
+    renderMondaiGrid();
+}
+function cancelNewRound() {
+    var modal = document.getElementById('round-confirm-modal');
+    if (modal) modal.style.display = 'none';
+    showScreen('screen-mondai');
+    renderMondaiGrid();
+}
+function confirmNewRound() {
+    var modal = document.getElementById('round-confirm-modal');
+    if (modal) modal.style.display = 'none';
+    beginNextRound();
+    showScreen('screen-mondai');
+    renderMondaiGrid();
 }
 
 </script>
