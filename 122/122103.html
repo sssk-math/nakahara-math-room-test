@@ -1900,6 +1900,1915 @@ function goBackFromKentei() {
                 showScreen('screen-start');
             }
         }
+
+
+function formatStudentNumber(value) {
+            if (value === '9999') return '先生用';
+            if (/^[1-3][1-5](0[1-9]|[1-2][0-9]|3[0-5])$/.test(value)) {
+                return `${value[0]}年${value[1]}組${Number(value.slice(2))}番`;
+            }
+            return value;
+        }
+
+function getStudentNumber() {
+            return confirmedStudentNumber || (numberField ? numberField.value.trim() : '');
+        }
+
+function restoreStudentNumber() {
+            if (!numberField) return;
+            try {
+                const savedNumber = localStorage.getItem(STUDENT_NUMBER_KEY);
+                if (savedNumber && /^(9999|[1-3][1-5](0[1-9]|[1-2][0-9]|3[0-5]))$/.test(savedNumber)) {
+                    confirmedStudentNumber = savedNumber;
+                    numberField.value = formatStudentNumber(savedNumber);
+                    isConfirmed = true;
+                } else if (savedNumber) {
+                    localStorage.removeItem(STUDENT_NUMBER_KEY);
+                }
+            } catch (e) {
+                // 保存データを利用できない場合は、通常の入力を続ける
+            }
+        }
+
+function initValidationControls() {
+            if (!numberField) return;
+
+            // 入力欄クリック時の処理
+            numberField.addEventListener('click', (e) => {
+                e.stopPropagation();
+                try {
+                    localStorage.removeItem(STUDENT_NUMBER_KEY);
+                } catch (e) {
+                    // 保存データを削除できない場合も入力操作は続ける
+                }
+                if (isConfirmed || numberField.value !== '') {
+                    numberField.value = '';
+                    confirmedStudentNumber = '';
+                    isConfirmed = false;
+                    errorDisplay.style.display = 'none';
+                    
+                }
+                tooltip.classList.add('show');
+                numberField.focus();
+            });
+
+            tooltip.addEventListener('click', (e) => {
+                e.stopPropagation();
+            });
+
+            // 枠外（画面の別の場所）をタップしたときに未確定ならリセットして閉じる
+            document.addEventListener('click', (e) => {
+                if (tooltip.classList.contains('show') && !isConfirmed) {
+                    numberField.value = '';
+                    confirmedStudentNumber = '';
+                    errorDisplay.style.display = 'none';
+                    tooltip.classList.remove('show');
+                    numberField.blur();
+                    const startScreen = document.getElementById('screen-start');
+                    if (startScreen && startScreen.style.display !== 'none') {
+                        focusStartMenu(0);
+                    }
+                }
+            });
+        }
+
+
+function updateMathJax(elements) {
+            if (window.MathJax && MathJax.typesetPromise) {
+                if (MathJax.typesetClear) MathJax.typesetClear(elements);
+                mathjaxPromise = mathjaxPromise.then(() => MathJax.typesetPromise(elements))
+                    .catch((err) => console.log("MathJax typesetting failed: " + err.message));
+            }
+        }
+
+function refreshMathJaxPreview() {
+            ['math-editor-expression', 'math-editor-answer'].forEach(editorId => {
+                const ed = document.getElementById(editorId);
+                if (!ed) return;
+
+                // 現在アクティブなエディタに対応するプレビュー領域を決定
+                let previewId = (editorId === 'math-editor-expression') ? 'math-preview-expression' : 'math-preview-answer';
+                const preview = document.getElementById(previewId);
+                if (!preview) return;
+
+                let latex = "";
+                const activeNode = document.activeElement;
+
+                ed.childNodes.forEach(node => {
+                    if (!node.classList) return;
+                    if (node.classList.contains('editor-fraction-node')) {
+                        const topInput    = node.querySelector('.frac-top');
+                        const bottomInput = node.querySelector('.frac-bottom');
+
+                        let topVal    = topInput    ? topInput.value    : "";
+                        let bottomVal = bottomInput ? bottomInput.value : "";
+
+                        if (topVal === "" && (activeNode !== topInput || editorId !== activeEditorId)) topVal = "\\color{#ccc}{\\square}";
+                        if (bottomVal === "" && (activeNode !== bottomInput || editorId !== activeEditorId)) bottomVal = "\\color{#ccc}{\\square}";
+
+                        latex += `\\frac{${topVal}}{${bottomVal}}`;
+                    } else if (node.classList.contains('editor-text-node')) {
+                        let val = node.value || "";
+
+                        if (val === "" && ed.childNodes.length === 1 && (activeNode !== node || editorId !== activeEditorId)) {
+                            let placeholderText = (editorId === 'math-editor-expression') ? "ここに途中式を入力" : "ここに答えを入力";
+                            preview.innerHTML = `<span style="color:#adb5bd; font-size:16px;">${placeholderText}</span>`;
+                            return;
+                        }
+
+                        val = val.replace(/×/g, "\\times");
+                        latex += val;
+                    }
+                });
+
+                if (latex !== "") {
+                    preview.innerHTML = `$` + latex + `$`;
+                    updateMathJax([preview]);
+                } else {
+                    let placeholderText = (editorId === 'math-editor-expression') ? "ここに途中式を入力" : "ここに答えを入力";
+                    preview.innerHTML = `<span style="color:#adb5bd; font-size:16px;">${placeholderText}</span>`;
+                }
+
+            });
+        }
+
+function handleDeleteBehavior(active) {
+            const currentEd = document.getElementById(activeEditorId);
+            const isFrac = active.classList.contains('editor-fraction-field');
+            if (isFrac) {
+                const fracNode = active.closest('.editor-fraction-node');
+                const fields = fracNode.querySelectorAll('.editor-fraction-field');
+                if (fields[0].value.length === 0 && fields[1].value.length === 0) {
+                    let prev = fracNode.previousSibling;
+                    fracNode.remove();
+                    if (prev) prev.focus();
+                    else createTextBlock(currentEd, "").focus();
+                }
+            } else {
+                const allNodes = currentEd.querySelectorAll('.editor-text-node, .editor-fraction-node');
+                if (allNodes.length > 1) {
+                    let prev = active.previousSibling;
+                    active.remove();
+                    if (prev) {
+                        if (prev.classList.contains('editor-fraction-node')) {
+                            prev.querySelectorAll('.editor-fraction-field')[1].focus();
+                        } else prev.focus();
+                    }
+                }
+            }
+            
+            if (currentEd.querySelectorAll('.editor-fraction-node').length === 0) {
+                currentEd.classList.remove('wide-fraction-mode');
+            }
+            updateInputWidths();
+        }
+
+function pressKey(key) {
+            if (!gameStarted || isCompleted) return;
+            const currentEd = document.getElementById(activeEditorId);
+
+            if (!currentEd) return;
+            let active = document.activeElement;
+
+            if (!active || !currentEd.contains(active) || (!active.classList.contains('editor-text-node') && !active.classList.contains('editor-fraction-field'))) {
+                const inputs = currentEd.querySelectorAll('input');
+                active = inputs[inputs.length - 1];
+                if (active) active.focus();
+            }
+
+            if (!active) return;
+            // 入力を始めたら、現在対象となっている枠を赤色（error-shake）から青色（active-focus）にする
+            const targetGroup = (activeEditorId === 'math-editor-expression') 
+                ? document.getElementById('group-expression') 
+                : document.getElementById('group-answer');
+            if (targetGroup && targetGroup.classList.contains('error-shake')) {
+                targetGroup.classList.remove('error-shake');
+                targetGroup.classList.add('active-focus');
+            }
+            
+            if (key === 'clear') {
+                currentEd.innerHTML = ''; 
+                createTextBlock(currentEd, "").focus();
+                currentEd.classList.remove('wide-fraction-mode');
+                updateInputWidths();
+                refreshMathJaxPreview(); 
+                updateControlKeysState(currentControlState);
+                return;
+            }
+            
+            if (key === 'Backspace') {
+                const isFrac = active.classList.contains('editor-fraction-field');
+                
+                // 1. 分数の中にフォーカスがある場合：分数枠を一括削除
+                if (isFrac) {
+                    const fracNode = active.closest('.editor-fraction-node');
+                    let prev = fracNode.previousSibling;
+                    fracNode.remove();
+                    
+                    // 削除後、直前のテキストノードにフォーカスを戻す
+                    if (prev) {
+                        prev.focus();
+                    } else {
+                        createTextBlock(currentEd, "").focus();
+                    }
+                    
+                    // 分数がなくなったらワイドモードを解除
+                    if (currentEd.querySelectorAll('.editor-fraction-node').length === 0) {
+                        currentEd.classList.remove('wide-fraction-mode');
+                    }
+                }
+                // 2. テキスト枠の先頭にフォーカスがあり、直前が分数枠の場合：直前の分数枠を一括削除
+                else if (active.selectionStart === 0 && active.selectionEnd === 0 && active.previousSibling && active.previousSibling.classList.contains('editor-fraction-node')) {
+                    const fracNode = active.previousSibling;
+                    fracNode.remove();
+                    
+                    if (currentEd.querySelectorAll('.editor-fraction-node').length === 0) {
+                        currentEd.classList.remove('wide-fraction-mode');
+                    }
+                    active.focus();
+                }
+                // 3. それ以外（通常の文字削除や、空のテキストノードの削除）
+                else {
+                    if (active.value.length === 0) { 
+                        handleDeleteBehavior(active); 
+                    } else {
+                        const start = active.selectionStart;
+                        const end = active.selectionEnd;
+                        const val = active.value;
+                        if (start !== end) {
+                            active.value = val.substring(0, start) + val.substring(end);
+                            active.selectionStart = active.selectionEnd = start;
+                        } else if (start > 0) {
+                            active.value = val.substring(0, start - 1) + val.substring(start);
+                            active.selectionStart = active.selectionEnd = start - 1;
+                        }
+                    }
+                }
+
+            } else {
+
+                // 分数の中にいる状態で、数字(0-9)以外のキーが押されたら、自動的に右側のテキスト枠へ脱出する
+                if (!/^[0-9]$/.test(key) && active.classList.contains('editor-fraction-field')) {
+
+                    const fracNode = active.closest('.editor-fraction-node');
+                    if (fracNode && fracNode.nextSibling && fracNode.nextSibling.classList.contains('editor-text-node')) {
+                        active = fracNode.nextSibling;
+                    }
+                }
+
+                const start = active.selectionStart;
+                const end = active.selectionEnd;
+                const currentLength = getCombinedUserAnswer().length;
+                const replacedLength = end - start;
+                if (currentLength - replacedLength + key.length > 15) {
+                    return;
+                }
+                active.value = active.value.substring(0, start) + key + active.value.substring(end);
+                active.selectionStart = active.selectionEnd = start + key.length;
+            }
+
+            updateInputWidths();
+            active.focus();
+            
+            refreshMathJaxPreview();
+             // ★追加箇所(2)：入力や削除直後にボタン状態を更新
+            updateControlKeysState(currentControlState);
+        }
+
+function pressNum(num) {
+            if (!numberField) return;
+            let currentVal = isConfirmed ? confirmedStudentNumber : numberField.value;
+
+            // すでに4桁入っている（エラー状態）のに新しく数字が押された場合、
+            // 自動的にリセットして、その数字を1桁目にする
+            if (currentVal.length === 4) {
+                currentVal = '';
+                errorDisplay.style.display = 'none';
+            }
+
+            currentVal += num;
+            numberField.value = currentVal;
+            
+
+            // 4桁入力された瞬間にバリデーション判定
+            if (currentVal.length === 4) {
+                const isValid = /^(9999|[1-3][1-5](0[1-9]|[1-2][0-9]|3[0-5]))$/.test(currentVal);
+
+                if (isValid) {
+                    completeInput(currentVal); 
+                } else {
+                    errorDisplay.style.display = 'block';
+                }
+            }
+        }
+
+function completeInput(value) {
+            confirmedStudentNumber = value;
+            numberField.value = formatStudentNumber(value);
+            isConfirmed = true;
+            try {
+                localStorage.setItem(STUDENT_NUMBER_KEY, value);
+            } catch (e) {
+                // 保存に失敗しても、その場での入力・演習は続ける
+            }
+            tooltip.classList.remove('show');
+            numberField.blur();
+            focusStartMenu(0);
+            console.log('確定した番号: ' + value);
+            
+        }
+
+function pressClear() {
+            if (!numberField) return;
+            try {
+                localStorage.removeItem(STUDENT_NUMBER_KEY);
+            } catch (e) {
+                // 保存データを削除できない場合も入力操作は続ける
+            }
+            let currentVal = isConfirmed ? confirmedStudentNumber : numberField.value;
+            confirmedStudentNumber = '';
+            if (currentVal.length > 0) {
+                numberField.value = currentVal.slice(0, -1);
+            }
+            errorDisplay.style.display = 'none';
+            isConfirmed = false;
+            
+        }
+
+function updateControlKeysState(state) {
+            currentControlState = state;
+            actionBtn.className = "key action-btn";
+            clearBtn.className = "key clear-btn";
+            clearAllBtn.className = "key clear-btn";
+
+            if (state === 'start') {
+                actionBtn.textContent = "スタート";
+                actionBtn.disabled = false;
+                clearBtn.textContent = "消す";
+                clearBtn.disabled = true;
+                clearAllBtn.textContent = "戻る";
+                clearAllBtn.className = "key action-btn-back";
+                clearAllBtn.disabled = false;
+            } else if (state === 'playing' || state === 'expression') {
+                actionBtn.textContent = "判定する";
+                actionBtn.className = "key action-btn judge-mode"; 
+
+                const isEmpty = (getCombinedUserAnswer().length === 0);
+
+                if (!isStepMode) {
+                    if (isEmpty) {
+                        actionBtn.disabled = true;
+                        clearBtn.textContent = "途中式";
+                        clearBtn.className = "key action-btn"; 
+                        clearBtn.disabled = false;
+                        if (practiceMode) {
+                            clearAllBtn.textContent = "戻る";
+                            clearAllBtn.className = "key action-btn-back";
+                            clearAllBtn.disabled = false;
+                        } else {
+                            clearAllBtn.textContent = "全消去";
+                            clearAllBtn.className = "key clear-btn";
+                            clearAllBtn.disabled = true;
+                        }
+                    } else {
+                        actionBtn.disabled = false;
+                        clearBtn.textContent = "消す";
+                        clearBtn.disabled = false;
+                        clearAllBtn.textContent = "全消去";
+                        clearAllBtn.disabled = false;
+                    }
+                } else {
+                    clearBtn.textContent = "消す";
+                    clearAllBtn.textContent = "全消去";
+                    if (isEmpty) {
+                        actionBtn.disabled = true;
+                        clearBtn.disabled = true;
+                        clearAllBtn.disabled = true;
+                    } else {
+                        actionBtn.disabled = false;
+                        clearBtn.disabled = false;
+                        clearAllBtn.disabled = false;
+                    }
+                }
+            } else if (state === 'cleared') {
+                if (practiceMode) {
+                    actionBtn.textContent = "終了";
+                    actionBtn.className = "key clear-btn";
+                    actionBtn.disabled = true;
+                    clearBtn.textContent = "次へ";
+                    clearBtn.className = "key action-btn judge-mode";
+                    clearBtn.disabled = false;
+                    clearAllBtn.textContent = "戻る";
+                    clearAllBtn.className = "key action-btn-back";
+                    clearAllBtn.disabled = false;
+                } else {
+                    actionBtn.textContent = "次の問題";
+                    actionBtn.className = "key action-btn judge-mode";
+                    actionBtn.disabled = false;
+                    clearBtn.textContent = "消す";
+                    clearBtn.disabled = true;
+                    clearAllBtn.textContent = "全消去";
+                    clearAllBtn.disabled = true;
+                }
+            } else if (state === 'finished') {
+                actionBtn.textContent = "終了";
+                actionBtn.className = "key clear-btn";
+                actionBtn.disabled = true;
+                clearBtn.textContent = "もう一回";
+                clearBtn.className = "key action-btn";
+                clearBtn.disabled = false;
+                clearAllBtn.textContent = "戻る";
+                clearAllBtn.className = "key action-btn-back";
+                clearAllBtn.disabled = false;
+            }
+
+            document.querySelectorAll('.key.paren-btn').forEach(btn => {
+                if ((state === 'playing' || state === 'expression') && isStepMode && currentStep === 1) {
+                    btn.disabled = false;
+                } else {
+                    btn.disabled = true;
+                }
+            });
+        }
+
+function handleCenterBtn() {
+            if (practiceMode && currentControlState === 'cleared') {
+                advancePracticeToNext();
+                return;
+            }
+            if (currentControlState === 'finished') {
+                restartQuiz();
+            } else if ((currentControlState === 'playing' || currentControlState === 'expression') && !isStepMode && getCombinedUserAnswer().length === 0) {
+                // ステップモード（途中式モード）へ移行
+                isStepMode = true;
+                currentStep = 1;
+                
+                // ▼ここを変更（自分で「途中式」を押したときの専用ヒントを表示）
+                const op = currentQuestionIndex >= 3 ? '÷' : '×';
+                document.getElementById('hint-text').innerHTML = HINT_MASTER.status.manualStep.replace('×', op);
+                // ▲ここまで
+
+                // 既存の枠を表示・フォーカスする処理
+                activeEditorId = 'math-editor-expression';
+                
+                // 途中式の枠を表示させ、答えのラベルを②に変更
+                document.getElementById('group-expression').style.display = 'flex';
+                document.getElementById('label-answer-text').innerText = '答え';
+                document.getElementById('badge-expression').textContent = "入力中";
+                document.getElementById('badge-answer').textContent = "ロック中";
+                
+                // 枠のデザイン（アクティブ状態）を更新
+                document.getElementById('group-expression').className = "input-box-group active-focus";
+                document.getElementById('group-answer').className = "input-box-group locked-disabled";
+                
+                // 途中式エディタのテキストブロックを準備
+                const exprEd = document.getElementById('math-editor-expression');
+                if (exprEd.childNodes.length === 0) {
+                    createTextBlock(exprEd, "");
+                }
+                
+               // フォーカスを当ててプレビューを更新
+                focusDefaultNode('math-editor-expression');
+                updateControlKeysState('expression'); 
+            } else {
+                pressKey('Backspace');
+            }
+        }
+
+function handleRightBtn() {
+            if (currentControlState === 'start') {
+                goBackFromKentei();
+                return;
+            }
+            if (practiceMode && currentControlState === 'cleared') {
+                recordPracticeResult();
+                return;
+            }
+            if (practiceMode && (currentControlState === 'playing') && !isStepMode && getCombinedUserAnswer().length === 0) {
+                goBackFromKentei();
+                return;
+            }
+            if (currentControlState === 'finished') {
+                goBackFromKentei();
+            } else {
+                pressKey('clear');
+            }
+        }
+
+function focusDefaultNode(editorId = activeEditorId) {
+            if (!gameStarted || isCompleted) return;
+
+            // 追加：対象の枠がロックされている場合は処理を中断し、選択不可にする
+            const targetGroupId = (editorId === 'math-editor-expression') ? 'group-expression' : 'group-answer';
+            const targetGroup = document.getElementById(targetGroupId);
+            if (targetGroup && targetGroup.classList.contains('locked-disabled')) {
+                return; 
+            }
+
+            const ed = document.getElementById(editorId);
+            if (ed) {
+                activeEditorId = editorId;
+                
+                // 枠のアクティブクラス（見た目の強調）の切り替え
+                if (editorId === 'math-editor-expression') {
+                    document.getElementById('group-expression').classList.add('active-focus');
+                    document.getElementById('group-answer').classList.remove('active-focus');
+                } else {
+                    document.getElementById('group-answer').classList.add('active-focus');
+                    if (document.getElementById('group-expression')) {
+                        document.getElementById('group-expression').classList.remove('active-focus');
+                    }
+                }
+                
+                // 実際の入力フォーカスを当てる
+                const input = ed.querySelector('.editor-text-node') || ed.querySelector('input');
+                if (input) input.focus();
+                refreshMathJaxPreview();
+            }
+        }
+
+function handleEditorKeydown(e) {
+            const key = e.key;
+            if (!gameStarted || isCompleted) return;
+
+            // Backspaceは解答入力中の文字削除に使用
+            if (key === 'Backspace') {
+                e.preventDefault();
+                e.stopPropagation();
+                pressKey('Backspace');
+                return;
+            }
+
+            let inputKey = null;
+            if (/^[0-9]$/.test(key) || key === '+' || key === '-' || key === 'x' || key === 'X') {
+                inputKey = key === 'X' ? 'x' : key;
+            } else if ((key === '(' || key === ')') &&
+                       document.querySelector('.key.paren-btn:not(:disabled)')) {
+                inputKey = key;
+            }
+
+            if (inputKey !== null) {
+                e.preventDefault();
+                pressKey(inputKey);
+            }
+        }
+
+        // 物理キーボード入力は122101と同じ共通処理で一元管理する
+        document.addEventListener('keydown', handleEditorKeydown);
+
+function createTextBlock(containerEl, initialValue = "") {
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.className = 'editor-text-node';
+            input.value = initialValue;
+            input.autocomplete = 'off';
+            input.inputMode = 'none'; 
+            input.readOnly = true;
+            if (containerEl.childNodes.length === 0) {
+                if (containerEl.id === 'math-editor-expression') {
+                    input.placeholder = "ここに途中式を入力";
+                } else {
+                    input.placeholder = "ここに答えを入力";
+                }
+            }
+                
+            containerEl.appendChild(input);
+            return input;
+        }
+
+function convertDenominatorToFraction() {
+                if (!gameStarted || isCompleted) return;
+                const currentEd = document.getElementById(activeEditorId);
+                let currentInputNode = document.activeElement;
+                if (!currentInputNode || !currentEd.contains(currentInputNode) || !currentInputNode.classList.contains('editor-text-node')) {
+                        const inputs = currentEd.querySelectorAll('.editor-text-node');
+                        currentInputNode = inputs[inputs.length - 1];
+                }
+                if (!currentInputNode) return;
+                const currentText = currentInputNode.value || "";
+                // 分数化すると表示上の「/」が1文字増えるため、15文字を超える場合は変換しない
+                if (getCombinedUserAnswer().length + 1 > 15) return;
+                
+                // 末尾の連続する数字だけを抽出し、手前の記号と切り分ける
+                const match = currentText.match(/^(.*?)(\d+)$/);
+                let keepText = currentText; 
+                let denValue = "";          
+                if (match) {
+                        keepText = match[1];
+                        denValue = match[2];
+                }
+                const fractionNode = document.createElement("div");
+                fractionNode.className = "editor-fraction-node";
+                const numInput = document.createElement("input");
+                numInput.type = "text";
+                numInput.className = "editor-fraction-field frac-top";
+                numInput.inputMode = "none";
+                numInput.readOnly = true; 
+                const line = document.createElement("div");
+                line.className = "editor-fraction-line";
+                const denInput = document.createElement("input");
+                denInput.type = "text";
+                denInput.className = "editor-fraction-field frac-bottom";
+                denInput.inputMode = "none";
+                denInput.readOnly = true; 
+
+                // 切り分けた数字を分母にセット
+                denInput.value = denValue;
+                fractionNode.appendChild(numInput);
+                fractionNode.appendChild(line);
+                fractionNode.appendChild(denInput);
+
+                // 手前の記号だけを残し、その直後に分数を挿入する
+                currentInputNode.value = keepText;
+            currentInputNode.parentNode.insertBefore(fractionNode, currentInputNode.nextSibling);
+            const nextTextNode = createTextBlock(currentEd, "");
+            currentEd.insertBefore(nextTextNode, fractionNode.nextSibling);
+            currentEd.classList.add('wide-fraction-mode'); 
+            updateInputWidths();
+            
+            numInput.focus();
+            refreshMathJaxPreview();
+            updateControlKeysState(currentControlState);
+        }
+
+function updateInputWidths() {
+                const ed = document.getElementById(activeEditorId);
+                if (!ed) return;
+                ed.querySelectorAll('.editor-text-node').forEach(node => {
+                        let displayStr = node.value || "";
+                        let w = displayStr.length * 15 + 12;
+                        
+                        if (displayStr === "" && node.placeholder) w = 220;
+                        
+                        node.style.width = `${Math.max(20, w)}px`;
+                });
+        }
+
+function changeHandedness(hand) {
+            const workspace = document.querySelector('.game-layout');
+            const rightBtn = document.getElementById('hand-right-btn');
+            const leftBtn = document.getElementById('hand-left-btn');
+            if (hand === 'left') {
+                workspace.classList.add('left-handed');
+                leftBtn.classList.add('active');
+                rightBtn.classList.remove('active');
+            } else {
+                workspace.classList.remove('left-handed');
+                rightBtn.classList.add('active');
+                leftBtn.classList.remove('active');
+            }
+        }
+
+
+function startQuizGame() {
+            window.isAlreadySubmitted = false; 
+            gameStarted = true;
+            score = 0;
+            currentQuestionIndex = 0;
+            startTimerClock();       
+            
+            // ゲーム開始後に生徒番号を選択不可にし、テンキー付き吹き出しを閉じる
+            if (numberField) numberField.disabled = true;
+            if (tooltip) tooltip.classList.remove('show');
+
+            loadQuestion(); 
+            if (actionBtn) actionBtn.className = "key action-btn judge-mode"; 
+        }
+
+function loadQuestion() {
+            isCompleted = false;
+            currentQuestionWrongCount = 0; 
+            lastSubmittedInput = ""; 
+
+            const gAns = document.getElementById('group-answer');
+            gAns.className = "input-box-group active-focus";
+
+            const gExpr = document.getElementById('group-expression');
+            if (gExpr) {
+                gExpr.className = "input-box-group";
+                gExpr.style.display = 'none';
+            }
+
+            const currentEd = document.getElementById(activeEditorId);
+            activeEditorId = 'math-editor-answer';
+            isStepMode = false;
+            currentStep = 1;
+
+            // 途中式の枠を隠し、答えのラベルを①に戻す
+            document.getElementById('label-answer-text').innerText = '答え';
+            document.getElementById('badge-expression').textContent = "入力中";
+            document.getElementById('badge-answer').textContent = "入力中";
+
+            // 💡【修正点】途中式枠のエディタ（math-editor-expression）の中身を初期化
+            const exprEd = document.getElementById('math-editor-expression');
+            if (exprEd) {
+                exprEd.innerHTML = '';
+                exprEd.classList.remove('wide-fraction-mode');
+                createTextBlock(exprEd, "");
+            }
+
+            // 答え枠のエディタ（math-editor-answer）の中身を初期化
+            const ansEd = document.getElementById('math-editor-answer');
+            if (ansEd) {
+                ansEd.innerHTML = '';
+                ansEd.classList.remove('wide-fraction-mode');
+                createTextBlock(ansEd, "");
+            }
+            updateInputWidths();
+
+            updateControlKeysState('playing');
+
+            const q = quizData[currentQuestionIndex];
+            progressEl.textContent = practiceMode
+                ? `問題 ${practiceCurrentIndex + 1} / ${FIXED_PROBLEMS.length}`
+                : `第 ${currentQuestionIndex + 1} 問 / 全 6 問`;
+            formulaBox.innerHTML = q.html;
+            updateMathJax([formulaBox]);
+
+            // ===== 初期ヒント =====
+            document.getElementById('hint-text').innerHTML = HINT_MASTER.status.initial;
+
+            // プレビューの初期クリーンアップ
+            document.getElementById('math-preview-expression').innerHTML = `<span style="color:#adb5bd; font-size:16px;">ここに途中式を入力</span>`;
+            document.getElementById('math-preview-answer').innerHTML = `<span style="color:#adb5bd; font-size:16px;">ここに答えを入力</span>`;
+            setTimeout(() => {
+                focusDefaultNode();
+                refreshMathJaxPreview();
+            }, 50);
+
+            startQuestionTimer();
+        }
+
+function getCombinedUserAnswer() {
+            const ed = document.getElementById(activeEditorId);
+            if (!ed) return "";
+            let result = "";
+            ed.childNodes.forEach(node => {
+                if (node.classList && node.classList.contains('editor-fraction-node')) {
+                    const top = node.querySelector('.frac-top') ? node.querySelector('.frac-top').value : "";
+                    const bottom = node.querySelector('.frac-bottom') ? node.querySelector('.frac-bottom').value : "";
+                    result += `${top}/${bottom}`;
+                } else if (node.classList && node.classList.contains('editor-text-node')) {
+                    result += node.value;
+                }
+            });
+            return result;
+        }
+
+function checkAnswer() {
+            const q = quizData[currentQuestionIndex];
+            startQuestionTimer();
+            let userStr = getCombinedUserAnswer().replace(/\s+/g, "").trim();
+            const targetGroup = (isStepMode && activeEditorId === 'math-editor-expression')
+                ? document.getElementById('group-expression')
+                : document.getElementById('group-answer');
+
+            // 入力が空、または分数の枠だけの場合は判定を弾く
+            if (!userStr || userStr === "/" || userStr.match(/^\/[0-9]+$/) || userStr.match(/^.*\/$/)) return;
+            if (currentQuestionWrongCount > 0 && userStr === lastSubmittedInput) {
+                targetGroup.classList.remove('error-shake');
+                void targetGroup.offsetWidth; 
+                targetGroup.classList.add('error-shake');
+                return;
+            }
+
+            // 分数のUI構造に合わせた文字式の正規化
+            userStr = userStr.replace(/([0-9]*)x\/([0-9]+)/g, (match, p1, p2) => {
+                let num = (p1 === "") ? "1" : p1;
+                return num + "/" + p2 + "x";
+            });
+
+            // 途中式入力モード時の厳密な判定
+            if (isStepMode && activeEditorId === 'math-editor-expression') {
+                if (userStr === q.ansStep || (!q.ansStep.startsWith('-') && userStr === '+' + q.ansStep)) {
+                    document.getElementById('group-expression').className = "input-box-group locked-correct";
+                    document.getElementById('badge-expression').textContent = "正解！";
+                    
+                    // 次は答えの枠にフォーカスを切り替える
+                    currentStep = 2;
+                    lastSubmittedInput = ""; // 👈 【追加】途中式クリア時に過去の誤答記憶をリセット！
+                    activeEditorId = 'math-editor-answer';
+                    document.getElementById('group-answer').className = "input-box-group active-focus";
+                    document.getElementById('badge-answer').textContent = "入力中";
+                    focusDefaultNode();
+                    refreshMathJaxPreview();
+                    updateControlKeysState('playing'); // 👈 【追加】答え入力用にボタン・キー状態を更新！
+
+                    document.getElementById('hint-text').innerHTML = HINT_MASTER.mistakes.stepMode.stepSuccess;
+
+                } else {
+                    lastSubmittedInput = userStr;
+                    const wasStepMode = isStepMode;
+                    showStepError(document.getElementById('group-expression'));
+
+                    // 新しくステップモードに移行した場合はヒントを上書きしない
+                    if (!wasStepMode && isStepMode) {
+                    } else {
+                        updateDynamicHint(userStr, q);
+                    }
+                }
+                return;
+            }
+
+            // 通常の答え合わせ
+            if (userStr === q.answer) {
+                isCompleted = true;
+                // 問題選択モードでは、正解した瞬間にクリア結果を保存する
+                if (practiceMode) saveCurrentPracticeResult();
+                clearInterval(questionTimerId);
+                document.getElementById('countdown-timer').style.display = 'none';
+                document.getElementById('group-answer').className = "input-box-group locked-correct";
+                document.getElementById('badge-answer').textContent = "正解！"; 
+                
+                if(document.getElementById('group-expression').style.display !== 'none') {
+                    document.getElementById('group-expression').className = "input-box-group locked-correct";
+                }
+
+                const hintBody = document.getElementById('hint-text');
+                if (currentQuestionWrongCount === 0) {
+                    score++;
+                    if (!practiceMode) {
+                        correctStreakCount++;
+                        if (correctStreakCount > maxStreakCount) maxStreakCount = correctStreakCount;
+                        saveKenteiRecords();
+                    }
+                }
+                if (document.activeElement) document.activeElement.blur();
+                refreshMathJaxPreview();
+                if (currentQuestionIndex === 5) {
+                    stopTimerClockAndEvaluate(); 
+                    hintBody.innerHTML = `全 6 問中 ${score} 問ノーミス正解！<br><br>${HINT_MASTER.status.sendPrompt}`;
+                    progressEl.textContent = (score === 6) ? HINT_MASTER.status.perfect : HINT_MASTER.status.finished;
+
+                    updateControlKeysState('finished');
+                    
+                } else {
+
+                    if (currentQuestionWrongCount === 0) hintBody.innerHTML = HINT_MASTER.status.correctFirst;
+                    else hintBody.innerHTML = HINT_MASTER.status.correctFixed;
+
+                    updateControlKeysState('cleared');
+                }
+            } else {
+                lastSubmittedInput = userStr;
+                const wasStepMode = isStepMode;
+                showStepError(targetGroup);
+
+                // 新しくステップモードに移行した場合はヒントを上書きしない
+                if (!wasStepMode && isStepMode) {
+                } else {
+                    updateDynamicHint(userStr, q);
+                }
+            }
+        }
+
+function updateDynamicHint(userStr, q) {
+            const hintBody = document.getElementById('hint-text');
+            if (!hintBody) return;
+
+            if (isStepMode) {
+                if (currentStep === 1) {
+                    hintBody.innerHTML = `途中式は<br>「$${q.ansStep}$」だよ。<br>そのまま入力しよう。`;
+                } else {
+                    hintBody.innerHTML = `正解は<br>「$${q.answer}$」だよ。<br>そのまま入力しよう。`;
+                }
+            } else if (currentQuestionWrongCount === 1) {
+                hintBody.innerHTML = getFirstMistakeHint(userStr, q);
+            } else {
+                hintBody.innerHTML = HINT_MASTER.mistakes.first.otherWrong;
+            }
+
+            if (typeof updateMathJax === 'function') {
+                updateMathJax([hintBody]);
+            }
+        }
+
+        function getFirstMistakeHint(userStr, q) {
+            // ① 正解の要素を抽出
+            const isCorrectNegative = q.answer.startsWith('-');
+            const correctAbs = q.answer.replace('-', '');
+            const correctNum = correctAbs.replace('x', '');
+
+            // ② ユーザー入力の要素を抽出
+            let userSign = "";
+            let userAbs = "";
+            if (userStr.startsWith("-") || userStr.startsWith("+")) {
+                userSign = userStr.charAt(0);
+                userAbs = userStr.substring(1).trim();
+            } else {
+                userAbs = userStr.trim();
+            }
+            
+            const isUserNegative = (userSign === "-");
+            const hasChar = userAbs.includes("x");
+            const userNum = userAbs.replace('x', '');
+
+            // ③ 個別の正誤判定
+            const isSignWrong = (isUserNegative !== isCorrectNegative);
+            const isNumWrong = (userNum !== correctNum);
+            const isCharWrong = !hasChar;
+
+            // ④ 複合ミス（2つ以上の間違い）の判定
+            if (isSignWrong && isNumWrong) {
+                // 「符号＋数」の間違い（otherWrong）
+                return HINT_MASTER.mistakes.first.otherWrong;
+            }
+            if (isSignWrong && isCharWrong) {
+                // 「符号＋文字」の間違い
+                return HINT_MASTER.mistakes.first.signWrong + "<br>文字も忘れずに！";
+            }
+            if (isNumWrong && isCharWrong) {
+                // 「数＋文字」の間違い
+                // ※矛盾を防ぐため、calcWrongをベースにしています
+                return HINT_MASTER.mistakes.first.calcWrong + "<br>文字も忘れずに！";
+            }
+
+            // ⑤ 単独ミスの判定
+            if (isSignWrong) {
+                return HINT_MASTER.mistakes.first.signWrong;
+            }
+            if (isCharWrong) {
+                return HINT_MASTER.mistakes.first.charWrong;
+            }
+            if (isNumWrong) {
+                return HINT_MASTER.mistakes.first.calcWrong;
+            }
+
+            // 予期せぬミス
+            return HINT_MASTER.mistakes.first.otherWrong;
+        }
+
+function showStepError(groupEl) {
+            currentQuestionWrongCount++;                           
+            if (!practiceMode && correctStreakCount !== 0) {
+                correctStreakCount = 0;
+                saveKenteiRecords();
+            }
+            // 間違い回数が増えたタイミングでタイマーを再判定（2回ミスで停止）
+            startQuestionTimer();
+            // 2回ミスでステップモード（じっくりタイム）発動
+            if (currentQuestionWrongCount >= 2 && !isStepMode) {
+                isStepMode = true;
+                currentStep = 1;
+                activeEditorId = 'math-editor-expression'; // テンキーの入力先を「途中式」に切り替え
+                // 途中式の枠を表示させ、答えのラベルを②に変更する
+                document.getElementById('group-expression').style.display = 'flex';
+                document.getElementById('label-answer-text').innerText = '答え';
+                
+                document.getElementById('group-expression').className = "input-box-group error-shake";
+                document.getElementById('group-answer').className = "input-box-group locked-disabled";
+                // 答えの入力枠とプレビューをリセットし、プレースホルダー化する
+                const ansEd = document.getElementById('math-editor-answer');
+                if (ansEd) {
+                    ansEd.innerHTML = '';
+                    ansEd.classList.remove('wide-fraction-mode');
+                    createTextBlock(ansEd, "");
+                }
+                document.getElementById('math-preview-answer').innerHTML = `<span style="color:#adb5bd; font-size:16px;">ここに答えを入力</span>`;
+                updateControlKeysState('expression'); 
+                
+                const op = currentQuestionIndex >= 3 ? '÷' : '×';
+                const hintBody = document.getElementById('hint-text');
+
+                if (hintBody) {
+                    hintBody.innerHTML =
+                        HINT_MASTER.mistakes.stepMode.stepIntro.replace('×', op);
+
+                    // 画面にテキストを出した直後に、MathJaxの再変換を指示する
+                    if (typeof updateMathJax === 'function') {
+                        updateMathJax([hintBody]);
+                    }
+                }
+
+                // 途中式エディタの中にテキストブロックを生成
+                const exprEd = document.getElementById('math-editor-expression');
+                if (exprEd.childNodes.length === 0) {
+                    createTextBlock(exprEd, "");
+                }
+                // 途中式の入力枠にフォーカスを当てる
+                setTimeout(() => {
+                    const input = exprEd.querySelector('.editor-text-node') || exprEd.querySelector('input');
+                    if (input) input.focus();
+                    refreshMathJaxPreview();
+                }, 50);
+                return; // 2回ミス時はここで処理を終了
+            }
+            if (groupEl) {
+                groupEl.classList.remove('error-shake');
+                void groupEl.offsetWidth;
+                groupEl.classList.add('error-shake');
+            }
+        }
+
+function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < quizData.length) { loadQuestion(); }
+        }
+
+function restartQuiz() {
+            quizData = generateQuizData(); 
+            showStartLayout(); 
+        }
+
+function handleAction() {
+            if (!gameStarted) {
+                startQuizGame();
+                return;
+            }
+            if (isCompleted) {
+                if (practiceMode) {
+                    advancePracticeToNext();
+                    return;
+                }
+                if (currentControlState === 'finished') {
+                    return;
+                }
+                nextQuestion();
+                return;
+            }
+
+            checkAnswer(); 
+        }
+
+
+function startQuestionTimer() {
+            clearInterval(questionTimerId);
+            if (practiceMode) {
+                document.getElementById('countdown-timer').style.display = 'none';
+                return;
+            }
+            if (!gameStarted || isCompleted) {
+                document.getElementById('countdown-timer').style.display = 'none';
+                return;
+            }
+
+            // 3回目以降（2回ミス）はカウントダウンを停止して「じっくりタイム」にする
+            if (currentQuestionWrongCount >= 2) {
+                document.getElementById('countdown-timer').style.display = 'inline-block';
+                document.getElementById('countdown-timer').textContent = "じっくりタイム";
+                return;
+            }
+            questionTimeLeft = 30;
+            updateQuestionTimerUI();
+            document.getElementById('countdown-timer').style.display = 'inline-block';
+            
+            questionTimerId = setInterval(() => {
+                questionTimeLeft--;
+                updateQuestionTimerUI();
+                if (questionTimeLeft <= 0) {
+                    handleQuestionTimeout();
+                }
+            }, 1000);
+        }
+
+function updateQuestionTimerUI() {
+            const el = document.getElementById('countdown-timer');
+            if (el) el.textContent = `残り ${questionTimeLeft}秒`;
+        }
+
+function handleQuestionTimeout() {
+            clearInterval(questionTimerId);
+            let targetGroup;
+            if (!isStepMode) {
+                targetGroup = document.getElementById('group-answer');
+            } else {
+                targetGroup = (currentStep === 1) ? document.getElementById('group-expression') : document.getElementById('group-answer');
+            }
+            
+            showStepError(targetGroup);
+            
+            // タイムアップ専用ヒント
+            const hintBody = document.getElementById('hint-text');
+            if (isStepMode && currentStep === 1) {
+
+                const op = currentQuestionIndex >= 3 ? '÷' : '×';
+                hintBody.innerHTML = HINT_MASTER.timeout.stepMode.replace('×', op);
+                
+            } else {
+                hintBody.innerHTML = HINT_MASTER.timeout.default;
+            }
+
+            if (typeof updateMathJax === 'function') {
+                updateMathJax([hintBody]);
+            }
+
+            startQuestionTimer();
+        }
+
+function updateTimer() {
+            const diff = (Date.now() - startTime) + elapsedBeforeResume;
+            const min = Math.floor(diff / 60000);
+            const sec = Math.floor((diff % 60000) / 1000);
+            const msec = Math.floor((diff % 1000) / 100);
+            const minStr = String(min).padStart(2, '0');
+            const secStr = String(sec).padStart(2, '0');
+            document.getElementById('timer-display').innerText = `⏱️ ${minStr}:${secStr}.${msec}`;
+        }
+
+function startTimerClock() {
+            if (practiceMode) return;
+            isCorrectState = false;
+            lastClearTimeText = "";
+            elapsedBeforeResume = 0;
+            
+            startTime = Date.now();
+            clearInterval(timerInterval);
+            timerInterval = setInterval(updateTimer, 100);
+            document.getElementById('best-update-message').innerText = "";
+            if (numberField) numberField.disabled = false;
+        }
+
+function stopTimerClockAndEvaluate() {
+            clearInterval(timerInterval);
+            isCorrectState = true;
+            clearInterval(questionTimerId);
+            document.getElementById('countdown-timer').style.display = 'none';
+            const finalTimeStr = document.getElementById('timer-display').innerText.replace('⏱️ ', '');
+            lastClearTimeText = finalTimeStr;
+
+            const totalElapsedTimeMs = (Date.now() - startTime) + elapsedBeforeResume;
+            elapsedBeforeResume = totalElapsedTimeMs;
+            if (bestNormalTimeMs === null || totalElapsedTimeMs < bestNormalTimeMs) {
+                bestNormalTimeMs = totalElapsedTimeMs;
+                document.getElementById('best-normal-display').innerText = `ベストタイム(6問): ${finalTimeStr}`;
+                document.getElementById('best-update-message').innerText = "🎉 ベスト更新！";
+                saveKenteiRecords();
+            }
+
+            const numInput = getStudentNumber();
+            const isValidNum = (isConfirmed && /^\\d{4}$/.test(numInput));
+            if (isValidNum && !window.isAlreadySubmitted) {
+                executeFormSubmit(numInput, "", lastClearTimeText, score);
+                window.isAlreadySubmitted = true;
+                const sendBtnBottom = document.getElementById('action-btn');
+                if (sendBtnBottom) {
+                    sendBtnBottom.textContent = "完了";
+                    sendBtnBottom.disabled = true;
+                    sendBtnBottom.className = "key clear-btn";
+                }
+            }
+            if (numberField) numberField.disabled = true;
+        }
+
+function formatMs(ms) {
+            const totalMs = Math.max(0, Math.round(ms));
+            const min = Math.floor(totalMs / 60000);
+            const sec = Math.floor((totalMs % 60000) / 1000);
+            const msec = Math.floor((totalMs % 1000) / 100);
+            return `${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}.${msec}`;
+        }
+
+
+function loadKenteiRecords() {
+            try {
+                const raw = localStorage.getItem(KENTEI_RECORDS_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    bestNormalTimeMs = (typeof parsed.bestTimeMs === 'number') ? parsed.bestTimeMs : null;
+                    correctStreakCount = (typeof parsed.streak === 'number') ? parsed.streak : 0;
+                    maxStreakCount = (typeof parsed.maxStreak === 'number') ? parsed.maxStreak : 0;
+                    return;
+                }
+            } catch (e) { /* 読み込み失敗時は初期化 */ }
+            bestNormalTimeMs = null;
+            correctStreakCount = 0;
+            maxStreakCount = 0;
+        }
+
+function saveKenteiRecords() {
+            try {
+                localStorage.setItem(KENTEI_RECORDS_KEY, JSON.stringify({ bestTimeMs: bestNormalTimeMs, streak: correctStreakCount, maxStreak: maxStreakCount }));
+            } catch (e) { /* 保存失敗時は何もしない */ }
+        }
+
+function renderKirokuScreen() {
+            const perfectCount = practiceProgress.filter(s => s === 2).length;
+            const mistakeCount = practiceProgress.filter(s => s === 1).length;
+            const mondaiCountEl = document.getElementById('kiroku-mondai-count');
+            if (mondaiCountEl) mondaiCountEl.textContent = `${roundState ? roundState.currentRound : 1}周目　★：${perfectCount}問／☆：${mistakeCount}問`;
+
+            const bestTimeEl = document.getElementById('kiroku-best-time');
+            if (bestTimeEl) bestTimeEl.textContent = (bestNormalTimeMs !== null) ? formatMs(bestNormalTimeMs) : '--:--.-';
+
+            const streakEl = document.getElementById('kiroku-streak');
+            if (streakEl) streakEl.textContent = `現在：${correctStreakCount}問／最高：${maxStreakCount}問`;
+        }
+
+function loadPracticeProgress() {
+            let migrated = new Array(FIXED_PROBLEMS.length).fill(0);
+            try {
+                const raw = localStorage.getItem(ROUND_STORAGE_KEY);
+                if (raw) {
+                    const saved = JSON.parse(raw);
+                    if (saved && saved.schemaVersion === 1
+                        && Number.isInteger(saved.currentRound) && saved.currentRound >= 1
+                        && Array.isArray(saved.questions) && saved.questions.length === FIXED_PROBLEMS.length
+                        && Array.isArray(saved.progress) && saved.progress.length === FIXED_PROBLEMS.length
+                        && saved.questions.every(q => q && typeof q.html === 'string'
+                            && typeof q.answer === 'string' && typeof q.ansStep === 'string'
+                            && typeof q.pattern === 'string')) {
+                        roundState = saved;
+                        if (!Array.isArray(roundState.roundRecords)) roundState.roundRecords = [];
+                        if (!Array.isArray(roundState.usedQuestionKeys)) roundState.usedQuestionKeys = [];
+                        FIXED_PROBLEMS = roundState.questions;
+                        practiceProgress = roundState.progress.map(v => v === 2 ? 2 : v === 1 ? 1 : 0);
+                        updateCurrentRoundRecord();
+                        savePracticeProgress();
+                        return;
+                    }
+                }
+            } catch (e) { /* 保存データが壊れている場合は旧記録から移行 */ }
+            try {
+                const legacyRaw = localStorage.getItem(PRACTICE_PROGRESS_KEY);
+                const legacy = legacyRaw ? JSON.parse(legacyRaw) : null;
+                if (Array.isArray(legacy) && legacy.length === FIXED_PROBLEMS.length) {
+                    migrated = legacy.map(v => v === 2 ? 2 : v === 1 ? 1 : 0);
+                }
+            } catch (e) { /* 旧記録が読めない場合は初期化 */ }
+            practiceProgress = migrated;
+            roundState = {
+                schemaVersion: 1, currentRound: 1, questions: FIXED_PROBLEMS,
+                progress: migrated.slice(), roundRecords: [], usedQuestionKeys: [], completed: false
+            };
+            updateCurrentRoundRecord();
+            savePracticeProgress();
+        }
+
+function savePracticeProgress() {
+            if (!roundState) return;
+            try {
+                roundState.questions = FIXED_PROBLEMS;
+                roundState.progress = practiceProgress.slice();
+                updateCurrentRoundRecord();
+                localStorage.setItem(ROUND_STORAGE_KEY, JSON.stringify(roundState));
+                localStorage.setItem(PRACTICE_PROGRESS_KEY, JSON.stringify(practiceProgress));
+            } catch (e) { /* 保存失敗時は何もしない */ }
+        }
+
+function resetPracticeProgress() {
+            FIXED_PROBLEMS = FIXED_PROBLEMS.slice();
+            practiceProgress = new Array(FIXED_PROBLEMS.length).fill(0);
+            roundState = {
+                schemaVersion: 1, currentRound: 1, questions: FIXED_PROBLEMS,
+                progress: practiceProgress.slice(), roundRecords: [], usedQuestionKeys: [], completed: false
+            };
+            savePracticeProgress();
+        }
+
+function getMondaiGridFocusIndex() {
+            const allCompleted = practiceProgress.length === FIXED_PROBLEMS.length
+                && practiceProgress.every(status => status >= 1);
+
+            // 全問クリア後は、最も番号の小さい☆を優先する
+            if (allCompleted) {
+                const firstMistakeIndex = practiceProgress.findIndex(status => status === 1);
+                return firstMistakeIndex >= 0 ? firstMistakeIndex : 0;
+            }
+
+            // 取り組める問題のうち、最も番号が大きいものを選ぶ
+            let focusIndex = 0;
+            for (let i = 0; i < FIXED_PROBLEMS.length; i++) {
+                const unlocked = (i === 0) || (practiceProgress[i - 1] >= 1);
+                if (unlocked) focusIndex = i;
+            }
+            return focusIndex;
+        }
+
+function renderMondaiGrid() {
+            const wrap = document.getElementById('mondai-grid-wrap');
+            if (!wrap) return;
+
+            let html = '';
+            for (let i = 0; i < FIXED_PROBLEMS.length; i++) {
+                const status = practiceProgress[i] || 0;
+                const unlocked = (i === 0) || (practiceProgress[i - 1] >= 1);
+
+                let cellClass = 'grid-cell';
+                let starHtml = '';
+                if (!unlocked) {
+                    cellClass += ' locked';
+                } else if (status === 2) {
+                    cellClass += ' star-perfect';
+                    starHtml = '<span class="grid-cell-star star-perfect-mark">★</span>';
+                } else if (status === 1) {
+                    cellClass += ' star-mistake';
+                    starHtml = '<span class="grid-cell-star star-mistake-mark">☆</span>';
+                } else {
+                    cellClass += ' available';
+                }
+
+                const disabledAttr = unlocked ? '' : 'disabled';
+                const onclickAttr = unlocked ? `onclick="startPractice(${i})"` : '';
+
+                html += `<button type="button" class="${cellClass}" ${onclickAttr} ${disabledAttr}>`
+                      +   `${starHtml}<span class="grid-cell-num">${i + 1}</span>`
+                      +   `<span class="grid-cell-formula">${FIXED_PROBLEMS[i].html}</span>`
+                      + `</button>`;
+            }
+            wrap.innerHTML = html;
+
+            const focusIndex = getMondaiGridFocusIndex();
+            const focusTarget = wrap.querySelectorAll('.grid-cell')[focusIndex];
+            if (focusTarget) {
+                focusTarget.focus();
+                focusTarget.scrollIntoView({ block: 'nearest' });
+            }
+
+            updateMathJax([wrap]);
+        }
+
+function startPractice(index) {
+            if (!practiceMode) {
+                savedQuizData = quizData;
+                savedCurrentQuestionIndex = currentQuestionIndex;
+
+                const timerDisplayEl = document.getElementById('timer-display');
+                const bestDisplayEl = document.getElementById('best-normal-display');
+                savedTimerDisplayText = timerDisplayEl ? timerDisplayEl.innerText : null;
+                savedBestDisplayText = bestDisplayEl ? bestDisplayEl.innerText : null;
+                if (timerDisplayEl) timerDisplayEl.innerText = '⏱️ --:--.-';
+                if (bestDisplayEl) bestDisplayEl.innerText = 'ベストタイム(6問): --:--.-';
+            }
+            practiceMode = true;
+            practiceCurrentIndex = index;
+            quizData = [FIXED_PROBLEMS[index]];
+            currentQuestionIndex = 0;
+
+            const timerArea = document.getElementById('timer-container-area');
+            if (timerArea) timerArea.classList.add('practice-disabled');
+
+            showScreen('screen-kentei');
+            startQuizGame();
+        }
+
+function exitPracticeMode() {
+            clearInterval(questionTimerId);
+            clearInterval(timerInterval);
+            practiceMode = false;
+            practiceCurrentIndex = null;
+            quizData = savedQuizData || generateQuizData();
+            currentQuestionIndex = savedCurrentQuestionIndex || 0;
+            gameStarted = false;
+            isCompleted = false;
+            const timerDisplayEl = document.getElementById('timer-display');
+            const bestDisplayEl = document.getElementById('best-normal-display');
+            if (timerDisplayEl && savedTimerDisplayText !== null) timerDisplayEl.innerText = savedTimerDisplayText;
+            if (bestDisplayEl && savedBestDisplayText !== null) bestDisplayEl.innerText = savedBestDisplayText;
+            const timerArea = document.getElementById('timer-container-area');
+            if (timerArea) timerArea.classList.remove('practice-disabled');
+            showStartLayout();
+        }
+
+function saveCurrentPracticeResult() {
+            if (!practiceMode || !isCompleted) return;
+            const idx = practiceCurrentIndex;
+            if (idx === null || idx === undefined) return;
+            const star = (currentQuestionWrongCount > 0 || isStepMode) ? 1 : 2;
+            const prev = practiceProgress[idx] || 0;
+            practiceProgress[idx] = Math.max(prev, star);
+            savePracticeProgress();
+        }
+
+function recordPracticeResult() {
+            if (!practiceMode || !isCompleted) return;
+            saveCurrentPracticeResult();
+            const allPerfect = isCurrentRoundAllPerfect();
+            exitPracticeMode();
+            if (allPerfect) {
+                showScreen('screen-start');
+            } else {
+                showScreen('screen-mondai');
+                renderMondaiGrid();
+            }
+        }
+
+function advancePracticeToNext() {
+            saveCurrentPracticeResult();
+            const nextIndex = practiceCurrentIndex + 1;
+            if (nextIndex < FIXED_PROBLEMS.length) {
+                startPractice(nextIndex);
+                return;
+            }
+            const allPerfect = isCurrentRoundAllPerfect();
+            exitPracticeMode();
+            if (allPerfect) showScreen('screen-start');
+            else { showScreen('screen-mondai'); renderMondaiGrid(); }
+        }
+
+
+
+
+
+function isCurrentRoundAllPerfect() {
+            return practiceProgress.length === FIXED_PROBLEMS.length && practiceProgress.every(v => v === 2);
+        }
+function updateCurrentRoundRecord() {
+            if (!roundState) return;
+            if (!Array.isArray(roundState.roundRecords)) roundState.roundRecords = [];
+            const perfect = practiceProgress.filter(v => v === 2).length;
+            const mistake = practiceProgress.filter(v => v === 1).length;
+            let record = roundState.roundRecords.find(v => v.round === roundState.currentRound);
+            if (!record) {
+                record = { round: roundState.currentRound, perfectCount: 0, mistakeCount: 0 };
+                roundState.roundRecords.push(record);
+            }
+            record.perfectCount = perfect;
+            record.mistakeCount = mistake;
+            roundState.completed = isCurrentRoundAllPerfect();
+        }
+function makeNextRoundQuestions() {
+            const next = FIXED_PROBLEMS.slice();
+            for (let i = next.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [next[i], next[j]] = [next[j], next[i]];
+            }
+            if (next.every((q, i) => q === FIXED_PROBLEMS[i])) next.push(next.shift());
+            return next;
+        }
+function beginNextRound() {
+            if (!roundState || !isCurrentRoundAllPerfect()) return;
+            const next = makeNextRoundQuestions();
+            roundState.currentRound++;
+            roundState.questions = next;
+            roundState.progress = new Array(FIXED_PROBLEMS.length).fill(0);
+            roundState.completed = false;
+            FIXED_PROBLEMS = next;
+            practiceProgress = roundState.progress.slice();
+            savePracticeProgress();
+        }
+function openMondaiScreen() {
+            if (roundState) {
+                updateCurrentRoundRecord();
+                savePracticeProgress();
+            }
+            if (roundState && isCurrentRoundAllPerfect()) {
+                const modal = document.getElementById('round-confirm-modal');
+                if (modal) modal.style.display = 'flex';
+                return;
+            }
+            showScreen('screen-mondai');
+            renderMondaiGrid();
+        }
+function cancelNewRound() {
+            const modal = document.getElementById('round-confirm-modal');
+            if (modal) modal.style.display = 'none';
+            showScreen('screen-mondai');
+            renderMondaiGrid();
+        }
+function confirmNewRound() {
+            const modal = document.getElementById('round-confirm-modal');
+            if (modal) modal.style.display = 'none';
+            beginNextRound();
+            showScreen('screen-mondai');
+            renderMondaiGrid();
+        }
+function executeFormSubmit(num, name, timeText, stageCount) {
+            const form = document.createElement('form');
+            form.action = GOOGLE_FORM_URL;
+            form.method = 'POST';
+            form.target = 'hidden_iframe';
+            
+            const fields = {
+                [FORM_NUM_ID]:         num,                               
+                [FORM_NAME_ID]:        name,
+                [FORM_TIME_ID]:        timeText,    
+                [FORM_STAGE_COUNT_ID]: stageCount                  
+            };
+            for (const key in fields) {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = key;
+                input.value = fields[key];
+                form.appendChild(input);
+            }
+            document.body.appendChild(form);
+            try { form.submit(); } catch (e) { console.error('送信エラー', e); }
+            document.body.removeChild(form);
+        }
+
+
+
+
+let FIXED_PROBLEMS = [
+{html:'$-21x - 32x$',ansStep:'(-21-32)x',answer:'-53x',pattern:'sa_neg_pos'},
+{html:'$-11x - (-26x)$',ansStep:'(-11-(-26))x',answer:'15x',pattern:'sa_neg_neg_pos'},
+{html:'$11x - (-14x)$',ansStep:'(11-(-14))x',answer:'25x',pattern:'sa_pos_neg'},
+{html:'$26x + (-16x)$',ansStep:'(26-16)x',answer:'10x',pattern:'wa_pos_neg_pos'},
+{html:'$-17x + 28x$',ansStep:'(-17+28)x',answer:'11x',pattern:'wa_neg_pos_pos'},
+{html:'$16x + 29x$',ansStep:'(16+29)x',answer:'45x',pattern:'wa_pos_pos'},
+{html:'$-26x + 17x$',ansStep:'(-26+17)x',answer:'-9x',pattern:'wa_neg_pos_neg'},
+{html:'$26x - 17x$',ansStep:'(26-17)x',answer:'9x',pattern:'sa_pos_pos_pos'},
+{html:'$27x - 29x$',ansStep:'(27-29)x',answer:'-2x',pattern:'sa_pos_pos_neg'},
+{html:'$25x + (-27x)$',ansStep:'(25-27)x',answer:'-2x',pattern:'wa_pos_neg_neg'},
+{html:'$-24x - (-16x)$',ansStep:'(-24-(-16))x',answer:'-8x',pattern:'sa_neg_neg_neg'},
+{html:'$-19x + (-22x)$',ansStep:'(-19-22)x',answer:'-41x',pattern:'wa_neg_neg'},
+{html:'$29x - 21x$',ansStep:'(29-21)x',answer:'8x',pattern:'sa_pos_pos_pos'},
+{html:'$33x + 22x$',ansStep:'(33+22)x',answer:'55x',pattern:'wa_pos_pos'},
+{html:'$-24x + 33x$',ansStep:'(-24+33)x',answer:'9x',pattern:'wa_neg_pos_pos'},
+{html:'$-23x + 22x$',ansStep:'(-23+22)x',answer:'-x',pattern:'wa_neg_pos_neg'},
+{html:'$23x + (-31x)$',ansStep:'(23-31)x',answer:'-8x',pattern:'wa_pos_neg_neg'},
+{html:'$-14x - (-24x)$',ansStep:'(-14-(-24))x',answer:'10x',pattern:'sa_neg_neg_pos'},
+{html:'$-25x - (-10x)$',ansStep:'(-25-(-10))x',answer:'-15x',pattern:'sa_neg_neg_neg'},
+{html:'$-14x - 32x$',ansStep:'(-14-32)x',answer:'-46x',pattern:'sa_neg_pos'},
+{html:'$32x + (-15x)$',ansStep:'(32-15)x',answer:'17x',pattern:'wa_pos_neg_pos'},
+{html:'$-16x + (-12x)$',ansStep:'(-16-12)x',answer:'-28x',pattern:'wa_neg_neg'},
+{html:'$27x - 31x$',ansStep:'(27-31)x',answer:'-4x',pattern:'sa_pos_pos_neg'},
+{html:'$24x - (-12x)$',ansStep:'(24-(-12))x',answer:'36x',pattern:'sa_pos_neg'},
+{html:'$31x + (-32x)$',ansStep:'(31-32)x',answer:'-x',pattern:'wa_pos_neg_neg'},
+{html:'$-28x + 20x$',ansStep:'(-28+20)x',answer:'-8x',pattern:'wa_neg_pos_neg'},
+{html:'$14x - (-30x)$',ansStep:'(14-(-30))x',answer:'44x',pattern:'sa_pos_neg'},
+{html:'$-11x - 20x$',ansStep:'(-11-20)x',answer:'-31x',pattern:'sa_neg_pos'},
+{html:'$33x + (-24x)$',ansStep:'(33-24)x',answer:'9x',pattern:'wa_pos_neg_pos'},
+{html:'$29x - 26x$',ansStep:'(29-26)x',answer:'3x',pattern:'sa_pos_pos_pos'},
+{html:'$15x - 33x$',ansStep:'(15-33)x',answer:'-18x',pattern:'sa_pos_pos_neg'},
+{html:'$-24x + (-33x)$',ansStep:'(-24-33)x',answer:'-57x',pattern:'wa_neg_neg'},
+{html:'$26x + 31x$',ansStep:'(26+31)x',answer:'57x',pattern:'wa_pos_pos'},
+{html:'$-14x - (-13x)$',ansStep:'(-14-(-13))x',answer:'-x',pattern:'sa_neg_neg_neg'},
+{html:'$-18x + 20x$',ansStep:'(-18+20)x',answer:'2x',pattern:'wa_neg_pos_pos'},
+{html:'$-16x - (-26x)$',ansStep:'(-16-(-26))x',answer:'10x',pattern:'sa_neg_neg_pos'},
+{html:'$-39x + (-50x)$',ansStep:'(-39-50)x',answer:'-89x',pattern:'wa_neg_neg'},
+{html:'$32x + (-34x)$',ansStep:'(32-34)x',answer:'-2x',pattern:'wa_pos_neg_neg'},
+{html:'$-46x + 13x$',ansStep:'(-46+13)x',answer:'-33x',pattern:'wa_neg_pos_neg'},
+{html:'$-44x - (-54x)$',ansStep:'(-44-(-54))x',answer:'10x',pattern:'sa_neg_neg_pos'},
+{html:'$28x - 36x$',ansStep:'(28-36)x',answer:'-8x',pattern:'sa_pos_pos_neg'},
+{html:'$-53x - 50x$',ansStep:'(-53-50)x',answer:'-103x',pattern:'sa_neg_pos'},
+{html:'$-58x - (-34x)$',ansStep:'(-58-(-34))x',answer:'-24x',pattern:'sa_neg_neg_neg'},
+{html:'$47x + 60x$',ansStep:'(47+60)x',answer:'107x',pattern:'wa_pos_pos'},
+{html:'$64x + (-53x)$',ansStep:'(64-53)x',answer:'11x',pattern:'wa_pos_neg_pos'},
+{html:'$-30x + 55x$',ansStep:'(-30+55)x',answer:'25x',pattern:'wa_neg_pos_pos'},
+{html:'$61x - 60x$',ansStep:'(61-60)x',answer:'x',pattern:'sa_pos_pos_pos'},
+{html:'$47x - (-56x)$',ansStep:'(47-(-56))x',answer:'103x',pattern:'sa_pos_neg'},
+{html:'$-36x + 66x$',ansStep:'(-36+66)x',answer:'30x',pattern:'wa_neg_pos_pos'},
+{html:'$47x - 59x$',ansStep:'(47-59)x',answer:'-12x',pattern:'sa_pos_pos_neg'},
+{html:'$-46x - (-18x)$',ansStep:'(-46-(-18))x',answer:'-28x',pattern:'sa_neg_neg_neg'},
+{html:'$-45x - 59x$',ansStep:'(-45-59)x',answer:'-104x',pattern:'sa_neg_pos'},
+{html:'$-28x + (-45x)$',ansStep:'(-28-45)x',answer:'-73x',pattern:'wa_neg_neg'},
+{html:'$10x - (-62x)$',ansStep:'(10-(-62))x',answer:'72x',pattern:'sa_pos_neg'},
+{html:'$33x + 58x$',ansStep:'(33+58)x',answer:'91x',pattern:'wa_pos_pos'},
+{html:'$-66x + 58x$',ansStep:'(-66+58)x',answer:'-8x',pattern:'wa_neg_pos_neg'},
+{html:'$59x + (-22x)$',ansStep:'(59-22)x',answer:'37x',pattern:'wa_pos_neg_pos'},
+{html:'$61x - 39x$',ansStep:'(61-39)x',answer:'22x',pattern:'sa_pos_pos_pos'},
+{html:'$-50x - (-61x)$',ansStep:'(-50-(-61))x',answer:'11x',pattern:'sa_neg_neg_pos'},
+{html:'$35x + (-45x)$',ansStep:'(35-45)x',answer:'-10x',pattern:'wa_pos_neg_neg'},
+{html:'$23x + 43x$',ansStep:'(23+43)x',answer:'66x',pattern:'wa_pos_pos'},
+{html:'$34x - 22x$',ansStep:'(34-22)x',answer:'12x',pattern:'sa_pos_pos_pos'},
+{html:'$36x + (-50x)$',ansStep:'(36-50)x',answer:'-14x',pattern:'wa_pos_neg_neg'},
+{html:'$-16x + (-53x)$',ansStep:'(-16-53)x',answer:'-69x',pattern:'wa_neg_neg'},
+{html:'$64x + (-50x)$',ansStep:'(64-50)x',answer:'14x',pattern:'wa_pos_neg_pos'},
+{html:'$-16x + 61x$',ansStep:'(-16+61)x',answer:'45x',pattern:'wa_neg_pos_pos'},
+{html:'$-59x - (-50x)$',ansStep:'(-59-(-50))x',answer:'-9x',pattern:'sa_neg_neg_neg'},
+{html:'$63x - (-41x)$',ansStep:'(63-(-41))x',answer:'104x',pattern:'sa_pos_neg'},
+{html:'$-35x + 21x$',ansStep:'(-35+21)x',answer:'-14x',pattern:'wa_neg_pos_neg'},
+{html:'$35x - 45x$',ansStep:'(35-45)x',answer:'-10x',pattern:'sa_pos_pos_neg'},
+{html:'$-54x - 50x$',ansStep:'(-54-50)x',answer:'-104x',pattern:'sa_neg_pos'},
+{html:'$-51x - (-61x)$',ansStep:'(-51-(-61))x',answer:'10x',pattern:'sa_neg_neg_pos'},
+{html:'$80x - (-96x)$',ansStep:'(80-(-96))x',answer:'176x',pattern:'sa_pos_neg'},
+{html:'$-76x + 68x$',ansStep:'(-76+68)x',answer:'-8x',pattern:'wa_neg_pos_neg'},
+{html:'$-70x - (-15x)$',ansStep:'(-70-(-15))x',answer:'-55x',pattern:'sa_neg_neg_neg'},
+{html:'$-92x - 55x$',ansStep:'(-92-55)x',answer:'-147x',pattern:'sa_neg_pos'},
+{html:'$74x - 28x$',ansStep:'(74-28)x',answer:'46x',pattern:'sa_pos_pos_pos'},
+{html:'$-19x + (-84x)$',ansStep:'(-19-84)x',answer:'-103x',pattern:'wa_neg_neg'},
+{html:'$78x + 82x$',ansStep:'(78+82)x',answer:'160x',pattern:'wa_pos_pos'},
+{html:'$17x + (-93x)$',ansStep:'(17-93)x',answer:'-76x',pattern:'wa_pos_neg_neg'},
+{html:'$69x + (-57x)$',ansStep:'(69-57)x',answer:'12x',pattern:'wa_pos_neg_pos'},
+{html:'$-77x - (-89x)$',ansStep:'(-77-(-89))x',answer:'12x',pattern:'sa_neg_neg_pos'},
+{html:'$-65x + 76x$',ansStep:'(-65+76)x',answer:'11x',pattern:'wa_neg_pos_pos'},
+{html:'$43x - 76x$',ansStep:'(43-76)x',answer:'-33x',pattern:'sa_pos_pos_neg'},
+{html:'$68x - (-14x)$',ansStep:'(68-(-14))x',answer:'82x',pattern:'sa_pos_neg'},
+{html:'$72x + (-66x)$',ansStep:'(72-66)x',answer:'6x',pattern:'wa_pos_neg_pos'},
+{html:'$-30x + (-84x)$',ansStep:'(-30-84)x',answer:'-114x',pattern:'wa_neg_neg'},
+{html:'$-22x + 94x$',ansStep:'(-22+94)x',answer:'72x',pattern:'wa_neg_pos_pos'},
+{html:'$-97x - (-55x)$',ansStep:'(-97-(-55))x',answer:'-42x',pattern:'sa_neg_neg_neg'},
+{html:'$72x + 70x$',ansStep:'(72+70)x',answer:'142x',pattern:'wa_pos_pos'},
+{html:'$-71x - (-90x)$',ansStep:'(-71-(-90))x',answer:'19x',pattern:'sa_neg_neg_pos'},
+{html:'$-95x + 64x$',ansStep:'(-95+64)x',answer:'-31x',pattern:'wa_neg_pos_neg'},
+{html:'$74x - 51x$',ansStep:'(74-51)x',answer:'23x',pattern:'sa_pos_pos_pos'},
+{html:'$-69x - 84x$',ansStep:'(-69-84)x',answer:'-153x',pattern:'sa_neg_pos'},
+{html:'$39x - 97x$',ansStep:'(39-97)x',answer:'-58x',pattern:'sa_pos_pos_neg'},
+{html:'$24x + (-75x)$',ansStep:'(24-75)x',answer:'-51x',pattern:'wa_pos_neg_neg'},
+{html:'$-87x - (-38x)$',ansStep:'(-87-(-38))x',answer:'-49x',pattern:'sa_neg_neg_neg'},
+{html:'$80x - 48x$',ansStep:'(80-48)x',answer:'32x',pattern:'sa_pos_pos_pos'},
+{html:'$73x - 86x$',ansStep:'(73-86)x',answer:'-13x',pattern:'sa_pos_pos_neg'},
+{html:'$92x - (-57x)$',ansStep:'(92-(-57))x',answer:'149x',pattern:'sa_pos_neg'},
+{html:'$-86x + (-97x)$',ansStep:'(-86-97)x',answer:'-183x',pattern:'wa_neg_neg'},
+{html:'$-22x - (-97x)$',ansStep:'(-22-(-97))x',answer:'75x',pattern:'sa_neg_neg_pos'},
+{html:'$29x + (-72x)$',ansStep:'(29-72)x',answer:'-43x',pattern:'wa_pos_neg_neg'},
+{html:'$-87x + 73x$',ansStep:'(-87+73)x',answer:'-14x',pattern:'wa_neg_pos_neg'},
+{html:'$-96x + 99x$',ansStep:'(-96+99)x',answer:'3x',pattern:'wa_neg_pos_pos'},
+{html:'$-71x - 87x$',ansStep:'(-71-87)x',answer:'-158x',pattern:'sa_neg_pos'},
+{html:'$83x + (-18x)$',ansStep:'(83-18)x',answer:'65x',pattern:'wa_pos_neg_pos'},
+{html:'$69x + 44x$',ansStep:'(69+44)x',answer:'113x',pattern:'wa_pos_pos'},
+{html:'$-16x + 10x$',ansStep:'(-16+10)x',answer:'-6x',pattern:'wa_neg_pos_neg'},
+{html:'$-11x - (-10x)$',ansStep:'(-11-(-10))x',answer:'-x',pattern:'sa_neg_neg_neg'},
+{html:'$28x + 99x$',ansStep:'(28+99)x',answer:'127x',pattern:'wa_pos_pos'},
+{html:'$17x + 29x$',ansStep:'(17+29)x',answer:'46x',pattern:'wa_pos_pos'},
+{html:'$53x - (-25x)$',ansStep:'(53-(-25))x',answer:'78x',pattern:'sa_pos_neg'},
+{html:'$22x - (-27x)$',ansStep:'(22-(-27))x',answer:'49x',pattern:'sa_pos_neg'},
+{html:'$-28x + 29x$',ansStep:'(-28+29)x',answer:'x',pattern:'wa_neg_pos_pos'},
+{html:'$-11x - (-22x)$',ansStep:'(-11-(-22))x',answer:'11x',pattern:'sa_neg_neg_pos'},
+{html:'$-27x - 19x$',ansStep:'(-27-19)x',answer:'-46x',pattern:'sa_neg_pos'},
+{html:'$-68x + 83x$',ansStep:'(-68+83)x',answer:'15x',pattern:'wa_neg_pos_pos'},
+{html:'$23x - 10x$',ansStep:'(23-10)x',answer:'13x',pattern:'sa_pos_pos_pos'},
+{html:'$46x + (-87x)$',ansStep:'(46-87)x',answer:'-41x',pattern:'wa_pos_neg_neg'},
+{html:'$56x + (-32x)$',ansStep:'(56-32)x',answer:'24x',pattern:'wa_pos_neg_pos'},
+{html:'$49x - 21x$',ansStep:'(49-21)x',answer:'28x',pattern:'sa_pos_pos_pos'},
+{html:'$-94x + (-24x)$',ansStep:'(-94-24)x',answer:'-118x',pattern:'wa_neg_neg'},
+{html:'$43x - (-18x)$',ansStep:'(43-(-18))x',answer:'61x',pattern:'sa_pos_neg'},
+{html:'$-33x + 97x$',ansStep:'(-33+97)x',answer:'64x',pattern:'wa_neg_pos_pos'},
+{html:'$22x + 32x$',ansStep:'(22+32)x',answer:'54x',pattern:'wa_pos_pos'},
+{html:'$12x - 20x$',ansStep:'(12-20)x',answer:'-8x',pattern:'sa_pos_pos_neg'},
+{html:'$-54x + (-14x)$',ansStep:'(-54-14)x',answer:'-68x',pattern:'wa_neg_neg'},
+{html:'$25x - (-11x)$',ansStep:'(25-(-11))x',answer:'36x',pattern:'sa_pos_neg'},
+{html:'$-21x - (-13x)$',ansStep:'(-21-(-13))x',answer:'-8x',pattern:'sa_neg_neg_neg'},
+{html:'$-37x + (-27x)$',ansStep:'(-37-27)x',answer:'-64x',pattern:'wa_neg_neg'},
+{html:'$-50x - (-51x)$',ansStep:'(-50-(-51))x',answer:'x',pattern:'sa_neg_neg_pos'},
+{html:'$17x + (-27x)$',ansStep:'(17-27)x',answer:'-10x',pattern:'wa_pos_neg_neg'},
+{html:'$74x + 57x$',ansStep:'(74+57)x',answer:'131x',pattern:'wa_pos_pos'},
+{html:'$61x - (-46x)$',ansStep:'(61-(-46))x',answer:'107x',pattern:'sa_pos_neg'},
+{html:'$-12x - (-21x)$',ansStep:'(-12-(-21))x',answer:'9x',pattern:'sa_neg_neg_pos'},
+{html:'$-27x + 33x$',ansStep:'(-27+33)x',answer:'6x',pattern:'wa_neg_pos_pos'},
+{html:'$-29x + 30x$',ansStep:'(-29+30)x',answer:'x',pattern:'wa_neg_pos_pos'},
+{html:'$-16x - 38x$',ansStep:'(-16-38)x',answer:'-54x',pattern:'sa_neg_pos'},
+{html:'$-29x + (-23x)$',ansStep:'(-29-23)x',answer:'-52x',pattern:'wa_neg_neg'},
+{html:'$12x - 10x$',ansStep:'(12-10)x',answer:'2x',pattern:'sa_pos_pos_pos'},
+{html:'$-24x + 20x$',ansStep:'(-24+20)x',answer:'-4x',pattern:'wa_neg_pos_neg'},
+{html:'$-55x - (-66x)$',ansStep:'(-55-(-66))x',answer:'11x',pattern:'sa_neg_neg_pos'},
+{html:'$82x - (-71x)$',ansStep:'(82-(-71))x',answer:'153x',pattern:'sa_pos_neg'},
+{html:'$-16x - (-11x)$',ansStep:'(-16-(-11))x',answer:'-5x',pattern:'sa_neg_neg_neg'},
+{html:'$18x - 14x$',ansStep:'(18-14)x',answer:'4x',pattern:'sa_pos_pos_pos'},
+{html:'$28x + 25x$',ansStep:'(28+25)x',answer:'53x',pattern:'wa_pos_pos'},
+{html:'$36x - 45x$',ansStep:'(36-45)x',answer:'-9x',pattern:'sa_pos_pos_neg'},
+{html:'$-97x - 70x$',ansStep:'(-97-70)x',answer:'-167x',pattern:'sa_neg_pos'},
+{html:'$24x - 27x$',ansStep:'(24-27)x',answer:'-3x',pattern:'sa_pos_pos_neg'},
+{html:'$-10x + 50x$',ansStep:'(-10+50)x',answer:'40x',pattern:'wa_neg_pos_pos'},
+{html:'$18x + (-30x)$',ansStep:'(18-30)x',answer:'-12x',pattern:'wa_pos_neg_neg'},
+{html:'$98x - 11x$',ansStep:'(98-11)x',answer:'87x',pattern:'sa_pos_pos_pos'},
+{html:'$49x - 22x$',ansStep:'(49-22)x',answer:'27x',pattern:'sa_pos_pos_pos'},
+{html:'$-49x + 40x$',ansStep:'(-49+40)x',answer:'-9x',pattern:'wa_neg_pos_neg'},
+{html:'$-83x + 42x$',ansStep:'(-83+42)x',answer:'-41x',pattern:'wa_neg_pos_neg'},
+{html:'$31x - 11x$',ansStep:'(31-11)x',answer:'20x',pattern:'sa_pos_pos_pos'},
+{html:'$-29x - 36x$',ansStep:'(-29-36)x',answer:'-65x',pattern:'sa_neg_pos'},
+{html:'$-36x - (-22x)$',ansStep:'(-36-(-22))x',answer:'-14x',pattern:'sa_neg_neg_neg'},
+{html:'$14x + (-19x)$',ansStep:'(14-19)x',answer:'-5x',pattern:'wa_pos_neg_neg'},
+{html:'$20x - 10x$',ansStep:'(20-10)x',answer:'10x',pattern:'sa_pos_pos_pos'},
+{html:'$-30x + 33x$',ansStep:'(-30+33)x',answer:'3x',pattern:'wa_neg_pos_pos'},
+{html:'$28x + (-22x)$',ansStep:'(28-22)x',answer:'6x',pattern:'wa_pos_neg_pos'},
+{html:'$-50x + (-88x)$',ansStep:'(-50-88)x',answer:'-138x',pattern:'wa_neg_neg'},
+{html:'$-25x + 85x$',ansStep:'(-25+85)x',answer:'60x',pattern:'wa_neg_pos_pos'},
+{html:'$22x + (-17x)$',ansStep:'(22-17)x',answer:'5x',pattern:'wa_pos_neg_pos'},
+{html:'$-53x + (-55x)$',ansStep:'(-53-55)x',answer:'-108x',pattern:'wa_neg_neg'},
+{html:'$-35x + 58x$',ansStep:'(-35+58)x',answer:'23x',pattern:'wa_neg_pos_pos'},
+{html:'$-27x - (-29x)$',ansStep:'(-27-(-29))x',answer:'2x',pattern:'sa_neg_neg_pos'},
+{html:'$89x + (-90x)$',ansStep:'(89-90)x',answer:'-x',pattern:'wa_pos_neg_neg'},
+{html:'$-76x + 34x$',ansStep:'(-76+34)x',answer:'-42x',pattern:'wa_neg_pos_neg'},
+{html:'$-23x - 16x$',ansStep:'(-23-16)x',answer:'-39x',pattern:'sa_neg_pos'},
+{html:'$14x - 32x$',ansStep:'(14-32)x',answer:'-18x',pattern:'sa_pos_pos_neg'},
+{html:'$-19x + (-36x)$',ansStep:'(-19-36)x',answer:'-55x',pattern:'wa_neg_neg'},
+{html:'$-87x - 36x$',ansStep:'(-87-36)x',answer:'-123x',pattern:'sa_neg_pos'},
+{html:'$-23x + 13x$',ansStep:'(-23+13)x',answer:'-10x',pattern:'wa_neg_pos_neg'},
+{html:'$-21x + (-18x)$',ansStep:'(-21-18)x',answer:'-39x',pattern:'wa_neg_neg'},
+{html:'$-45x + 52x$',ansStep:'(-45+52)x',answer:'7x',pattern:'wa_neg_pos_pos'},
+{html:'$15x - 12x$',ansStep:'(15-12)x',answer:'3x',pattern:'sa_pos_pos_pos'},
+{html:'$-94x - (-45x)$',ansStep:'(-94-(-45))x',answer:'-49x',pattern:'sa_neg_neg_neg'},
+{html:'$-34x - (-54x)$',ansStep:'(-34-(-54))x',answer:'20x',pattern:'sa_neg_neg_pos'},
+{html:'$33x - (-29x)$',ansStep:'(33-(-29))x',answer:'62x',pattern:'sa_pos_neg'},
+{html:'$75x - (-49x)$',ansStep:'(75-(-49))x',answer:'124x',pattern:'sa_pos_neg'},
+{html:'$24x + (-31x)$',ansStep:'(24-31)x',answer:'-7x',pattern:'wa_pos_neg_neg'},
+{html:'$53x - 63x$',ansStep:'(53-63)x',answer:'-10x',pattern:'sa_pos_pos_neg'},
+{html:'$17x - 25x$',ansStep:'(17-25)x',answer:'-8x',pattern:'sa_pos_pos_neg'},
+{html:'$46x + 56x$',ansStep:'(46+56)x',answer:'102x',pattern:'wa_pos_pos'},
+{html:'$-21x - (-12x)$',ansStep:'(-21-(-12))x',answer:'-9x',pattern:'sa_neg_neg_neg'},
+{html:'$-61x + (-62x)$',ansStep:'(-61-62)x',answer:'-123x',pattern:'wa_neg_neg'},
+{html:'$-65x - 13x$',ansStep:'(-65-13)x',answer:'-78x',pattern:'sa_neg_pos'},
+{html:'$-10x - (-13x)$',ansStep:'(-10-(-13))x',answer:'3x',pattern:'sa_neg_neg_pos'},
+{html:'$-58x + 83x$',ansStep:'(-58+83)x',answer:'25x',pattern:'wa_neg_pos_pos'},
+{html:'$-62x + 20x$',ansStep:'(-62+20)x',answer:'-42x',pattern:'wa_neg_pos_neg'},
+{html:'$-92x + (-58x)$',ansStep:'(-92-58)x',answer:'-150x',pattern:'wa_neg_neg'},
+{html:'$14x - (-36x)$',ansStep:'(14-(-36))x',answer:'50x',pattern:'sa_pos_neg'},
+{html:'$-32x - (-19x)$',ansStep:'(-32-(-19))x',answer:'-13x',pattern:'sa_neg_neg_neg'},
+{html:'$-60x - 52x$',ansStep:'(-60-52)x',answer:'-112x',pattern:'sa_neg_pos'},
+{html:'$47x - 32x$',ansStep:'(47-32)x',answer:'15x',pattern:'sa_pos_pos_pos'},
+{html:'$32x + (-24x)$',ansStep:'(32-24)x',answer:'8x',pattern:'wa_pos_neg_pos'},
+{html:'$46x - (-28x)$',ansStep:'(46-(-28))x',answer:'74x',pattern:'sa_pos_neg'},
+{html:'$88x - 96x$',ansStep:'(88-96)x',answer:'-8x',pattern:'sa_pos_pos_neg'},
+{html:'$26x + (-28x)$',ansStep:'(26-28)x',answer:'-2x',pattern:'wa_pos_neg_neg'},
+{html:'$34x + (-85x)$',ansStep:'(34-85)x',answer:'-51x',pattern:'wa_pos_neg_neg'},
+{html:'$18x + (-12x)$',ansStep:'(18-12)x',answer:'6x',pattern:'wa_pos_neg_pos'},
+{html:'$-50x - (-46x)$',ansStep:'(-50-(-46))x',answer:'-4x',pattern:'sa_neg_neg_neg'},
+{html:'$-26x + (-14x)$',ansStep:'(-26-14)x',answer:'-40x',pattern:'wa_neg_neg'},
+{html:'$28x + 55x$',ansStep:'(28+55)x',answer:'83x',pattern:'wa_pos_pos'},
+{html:'$79x + (-36x)$',ansStep:'(79-36)x',answer:'43x',pattern:'wa_pos_neg_pos'},
+{html:'$-26x - (-14x)$',ansStep:'(-26-(-14))x',answer:'-12x',pattern:'sa_neg_neg_neg'},
+{html:'$26x + 15x$',ansStep:'(26+15)x',answer:'41x',pattern:'wa_pos_pos'},
+{html:'$-13x - (-15x)$',ansStep:'(-13-(-15))x',answer:'2x',pattern:'sa_neg_neg_pos'},
+{html:'$-49x - 68x$',ansStep:'(-49-68)x',answer:'-117x',pattern:'sa_neg_pos'},
+{html:'$14x - 71x$',ansStep:'(14-71)x',answer:'-57x',pattern:'sa_pos_pos_neg'},
+{html:'$-52x - (-74x)$',ansStep:'(-52-(-74))x',answer:'22x',pattern:'sa_neg_neg_pos'},
+{html:'$18x + 24x$',ansStep:'(18+24)x',answer:'42x',pattern:'wa_pos_pos'},
+{html:'$-27x - 12x$',ansStep:'(-27-12)x',answer:'-39x',pattern:'sa_neg_pos'},
+{html:'$35x - (-13x)$',ansStep:'(35-(-13))x',answer:'48x',pattern:'sa_pos_neg'},
+{html:'$23x - 47x$',ansStep:'(23-47)x',answer:'-24x',pattern:'sa_pos_pos_neg'},
+{html:'$-36x - (-56x)$',ansStep:'(-36-(-56))x',answer:'20x',pattern:'sa_neg_neg_pos'},
+{html:'$27x - (-20x)$',ansStep:'(27-(-20))x',answer:'47x',pattern:'sa_pos_neg'},
+{html:'$28x - 20x$',ansStep:'(28-20)x',answer:'8x',pattern:'sa_pos_pos_pos'},
+{html:'$-30x - (-17x)$',ansStep:'(-30-(-17))x',answer:'-13x',pattern:'sa_neg_neg_neg'},
+{html:'$13x + (-19x)$',ansStep:'(13-19)x',answer:'-6x',pattern:'wa_pos_neg_neg'},
+{html:'$32x + (-40x)$',ansStep:'(32-40)x',answer:'-8x',pattern:'wa_pos_neg_neg'},
+{html:'$-23x - (-31x)$',ansStep:'(-23-(-31))x',answer:'8x',pattern:'sa_neg_neg_pos'},
+{html:'$13x + 19x$',ansStep:'(13+19)x',answer:'32x',pattern:'wa_pos_pos'},
+{html:'$19x + (-16x)$',ansStep:'(19-16)x',answer:'3x',pattern:'wa_pos_neg_pos'},
+{html:'$-59x + (-30x)$',ansStep:'(-59-30)x',answer:'-89x',pattern:'wa_neg_neg'},
+{html:'$36x + (-57x)$',ansStep:'(36-57)x',answer:'-21x',pattern:'wa_pos_neg_neg'},
+{html:'$-43x - (-33x)$',ansStep:'(-43-(-33))x',answer:'-10x',pattern:'sa_neg_neg_neg'},
+{html:'$29x - 93x$',ansStep:'(29-93)x',answer:'-64x',pattern:'sa_pos_pos_neg'},
+{html:'$-30x - 25x$',ansStep:'(-30-25)x',answer:'-55x',pattern:'sa_neg_pos'},
+{html:'$-33x - 30x$',ansStep:'(-33-30)x',answer:'-63x',pattern:'sa_neg_pos'},
+{html:'$-12x + 10x$',ansStep:'(-12+10)x',answer:'-2x',pattern:'wa_neg_pos_neg'},
+{html:'$29x - 30x$',ansStep:'(29-30)x',answer:'-x',pattern:'sa_pos_pos_neg'},
+{html:'$-24x - (-95x)$',ansStep:'(-24-(-95))x',answer:'71x',pattern:'sa_neg_neg_pos'},
+{html:'$-62x + 66x$',ansStep:'(-62+66)x',answer:'4x',pattern:'wa_neg_pos_pos'},
+{html:'$14x - (-17x)$',ansStep:'(14-(-17))x',answer:'31x',pattern:'sa_pos_neg'},
+{html:'$-33x - (-26x)$',ansStep:'(-33-(-26))x',answer:'-7x',pattern:'sa_neg_neg_neg'},
+{html:'$-24x + (-29x)$',ansStep:'(-24-29)x',answer:'-53x',pattern:'wa_neg_neg'},
+{html:'$-41x - (-64x)$',ansStep:'(-41-(-64))x',answer:'23x',pattern:'sa_neg_neg_pos'},
+{html:'$-57x + 53x$',ansStep:'(-57+53)x',answer:'-4x',pattern:'wa_neg_pos_neg'},
+{html:'$20x + (-10x)$',ansStep:'(20-10)x',answer:'10x',pattern:'wa_pos_neg_pos'},
+{html:'$-62x - (-28x)$',ansStep:'(-62-(-28))x',answer:'-34x',pattern:'sa_neg_neg_neg'},
+{html:'$35x - 10x$',ansStep:'(35-10)x',answer:'25x',pattern:'sa_pos_pos_pos'},
+{html:'$30x + (-46x)$',ansStep:'(30-46)x',answer:'-16x',pattern:'wa_pos_neg_neg'},
+{html:'$-21x + 10x$',ansStep:'(-21+10)x',answer:'-11x',pattern:'wa_neg_pos_neg'},
+{html:'$40x + 43x$',ansStep:'(40+43)x',answer:'83x',pattern:'wa_pos_pos'},
+{html:'$-27x - (-23x)$',ansStep:'(-27-(-23))x',answer:'-4x',pattern:'sa_neg_neg_neg'},
+{html:'$-11x + 31x$',ansStep:'(-11+31)x',answer:'20x',pattern:'wa_neg_pos_pos'},
+{html:'$-28x + (-31x)$',ansStep:'(-28-31)x',answer:'-59x',pattern:'wa_neg_neg'},
+{html:'$-20x + 12x$',ansStep:'(-20+12)x',answer:'-8x',pattern:'wa_neg_pos_neg'},
+{html:'$16x - 39x$',ansStep:'(16-39)x',answer:'-23x',pattern:'sa_pos_pos_neg'},
+{html:'$-78x - (-97x)$',ansStep:'(-78-(-97))x',answer:'19x',pattern:'sa_neg_neg_pos'},
+{html:'$33x + (-17x)$',ansStep:'(33-17)x',answer:'16x',pattern:'wa_pos_neg_pos'},
+{html:'$47x + (-41x)$',ansStep:'(47-41)x',answer:'6x',pattern:'wa_pos_neg_pos'},
+{html:'$-44x + 29x$',ansStep:'(-44+29)x',answer:'-15x',pattern:'wa_neg_pos_neg'},
+{html:'$97x + (-57x)$',ansStep:'(97-57)x',answer:'40x',pattern:'wa_pos_neg_pos'},
+{html:'$-90x - (-25x)$',ansStep:'(-90-(-25))x',answer:'-65x',pattern:'sa_neg_neg_neg'},
+{html:'$-13x - 16x$',ansStep:'(-13-16)x',answer:'-29x',pattern:'sa_neg_pos'},
+{html:'$34x + (-13x)$',ansStep:'(34-13)x',answer:'21x',pattern:'wa_pos_neg_pos'},
+{html:'$13x + (-11x)$',ansStep:'(13-11)x',answer:'2x',pattern:'wa_pos_neg_pos'},
+{html:'$-43x + 95x$',ansStep:'(-43+95)x',answer:'52x',pattern:'wa_neg_pos_pos'},
+{html:'$-94x - (-98x)$',ansStep:'(-94-(-98))x',answer:'4x',pattern:'sa_neg_neg_pos'},
+{html:'$21x + (-10x)$',ansStep:'(21-10)x',answer:'11x',pattern:'wa_pos_neg_pos'},
+{html:'$16x - (-47x)$',ansStep:'(16-(-47))x',answer:'63x',pattern:'sa_pos_neg'},
+{html:'$-49x - 22x$',ansStep:'(-49-22)x',answer:'-71x',pattern:'sa_neg_pos'},
+{html:'$58x - 10x$',ansStep:'(58-10)x',answer:'48x',pattern:'sa_pos_pos_pos'},
+{html:'$35x + (-37x)$',ansStep:'(35-37)x',answer:'-2x',pattern:'wa_pos_neg_neg'},
+{html:'$-19x + 13x$',ansStep:'(-19+13)x',answer:'-6x',pattern:'wa_neg_pos_neg'},
+{html:'$26x - (-16x)$',ansStep:'(26-(-16))x',answer:'42x',pattern:'sa_pos_neg'},
+{html:'$-22x + 14x$',ansStep:'(-22+14)x',answer:'-8x',pattern:'wa_neg_pos_neg'},
+{html:'$-12x + (-26x)$',ansStep:'(-12-26)x',answer:'-38x',pattern:'wa_neg_neg'},
+{html:'$-13x - (-26x)$',ansStep:'(-13-(-26))x',answer:'13x',pattern:'sa_neg_neg_pos'},
+{html:'$16x + 50x$',ansStep:'(16+50)x',answer:'66x',pattern:'wa_pos_pos'},
+{html:'$20x - 17x$',ansStep:'(20-17)x',answer:'3x',pattern:'sa_pos_pos_pos'},
+{html:'$-26x + (-29x)$',ansStep:'(-26-29)x',answer:'-55x',pattern:'wa_neg_neg'},
+{html:'$-29x + 21x$',ansStep:'(-29+21)x',answer:'-8x',pattern:'wa_neg_pos_neg'},
+{html:'$38x - 18x$',ansStep:'(38-18)x',answer:'20x',pattern:'sa_pos_pos_pos'},
+{html:'$28x - 47x$',ansStep:'(28-47)x',answer:'-19x',pattern:'sa_pos_pos_neg'},
+{html:'$39x - 12x$',ansStep:'(39-12)x',answer:'27x',pattern:'sa_pos_pos_pos'},
+{html:'$76x + 69x$',ansStep:'(76+69)x',answer:'145x',pattern:'wa_pos_pos'},
+{html:'$-83x - 63x$',ansStep:'(-83-63)x',answer:'-146x',pattern:'sa_neg_pos'},
+{html:'$33x - 52x$',ansStep:'(33-52)x',answer:'-19x',pattern:'sa_pos_pos_neg'},
+{html:'$13x + 31x$',ansStep:'(13+31)x',answer:'44x',pattern:'wa_pos_pos'},
+{html:'$21x + (-19x)$',ansStep:'(21-19)x',answer:'2x',pattern:'wa_pos_neg_pos'},
+{html:'$-56x + 14x$',ansStep:'(-56+14)x',answer:'-42x',pattern:'wa_neg_pos_neg'},
+{html:'$24x - (-31x)$',ansStep:'(24-(-31))x',answer:'55x',pattern:'sa_pos_neg'},
+{html:'$51x + (-62x)$',ansStep:'(51-62)x',answer:'-11x',pattern:'wa_pos_neg_neg'},
+{html:'$22x + (-25x)$',ansStep:'(22-25)x',answer:'-3x',pattern:'wa_pos_neg_neg'},
+{html:'$-69x - (-20x)$',ansStep:'(-69-(-20))x',answer:'-49x',pattern:'sa_neg_neg_neg'},
+{html:'$-14x + 24x$',ansStep:'(-14+24)x',answer:'10x',pattern:'wa_neg_pos_pos'},
+{html:'$63x + 32x$',ansStep:'(63+32)x',answer:'95x',pattern:'wa_pos_pos'},
+{html:'$11x + (-10x)$',ansStep:'(11-10)x',answer:'x',pattern:'wa_pos_neg_pos'},
+{html:'$-17x + 66x$',ansStep:'(-17+66)x',answer:'49x',pattern:'wa_neg_pos_pos'},
+{html:'$26x + (-32x)$',ansStep:'(26-32)x',answer:'-6x',pattern:'wa_pos_neg_neg'},
+{html:'$16x - 28x$',ansStep:'(16-28)x',answer:'-12x',pattern:'sa_pos_pos_neg'},
+{html:'$-43x - 20x$',ansStep:'(-43-20)x',answer:'-63x',pattern:'sa_neg_pos'},
+{html:'$16x - 98x$',ansStep:'(16-98)x',answer:'-82x',pattern:'sa_pos_pos_neg'},
+{html:'$25x + 31x$',ansStep:'(25+31)x',answer:'56x',pattern:'wa_pos_pos'},
+]
+
+function generateQuizData() {
+            const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+            const formatTerm = (coef) => {
+                if (coef === 1) return "x";
+                if (coef === -1) return "-x";
+                return `${coef}x`;
+            };
+
+            // 1. 和6パターン・差6パターンから、それぞれ3パターンずつランダムに選び、
+            //    合計6パターンをシャッフルして出題順にする
+            const waPatterns = ['wa_pos_pos', 'wa_pos_neg_pos', 'wa_pos_neg_neg', 'wa_neg_pos_pos', 'wa_neg_pos_neg', 'wa_neg_neg'];
+            const saPatterns = ['sa_pos_pos_pos', 'sa_pos_pos_neg', 'sa_pos_neg', 'sa_neg_pos', 'sa_neg_neg_pos', 'sa_neg_neg_neg'];
+            const pickThree = (arr) => arr.slice().sort(() => Math.random() - 0.5).slice(0, 3);
+            const patterns = [...pickThree(waPatterns), ...pickThree(saPatterns)].sort(() => Math.random() - 0.5);
+
+            // 2. 6問を「10〜33」「10〜66」「10〜99」の範囲に2問ずつ割り当てる
+            const ranges = [[10, 33], [10, 33], [10, 66], [10, 66], [10, 99], [10, 99]];
+
+            let list = [];
+
+            patterns.forEach((type, i) => {
+                const [lo, hi] = ranges[i];
+                let A = 0, B = 0;
+                const isWa = type.startsWith('wa_');
+
+                // 3. 各パターンに応じた A, B の生成（2桁・答えが 0 にならない範囲設定）
+                switch (type) {
+                    // --- 和（A + B）---
+                    case 'wa_pos_pos':
+                        A = randInt(lo, hi);
+                        B = randInt(lo, hi);
+                        break;
+                    case 'wa_pos_neg_pos': // A > 0, B < 0 (A + B > 0)
+                        A = randInt(lo + 1, hi);
+                        B = -randInt(lo, A - 1);
+                        break;
+                    case 'wa_pos_neg_neg': // A > 0, B < 0 (A + B < 0)
+                        A = randInt(lo, hi - 1);
+                        B = -randInt(A + 1, hi);
+                        break;
+                    case 'wa_neg_pos_pos': // A < 0, B > 0 (A + B > 0)
+                        A = -randInt(lo, hi - 1);
+                        B = randInt(Math.abs(A) + 1, hi);
+                        break;
+                    case 'wa_neg_pos_neg': // A < 0, B > 0 (A + B < 0)
+                        A = -randInt(lo + 1, hi);
+                        B = randInt(lo, Math.abs(A) - 1);
+                        break;
+                    case 'wa_neg_neg':
+                        A = -randInt(lo, hi);
+                        B = -randInt(lo, hi);
+                        break;
+                    // --- 差（A − B）---
+                    case 'sa_pos_pos_pos': // A > 0, B > 0 (A > B)
+                        A = randInt(lo + 1, hi);
+                        B = randInt(lo, A - 1);
+                        break;
+                    case 'sa_pos_pos_neg': // A > 0, B > 0 (A < B)
+                        A = randInt(lo, hi - 1);
+                        B = randInt(A + 1, hi);
+                        break;
+                    case 'sa_pos_neg': // A > 0, B < 0
+                        A = randInt(lo, hi);
+                        B = -randInt(lo, hi);
+                        break;
+                    case 'sa_neg_pos': // A < 0, B > 0
+                        A = -randInt(lo, hi);
+                        B = randInt(lo, hi);
+                        break;
+                    case 'sa_neg_neg_pos': { // A < 0, B < 0 (|A| < |B|)
+                        const a = randInt(lo, hi - 1);
+                        const b = randInt(a + 1, hi);
+                        A = -a; B = -b;
+                        break;
+                    }
+                    case 'sa_neg_neg_neg': { // A < 0, B < 0 (|A| > |B|)
+                        const a = randInt(lo + 1, hi);
+                        const b = randInt(lo, a - 1);
+                        A = -a; B = -b;
+                        break;
+                    }
+                }
+
+                // 4. 数式文字列の作成
+                // 前の数 (A) は常にカッコなし / 後ろの数 (B) は負のみカッコあり
+                const termA = formatTerm(A);
+                const termB = formatTerm(B);
+                let html, ansStep, answer;
+
+                if (isWa) {
+                    const bStr = B > 0 ? `+ ${termB}` : `+ (${termB})`;
+                    html = `$${termA} ${bStr}$`;
+                    ansStep = `(${A}${B > 0 ? '+' : ''}${B})x`;
+                    answer = formatTerm(A + B);
+                } else {
+                    const bStr = B >= 0 ? `- ${termB}` : `- (${termB})`;
+                    html = `$${termA} ${bStr}$`;
+                    const bStepPart = B < 0 ? `(${B})` : `${B}`;
+                    ansStep = `(${A}-${bStepPart})x`;
+                    answer = formatTerm(A - B);
+                }
+
+                list.push({
+                    html: html,
+                    ansStep: ansStep,
+                    answer: answer
+                });
+            });
+
+            return list;
+        }
+
+        /* ==========================================================================
+           JS: ヒント文言・一括管理エリア（設定エリア）
+           ========================================================================== */
+        /* --- ヒント情報のマスターデータ --- */
 </script>
 </body>
 </html>
