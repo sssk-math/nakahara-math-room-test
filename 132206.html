@@ -3719,7 +3719,7 @@ const FIXED_PROBLEMS_A = [
             if (e.key === 'Enter') {
                 e.preventDefault();
                 if (window.isAlreadySubmitted) return;
-                if (!gameStarted || isCompleted || (actionBtn && !actionBtn.disabled)) handleAction();
+                if (!gameStarted || isCompleted || currentControlState === 'playing') handleAction();
                 return;
             }
 
