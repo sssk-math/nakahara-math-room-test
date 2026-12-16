@@ -1427,7 +1427,7 @@
     const LESSON_CONFIG = {
         categoryTitle: '方程式',
         stepTitle: 'Step7：かっこがある方程式',
-        version: 'ver.5',
+        version: 'ver.6',
         kenteiTimeLimitMs: 6 * 60 * 1000,
         questionTimeLimitSec: 30,
         kenteiProblemCount: 4,
@@ -3436,8 +3436,12 @@ function buildTransCandidates(q) {
                 left: isEditorSideLocked(leftId) ? '' : getUserAnswerBySide(stage, 'left'),
                 right: isEditorSideLocked(rightId) ? '' : getUserAnswerBySide(stage, 'right')
             };
-            if ((!isEditorSideLocked(leftId) && !entered.left) ||
-                (!isEditorSideLocked(rightId) && !entered.right)) return;
+            // 本番版と同じく、入力がまったくない場合だけ判定を終了する。
+            // 左右の片側だけ未入力なら、その側を不正解として判定・ヒント表示する。
+            const hasAnyUnlockedInput =
+                (!isEditorSideLocked(leftId) && !!entered.left) ||
+                (!isEditorSideLocked(rightId) && !!entered.right);
+            if (!hasAnyUnlockedInput) return;
 
             const clean = value => (value || '').replace(/^\(([0-9x]+)\)/, '$1').replace(/^\+/, '');
             const transCand = stage === 'transposition' ? buildTransCandidates(q) : null;
