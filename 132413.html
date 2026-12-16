@@ -1427,7 +1427,7 @@
     const LESSON_CONFIG = {
         categoryTitle: '方程式',
         stepTitle: '異分母②',
-        version: 'ver.1',
+        version: 'ver.2',
         kenteiTimeLimitMs: 6 * 60 * 1000,
         questionTimeLimitSec: 45,
         kenteiProblemCount: 5,
@@ -4004,6 +4004,15 @@ function buildTransCandidates(q) {
 
         // 開始画面：上下でメニュー移動。Enterは選択中のボタン本来の動作に任せる。
         if (visibleScreen.id === 'screen-start') {
+            // 初期フォーカスがブラウザ側で設定されていない場合も、Enterで先頭の「問題選択」を実行する。
+            if (e.key === 'Enter') {
+                const startButtons = Array.from(document.querySelectorAll('#screen-start .start-menu-btn'));
+                if (!startButtons.includes(document.activeElement) && startButtons[0]) {
+                    e.preventDefault();
+                    startButtons[0].click();
+                }
+                return;
+            }
             if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
                 e.preventDefault();
                 moveFocus('#screen-start .start-menu-btn', e.key === 'ArrowDown' ? 1 : -1, true);
@@ -4098,8 +4107,31 @@ function buildTransCandidates(q) {
     // 開始画面のフォーカス制御
     function focusStartMenu(index = 0) {
         const buttons = Array.from(document.querySelectorAll('#screen-start .start-menu-btn'));
-        if (buttons[index]) buttons[index].focus();
+        if (buttons[index]) {
+            try {
+                buttons[index].focus({ preventScroll: true });
+            } catch (e) {
+                buttons[index].focus();
+            }
+        }
     }
+
+    // Safari等で読み込み直後のfocus()が反映されない場合に備え、
+    // 描画完了後にも開始画面の初期フォーカスを設定する。
+    function scheduleInitialStartFocus() {
+        if (document.getElementById('screen-start')?.style.display === 'none') return;
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+                if (document.getElementById('screen-start')?.style.display !== 'none') {
+                    focusStartMenu(0);
+                }
+            });
+        });
+    }
+
+    window.addEventListener('pageshow', () => {
+        scheduleInitialStartFocus();
+    });
     /* --- 画面リサイズ時の拡大縮小（resize） --- */
     window.addEventListener('resize', resizeApp);
 
@@ -4128,6 +4160,7 @@ function buildTransCandidates(q) {
         showStartLayout();
         showScreen('screen-start');
         focusStartMenu(0);
+        scheduleInitialStartFocus();
     });
 
 </script>
