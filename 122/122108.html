@@ -1099,7 +1099,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.23</div>
+            <div class="version-label">ver.24</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">文字式の加減</div>
                 <div class="start-title-sub">Step1：同類項の和</div>
@@ -1145,8 +1145,7 @@
 
         <div id="screen-mondai" class="app-screen" style="display:none;">
             <div class="sub-screen-header">
-                <h1>📚 問題選択</h1>
-                <div id="mondai-round-info" style="font-size:14px; font-weight:bold; margin-top:4px;">第1周目　1〜320問</div>
+                <h1>📚問題選択 <span id="mondai-round-info" style="font-size:14px; font-weight:bold; margin-left:8px; vertical-align:middle;">1周目</span></h1>
             </div>
             <div id="mondai-grid-wrap" class="mondai-grid is-122108"></div>
             <div style="text-align:center; margin-top:8px;">
@@ -3297,7 +3296,7 @@ function resetPracticeProgress() {
     };
     savePracticeProgress();
     var roundInfo = document.getElementById('mondai-round-info');
-    if (roundInfo) roundInfo.textContent = '第1周目　1〜320問';
+    if (roundInfo) roundInfo.textContent = '1周目';
 }
 function makeNextRoundQuestions() {
     var previousKeys = new Set((roundState.questions || []).map(function(q) {
@@ -3360,7 +3359,7 @@ function renderMondaiGrid() {
     if (roundInfo && roundState) {
         var firstNumber = (roundState.currentRound - 1) * 320 + 1;
         var lastNumber = roundState.currentRound * 320;
-        roundInfo.textContent = '第' + roundState.currentRound + '周目　' + firstNumber + '〜' + lastNumber + '問';
+        roundInfo.textContent = roundState.currentRound + '周目';
     }
     var html = '';
     for (var i = 0; i < FIXED_PROBLEMS.length; i++) {
