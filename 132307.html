@@ -1167,7 +1167,7 @@
                 <div class="start-title-main">方程式</div>
                 <div class="start-title-sub">教材名を設定してください</div>
             </div>
-            <div class="version-label">ver.4</div>
+            <div class="version-label">ver.5</div>
             <div class="start-number-area">
                 <div class="number-field-wrapper" id="wrapper-area">
                     <input type="text" id="number-field" class="login-input" placeholder="生徒番号" readonly autocomplete="off">
@@ -1427,7 +1427,7 @@
     const LESSON_CONFIG = {
         categoryTitle: '方程式',
         stepTitle: 'Step7：かっこがある方程式',
-        version: 'ver.4',
+        version: 'ver.5',
         kenteiTimeLimitMs: 6 * 60 * 1000,
         questionTimeLimitSec: 30,
         kenteiProblemCount: 4,
@@ -4030,6 +4030,27 @@ function buildTransCandidates(q) {
     document.addEventListener('click', blockInputBoxTapDuringFraction, true);
 
     /* --- 物理キーボード操作（画面移動・入力・分数・戻る） --- */
+    // Enterキーはキャプチャ段階で一元処理する。入力欄側のkeydown制御に妨げられない。
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter') return;
+        const visibleScreen = Array.from(document.querySelectorAll('.app-screen'))
+            .find(screen => screen.style.display !== 'none');
+        if (!visibleScreen || visibleScreen.id !== 'screen-kentei') return;
+
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (e.repeat) return;
+
+        // 検定終了後はEnterで送信・再挑戦しない。
+        if (!practiceMode && currentControlState === 'finished') return;
+        if (window.isAlreadySubmitted) return;
+
+        // 開始、解答判定、クリア後の次問題（練習は次の練習問題）を共通処理へ。
+        if (!gameStarted || isCompleted || currentControlState === 'playing') {
+            handleAction();
+        }
+    }, true);
+
     document.addEventListener('keydown', (e) => {
         const visibleScreen = Array.from(document.querySelectorAll('.app-screen'))
             .find(screen => screen.style.display !== 'none');
@@ -4155,13 +4176,6 @@ function buildTransCandidates(q) {
             if (e.key === '/' && gameStarted && !isCompleted && currentStage === 'answer') {
                 e.preventDefault();
                 convertDenominatorToFraction();
-                return;
-            }
-
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                if (window.isAlreadySubmitted) return;
-                if (!gameStarted || isCompleted || currentControlState === 'playing') handleAction();
                 return;
             }
 
