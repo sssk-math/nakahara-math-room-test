@@ -1099,7 +1099,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.25</div>
+            <div class="version-label">ver.26</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">文字式の加減</div>
                 <div class="start-title-sub">Step1：同類項の和</div>
@@ -1157,7 +1157,8 @@
             <div class="sub-screen-header"><h1>🏆 記録</h1></div>
             <div class="kiroku-cards">
                 <div class="kiroku-card">
-                    <div class="kiroku-card-label" id="kiroku-mondai-count">1周目　★：0問／⭐︎：0問</div>
+                    <div class="kiroku-card-label">問題選択：クリア問題数</div>
+                    <div class="kiroku-card-value" id="kiroku-mondai-count">1周目　★：0問／☆：0問</div>
                 </div>
                 <div class="kiroku-card">
                     <div class="kiroku-card-label">検定：ベストタイム</div>
@@ -3419,7 +3420,7 @@ function renderKirokuScreen() {
     var mistakeCount = practiceProgress.filter(function(status) { return status === 1; }).length;
     var mondaiCountEl = document.getElementById('kiroku-mondai-count');
     if (mondaiCountEl) mondaiCountEl.textContent = (roundState ? roundState.currentRound : 1)
-        + '周目　★：' + perfectCount + '問／⭐︎：' + mistakeCount + '問';
+        + '周目　★：' + perfectCount + '問／☆：' + mistakeCount + '問';
     var bestTimeEl = document.getElementById('kiroku-best-time');
     if (bestTimeEl) bestTimeEl.textContent = bestNormalTimeMs !== null ? formatMs(bestNormalTimeMs) : '--:--.-';
     var streakEl = document.getElementById('kiroku-streak');
