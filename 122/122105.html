@@ -1094,7 +1094,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.2.01</div>
+            <div class="version-label">ver.2.02</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">文字式の加減</div>
                 <div class="start-title-sub">Step5：文字と数の3,4項</div>
@@ -2619,7 +2619,7 @@ function loadQuestion() {
 
             const q = quizData[currentQuestionIndex];
             progressEl.textContent = practiceMode
-                ? `問題 ${practiceCurrentIndex + 1} / ${FIXED_PROBLEMS.length}`
+                ? `問題 ${((roundState ? roundState.currentRound : 1) - 1) * 300 + practiceCurrentIndex + 1} / 全 ${(roundState ? roundState.currentRound : 1) * 300} 問`
                 : `第 ${currentQuestionIndex + 1} 問 / 全 6 問`;
             formulaBox.innerHTML = q.html;
             updateMathJax([formulaBox]);
