@@ -1167,7 +1167,7 @@
                 <div class="start-title-main">方程式</div>
                 <div class="start-title-sub">132411.同じ分母を含む方程式</div>
             </div>
-            <div class="version-label">ver.6</div>
+            <div class="version-label">ver.7</div>
             <div class="start-number-area">
                 <div class="number-field-wrapper" id="wrapper-area">
                     <input type="text" id="number-field" class="login-input" placeholder="生徒番号" readonly autocomplete="off">
@@ -1239,6 +1239,10 @@
                 <div class="kiroku-card">
                     <div class="kiroku-card-label">検定：受検回数</div>
                     <div class="kiroku-card-value" id="kiroku-attempts">0回</div>
+                </div>
+                <div class="kiroku-card">
+                    <div class="kiroku-card-label">検定：ノーミスクリア回数</div>
+                    <div class="kiroku-card-value" id="kiroku-perfect-clears">0回</div>
                 </div>
                 <div class="kiroku-card">
                     <div class="kiroku-card-label">検定：ベストタイム</div>
@@ -7330,6 +7334,7 @@
     let timerInterval          = null;
     let bestNormalTimeMs       = null;
     let kenteiAttemptCount     = 0;
+    let perfectClearCount      = 0;
     let lastClearTimeText      = "";
     let elapsedBeforeResume    = 0;
 
@@ -7814,6 +7819,7 @@
                 correctStreakCount = (typeof parsed.streak === 'number') ? parsed.streak : 0;
                 maxStreakCount = (typeof parsed.maxStreak === 'number') ? parsed.maxStreak : 0;
                 kenteiAttemptCount = (typeof parsed.attempts === 'number') ? parsed.attempts : 0;
+                perfectClearCount = (typeof parsed.perfectClears === 'number') ? parsed.perfectClears : 0;
                 return;
             }
         } catch (e) { /* 読み込み失敗時は初期化 */ }
@@ -7821,12 +7827,13 @@
         correctStreakCount = 0;
         maxStreakCount = 0;
         kenteiAttemptCount = 0;
+        perfectClearCount = 0;
     }
 
     /* --- 検定記録の保存（saveKenteiRecords） --- */
     function saveKenteiRecords() {
         try {
-            localStorage.setItem(KENTEI_RECORDS_KEY, JSON.stringify({ bestTimeMs: bestNormalTimeMs, streak: correctStreakCount, maxStreak: maxStreakCount, attempts: kenteiAttemptCount }));
+            localStorage.setItem(KENTEI_RECORDS_KEY, JSON.stringify({ bestTimeMs: bestNormalTimeMs, streak: correctStreakCount, maxStreak: maxStreakCount, attempts: kenteiAttemptCount, perfectClears: perfectClearCount }));
         } catch (e) { /* 保存失敗時は何もしない */ }
     }
 
@@ -7894,6 +7901,8 @@
         if (streakEl) streakEl.textContent = `現在：${correctStreakCount}問／最高：${maxStreakCount}問`;
         const attemptsEl = document.getElementById('kiroku-attempts');
         if (attemptsEl) attemptsEl.textContent = `${kenteiAttemptCount}回`;
+        const perfectClearEl = document.getElementById('kiroku-perfect-clears');
+        if (perfectClearEl) perfectClearEl.textContent = `${perfectClearCount}回`;
     }
 
     /* --- リセット確認を開く（openResetConfirm） --- */
@@ -7925,6 +7934,7 @@
             correctStreakCount = 0;
             maxStreakCount = 0;
             kenteiAttemptCount = 0;
+        perfectClearCount = 0;
             saveKenteiRecords();
             if (!practiceMode) {
                 const bestDisplayEl = document.getElementById('best-normal-display');
@@ -9050,6 +9060,10 @@ function buildTransCandidates(q) {
                 if (document.activeElement) document.activeElement.blur();
                 refreshMathJaxPreview();
                 if (currentQuestionIndex === QUESTION_COUNT - 1) {
+                    if (!practiceMode && score === QUESTION_COUNT) {
+                        perfectClearCount++;
+                        saveKenteiRecords();
+                    }
                     stopTimerClockAndEvaluate();
                     resultMsgEl.textContent = `全 ${QUESTION_COUNT} 問中 ${score} 問ノーミス正解！`;
                     resultMsgEl.className = "result-message correct";
