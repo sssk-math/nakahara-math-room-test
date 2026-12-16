@@ -1094,7 +1094,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.2.01</div>
+            <div class="version-label">ver.2.02</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">文字式の加減</div>
                 <div class="start-title-sub">Step6：文字の和</div>
@@ -1215,7 +1215,7 @@
                     <div class="question-wrapper">
                         <span class="question-text">次の計算をしなさい。</span>
                         <span id="countdown-timer" style="display:none; color:#e57373; font-weight:bold; margin-left:15px; font-size:18px;"></span>
-                        <span class="progress" id="progress">スタートボタンを押してください。</span>
+                        <span class="progress" id="progress">第 - 問 / 全 6 問</span>
                     </div>
                     <div class="formula-display" id="formula-box"></div>
 
@@ -1739,10 +1739,10 @@ function showStartLayout() {
 
             gameStarted = false;
             isCompleted = false;
-            progressEl.textContent = "スタートボタンを押してください";
+            progressEl.textContent = "第 - 問 / 全 6 問";
             formulaBox.innerHTML = practiceMode
                 ? `<span style="color:#aaa; font-size:24px;">【スタート】を押して挑戦しよう</span>`
-                : `<span style="color:#aaa; font-size:24px;">生徒番号を入力→【スタート】</span>`;
+                : `<span style="color:#aaa; font-size:24px;">【スタート(Enter)】で開始</span>`;
             document.getElementById('hint-text').innerHTML = "目指せ！パーフェクト！";
 
             // 途中式枠・ステップモードのリセット
