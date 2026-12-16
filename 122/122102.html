@@ -1094,7 +1094,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.13</div>
+            <div class="version-label">ver.14</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">文字式の加減</div>
                 <div class="start-title-sub">Step2：同類項の差</div>
@@ -3280,12 +3280,14 @@ function advancePracticeToNext() {
             const nextIndex = practiceCurrentIndex + 1;
             if (nextIndex < FIXED_PROBLEMS.length) {
                 startPractice(nextIndex);
-            } else {
-                exitPracticeMode();
-                showScreen('screen-mondai');
-                renderMondaiGrid();
+                return;
             }
+            const allPerfect = isCurrentRoundAllPerfect();
+            exitPracticeMode();
+            if (allPerfect) showScreen('screen-start');
+            else { showScreen('screen-mondai'); renderMondaiGrid(); }
         }
+
 
 
 
