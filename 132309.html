@@ -1137,6 +1137,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
+            <div style="position:fixed;top:12px;right:16px;font-size:12px;color:#78909c;font-weight:bold;">ver.1</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">方程式</div>
                 <div class="start-title-sub">Step9：大きな数をふくむ方程式</div>
@@ -2685,10 +2686,10 @@ function isCurrentStageEmpty() {
 
         gameStarted = false;
         isCompleted = false;
-        progressEl.textContent = "スタートボタンを押してください";
+        progressEl.textContent = practiceMode ? "スタートボタンを押してください" : `第-問/全${QUESTION_COUNT}問`;
         formulaBox.innerHTML = practiceMode
             ? `<span style="color:#aaa; font-size:24px;">【スタート】を押して挑戦しよう</span>`
-            : `<span style="color:#aaa; font-size:24px;">生徒番号を入力→【スタート】</span>`;
+            : `<span style="color:#aaa; font-size:24px;">【スタート(Enter)】で開始</span>`;
         document.getElementById('hint-text').innerHTML = HINT_DATA.start;
 
         ACTIVE_STAGES.forEach(s => {
