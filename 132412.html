@@ -1427,7 +1427,7 @@
     const LESSON_CONFIG = {
         categoryTitle: '方程式',
         stepTitle: '異分母①',
-        version: 'ver.2',
+        version: 'ver.3',
         kenteiTimeLimitMs: 6 * 60 * 1000,
         questionTimeLimitSec: 45,
         kenteiProblemCount: 4,
@@ -2395,9 +2395,12 @@
                 restartQuiz();
             } catch (error) {
                 console.error('検定問題の準備に失敗しました:', error);
-                if (progressEl) progressEl.textContent = '検定問題の準備に失敗しました。ページを再読み込みしてください。';
+                const detail = error && error.stack
+                    ? String(error.stack)
+                    : (error && error.message ? String(error.message) : String(error));
+                if (progressEl) progressEl.textContent = '検定問題の準備に失敗しました: ' + detail;
                 const hint = document.getElementById('hint-text');
-                if (hint) hint.textContent = '問題の準備中にエラーが発生しました。';
+                if (hint) hint.textContent = '診断用エラー情報を表示しています。内容をそのままお知らせください。';
                 updateControlKeysState('start');
             }
         }, 0);
