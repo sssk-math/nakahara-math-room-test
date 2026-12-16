@@ -1108,7 +1108,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.14</div>
+            <div class="version-label">ver.15</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">文字式の加減</div>
                 <div class="start-title-sub">Step4：3項の同類項</div>
@@ -1199,6 +1199,8 @@
                 </div>
             </div>
         </div>
+
+        <div id="round-confirm-modal" class="reset-confirm-overlay" style="display:none;"><div class="reset-confirm-box"><div class="reset-confirm-message">新しい周回に入りますか？<br>前の周回には戻れません</div><div class="reset-confirm-buttons"><button class="reset-confirm-cancel" onclick="cancelNewRound()">いいえ</button><button class="reset-confirm-ok" onclick="confirmNewRound()">はい</button></div></div></div>
 
         <div id="screen-kentei" class="app-screen" style="display:none;">
         <header>
@@ -1676,6 +1678,8 @@
         let savedBestDisplayText       = null;
 
         const PRACTICE_PROGRESS_KEY = 'doukou_3koumoku_practice_progress_v1';
+        const ROUND_STORAGE_KEY = 'mojishiki_kagen_step4_round_state_v1';
+        let roundState = null;
 
         /* --- 検定の記録(ベストタイム・連続正解記録) --- */
         let correctStreakCount = 0;
@@ -3093,7 +3097,7 @@ function renderKirokuScreen() {
             const perfectCount = practiceProgress.filter(s => s === 2).length;
             const mistakeCount = practiceProgress.filter(s => s === 1).length;
             const mondaiCountEl = document.getElementById('kiroku-mondai-count');
-            if (mondaiCountEl) mondaiCountEl.textContent = `★：${perfectCount}問／☆：${mistakeCount}問`;
+            if (mondaiCountEl) mondaiCountEl.textContent = `${roundState ? roundState.currentRound : 1}周目　★：${perfectCount}問／☆：${mistakeCount}問`;
 
             const bestTimeEl = document.getElementById('kiroku-best-time');
             if (bestTimeEl) bestTimeEl.textContent = (bestNormalTimeMs !== null) ? formatMs(bestNormalTimeMs) : '--:--.-';
@@ -3103,27 +3107,61 @@ function renderKirokuScreen() {
         }
 
 function loadPracticeProgress() {
+            let migrated = new Array(FIXED_PROBLEMS.length).fill(0);
             try {
-                const raw = localStorage.getItem(PRACTICE_PROGRESS_KEY);
+                const raw = localStorage.getItem(ROUND_STORAGE_KEY);
                 if (raw) {
-                    const parsed = JSON.parse(raw);
-                    if (Array.isArray(parsed) && parsed.length <= FIXED_PROBLEMS.length) {
-                        practiceProgress = parsed.concat(new Array(FIXED_PROBLEMS.length - parsed.length).fill(0));
+                    const saved = JSON.parse(raw);
+                    if (saved && saved.schemaVersion === 1
+                        && Number.isInteger(saved.currentRound) && saved.currentRound >= 1
+                        && Array.isArray(saved.questions) && saved.questions.length === FIXED_PROBLEMS.length
+                        && Array.isArray(saved.progress) && saved.progress.length === FIXED_PROBLEMS.length
+                        && saved.questions.every(q => q && typeof q.html === 'string'
+                            && typeof q.answer === 'string' && typeof q.ansStep === 'string'
+                            && typeof q.pattern === 'string')) {
+                        roundState = saved;
+                        if (!Array.isArray(roundState.roundRecords)) roundState.roundRecords = [];
+                        if (!Array.isArray(roundState.usedQuestionKeys)) roundState.usedQuestionKeys = [];
+                        FIXED_PROBLEMS = roundState.questions;
+                        practiceProgress = roundState.progress.map(v => v === 2 ? 2 : v === 1 ? 1 : 0);
+                        updateCurrentRoundRecord();
+                        savePracticeProgress();
                         return;
                     }
                 }
-            } catch (e) { /* 読み込み失敗時は初期化 */ }
-            practiceProgress = new Array(FIXED_PROBLEMS.length).fill(0);
-        }
-
-function savePracticeProgress() {
+            } catch (e) { /* 保存データが壊れている場合は旧記録から移行 */ }
             try {
+                const legacyRaw = localStorage.getItem(PRACTICE_PROGRESS_KEY);
+                const legacy = legacyRaw ? JSON.parse(legacyRaw) : null;
+                if (Array.isArray(legacy) && legacy.length === FIXED_PROBLEMS.length) {
+                    migrated = legacy.map(v => v === 2 ? 2 : v === 1 ? 1 : 0);
+                }
+            } catch (e) { /* 旧記録が読めない場合は初期化 */ }
+            practiceProgress = migrated;
+            roundState = {
+                schemaVersion: 1, currentRound: 1, questions: FIXED_PROBLEMS,
+                progress: migrated.slice(), roundRecords: [], usedQuestionKeys: [], completed: false
+            };
+            updateCurrentRoundRecord();
+            savePracticeProgress();
+        }
+function savePracticeProgress() {
+            if (!roundState) return;
+            try {
+                roundState.questions = FIXED_PROBLEMS;
+                roundState.progress = practiceProgress.slice();
+                updateCurrentRoundRecord();
+                localStorage.setItem(ROUND_STORAGE_KEY, JSON.stringify(roundState));
                 localStorage.setItem(PRACTICE_PROGRESS_KEY, JSON.stringify(practiceProgress));
             } catch (e) { /* 保存失敗時は何もしない */ }
         }
-
 function resetPracticeProgress() {
+            FIXED_PROBLEMS = FIXED_PROBLEMS.slice();
             practiceProgress = new Array(FIXED_PROBLEMS.length).fill(0);
+            roundState = {
+                schemaVersion: 1, currentRound: 1, questions: FIXED_PROBLEMS,
+                progress: practiceProgress.slice(), roundRecords: [], usedQuestionKeys: [], completed: false
+            };
             savePracticeProgress();
         }
 
@@ -3240,12 +3278,75 @@ function saveCurrentPracticeResult() {
             practiceProgress[idx] = Math.max(prev, star);
             savePracticeProgress();
         }
-
-function recordPracticeResult() {
-            saveCurrentPracticeResult();
-            exitPracticeMode();
+function isCurrentRoundAllPerfect() {
+            return practiceProgress.length === FIXED_PROBLEMS.length && practiceProgress.every(v => v === 2);
+        }
+function updateCurrentRoundRecord() {
+            if (!roundState) return;
+            if (!Array.isArray(roundState.roundRecords)) roundState.roundRecords = [];
+            const perfect = practiceProgress.filter(v => v === 2).length;
+            const mistake = practiceProgress.filter(v => v === 1).length;
+            let record = roundState.roundRecords.find(v => v.round === roundState.currentRound);
+            if (!record) {
+                record = { round: roundState.currentRound, perfectCount: 0, mistakeCount: 0 };
+                roundState.roundRecords.push(record);
+            }
+            record.perfectCount = perfect;
+            record.mistakeCount = mistake;
+            roundState.completed = isCurrentRoundAllPerfect();
+        }
+function makeNextRoundQuestions() {
+            const next = FIXED_PROBLEMS.slice();
+            for (let i = next.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [next[i], next[j]] = [next[j], next[i]];
+            }
+            if (next.every((q, i) => q === FIXED_PROBLEMS[i])) next.push(next.shift());
+            return next;
+        }
+function beginNextRound() {
+            if (!roundState || !isCurrentRoundAllPerfect()) return;
+            const next = makeNextRoundQuestions();
+            roundState.currentRound++;
+            roundState.questions = next;
+            roundState.progress = new Array(FIXED_PROBLEMS.length).fill(0);
+            roundState.completed = false;
+            FIXED_PROBLEMS = next;
+            practiceProgress = roundState.progress.slice();
+            savePracticeProgress();
+        }
+function openMondaiScreen() {
+            if (roundState) {
+                updateCurrentRoundRecord();
+                savePracticeProgress();
+            }
+            if (roundState && isCurrentRoundAllPerfect()) {
+                const modal = document.getElementById('round-confirm-modal');
+                if (modal) modal.style.display = 'flex';
+                return;
+            }
             showScreen('screen-mondai');
             renderMondaiGrid();
+        }
+function cancelNewRound() {
+            const modal = document.getElementById('round-confirm-modal');
+            if (modal) modal.style.display = 'none';
+            showScreen('screen-mondai');
+            renderMondaiGrid();
+        }
+function confirmNewRound() {
+            const modal = document.getElementById('round-confirm-modal');
+            if (modal) modal.style.display = 'none';
+            beginNextRound();
+            showScreen('screen-mondai');
+            renderMondaiGrid();
+        }
+function recordPracticeResult() {
+            saveCurrentPracticeResult();
+            const allPerfect = isCurrentRoundAllPerfect();
+            exitPracticeMode();
+            if (allPerfect) showScreen('screen-start');
+            else { showScreen('screen-mondai'); renderMondaiGrid(); }
         }
 
 function advancePracticeToNext() {
@@ -3290,7 +3391,7 @@ function executeFormSubmit(num, name, timeText, stageCount) {
 
 
 
-const FIXED_PROBLEMS = [
+let FIXED_PROBLEMS = [
 {html:'$4x - 8x + 5x$',ansStep:'(4-8+5)x',answer:'x',pattern:'q3'},
 {html:'$-x + 6x - 5x$',ansStep:'(-1+6-5)x',answer:'0',pattern:'q4'},
 {html:'$7x - (-2x) - 2x$',ansStep:'(7+2-2)x',answer:'7x',pattern:'q6'},
