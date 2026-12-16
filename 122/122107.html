@@ -889,11 +889,9 @@
             font-size: 18px;
             color: #888;
         }
-        /* --- 検定画面：問題選択モード中はタイマー等を見た目だけ残してグレーアウト --- */
+        /* 問題選択の演習ではタイマーを使用しないため、タイマー欄を非表示にする */
         .practice-disabled {
-            opacity: 0.4;
-            pointer-events: none;
-            filter: grayscale(60%);
+            display: none !important;
         }
 
         /* --- 問題選択：進捗カウント表示 --- */
@@ -1107,7 +1105,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.19</div>
+            <div class="version-label">ver.20</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">文字式の加減</div>
                 <div class="start-title-sub">Step7：文字式の差</div>
@@ -3036,7 +3034,7 @@ function checkAnswer(){
  if(document.activeElement)document.activeElement.blur();
  if(currentQuestionWrongCount===0){score++;if(!practiceMode){correctStreakCount++;maxStreakCount=Math.max(maxStreakCount,correctStreakCount);saveKenteiRecords()}}
  if(practiceMode)saveCurrentPracticeResult();
- if(currentQuestionIndex===quizData.length-1){if(practiceMode){clearInterval(timerInterval);clearInterval(questionTimerId);isCorrectState=false}else{stopTimerClockAndEvaluate()}setHintText(`全 ${quizData.length} 問中 ${score} 問ノーミス正解！<br><br>${HINT_MASTER.status.sendPrompt}`);progressEl.textContent=score===quizData.length?HINT_MASTER.status.perfect:HINT_MASTER.status.finished;updateControlKeysState('finished');}
+ if(currentQuestionIndex===quizData.length-1){if(practiceMode){clearInterval(questionTimerId);isCorrectState=false}else{stopTimerClockAndEvaluate()}setHintText(`全 ${quizData.length} 問中 ${score} 問ノーミス正解！<br><br>${HINT_MASTER.status.sendPrompt}`);progressEl.textContent=score===quizData.length?HINT_MASTER.status.perfect:HINT_MASTER.status.finished;updateControlKeysState('finished');}
  else{setHintText(currentQuestionWrongCount===0?HINT_MASTER.status.correctFirst:HINT_MASTER.status.correctFixed);updateControlKeysState('cleared')}
 }
 function handleQuestionTimeout(){clearInterval(questionTimerId);showStepError(document.getElementById(isStepMode&&currentStep===1?'group-expression':'group-answer'));if(!isStepMode)setHintText(HINT_MASTER.timeout.default);else setHintText(HINT_MASTER.timeout.stepMode)}
@@ -3051,24 +3049,23 @@ function saveCurrentPracticeResult() {
             savePracticeProgress();
         }
 function renderMondaiGrid(){const wrap=document.getElementById("mondai-grid-wrap");if(!wrap)return;const info=document.getElementById("mondai-round-info");if(info)info.textContent=(roundState?roundState.currentRound:1)+"周目";wrap.innerHTML="";FIXED_PROBLEMS.forEach((q,i)=>{const status=practiceProgress[i]||0,unlocked=i===0||practiceProgress[i-1]>=1,b=document.createElement("button");b.type="button";b.disabled=!unlocked;b.className="grid-cell "+(!unlocked?"locked":status===2?"star-perfect":status===1?"star-mistake":"available");b.innerHTML=(status?'<span class="grid-cell-star '+(status===2?'star-perfect-mark':'star-mistake-mark')+'">'+(status===2?"★":"☆")+'</span>':"")+'<span class="grid-cell-num">'+((roundState.currentRound-1)*300+i+1)+'</span><span class="grid-cell-formula">'+q.html+'</span>';if(unlocked)b.setAttribute("onclick","startPractice("+i+")");wrap.appendChild(b)});const focus=getMondaiGridFocusIndex(),target=wrap.querySelectorAll(".grid-cell")[focus];if(target){target.focus();target.scrollIntoView({block:"nearest"})}updateMathJax([wrap])}
-function startPractice(index){
+function startPractice(index) {
  if(index>0&&practiceProgress[index-1]<1)return;
- if(!practiceMode){savedQuizData=quizData;savedCurrentQuestionIndex=currentQuestionIndex;const t=document.getElementById('timer-display'),b=document.getElementById('best-normal-display');savedTimerDisplayText=t?t.innerText:null;savedBestDisplayText=b?b.innerText:null;if(t)t.innerText='⏱️ --:--.-';if(b)b.innerText='ベストタイム(6問): --:--.-'}
- practiceMode=true;practiceCurrentIndex=index;quizData=[FIXED_PROBLEMS[index]];currentQuestionIndex=0;document.getElementById('timer-container-area').classList.add('practice-disabled');showScreen('screen-kentei');startQuizGame();
+ if (!practiceMode) {
+                savedQuizData = quizData;
+                savedCurrentQuestionIndex = currentQuestionIndex;
+            }
+practiceMode=true;practiceCurrentIndex=index;quizData=[FIXED_PROBLEMS[index]];currentQuestionIndex=0;document.getElementById('timer-container-area').classList.add('practice-disabled');showScreen('screen-kentei');startQuizGame();
 }
 function exitPracticeMode() {
             clearInterval(questionTimerId);
-            clearInterval(timerInterval);
-            practiceMode = false;
+practiceMode = false;
             practiceCurrentIndex = null;
             quizData = savedQuizData || generateQuizData();
             currentQuestionIndex = savedCurrentQuestionIndex || 0;
             gameStarted = false;
             isCompleted = false;
-            const timerDisplayEl = document.getElementById('timer-display');
-            const bestDisplayEl = document.getElementById('best-normal-display');
-            if (timerDisplayEl && savedTimerDisplayText !== null) timerDisplayEl.innerText = savedTimerDisplayText;
-            if (bestDisplayEl && savedBestDisplayText !== null) bestDisplayEl.innerText = savedBestDisplayText;
+
             const timerArea = document.getElementById('timer-container-area');
             if (timerArea) timerArea.classList.remove('practice-disabled');
             showStartLayout();
