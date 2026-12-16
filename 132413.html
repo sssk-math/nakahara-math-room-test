@@ -1214,7 +1214,7 @@
             </div>
             <div id="group-select-wrap" class="group-select-list"></div>
             <div style="text-align:center; margin-top:16px;">
-                <button class="btn-tutorial-hud-secondary" onclick="showScreen('screen-start')">←開始画面へ</button>
+                <button class="btn-tutorial-hud-secondary" onclick="showScreen('screen-start', 0)">←開始画面へ</button>
             </div>
         </div>
 
@@ -1250,7 +1250,7 @@
                 </div>
 
             </div>
-            <button class="btn-tutorial-hud-secondary" onclick="showScreen('screen-start')">←開始画面へ</button>
+            <button class="btn-tutorial-hud-secondary" onclick="showScreen('screen-start', 2)">←開始画面へ</button>
         </div>
 
         <div id="screen-settei" class="app-screen placeholder-screen" style="display:none;">
@@ -1259,7 +1259,7 @@
                 <button class="settei-reset-btn" onclick="openResetConfirm('mondai')">🗑️ 問題選択をリセットする</button>
                 <button class="settei-reset-btn" onclick="openResetConfirm('kiroku')">🗑️ 記録をリセットする</button>
             </div>
-            <button class="btn-tutorial-hud-secondary" onclick="showScreen('screen-start')">←開始画面へ</button>
+            <button class="btn-tutorial-hud-secondary" onclick="showScreen('screen-start', 3)">←開始画面へ</button>
         </div>
 
         <div id="reset-confirm-modal" class="reset-confirm-overlay" style="display:none;">
@@ -1427,7 +1427,7 @@
     const LESSON_CONFIG = {
         categoryTitle: '方程式',
         stepTitle: '異分母②',
-        version: 'ver.2',
+        version: 'ver.3',
         kenteiTimeLimitMs: 6 * 60 * 1000,
         questionTimeLimitSec: 45,
         kenteiProblemCount: 5,
@@ -1890,12 +1890,17 @@
     }
 
     /* --- 画面の切り替え（showScreen） --- */
-    function showScreen(screenId) {
+    function showScreen(screenId, startFocusIndex = 0) {
         document.querySelectorAll('.app-screen').forEach(el => {
             el.style.display = 'none';
         });
         const target = document.getElementById(screenId);
         if (target) target.style.display = 'flex';
+
+        // 開始画面へ戻る全経路で、表示後にメニューのフォーカスを復元する。
+        if (screenId === 'screen-start') {
+            scheduleInitialStartFocus(startFocusIndex);
+        }
     }
 
     /* --- MathJaxによる数式の再描画（updateMathJax） --- */
@@ -3983,8 +3988,7 @@ function buildTransCandidates(q) {
                     'screen-settei': 3
                 };
                 const startMenuIndex = startMenuIndexByScreen[visibleScreen.id] ?? 0;
-                showScreen('screen-start');
-                focusStartMenu(startMenuIndex);
+                showScreen('screen-start', startMenuIndex);
                 return;
             }
         }
@@ -4118,12 +4122,12 @@ function buildTransCandidates(q) {
 
     // Safari等で読み込み直後のfocus()が反映されない場合に備え、
     // 描画完了後にも開始画面の初期フォーカスを設定する。
-    function scheduleInitialStartFocus() {
+    function scheduleInitialStartFocus(index = 0) {
         if (document.getElementById('screen-start')?.style.display === 'none') return;
         requestAnimationFrame(() => {
             requestAnimationFrame(() => {
                 if (document.getElementById('screen-start')?.style.display !== 'none') {
-                    focusStartMenu(0);
+                    focusStartMenu(index);
                 }
             });
         });
