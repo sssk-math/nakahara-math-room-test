@@ -1167,7 +1167,7 @@
                 <div class="start-title-main">方程式</div>
                 <div class="start-title-sub">教材名を設定してください</div>
             </div>
-            <div class="version-label">ver.4</div>
+            <div class="version-label">ver.5</div>
             <div class="start-number-area">
                 <div class="number-field-wrapper" id="wrapper-area">
                     <input type="text" id="number-field" class="login-input" placeholder="生徒番号" readonly autocomplete="off">
@@ -1427,7 +1427,7 @@
     const LESSON_CONFIG = {
         categoryTitle: '方程式',
         stepTitle: '異分母②',
-        version: 'ver.4',
+        version: 'ver.5',
         kenteiTimeLimitMs: 6 * 60 * 1000,
         questionTimeLimitSec: 45,
         kenteiProblemCount: 5,
@@ -2413,8 +2413,19 @@
 
     /* --- 検定画面への移行（enterKenteiScreen） --- */
     function enterKenteiScreen() {
-        restartQuiz();
+        // 先に検定画面へ切り替え、画面描画後に検定問題を準備する。
         showScreen('screen-kentei');
+        window.setTimeout(() => {
+            try {
+                restartQuiz();
+            } catch (error) {
+                console.error('検定問題の準備に失敗しました:', error);
+                if (progressEl) progressEl.textContent = '検定問題の準備に失敗しました。ページを再読み込みしてください。';
+                const hint = document.getElementById('hint-text');
+                if (hint) hint.textContent = '問題の準備中にエラーが発生しました。';
+                updateControlKeysState('start');
+            }
+        }, 0);
     }
 
     /* --- グループの解放判定（isGroupUnlocked） --- */
