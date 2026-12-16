@@ -1427,7 +1427,7 @@
     const LESSON_CONFIG = {
     "categoryTitle": "方程式",
     "stepTitle": "小数をふくむ方程式",
-    "version": "ver.5",
+    "version": "ver.6",
     "kenteiTimeLimitMs": 360000,
     "questionTimeLimitSec": 45,
     "kenteiProblemCount": 6,
@@ -16141,8 +16141,18 @@ function buildTransCandidates(q) {
             const userRight = getUserAnswerBySide('clear-denom', 'right');
             if (!userLeft && !userRight) return;
             const clean = value => (value || '').replace(/^\\(([0-9x]+)\\)/, '$1').replace(/^\\+/, '');
-            if (clean(userLeft) === clean(q.clearDenomLeftAns) && clean(userRight) === clean(q.clearDenomRightAns)) advanceStage('clear-denom');
-            else { showStepError(document.getElementById('group-clear-denom')); document.getElementById('hint-text').innerHTML = getStageErrorHint(currentStage, q); }
+            // 倍数の正解は配列（例: ["×10", "×100"]）で保持される教材に対応する。
+            const toCandidates = value => Array.isArray(value)
+                ? value.filter(v => v != null && v !== '').map(clean)
+                : (value != null && value !== '' ? [clean(value)] : []);
+            const leftCandidates = toCandidates(q.clearDenomLeftAns);
+            const rightCandidates = toCandidates(q.clearDenomRightAns);
+            if (leftCandidates.includes(clean(userLeft)) && rightCandidates.includes(clean(userRight))) {
+                advanceStage('clear-denom');
+            } else {
+                showStepError(document.getElementById('group-clear-denom'));
+                document.getElementById('hint-text').innerHTML = getStageErrorHint(currentStage, q);
+            }
         }
         else if (['expansion', 'transposition', 'arrangement'].includes(currentStage)) {
             const stage = currentStage;
