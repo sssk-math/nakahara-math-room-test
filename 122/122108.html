@@ -1099,7 +1099,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.2.00</div>
+            <div class="version-label">ver.2.01</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">文字式の加減</div>
                 <div class="start-title-sub">Step8【Final】：文字式の和差</div>
@@ -2538,7 +2538,7 @@ function loadQuestion() {
             document.getElementById('math-preview-answer').innerHTML='<span style="color:#adb5bd; font-size:16px;">ここに答えを入力</span>';
             updateInputWidths(); updateControlKeysState('playing');
             const q=quizData[currentQuestionIndex];
-            progressEl.textContent=practiceMode?'問題番号 '+((roundState ? roundState.currentRound - 1 : 0) * 320 + practiceCurrentIndex + 1):`第 ${currentQuestionIndex+1} 問 / 全 6 問`;
+            progressEl.textContent=practiceMode?'問題 '+(((roundState ? roundState.currentRound : 1)-1)*320+practiceCurrentIndex+1)+' / 全 '+((roundState ? roundState.currentRound : 1)*320)+' 問':`第 ${currentQuestionIndex+1} 問 / 全 6 問`;
             formulaBox.innerHTML=q.html; updateMathJax([formulaBox]);
             document.getElementById('hint-text').innerHTML=practiceMode?HINT_MASTER.status.initial:'目指せ！パーフェクト！';
             setTimeout(()=>{focusDefaultNode('math-editor-formulation');refreshMathJaxPreview();},50);
