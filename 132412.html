@@ -1167,7 +1167,7 @@
                 <div class="start-title-main">方程式</div>
                 <div class="start-title-sub">教材名を設定してください</div>
             </div>
-            <div class="version-label">ver.6</div>
+            <div class="version-label">ver.7</div>
             <div class="start-number-area">
                 <div class="number-field-wrapper" id="wrapper-area">
                     <input type="text" id="number-field" class="login-input" placeholder="生徒番号" readonly autocomplete="off">
@@ -1427,7 +1427,7 @@
     const LESSON_CONFIG = {
         categoryTitle: '方程式',
         stepTitle: '異分母①',
-        version: 'ver.6',
+        version: 'ver.7',
         kenteiTimeLimitMs: 6 * 60 * 1000,
         questionTimeLimitSec: 45,
         kenteiProblemCount: 4,
@@ -3309,7 +3309,7 @@ function isCurrentStageEmpty() {
 
         const q = quizData[currentQuestionIndex];
         progressEl.textContent = practiceMode
-            ? `問題 ${practiceCurrentIndex + 1} / ${GROUP_INFO[practiceCurrentGroup].total}`
+            ? `問題 ${practiceCurrentIndex + 1} / 全 ${GROUP_INFO[practiceCurrentGroup].total} 問`
             : `第 ${currentQuestionIndex + 1} 問 / 全 ${QUESTION_COUNT} 問`;
         
         formulaBox.innerHTML = `
