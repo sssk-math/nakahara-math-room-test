@@ -876,11 +876,9 @@
             font-size: 18px;
             color: #888;
         }
-        /* --- 検定画面：問題選択モード中はタイマー等を見た目だけ残してグレーアウト --- */
+        /* 問題選択の演習ではタイマーを使用しないため、タイマー欄を非表示にする */
         .practice-disabled {
-            opacity: 0.4;
-            pointer-events: none;
-            filter: grayscale(60%);
+            display: none !important;
         }
 
         /* --- 問題選択：進捗カウント表示 --- */
@@ -1108,7 +1106,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.17</div>
+            <div class="version-label">ver.18</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">文字式の加減</div>
                 <div class="start-title-sub">Step4：3項の同類項</div>
@@ -3233,15 +3231,8 @@ function startPractice(index) {
             if (!practiceMode) {
                 savedQuizData = quizData;
                 savedCurrentQuestionIndex = currentQuestionIndex;
-
-                const timerDisplayEl = document.getElementById('timer-display');
-                const bestDisplayEl = document.getElementById('best-normal-display');
-                savedTimerDisplayText = timerDisplayEl ? timerDisplayEl.innerText : null;
-                savedBestDisplayText = bestDisplayEl ? bestDisplayEl.innerText : null;
-                if (timerDisplayEl) timerDisplayEl.innerText = '⏱️ --:--.-';
-                if (bestDisplayEl) bestDisplayEl.innerText = 'ベストタイム(6問): --:--.-';
             }
-            practiceMode = true;
+practiceMode = true;
             practiceCurrentIndex = index;
             quizData = [FIXED_PROBLEMS[index]];
             currentQuestionIndex = 0;
@@ -3255,17 +3246,13 @@ function startPractice(index) {
 
 function exitPracticeMode() {
             clearInterval(questionTimerId);
-            clearInterval(timerInterval);
-            practiceMode = false;
+practiceMode = false;
             practiceCurrentIndex = null;
             quizData = savedQuizData || generateQuizData();
             currentQuestionIndex = savedCurrentQuestionIndex || 0;
             gameStarted = false;
             isCompleted = false;
-            const timerDisplayEl = document.getElementById('timer-display');
-            const bestDisplayEl = document.getElementById('best-normal-display');
-            if (timerDisplayEl && savedTimerDisplayText !== null) timerDisplayEl.innerText = savedTimerDisplayText;
-            if (bestDisplayEl && savedBestDisplayText !== null) bestDisplayEl.innerText = savedBestDisplayText;
+
             const timerArea = document.getElementById('timer-container-area');
             if (timerArea) timerArea.classList.remove('practice-disabled');
             showStartLayout();
