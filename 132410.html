@@ -1424,7 +1424,7 @@
        ※問題データの形式は、132414.html の問題オブジェクトを参照。
        ※このテンプレートは未設定のひな形です。設定を入れるまで問題は開始できません。
     */
-    const LESSON_CONFIG = {categoryTitle:'方程式',stepTitle:'分数が1つ',version: 'ver.4',kenteiTimeLimitMs:6*60*1000,questionTimeLimitSec:30,kenteiProblemCount:6,kenteiGroups:['A'],kenteiProblems:Array.from({length:6},()=>({})),groups:{A:{label:'問題選択',desc:'片方のみ分数の方程式',patternsPerSet:4,total:320,problems:[
+    const LESSON_CONFIG = {categoryTitle:'方程式',stepTitle:'分数が1つ',version: 'ver.5',kenteiTimeLimitMs:6*60*1000,questionTimeLimitSec:30,kenteiProblemCount:6,kenteiGroups:['A'],kenteiProblems:Array.from({length:6},()=>({})),groups:{A:{label:'問題選択',desc:'片方のみ分数の方程式',patternsPerSet:4,total:320,problems:[
 {leftPart:'\\frac{9}{7}x+2',rightPart:'x+4',clearDenomLeftAns:'×7',clearDenomRightAns:'×7',expLeftList:['9x+14','14+9x'],expRightList:['7x+28','28+7x'],transLeftList:['9x-7x','-7x+9x'],transRightList:['28-14','-14+28'],arrLeftAns:'2x',arrRightAns:'14',answer:'7'},
 {leftPart:'\\frac{5}{2}x+8',rightPart:'2+x',clearDenomLeftAns:'×2',clearDenomRightAns:'×2',expLeftList:['5x+16','16+5x'],expRightList:['2x+4','4+2x'],transLeftList:['5x-2x','-2x+5x'],transRightList:['4-16','-16+4'],arrLeftAns:'3x',arrRightAns:'-12',answer:'-4'},
 {leftPart:'4+\\frac{7}{2}x',rightPart:'2x+7',clearDenomLeftAns:'×2',clearDenomRightAns:'×2',expLeftList:['7x+8','8+7x'],expRightList:['4x+14','14+4x'],transLeftList:['7x-4x','-4x+7x'],transRightList:['14-8','-8+14'],arrLeftAns:'3x',arrRightAns:'6',answer:'2'},
@@ -3760,7 +3760,16 @@ function buildTransCandidates(q) {
     const getRandomIntEx=(min,max,excludeZero=true)=>{let r;do{r=Math.floor(Math.random()*(max-min+1))+min;}while(excludeZero&&r===0);return r;};
 const formatTermFrac=(n,d,isX,isFirst)=>{if(n===0)return "";let sign=(n*d<0)?"-":(isFirst?"":"+");n=Math.abs(n);d=Math.abs(d);let xStr=isX?"x":"";let valStr="";if(d===1)valStr=(isX&&n===1)?"":n;else valStr=String.raw`\frac{${n}}{${d}}`;return `${sign}${valStr}${xStr}`;};
 const formatPolySimple=(a,b)=>formatPoly(a,b);
-const buildExp=(a,b)=>buildExpFromTerms(a,b);
+const buildExp = (coeffX, constTerm) => {
+        if (coeffX === 0) return [formatCoeffTerm(constTerm, false, true)];
+        if (constTerm === 0) return [formatCoeffTerm(coeffX, true, true)];
+
+        const order1 = formatCoeffTerm(coeffX, true, true) + formatCoeffTerm(constTerm, false, false);
+        const order2 = formatCoeffTerm(constTerm, false, true) + formatCoeffTerm(coeffX, true, false);
+        return [order1, order2];
+    };
+
+    // ステップ③：左辺(xの項)の移項順列生成
 function generateQuizData() {
         // 1グループぶんの問題を生成する内部関数
         // form: 1(ax+b=cx+d) / 3(ax=cx+d) / 5(ax+b=cx)、fracSide: 'a' or 'c'
