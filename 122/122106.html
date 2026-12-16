@@ -3197,7 +3197,7 @@ function exitPracticeMode() {
 function saveCurrentPracticeResult() {
             const idx = practiceCurrentIndex;
             if (idx === null || idx === undefined) return;
-            const star = currentQuestionWrongCount > 0 ? 1 : 2;
+            const star = (currentQuestionWrongCount > 0 || isStepMode) ? 1 : 2;
             practiceProgress[idx] = Math.max(practiceProgress[idx] || 0, star);
             savePracticeProgress();
         }
