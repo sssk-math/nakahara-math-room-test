@@ -1107,7 +1107,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.2.00</div>
+            <div class="version-label">ver.2.01</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">文字式の加減</div>
                 <div class="start-title-sub">Step7：文字式の差</div>
@@ -2990,7 +2990,7 @@ function showStartLayout(){
  if(!practiceMode)document.getElementById('timer-display').textContent='⏱️ 00:00.0';
  resultMsgEl.textContent='';updateControlKeysState('start');refreshMathJaxPreview();
 }
-function loadQuestion(){isCompleted=false;isCorrectState=false;currentQuestionWrongCount=0;currentStep=1;isStepMode=false;activeEditorId='math-editor-answer';const q=quizData[currentQuestionIndex],eg=document.getElementById('group-expression'),ag=document.getElementById('group-answer');eg.style.display='none';eg.className='input-box-group';ag.className='input-box-group active-focus';document.getElementById('badge-expression').textContent='入力中';document.getElementById('badge-answer').textContent='入力中';for(const id of ['math-editor-expression','math-editor-answer']){const ed=document.getElementById(id);ed.innerHTML='';ed.classList.remove('wide-fraction-mode');createTextBlock(ed,'')}progressEl.textContent=practiceMode?'問題 '+((roundState.currentRound-1)*300+practiceCurrentIndex+1)+' / 全 '+(roundState.currentRound*300)+' 問':'第 '+(currentQuestionIndex+1)+' 問 / 全 6 問';formulaBox.innerHTML=q.html;updateMathJax([formulaBox]);setHintText(HINT_MASTER.status.initial);document.getElementById('math-preview-expression').innerHTML='<span style="color:#adb5bd;font-size:16px;">ここに途中式を入力</span>';document.getElementById('math-preview-answer').innerHTML='<span style="color:#adb5bd;font-size:16px;">ここに答えを入力</span>';updateControlKeysState('playing');setTimeout(()=>{focusDefaultNode('math-editor-answer');refreshMathJaxPreview()},30);startQuestionTimer()}
+function loadQuestion(){isCompleted=false;isCorrectState=false;currentQuestionWrongCount=0;currentStep=1;isStepMode=false;activeEditorId='math-editor-answer';const q=quizData[currentQuestionIndex],eg=document.getElementById('group-expression'),ag=document.getElementById('group-answer');eg.style.display='none';eg.className='input-box-group';ag.className='input-box-group active-focus';document.getElementById('badge-expression').textContent='入力中';document.getElementById('badge-answer').textContent='入力中';for(const id of ['math-editor-expression','math-editor-answer']){const ed=document.getElementById(id);ed.innerHTML='';ed.classList.remove('wide-fraction-mode');createTextBlock(ed,'')}progressEl.textContent=practiceMode?'問題 '+(((roundState ? roundState.currentRound : 1)-1)*300+practiceCurrentIndex+1)+' / 全 '+((roundState ? roundState.currentRound : 1)*300)+' 問':'第 '+(currentQuestionIndex+1)+' 問 / 全 6 問';formulaBox.innerHTML=q.html;updateMathJax([formulaBox]);setHintText(HINT_MASTER.status.initial);document.getElementById('math-preview-expression').innerHTML='<span style="color:#adb5bd;font-size:16px;">ここに途中式を入力</span>';document.getElementById('math-preview-answer').innerHTML='<span style="color:#adb5bd;font-size:16px;">ここに答えを入力</span>';updateControlKeysState('playing');setTimeout(()=>{focusDefaultNode('math-editor-answer');refreshMathJaxPreview()},30);startQuestionTimer()}
 function startQuizGame(){window.isAlreadySubmitted=false;gameStarted=true;score=0;currentQuestionIndex=0;if(numberField)numberField.disabled=true;if(tooltip)tooltip.classList.remove('show');startTimerClock();loadQuestion();if(actionBtn)actionBtn.className='key action-btn judge-mode'}
 function showStepError(group){
  currentQuestionWrongCount++;
@@ -3036,7 +3036,7 @@ function checkAnswer(){
  if(document.activeElement)document.activeElement.blur();
  if(currentQuestionWrongCount===0){score++;if(!practiceMode){correctStreakCount++;maxStreakCount=Math.max(maxStreakCount,correctStreakCount);saveKenteiRecords()}}
  if(practiceMode)saveCurrentPracticeResult();
- if(currentQuestionIndex===quizData.length-1){if(practiceMode){clearInterval(questionTimerId);isCorrectState=false}else{stopTimerClockAndEvaluate()}setHintText(`全 ${quizData.length} 問中 ${score} 問ノーミス正解！<br><br>${HINT_MASTER.status.sendPrompt}`);progressEl.textContent=score===quizData.length?HINT_MASTER.status.perfect:HINT_MASTER.status.finished;updateControlKeysState('finished');}
+ if(!practiceMode&&currentQuestionIndex===quizData.length-1){stopTimerClockAndEvaluate();setHintText(`全 ${quizData.length} 問中 ${score} 問ノーミス正解！<br><br>${HINT_MASTER.status.sendPrompt}`);progressEl.textContent=score===quizData.length?HINT_MASTER.status.perfect:HINT_MASTER.status.finished;updateControlKeysState('finished');}
  else{setHintText(currentQuestionWrongCount===0?HINT_MASTER.status.correctFirst:HINT_MASTER.status.correctFixed);updateControlKeysState('cleared')}
 }
 function handleQuestionTimeout(){clearInterval(questionTimerId);showStepError(document.getElementById(isStepMode&&currentStep===1?'group-expression':'group-answer'));if(!isStepMode)setHintText(HINT_MASTER.timeout.default);else setHintText(HINT_MASTER.timeout.stepMode)}
