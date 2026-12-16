@@ -1099,7 +1099,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.21</div>
+            <div class="version-label">ver.22</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">文字式の加減</div>
                 <div class="start-title-sub">Step1：同類項の和</div>
@@ -1136,7 +1136,7 @@
             </div>
             </div>
             <div class="start-menu">
-                <button class="start-menu-btn" onclick="showScreen('screen-mondai'); renderMondaiGrid();">📚 問題選択</button>
+                <button class="start-menu-btn" onclick="openMondaiScreen()">📚 問題選択</button>
                 <button class="start-menu-btn" onclick="enterKenteiScreen()">📝 検定</button>
                 <button class="start-menu-btn" onclick="showScreen('screen-kiroku'); renderKirokuScreen();">🏆 記録</button>
                 <button class="start-menu-btn" onclick="showScreen('screen-settei')">⚙️ 設定</button>
@@ -1146,6 +1146,7 @@
         <div id="screen-mondai" class="app-screen" style="display:none;">
             <div class="sub-screen-header">
                 <h1>📚 問題選択</h1>
+                <div id="mondai-round-info" style="font-size:14px; font-weight:bold; margin-top:4px;">第1周目　1〜320問</div>
             </div>
             <div id="mondai-grid-wrap" class="mondai-grid is-122108"></div>
             <div style="text-align:center; margin-top:8px;">
@@ -1156,6 +1157,9 @@
         <div id="screen-kiroku" class="app-screen" style="display:none; align-items:center; justify-content:center; gap:20px;">
             <div class="sub-screen-header"><h1>🏆 記録</h1></div>
             <div class="kiroku-cards">
+                <div class="kiroku-card" id="kiroku-round-records">
+                    <div class="kiroku-card-label">周回記録（現在：第1周目）</div>
+                </div>
                 <div class="kiroku-card">
                     <div class="kiroku-card-label">問題選択：クリア問題数</div>
                     <div class="kiroku-card-value" id="kiroku-mondai-count">★：0問／☆：0問</div>
@@ -1654,6 +1658,8 @@
         let practiceMode              = false;
         let practiceCurrentIndex      = null;
         let practiceProgress          = [];   // 0=未挑戦, 1=ミスありクリア, 2=ノーミスクリア（★）
+        let roundState                 = null;
+        const ROUND_STORAGE_KEY        = 'mojishiki_kagen_step8_round_state_v1';
         let savedQuizData              = null;
         let savedCurrentQuestionIndex  = 0;
         let savedTimerDisplayText      = null;
@@ -2524,7 +2530,7 @@ function loadQuestion() {
             document.getElementById('math-preview-answer').innerHTML='<span style="color:#adb5bd; font-size:16px;">ここに答えを入力</span>';
             updateInputWidths(); updateControlKeysState('playing');
             const q=quizData[currentQuestionIndex];
-            progressEl.textContent=practiceMode?`問題 ${practiceCurrentIndex+1} / ${FIXED_PROBLEMS.length}`:`第 ${currentQuestionIndex+1} 問 / 全 6 問`;
+            progressEl.textContent=practiceMode?'問題番号 '+((roundState ? roundState.currentRound - 1 : 0) * 320 + practiceCurrentIndex + 1):`第 ${currentQuestionIndex+1} 問 / 全 6 問`;
             formulaBox.innerHTML=q.html; updateMathJax([formulaBox]);
             document.getElementById('hint-text').innerHTML=practiceMode?HINT_MASTER.status.initial:'目指せ！パーフェクト！';
             setTimeout(()=>{focusDefaultNode('math-editor-formulation');refreshMathJaxPreview();},50);
@@ -3123,8 +3129,8 @@ function build122108Question(patternId, values) {
   const formulation = "(" + firstExpr + ")" + (isAdd ? "+" : "-") + "(" + secondExpr + ")";
   return { html, formulation, intermediate, ansStep: intermediate, answer, pattern: String(patternId), group: 0, coefficients: { A, B, C, D } };
 }
-function build122108Problems() {
-  const random = make122108Random(122108320);
+function build122108Problems(seed = 122108320) {
+  const random = make122108Random(seed);
   const used = new Set();
   const problems = [];
   function tupleFor(group) {
@@ -3178,7 +3184,251 @@ function generateQuizData() {
   return [p1, ...candidates.slice(0,5).map(item => build122108Question(item.id,item.values))];
 }
 
-const FIXED_PROBLEMS = build122108Problems();
+let FIXED_PROBLEMS = build122108Problems();
+
+function isCurrentRoundAllPerfect() {
+    return Array.isArray(practiceProgress) && practiceProgress.length === 320
+        && practiceProgress.every(function(status) { return status === 2; });
+}
+function updateCurrentRoundRecord() {
+    if (!roundState) return;
+    if (!Array.isArray(roundState.roundRecords)) roundState.roundRecords = [];
+    var perfectCount = practiceProgress.filter(function(status) { return status === 2; }).length;
+    var mistakeCount = practiceProgress.filter(function(status) { return status === 1; }).length;
+    var record = roundState.roundRecords.find(function(item) { return item.round === roundState.currentRound; });
+    if (!record) {
+        record = { round: roundState.currentRound, perfectCount: 0, mistakeCount: 0 };
+        roundState.roundRecords.push(record);
+    }
+    record.perfectCount = perfectCount;
+    record.mistakeCount = mistakeCount;
+    roundState.completed = isCurrentRoundAllPerfect();
+}
+function loadPracticeProgress() {
+    var migratedProgress = new Array(320).fill(0);
+    try {
+        var savedRoundRaw = localStorage.getItem(ROUND_STORAGE_KEY);
+        if (savedRoundRaw) {
+            var savedRound = JSON.parse(savedRoundRaw);
+            if (savedRound && savedRound.schemaVersion === 1
+                && Number.isInteger(savedRound.currentRound) && savedRound.currentRound >= 1
+                && Array.isArray(savedRound.questions) && savedRound.questions.length === 320
+                && Array.isArray(savedRound.progress) && savedRound.progress.length === 320
+                && savedRound.questions.every(function(q) {
+                    return q && typeof q.html === 'string' && typeof q.formulation === 'string'
+                        && typeof q.answer === 'string' && q.coefficients;
+                })) {
+                roundState = savedRound;
+                if (!Array.isArray(roundState.roundRecords)) roundState.roundRecords = [];
+                FIXED_PROBLEMS = roundState.questions;
+                practiceProgress = roundState.progress.map(function(value) {
+                    return value === 2 ? 2 : value === 1 ? 1 : 0;
+                });
+                updateCurrentRoundRecord();
+                savePracticeProgress();
+                return;
+            }
+        }
+    } catch (e) {
+        // 新形式の読み込みに失敗しても、既存データは削除しない
+    }
+    try {
+        var currentRaw = localStorage.getItem(PRACTICE_PROGRESS_KEY);
+        var currentData = currentRaw ? JSON.parse(currentRaw) : null;
+        if (Array.isArray(currentData) && currentData.length === 320) {
+            migratedProgress = currentData.map(function(value) {
+                return value === 2 ? 2 : value === 1 ? 1 : 0;
+            });
+        } else {
+            var legacyRaw = localStorage.getItem(LEGACY_PRACTICE_PROGRESS_KEY);
+            var legacyData = legacyRaw ? JSON.parse(legacyRaw) : null;
+            if (Array.isArray(legacyData) && legacyData.length === 320) {
+                migratedProgress = legacyData.map(function(value) {
+                    return value === 2 ? 2 : value === 1 ? 1 : 0;
+                });
+            }
+        }
+    } catch (e) {
+        // 読み込み失敗時は初期状態を利用し、旧データには触れない
+    }
+    roundState = {
+        schemaVersion: 1,
+        currentRound: 1,
+        questions: FIXED_PROBLEMS,
+        progress: migratedProgress,
+        roundRecords: [],
+        completed: false
+    };
+    practiceProgress = migratedProgress;
+    updateCurrentRoundRecord();
+    savePracticeProgress();
+}
+function savePracticeProgress() {
+    if (!roundState) return;
+    try {
+        roundState.questions = FIXED_PROBLEMS;
+        roundState.progress = practiceProgress.slice();
+        updateCurrentRoundRecord();
+        localStorage.setItem(ROUND_STORAGE_KEY, JSON.stringify(roundState));
+    } catch (e) {
+        // 保存に失敗しても旧保存キーを変更・削除しない
+    }
+}
+function resetPracticeProgress() {
+    FIXED_PROBLEMS = build122108Problems(122108320);
+    practiceProgress = new Array(320).fill(0);
+    roundState = {
+        schemaVersion: 1,
+        currentRound: 1,
+        questions: FIXED_PROBLEMS,
+        progress: practiceProgress.slice(),
+        roundRecords: [],
+        completed: false
+    };
+    savePracticeProgress();
+    var roundInfo = document.getElementById('mondai-round-info');
+    if (roundInfo) roundInfo.textContent = '第1周目　1〜320問';
+}
+function makeNextRoundQuestions() {
+    var previousKeys = new Set((roundState.questions || []).map(function(q) {
+        return q.pattern + '|' + [q.coefficients.A, q.coefficients.B, q.coefficients.C, q.coefficients.D].join(',');
+    }));
+    var bestQuestions = null;
+    var bestNewCount = -1;
+    for (var attempt = 0; attempt < 4; attempt++) {
+        var seed = (Date.now() + Math.floor(Math.random() * 0x7fffffff) + attempt * 7919) >>> 0;
+        var candidate = build122108Problems(seed);
+        var newCount = candidate.reduce(function(count, q) {
+            var key = q.pattern + '|' + [q.coefficients.A, q.coefficients.B, q.coefficients.C, q.coefficients.D].join(',');
+            return count + (previousKeys.has(key) ? 0 : 1);
+        }, 0);
+        if (newCount > bestNewCount) {
+            bestQuestions = candidate;
+            bestNewCount = newCount;
+        }
+        if (newCount === 320) break;
+    }
+    return bestQuestions || build122108Problems((Date.now() ^ 0x122108) >>> 0);
+}
+function beginNextRound() {
+    if (!roundState || !isCurrentRoundAllPerfect()) return;
+    var nextQuestions = makeNextRoundQuestions();
+    roundState.currentRound += 1;
+    roundState.questions = nextQuestions;
+    roundState.progress = new Array(320).fill(0);
+    roundState.completed = false;
+    FIXED_PROBLEMS = nextQuestions;
+    practiceProgress = roundState.progress.slice();
+    savePracticeProgress();
+}
+function openMondaiScreen() {
+    if (roundState && roundState.completed && isCurrentRoundAllPerfect()) {
+        var accepted = window.confirm('新しい周回に入りますか？\n前の周回には戻れません');
+        if (accepted) beginNextRound();
+    }
+    showScreen('screen-mondai');
+    renderMondaiGrid();
+}
+function getMondaiGridFocusIndex() {
+    var allCleared = practiceProgress.length === FIXED_PROBLEMS.length
+        && practiceProgress.every(function(status) { return status >= 1; });
+    if (allCleared) {
+        var firstMistakeIndex = practiceProgress.findIndex(function(status) { return status === 1; });
+        return firstMistakeIndex >= 0 ? firstMistakeIndex : 0;
+    }
+    var focusIndex = 0;
+    for (var i = 0; i < FIXED_PROBLEMS.length; i++) {
+        var unlocked = i === 0 || practiceProgress[i - 1] >= 1;
+        if (unlocked) focusIndex = i;
+    }
+    return focusIndex;
+}
+function renderMondaiGrid() {
+    var wrap = document.getElementById('mondai-grid-wrap');
+    if (!wrap) return;
+    var roundInfo = document.getElementById('mondai-round-info');
+    if (roundInfo && roundState) {
+        var firstNumber = (roundState.currentRound - 1) * 320 + 1;
+        var lastNumber = roundState.currentRound * 320;
+        roundInfo.textContent = '第' + roundState.currentRound + '周目　' + firstNumber + '〜' + lastNumber + '問';
+    }
+    var html = '';
+    for (var i = 0; i < FIXED_PROBLEMS.length; i++) {
+        var status = practiceProgress[i] || 0;
+        var unlocked = i === 0 || practiceProgress[i - 1] >= 1;
+        var cellClass = 'grid-cell';
+        var starHtml = '';
+        if (!unlocked) {
+            cellClass += ' locked';
+        } else if (status === 2) {
+            cellClass += ' star-perfect';
+            starHtml = '<span class="grid-cell-star star-perfect-mark">★</span>';
+        } else if (status === 1) {
+            cellClass += ' star-mistake';
+            starHtml = '<span class="grid-cell-star star-mistake-mark">☆</span>';
+        } else {
+            cellClass += ' available';
+        }
+        var disabledAttr = unlocked ? '' : 'disabled';
+        var onclickAttr = unlocked ? 'onclick="startPractice(' + i + ')"' : '';
+        var globalNumber = (roundState.currentRound - 1) * 320 + i + 1;
+        html += '<button type="button" class="' + cellClass + '" ' + onclickAttr + ' ' + disabledAttr + '>'
+            + starHtml + '<span class="grid-cell-num">' + globalNumber + '</span>'
+            + '<span class="grid-cell-formula">' + FIXED_PROBLEMS[i].html + '</span></button>';
+    }
+    wrap.innerHTML = html;
+    var focusIndex = getMondaiGridFocusIndex();
+    var focusTarget = wrap.querySelectorAll('.grid-cell')[focusIndex];
+    if (focusTarget) {
+        focusTarget.focus();
+        focusTarget.scrollIntoView({ block: 'nearest' });
+    }
+    updateMathJax([wrap]);
+}
+function saveCurrentPracticeResult() {
+    var idx = practiceCurrentIndex;
+    if (idx === null || idx === undefined) return;
+    var star = (currentQuestionWrongCount > 0 || isStepMode) ? 1 : 2;
+    var prev = practiceProgress[idx] || 0;
+    practiceProgress[idx] = Math.max(prev, star);
+    savePracticeProgress();
+}
+function advancePracticeToNext() {
+    saveCurrentPracticeResult();
+    var nextIndex = practiceCurrentIndex + 1;
+    if (nextIndex < FIXED_PROBLEMS.length) {
+        startPractice(nextIndex);
+    } else {
+        var roundIsPerfect = isCurrentRoundAllPerfect();
+        exitPracticeMode();
+        if (roundIsPerfect) {
+            showScreen('screen-start');
+        } else {
+            showScreen('screen-mondai');
+            renderMondaiGrid();
+        }
+    }
+}
+function renderKirokuScreen() {
+    var perfectCount = practiceProgress.filter(function(status) { return status === 2; }).length;
+    var mistakeCount = practiceProgress.filter(function(status) { return status === 1; }).length;
+    var mondaiCountEl = document.getElementById('kiroku-mondai-count');
+    if (mondaiCountEl) mondaiCountEl.textContent = '★：' + perfectCount + '問／☆：' + mistakeCount + '問';
+    var roundEl = document.getElementById('kiroku-round-records');
+    if (roundEl && roundState) {
+        var records = (roundState.roundRecords || []).slice().sort(function(a, b) { return a.round - b.round; });
+        roundEl.innerHTML = '<div class="kiroku-card-label">周回記録（現在：第' + roundState.currentRound + '周目）</div>'
+            + records.map(function(item) {
+                return '<div class="kiroku-card-value">第' + item.round + '周目　★：'
+                    + item.perfectCount + '問／☆：' + item.mistakeCount + '問</div>';
+            }).join('');
+    }
+    var bestTimeEl = document.getElementById('kiroku-best-time');
+    if (bestTimeEl) bestTimeEl.textContent = bestNormalTimeMs !== null ? formatMs(bestNormalTimeMs) : '--:--.-';
+    var streakEl = document.getElementById('kiroku-streak');
+    if (streakEl) streakEl.textContent = '現在：' + correctStreakCount + '問／最高：' + maxStreakCount + '問';
+}
+
 </script>
 </body>
 </html>
