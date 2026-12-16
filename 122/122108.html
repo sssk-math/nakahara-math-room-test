@@ -1099,7 +1099,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.2.05</div>
+            <div class="version-label">ver.2.06</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">文字式の加減</div>
                 <div class="start-title-sub">122108.文字式の加減のまとめ</div>
@@ -3184,20 +3184,6 @@ function resetPracticeProgress() {
     savePracticeProgress();
     var roundInfo = document.getElementById('mondai-round-info');
     if (roundInfo) roundInfo.textContent = '1周目';
-}
-function getMondaiGridFocusIndex() {
-    var allCleared = practiceProgress.length === FIXED_PROBLEMS.length
-        && practiceProgress.every(function(status) { return status >= 1; });
-    if (allCleared) {
-        var firstMistakeIndex = practiceProgress.findIndex(function(status) { return status === 1; });
-        return firstMistakeIndex >= 0 ? firstMistakeIndex : 0;
-    }
-    var focusIndex = 0;
-    for (var i = 0; i < FIXED_PROBLEMS.length; i++) {
-        var unlocked = i === 0 || practiceProgress[i - 1] >= 1;
-        if (unlocked) focusIndex = i;
-    }
-    return focusIndex;
 }
 function renderMondaiGrid() {
     var wrap = document.getElementById('mondai-grid-wrap');
