@@ -1099,7 +1099,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.28</div>
+            <div class="version-label">ver.29</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">文字式の加減</div>
                 <div class="start-title-sub">Step1：同類項の和</div>
@@ -1549,9 +1549,7 @@
                 visibleScreen.id === 'screen-kentei' &&
                 practiceMode && isCompleted) {
                 e.preventDefault();
-                exitPracticeMode();
-                showScreen('screen-mondai');
-                renderMondaiGrid();
+                recordPracticeResult();
                 return;
             }
 
@@ -1872,9 +1870,13 @@ function confirmReset() {
 
 function goBackFromKentei() {
             if (practiceMode) {
-                exitPracticeMode();
-                showScreen('screen-mondai');
-                renderMondaiGrid();
+                if (isCompleted) {
+                    recordPracticeResult();
+                } else {
+                    exitPracticeMode();
+                    showScreen('screen-mondai');
+                    renderMondaiGrid();
+                }
             } else {
                 showScreen('screen-start');
             }
@@ -2913,30 +2915,35 @@ function startPractice(index) {
         }
 
 function exitPracticeMode() {
+            clearInterval(questionTimerId);
+            clearInterval(timerInterval);
             practiceMode = false;
             practiceCurrentIndex = null;
             quizData = savedQuizData || generateQuizData();
             currentQuestionIndex = savedCurrentQuestionIndex || 0;
             gameStarted = false;
             isCompleted = false;
-
             const timerDisplayEl = document.getElementById('timer-display');
             const bestDisplayEl = document.getElementById('best-normal-display');
             if (timerDisplayEl && savedTimerDisplayText !== null) timerDisplayEl.innerText = savedTimerDisplayText;
             if (bestDisplayEl && savedBestDisplayText !== null) bestDisplayEl.innerText = savedBestDisplayText;
-
             const timerArea = document.getElementById('timer-container-area');
             if (timerArea) timerArea.classList.remove('practice-disabled');
-
             showStartLayout();
         }
 
 
 function recordPracticeResult() {
+            if (!practiceMode || !isCompleted) return;
             saveCurrentPracticeResult();
+            const allPerfect = isCurrentRoundAllPerfect();
             exitPracticeMode();
-            showScreen('screen-mondai');
-            renderMondaiGrid();
+            if (allPerfect) {
+                showScreen('screen-start');
+            } else {
+                showScreen('screen-mondai');
+                renderMondaiGrid();
+            }
         }
 
 
@@ -3244,13 +3251,14 @@ function renderMondaiGrid() {
     updateMathJax([wrap]);
 }
 function saveCurrentPracticeResult() {
-    var idx = practiceCurrentIndex;
-    if (idx === null || idx === undefined) return;
-    var star = (currentQuestionWrongCount > 0 || isStepMode) ? 1 : 2;
-    var prev = practiceProgress[idx] || 0;
-    practiceProgress[idx] = Math.max(prev, star);
-    savePracticeProgress();
-}
+            if (!practiceMode || !isCompleted) return;
+            const idx = practiceCurrentIndex;
+            if (idx === null || idx === undefined) return;
+            const star = (currentQuestionWrongCount > 0 || isStepMode) ? 1 : 2;
+            const prev = practiceProgress[idx] || 0;
+            practiceProgress[idx] = Math.max(prev, star);
+            savePracticeProgress();
+        }
 function advancePracticeToNext() {
     saveCurrentPracticeResult();
     var nextIndex = practiceCurrentIndex + 1;
