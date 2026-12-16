@@ -1167,7 +1167,7 @@
                 <div class="start-title-main">方程式</div>
                 <div class="start-title-sub">教材名を設定してください</div>
             </div>
-            <div class="version-label">ver.1</div>
+            <div class="version-label">ver.2</div>
             <div class="start-number-area">
                 <div class="number-field-wrapper" id="wrapper-area">
                     <input type="text" id="number-field" class="login-input" placeholder="生徒番号" readonly autocomplete="off">
@@ -15942,10 +15942,10 @@ function isCurrentStageEmpty() {
 
         gameStarted = false;
         isCompleted = false;
-        progressEl.textContent = "スタートボタンを押してください";
+        progressEl.textContent = practiceMode ? "スタートボタンを押してください" : `第-問/全${QUESTION_COUNT}問`;
         formulaBox.innerHTML = practiceMode
             ? `<span style="color:#aaa; font-size:24px;">【スタート】を押して挑戦しよう</span>`
-            : `<span style="color:#aaa; font-size:24px;">生徒番号を入力→【スタート】</span>`;
+            : `<span style="color:#aaa; font-size:24px;">【スタート(Enter)】で開始</span>`;
         document.getElementById('hint-text').innerHTML = HINT_DATA.start;
 
         ACTIVE_STAGES.forEach(s => resetStageSideLocks(s));
