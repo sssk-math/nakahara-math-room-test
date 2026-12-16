@@ -1427,7 +1427,7 @@
     const LESSON_CONFIG = {
         categoryTitle: '方程式',
         stepTitle: '異分母①',
-        version: 'ver.4',
+        version: 'ver.5',
         kenteiTimeLimitMs: 6 * 60 * 1000,
         questionTimeLimitSec: 45,
         kenteiProblemCount: 4,
@@ -3670,6 +3670,22 @@ function buildTransCandidates(q) {
     const lcmMany = (arr) => arr.reduce((acc, v) => lcm2(acc, v), 1);
 
     /* --- 一次式の文字列化（formatPoly） --- */
+    const formatTerm = (n, d, isX, isFirst) => {
+        if (n === 0) return "";
+        let sign = (n * d < 0) ? "-" : (isFirst ? "" : "+");
+        n = Math.abs(n);
+        d = Math.abs(d);
+        let xStr = isX ? "x" : "";
+        let valStr = "";
+        if (d === 1) {
+            if (isX && n === 1) valStr = "";
+            else valStr = n;
+        } else {
+            valStr = `\\frac{${n}}{${d}}`;
+        }
+        return `${sign}${valStr}${xStr}`;
+    };
+
     const formatPoly = (a, b) => {
         let res = "";
         if (a === 1) res += "x";
