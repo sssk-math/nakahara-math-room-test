@@ -3403,6 +3403,7 @@ function generateQuizData() {
         let problemTerms = [];
         let xTerms = [];    // 【追加】文字の項だけを一時保存する配列
         let numTerms = [];  // 【追加】数字の項だけを一時保存する配列
+        let questionPattern = i === 0 ? "MNM" : i === 1 ? "NMN" : "";
 
         if (i === 0) {
             // 【問1】M ➡ N ➡ M （3項固定）
@@ -3441,6 +3442,7 @@ function generateQuizData() {
         } else {
             // 【問3〜6】シャッフルされた4項パターンを適用
             let currentPattern = patterns4[i - 2];
+            questionPattern = currentPattern.join("");
             let vals = [getValidRand(), getValidRand(), getValidRand(), getValidRand()];
 
             for (let k = 0; k < 4; k++) {
@@ -3506,7 +3508,7 @@ function generateQuizData() {
             html: `$${qText}$`,
             answer: ansText,
             ansStep: stepText.replace(/\s+/g, ""), // 【追加】
-            pattern: i < 2 ? (i === 0 ? "MNM" : "NMN") : currentPattern.join("")
+            pattern: questionPattern
         });
         }
 
