@@ -1099,7 +1099,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.26</div>
+            <div class="version-label">ver.27</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">文字式の加減</div>
                 <div class="start-title-sub">Step1：同類項の和</div>
@@ -2864,56 +2864,9 @@ function saveKenteiRecords() {
             } catch (e) { /* 保存失敗時は何もしない */ }
         }
 
-function renderKirokuScreen() {
-            const perfectCount = practiceProgress.filter(s => s === 2).length;
-            const mistakeCount = practiceProgress.filter(s => s === 1).length;
-            const mondaiCountEl = document.getElementById('kiroku-mondai-count');
-            if (mondaiCountEl) mondaiCountEl.textContent = `★：${perfectCount}問／☆：${mistakeCount}問`;
 
-            const bestTimeEl = document.getElementById('kiroku-best-time');
-            if (bestTimeEl) bestTimeEl.textContent = (bestNormalTimeMs !== null) ? formatMs(bestNormalTimeMs) : '--:--.-';
 
-            const streakEl = document.getElementById('kiroku-streak');
-            if (streakEl) streakEl.textContent = `現在：${correctStreakCount}問／最高：${maxStreakCount}問`;
-        }
 
-function loadPracticeProgress() {
-            try {
-                // まず122108専用キーを優先して読み込む
-                const currentRaw = localStorage.getItem(PRACTICE_PROGRESS_KEY);
-                if (currentRaw) {
-                    const currentData = JSON.parse(currentRaw);
-                    if (Array.isArray(currentData) && currentData.length === FIXED_PROBLEMS.length) {
-                        practiceProgress = currentData;
-                        return;
-                    }
-                }
-
-                // 旧キーは122101と共有されていたため、122108の320問分と
-                // 長さが一致するデータだけを専用キーへコピーする。旧キーは削除しない。
-                const legacyRaw = localStorage.getItem(LEGACY_PRACTICE_PROGRESS_KEY);
-                if (legacyRaw) {
-                    const legacyData = JSON.parse(legacyRaw);
-                    if (Array.isArray(legacyData) && legacyData.length === FIXED_PROBLEMS.length) {
-                        practiceProgress = legacyData;
-                        localStorage.setItem(PRACTICE_PROGRESS_KEY, JSON.stringify(legacyData));
-                        return;
-                    }
-                }
-            } catch (e) { /* 読み込み・移行失敗時は既存データを削除せず初期化 */ }
-            practiceProgress = new Array(FIXED_PROBLEMS.length).fill(0);
-        }
-
-function savePracticeProgress() {
-            try {
-                localStorage.setItem(PRACTICE_PROGRESS_KEY, JSON.stringify(practiceProgress));
-            } catch (e) { /* 保存失敗時は何もしない */ }
-        }
-
-function resetPracticeProgress() {
-            practiceProgress = new Array(FIXED_PROBLEMS.length).fill(0);
-            savePracticeProgress();
-        }
 
 function getMondaiGridFocusIndex() {
             const allCompleted = practiceProgress.length === FIXED_PROBLEMS.length
@@ -2934,48 +2887,6 @@ function getMondaiGridFocusIndex() {
             return focusIndex;
         }
 
-function renderMondaiGrid() {
-            const wrap = document.getElementById('mondai-grid-wrap');
-            if (!wrap) return;
-
-            let html = '';
-            for (let i = 0; i < FIXED_PROBLEMS.length; i++) {
-                const status = practiceProgress[i] || 0;
-                const unlocked = (i === 0) || (practiceProgress[i - 1] >= 1);
-
-                let cellClass = 'grid-cell';
-                let starHtml = '';
-                if (!unlocked) {
-                    cellClass += ' locked';
-                } else if (status === 2) {
-                    cellClass += ' star-perfect';
-                    starHtml = '<span class="grid-cell-star star-perfect-mark">★</span>';
-                } else if (status === 1) {
-                    cellClass += ' star-mistake';
-                    starHtml = '<span class="grid-cell-star star-mistake-mark">☆</span>';
-                } else {
-                    cellClass += ' available';
-                }
-
-                const disabledAttr = unlocked ? '' : 'disabled';
-                const onclickAttr = unlocked ? `onclick="startPractice(${i})"` : '';
-
-                html += `<button type="button" class="${cellClass}" ${onclickAttr} ${disabledAttr}>`
-                      +   `${starHtml}<span class="grid-cell-num">${i + 1}</span>`
-                      +   `<span class="grid-cell-formula">${FIXED_PROBLEMS[i].html}</span>`
-                      + `</button>`;
-            }
-            wrap.innerHTML = html;
-
-            const focusIndex = getMondaiGridFocusIndex();
-            const focusTarget = wrap.querySelectorAll('.grid-cell')[focusIndex];
-            if (focusTarget) {
-                focusTarget.focus();
-                focusTarget.scrollIntoView({ block: 'nearest' });
-            }
-
-            updateMathJax([wrap]);
-        }
 
 function startPractice(index) {
             if (!practiceMode) {
@@ -3020,14 +2931,6 @@ function exitPracticeMode() {
             showStartLayout();
         }
 
-function saveCurrentPracticeResult() {
-            const idx = practiceCurrentIndex;
-            if (idx === null || idx === undefined) return;
-            const star = (currentQuestionWrongCount > 0 || isStepMode) ? 1 : 2;
-            const prev = practiceProgress[idx] || 0;
-            practiceProgress[idx] = Math.max(prev, star);
-            savePracticeProgress();
-        }
 
 function recordPracticeResult() {
             saveCurrentPracticeResult();
@@ -3036,17 +2939,6 @@ function recordPracticeResult() {
             renderMondaiGrid();
         }
 
-function advancePracticeToNext() {
-            saveCurrentPracticeResult();
-            const nextIndex = practiceCurrentIndex + 1;
-            if (nextIndex < FIXED_PROBLEMS.length) {
-                startPractice(nextIndex);
-            } else {
-                exitPracticeMode();
-                showScreen('screen-mondai');
-                renderMondaiGrid();
-            }
-        }
 
 
 
@@ -3294,46 +3186,6 @@ function resetPracticeProgress() {
     savePracticeProgress();
     var roundInfo = document.getElementById('mondai-round-info');
     if (roundInfo) roundInfo.textContent = '1周目';
-}
-function makeNextRoundQuestions() {
-    var previousKeys = new Set((roundState.questions || []).map(function(q) {
-        return q.pattern + '|' + [q.coefficients.A, q.coefficients.B, q.coefficients.C, q.coefficients.D].join(',');
-    }));
-    var bestQuestions = null;
-    var bestNewCount = -1;
-    for (var attempt = 0; attempt < 4; attempt++) {
-        var seed = (Date.now() + Math.floor(Math.random() * 0x7fffffff) + attempt * 7919) >>> 0;
-        var candidate = build122108Problems(seed);
-        var newCount = candidate.reduce(function(count, q) {
-            var key = q.pattern + '|' + [q.coefficients.A, q.coefficients.B, q.coefficients.C, q.coefficients.D].join(',');
-            return count + (previousKeys.has(key) ? 0 : 1);
-        }, 0);
-        if (newCount > bestNewCount) {
-            bestQuestions = candidate;
-            bestNewCount = newCount;
-        }
-        if (newCount === 320) break;
-    }
-    return bestQuestions || build122108Problems((Date.now() ^ 0x122108) >>> 0);
-}
-function beginNextRound() {
-    if (!roundState || !isCurrentRoundAllPerfect()) return;
-    var nextQuestions = makeNextRoundQuestions();
-    roundState.currentRound += 1;
-    roundState.questions = nextQuestions;
-    roundState.progress = new Array(320).fill(0);
-    roundState.completed = false;
-    FIXED_PROBLEMS = nextQuestions;
-    practiceProgress = roundState.progress.slice();
-    savePracticeProgress();
-}
-function openMondaiScreen() {
-    if (roundState && roundState.completed && isCurrentRoundAllPerfect()) {
-        var accepted = window.confirm('新しい周回に入りますか？\n前の周回には戻れません');
-        if (accepted) beginNextRound();
-    }
-    showScreen('screen-mondai');
-    renderMondaiGrid();
 }
 function getMondaiGridFocusIndex() {
     var allCleared = practiceProgress.length === FIXED_PROBLEMS.length
