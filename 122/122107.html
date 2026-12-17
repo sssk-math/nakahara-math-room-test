@@ -1107,7 +1107,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.2.05</div>
+            <div class="version-label">ver.2.06</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">文字式の加減</div>
                 <div class="start-title-sub">122107.文字式の差</div>
@@ -2715,7 +2715,7 @@ function saveKenteiRecords() {
             } catch (e) { /* 保存失敗時は何もしない */ }
         }
 
-function renderKirokuScreen(){const perfect=practiceProgress.filter(v=>v===2).length,mistake=practiceProgress.filter(v=>v===1).length;const count=document.getElementById("kiroku-mondai-count");if(count)count.textContent=(roundState?roundState.currentRound:1)+"周目　★："+perfect+"問／☆："+mistake+"問";const best=document.getElementById("kiroku-best-time");if(best)best.textContent=bestNormalTimeMs!==null?formatMs(bestNormalTimeMs):"--:--.-";const streak=document.getElementById("kiroku-streak");if(streak)streak.textContent="現在："+correctStreakCount+"問／最高："+maxStreakCount+"問"}
+function renderKirokuScreen(){if(roundState)updateCurrentRoundRecord();const perfect=practiceProgress.filter(v=>v===2).length,mistake=practiceProgress.filter(v=>v===1).length;const totalPerfect=roundState&&Array.isArray(roundState.roundRecords)?roundState.roundRecords.reduce((sum,r)=>sum+(Number(r.perfectCount)||0),0):perfect;const count=document.getElementById("kiroku-mondai-count");if(count)count.textContent=(roundState?roundState.currentRound:1)+"周目　★："+totalPerfect+"問／☆："+mistake+"問";const best=document.getElementById("kiroku-best-time");if(best)best.textContent=bestNormalTimeMs!==null?formatMs(bestNormalTimeMs):"--:--.-";const streak=document.getElementById("kiroku-streak");if(streak)streak.textContent="現在："+correctStreakCount+"問／最高："+maxStreakCount+"問"}
 
 function loadPracticeProgress(){let migrated=new Array(300).fill(0);try{const raw=localStorage.getItem(ROUND_STORAGE_KEY);if(raw){const saved=JSON.parse(raw);if(saved&&saved.schemaVersion===1&&Number.isInteger(saved.currentRound)&&saved.currentRound>=1&&Array.isArray(saved.questions)&&saved.questions.length===300&&Array.isArray(saved.progress)&&saved.progress.length===300&&saved.questions.every(q=>q&&typeof q.html==="string"&&typeof q.answer==="string"&&typeof q.pattern==="string"&&Array.isArray(q.coefficients)&&q.coefficients.length===4)){roundState=saved;if(!Array.isArray(roundState.usedQuestionKeys))roundState.usedQuestionKeys=[];if(!Array.isArray(roundState.roundRecords))roundState.roundRecords=[];FIXED_PROBLEMS=roundState.questions;practiceProgress=roundState.progress.map(v=>v===2?2:v===1?1:0);updateCurrentRoundRecord();savePracticeProgress();return}}}catch(e){}try{const raw=localStorage.getItem(PRACTICE_PROGRESS_KEY),old=raw?JSON.parse(raw):null;if(Array.isArray(old)&&old.length===300)migrated=old.map(v=>v===2?2:v===1?1:0)}catch(e){}practiceProgress=migrated;roundState={schemaVersion:1,currentRound:1,questions:FIXED_PROBLEMS,progress:migrated.slice(),roundRecords:[],usedQuestionKeys:[],completed:false};updateCurrentRoundRecord();savePracticeProgress()}
 
