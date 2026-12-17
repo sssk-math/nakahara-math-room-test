@@ -1167,7 +1167,7 @@
                 <div class="start-title-main">方程式</div>
                 <div class="start-title-sub">132410.片方のみ分数の方程式</div>
             </div>
-            <div class="version-label">ver.2.00</div>
+            <div class="version-label">ver.2.10</div>
             <div class="start-number-area">
                 <div class="number-field-wrapper" id="wrapper-area">
                     <input type="text" id="number-field" class="login-input" placeholder="生徒番号" readonly autocomplete="off">
@@ -4055,7 +4055,7 @@ function generateQuizData() {
     /* --- 読み込み完了時の初期化（DOMContentLoaded） --- */
     window.addEventListener('DOMContentLoaded', () => {
         resizeApp();
-        document.title = `方程式シリーズ・${LESSON_CONFIG.stepTitle}`;
+        document.title = `${LESSON_CONFIG.stepTitle}`;
         const startMainTitle = document.querySelector('#screen-start .start-title-main');
         const startSubTitle = document.querySelector('#screen-start .start-title-sub');
         const versionLabel = document.querySelector('#screen-start .version-label');
