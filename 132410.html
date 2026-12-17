@@ -2156,7 +2156,7 @@
     function submitResultIfReady() {
         if (practiceMode || !isCorrectState || window.isAlreadySubmitted) return;
         const numInput = getStudentNumber();
-        if (!isConfirmed || !/^\\d{4}$/.test(numInput)) return;
+        if (!isConfirmed || !/^\d{4}$/.test(numInput)) return;
 
         // 送信済みフラグを先に立て、二重送信を防止する
         window.isAlreadySubmitted = true;
