@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>132414.分数式を含む方程式</title>
     <script>
+    const APP_VERSION = 'ver.2.11';
+    const versionLabelElement = document.querySelector('.version-label');
+    if (versionLabelElement) versionLabelElement.textContent = APP_VERSION;
         /* ==========================================================================
            1. MathJaxの基本設定
            ========================================================================== */
@@ -1165,7 +1168,7 @@
                 <div class="start-title-main">方程式</div>
                 <div class="start-title-sub">132414.分数式を含む方程式</div>
             </div>
-            <div class="version-label">ver.2.10</div>
+            <div class="version-label"></div>
             <div class="start-number-area">
                 <div class="number-field-wrapper" id="wrapper-area">
                     <input type="text" id="number-field" class="login-input" placeholder="生徒番号" readonly autocomplete="off">
