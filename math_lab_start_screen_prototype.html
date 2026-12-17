@@ -8,8 +8,8 @@
 .stage-wrap{width:100vw;height:100vh;display:grid;place-items:center}.stage{position:relative;width:960px;height:640px;transform-origin:center;background-image:url('./nakahara-math-room-haikei.png');background-size:100% 100%;overflow:hidden;box-shadow:0 12px 38px #315a7930}
 .version{position:absolute;right:24px;top:15px;font-size:15px;font-weight:800;color:#245a91;text-shadow:0 1px 0 #fff;z-index:4}
 .student{position:absolute;top:137px;left:50%;transform:translateX(-50%);min-width:320px;text-align:center;font-weight:800;color:#164f88;text-shadow:0 1px 2px #fff;letter-spacing:.03em;white-space:nowrap;z-index:2;display:flex;flex-direction:column;align-items:center;gap:2px}.student .line1{font-size:23px}.student .line2{font-size:27px}
-.app-title{position:absolute;left:50%;top:225px;transform:translateX(-50%);width:720px;text-align:center;font-size:32px;font-weight:900;letter-spacing:.035em;color:#174f86;text-shadow:0 1px 2px #fff;white-space:nowrap;z-index:2}
-.menu{position:absolute;left:205px;top:278px;width:550px;display:grid;grid-template-columns:1fr 1fr;gap:22px 26px;z-index:2}
+.app-title{position:absolute;left:50%;top:226px;transform:translateX(-50%);width:720px;text-align:center;font-size:32px;font-weight:900;letter-spacing:.035em;color:#174f86;text-shadow:0 1px 2px #fff;white-space:nowrap;z-index:2}
+.menu{position:absolute;left:205px;top:292px;width:550px;display:grid;grid-template-columns:1fr 1fr;gap:22px 26px;z-index:2}
 .menu button{height:92px;border:3px solid #fff;border-radius:18px;color:white;font-size:25px;font-weight:850;letter-spacing:.04em;display:flex;align-items:center;justify-content:center;gap:13px;box-shadow:0 5px 0 #174e7c35,0 8px 15px #174e7c20;cursor:pointer;text-shadow:0 1px 2px #0002;transition:transform .12s,filter .12s}
 .menu button:hover{filter:brightness(1.06);transform:translateY(-2px)}.menu button:active{transform:translateY(2px);box-shadow:0 2px 0 #174e7c35}
 .menu button:nth-child(1){background:linear-gradient(135deg,#45a9e8,#247fc4)}.menu button:nth-child(2){background:linear-gradient(135deg,#f5b84e,#e58c27)}.menu button:nth-child(3){background:linear-gradient(135deg,#55c5a4,#239b83)}.menu button:nth-child(4){background:linear-gradient(135deg,#a78be5,#8061c6)}
@@ -18,7 +18,7 @@
 .shade{position:absolute;inset:0;background:#12395c70;z-index:10;display:grid;place-items:center}.panel{width:510px;padding:30px 38px 28px;background:#fffdf7;border:4px solid #fff;border-radius:24px;box-shadow:0 14px 45px #12395c55;text-align:center;color:#214c70}.panel h1{font-size:26px;margin:0 0 22px;color:#164f88}.field{text-align:left;margin:14px 0}.field label{display:block;font-weight:800;font-size:16px;margin:0 0 7px}.field input{width:100%;height:48px;border:2px solid #a9cbe2;border-radius:10px;padding:0 14px;font-size:20px;outline:none;background:#fff}.field input:focus{border-color:#328bc7;box-shadow:0 0 0 3px #328bc733}.hint{font-size:13px;color:#607b91;margin:5px 0 0}.primary{margin-top:16px;width:100%;height:52px;border:0;border-radius:12px;background:linear-gradient(135deg,#278fd0,#1767a8);color:#fff;font-size:20px;font-weight:850;cursor:pointer;box-shadow:0 4px 0 #124e7d}.error{min-height:20px;color:#bd3d3d;font-size:14px;font-weight:700;margin-top:8px}
 @media(max-aspect-ratio:3/2){.stage{transform:scale(calc(100vh / 640))}}@media(min-aspect-ratio:3/2){.stage{transform:scale(calc(100vw / 960))}}
 </style></head><body><div class="stage-wrap"><main class="stage" id="stage" aria-label="数学LAB開始画面">
-<div class="version">ver.1.02</div><div class="student" id="studentDisplay"></div>
+<div class="version">ver.1.03</div><div class="student" id="studentDisplay"></div>
 <div class="app-title" id="appTitle">122101　同類項の和</div>
 <section class="menu" aria-label="メインメニュー">
 <button data-menu="問題演習"><span class="ico">✏️</span>問題演習</button>
