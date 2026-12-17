@@ -1431,10 +1431,10 @@
     const LESSON_CONFIG = {
     "categoryTitle": "方程式",
     stepTitle: '132308.小数を含む方程式',
-    version: 'ver.11',
+    version: 'ver.12',
     "kenteiTimeLimitMs": 360000,
     "questionTimeLimitSec": 45,
-    "kenteiProblemCount": 6,
+    "kenteiProblemCount": 4,
     "kenteiGroups": [
         "A"
     ],
@@ -16898,16 +16898,14 @@ function buildTransCandidates(q) {
 
 
                 
-    // 検定6問: パターン1〜6が必ず1回ずつ、4グループのうち2つが2回・2つが1回、Q1〜Q3が2問ずつ、符号は完全ランダム
-                        const groupsShuffled = shuffle([...GROUPS4]);
-                        const doubleGroups = groupsShuffled.slice(0,2);
-                        const singleGroups = groupsShuffled.slice(2,4);
-                        const groupSlots = shuffle([doubleGroups[0], doubleGroups[0], doubleGroups[1], doubleGroups[1], singleGroups[0], singleGroups[1]]);
-                        const patternSlots = shuffle([1,2,3,4,5,6]);
-                        const familySlots = shuffle([FAMILIES3[0], FAMILIES3[0], FAMILIES3[1], FAMILIES3[1], FAMILIES3[2], FAMILIES3[2]]);
+    // 検定4問: 4グループから各1問、6パターンから重複なしで4種類、3系列から2系列を選び各2問
+                        const groupSlots = shuffle([...GROUPS4]);
+                        const patternSlots = shuffle([1,2,3,4,5,6]).slice(0,4);
+                        const selectedFamilies = shuffle([...FAMILIES3]).slice(0,2);
+                        const familySlots = shuffle([selectedFamilies[0], selectedFamilies[0], selectedFamilies[1], selectedFamilies[1]]);
 
                         const questions = [];
-                        for (let i=0;i<6;i++){
+                        for (let i=0;i<4;i++){
                             questions.push(genQuestion(familySlots[i], groupSlots[i], patternSlots[i], null, false));
                         }
                         return shuffle(questions);
