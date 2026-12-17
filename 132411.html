@@ -1167,7 +1167,7 @@
                 <div class="start-title-main">方程式</div>
                 <div class="start-title-sub">132411.同じ分母を含む方程式</div>
             </div>
-            <div class="version-label">ver.10</div>
+            <div class="version-label">ver.11</div>
             <div class="start-number-area">
                 <div class="number-field-wrapper" id="wrapper-area">
                     <input type="text" id="number-field" class="login-input" placeholder="生徒番号" readonly autocomplete="off">
@@ -1232,7 +1232,7 @@
             <div class="sub-screen-header"><h1>🏆 記録</h1></div>
             <div class="kiroku-cards">
                 <div class="kiroku-card">
-                    <div class="kiroku-card-label" id="kiroku-total-label">全問中：クリア問題数</div>
+                    <div class="kiroku-card-label" id="kiroku-total-label">問題選択：クリア問題数</div>
                     <div class="kiroku-card-value" id="kiroku-mondai-count">★：0問／☆：0問</div>
                 </div>
                 <div id="kiroku-group-cards" class="kiroku-group-cards"></div>
@@ -1431,7 +1431,7 @@
     const LESSON_CONFIG = {
     "categoryTitle": "方程式",
     stepTitle: '132411.同じ分母を含む方程式',
-    version: 'ver.10',
+    version: 'ver.11',
     "kenteiTimeLimitMs": 360000,
     "questionTimeLimitSec": 45,
     "kenteiProblemCount": 4,
@@ -7880,7 +7880,7 @@
 
         const totalPracticeCount = GROUP_ORDER.reduce((sum, g) => sum + GROUP_INFO[g].total, 0);
         const totalLabel = document.getElementById('kiroku-total-label');
-        if (totalLabel) totalLabel.textContent = `全${totalPracticeCount}問中：クリア問題数`;
+        if (totalLabel) totalLabel.textContent = '問題選択：クリア問題数';
 
         const groupCards = document.getElementById('kiroku-group-cards');
         if (groupCards) {
