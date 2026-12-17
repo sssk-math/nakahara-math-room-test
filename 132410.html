@@ -6,6 +6,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>132410.片方のみ分数の方程式</title>
     <script>
+    const APP_VERSION = 'ver.2.11';
+    const versionLabelElement = document.querySelector('.version-label');
+    if (versionLabelElement) versionLabelElement.textContent = APP_VERSION;
         /* ==========================================================================
            1. MathJaxの基本設定
            ========================================================================== */
@@ -1167,7 +1170,7 @@
                 <div class="start-title-main">方程式</div>
                 <div class="start-title-sub">132410.片方のみ分数の方程式</div>
             </div>
-            <div class="version-label">ver.2.10</div>
+            <div class="version-label"></div>
             <div class="start-number-area">
                 <div class="number-field-wrapper" id="wrapper-area">
                     <input type="text" id="number-field" class="login-input" placeholder="生徒番号" readonly autocomplete="off">
@@ -1428,7 +1431,7 @@
        ※問題データの形式は、132414.html の問題オブジェクトを参照。
        ※このテンプレートは未設定のひな形です。設定を入れるまで問題は開始できません。
     */
-    const LESSON_CONFIG = {categoryTitle:'方程式',stepTitle: '132410.片方のみ分数の方程式',version: 'ver.2.10',kenteiTimeLimitMs:6*60*1000,questionTimeLimitSec:30,kenteiProblemCount:4,kenteiGroups:['A'],kenteiProblems:Array.from({length:4},()=>({})),groups:{A:{label:'問題選択',desc:'片方のみ分数の方程式',patternsPerSet:4,total:320,problems:[
+    const LESSON_CONFIG = {categoryTitle:'方程式',stepTitle: '132410.片方のみ分数の方程式',kenteiTimeLimitMs:6*60*1000,questionTimeLimitSec:30,kenteiProblemCount:4,kenteiGroups:['A'],kenteiProblems:Array.from({length:4},()=>({})),groups:{A:{label:'問題選択',desc:'片方のみ分数の方程式',patternsPerSet:4,total:320,problems:[
 {leftPart:'\\frac{9}{7}x+2',rightPart:'x+4',clearDenomLeftAns:'×7',clearDenomRightAns:'×7',expLeftList:['9x+14','14+9x'],expRightList:['7x+28','28+7x'],transLeftList:['9x-7x','-7x+9x'],transRightList:['28-14','-14+28'],arrLeftAns:'2x',arrRightAns:'14',answer:'7'},
 {leftPart:'\\frac{5}{2}x+8',rightPart:'2+x',clearDenomLeftAns:'×2',clearDenomRightAns:'×2',expLeftList:['5x+16','16+5x'],expRightList:['2x+4','4+2x'],transLeftList:['5x-2x','-2x+5x'],transRightList:['4-16','-16+4'],arrLeftAns:'3x',arrRightAns:'-12',answer:'-4'},
 {leftPart:'4+\\frac{7}{2}x',rightPart:'2x+7',clearDenomLeftAns:'×2',clearDenomRightAns:'×2',expLeftList:['7x+8','8+7x'],expRightList:['4x+14','14+4x'],transLeftList:['7x-4x','-4x+7x'],transRightList:['14-8','-8+14'],arrLeftAns:'3x',arrRightAns:'6',answer:'2'},
@@ -4062,7 +4065,7 @@ function generateQuizData() {
         const examTitle = document.querySelector('.title-bar h1');
         if (startMainTitle) startMainTitle.textContent = LESSON_CONFIG.categoryTitle;
         if (startSubTitle) startSubTitle.textContent = LESSON_CONFIG.stepTitle;
-        if (versionLabel) versionLabel.textContent = LESSON_CONFIG.version;
+        if (versionLabel) versionLabel.textContent = APP_VERSION;
         if (examTitle) examTitle.textContent = `${LESSON_CONFIG.categoryTitle}（${LESSON_CONFIG.stepTitle}）`;
         restoreStudentNumber();
         initValidationControls();
