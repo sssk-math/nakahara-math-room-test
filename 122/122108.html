@@ -1099,7 +1099,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.2.06</div>
+            <div class="version-label">ver.2.07</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">文字式の加減</div>
                 <div class="start-title-sub">122108.文字式の加減のまとめ</div>
@@ -3253,11 +3253,15 @@ function advancePracticeToNext() {
     }
 }
 function renderKirokuScreen() {
+    if (roundState) updateCurrentRoundRecord();
     var perfectCount = practiceProgress.filter(function(status) { return status === 2; }).length;
     var mistakeCount = practiceProgress.filter(function(status) { return status === 1; }).length;
+    var totalPerfectCount = roundState && Array.isArray(roundState.roundRecords)
+        ? roundState.roundRecords.reduce(function(sum, record) { return sum + (Number(record.perfectCount) || 0); }, 0)
+        : perfectCount;
     var mondaiCountEl = document.getElementById('kiroku-mondai-count');
     if (mondaiCountEl) mondaiCountEl.textContent = (roundState ? roundState.currentRound : 1)
-        + '周目　★：' + perfectCount + '問／☆：' + mistakeCount + '問';
+        + '周目　★：' + totalPerfectCount + '問／☆：' + mistakeCount + '問';
     var bestTimeEl = document.getElementById('kiroku-best-time');
     if (bestTimeEl) bestTimeEl.textContent = bestNormalTimeMs !== null ? formatMs(bestNormalTimeMs) : '--:--.-';
     var streakEl = document.getElementById('kiroku-streak');
