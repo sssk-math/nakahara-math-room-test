@@ -1164,7 +1164,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.28</div>
+            <div class="version-label">ver.29</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">方程式</div>
                 <div class="start-title-sub">132206.基本の一次方程式</div>
@@ -1478,7 +1478,7 @@
     const KENTEI_TIME_LIMIT_MS = 5 * 60 * 1000; // 検定の制限時間（5分）
     const QUESTION_TIME_LIMIT_SEC = 30;          // 1問の制限秒数
     const KENTEI_GROUPS = ['A'];                 // 検定で出すグループ（このアプリはグループA のみ）
-    const QUESTION_COUNT = 6;                    // 検定の問題数（generateQuizData の出題数と一致させる）
+    const QUESTION_COUNT = 4;                    // 検定の問題数（generateQuizData の出題数と一致させる）
     let questionTimeLeft       = QUESTION_TIME_LIMIT_SEC;
 
     const STAGE_ORDER   = ['clear-denom', 'expansion', 'transposition', 'arrangement', 'answer']; // 【全アプリ共通・変更しない】
@@ -3170,12 +3170,12 @@ function isCurrentStageEmpty() {
             if (Array.isArray(saved)) previousExamSignatures = new Set(saved);
         } catch (e) { previousExamSignatures = new Set(); }
         const currentExamSignatures = new Set();
-        const types = [1, 1, 1, 2, 3, 4]; // タイプ①:3問, ②:1問, ③:1問, ④:1問
-        const targetSigns = [1, 1, 1, -1, -1, -1]; // (a-c)が正:3問, 負:3問
+        const types = [1, 2, 3, 4]; // タイプ①〜④を各1問
+        const targetSigns = [1, 1, -1, -1]; // (a-c)が正:2問, 負:2問
         shuffleArray(types);
         shuffleArray(targetSigns);
         
-        for (let i = 0; i < 6; i++) {
+        for (let i = 0; i < QUESTION_COUNT; i++) {
             let type = types[i];
             let signReq = targetSigns[i];
             let a, c, b, d, x;
