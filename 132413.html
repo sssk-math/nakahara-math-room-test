@@ -1167,7 +1167,7 @@
                 <div class="start-title-main">方程式</div>
                 <div class="start-title-sub">132413.異分母を含む方程式②</div>
             </div>
-            <div class="version-label">ver.2.00</div>
+            <div class="version-label">ver.2.10</div>
             <div class="start-number-area">
                 <div class="number-field-wrapper" id="wrapper-area">
                     <input type="text" id="number-field" class="login-input" placeholder="生徒番号" readonly autocomplete="off">
@@ -4072,7 +4072,7 @@ function buildTransCandidates(q) {
     /* --- 読み込み完了時の初期化（DOMContentLoaded） --- */
     window.addEventListener('DOMContentLoaded', () => {
         resizeApp();
-        document.title = `方程式シリーズ・${LESSON_CONFIG.stepTitle}`;
+        document.title = `${LESSON_CONFIG.stepTitle}`;
         const startMainTitle = document.querySelector('#screen-start .start-title-main');
         const startSubTitle = document.querySelector('#screen-start .start-title-sub');
         const versionLabel = document.querySelector('#screen-start .version-label');
