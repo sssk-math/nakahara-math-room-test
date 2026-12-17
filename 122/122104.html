@@ -1108,7 +1108,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.2.06</div>
+            <div class="version-label">ver.2.07</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">文字式の加減</div>
                 <div class="start-title-sub">122104.3つの項の計算</div>
@@ -3096,10 +3096,14 @@ function saveKenteiRecords() {
         }
 
 function renderKirokuScreen() {
+            if (roundState) updateCurrentRoundRecord();
             const perfectCount = practiceProgress.filter(s => s === 2).length;
             const mistakeCount = practiceProgress.filter(s => s === 1).length;
+            const totalPerfectCount = roundState && Array.isArray(roundState.roundRecords)
+                ? roundState.roundRecords.reduce((sum, record) => sum + (Number(record.perfectCount) || 0), 0)
+                : perfectCount;
             const mondaiCountEl = document.getElementById('kiroku-mondai-count');
-            if (mondaiCountEl) mondaiCountEl.textContent = `${roundState ? roundState.currentRound : 1}周目　★：${perfectCount}問／☆：${mistakeCount}問`;
+            if (mondaiCountEl) mondaiCountEl.textContent = `${roundState ? roundState.currentRound : 1}周目　★：${totalPerfectCount}問／☆：${mistakeCount}問`;
 
             const bestTimeEl = document.getElementById('kiroku-best-time');
             if (bestTimeEl) bestTimeEl.textContent = (bestNormalTimeMs !== null) ? formatMs(bestNormalTimeMs) : '--:--.-';
