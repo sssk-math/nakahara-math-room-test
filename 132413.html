@@ -1297,7 +1297,7 @@
             </div>
             
             <div style="display: flex; align-items: center; gap: 8px;">
-                <button id="send-btn" onclick="manualSendToGoogleForm()" disabled>送信</button>
+                <button id="send-btn" disabled style="display:none">送信</button>
             </div>
         </div>
         
@@ -1997,32 +1997,7 @@
         document.getElementById('best-update-message').innerText = isTimeUp ? "" : "🎉 ベスト更新！";
         saveKenteiRecords();
     }
-
-        const numInput = getStudentNumber();
-        const isValidNum = (isConfirmed && /^\d{4}$/.test(numInput));
-        
-        if (isValidNum && !window.isAlreadySubmitted) {
-            executeFormSubmit(numInput, lastClearTimeText, score);
-            window.isAlreadySubmitted = true; 
-            
-            const sendBtnTop = document.getElementById('send-btn');
-            const sendBtnBottom = document.getElementById('action-btn');
-            if (sendBtnTop) {
-                sendBtnTop.textContent = "完了";
-                sendBtnTop.disabled = true;
-            }
-            if (sendBtnBottom) {
-                sendBtnBottom.textContent = "完了";
-                sendBtnBottom.disabled = true;
-                sendBtnBottom.className = "key clear-btn";
-            }
-            if (numberField) numberField.disabled = true;
-        } else {
-            window.isAlreadySubmitted = false;
-            if (numberField) numberField.disabled = false;
-        }
-        
-        updateSendButtonState();
+        submitResultIfReady();
     }
 
     /* --- 1問ごとのタイマー開始（startQuestionTimer） --- */
@@ -2194,23 +2169,7 @@
 
     /* --- 送信ボタンの状態更新（updateSendButtonState） --- */
     function updateSendButtonState() {
-        if (window.isAlreadySubmitted) return;
-
-        const numVal = getStudentNumber();
-        const sendBtnTop = document.getElementById('send-btn');       
-        const sendBtnBottom = document.getElementById('action-btn');   
-    
-        if (sendBtnTop && sendBtnTop.textContent === "完了") return;
-        const canSend = (isCorrectState && numVal !== "" && /^\d{4}$/.test(numVal) && isConfirmed);
-        
-        if (sendBtnTop) sendBtnTop.disabled = !canSend;
-        if (currentControlState === 'finished') {
-            if (sendBtnBottom) {
-                sendBtnBottom.disabled = !canSend;
-                if (!canSend) sendBtnBottom.className = "key clear-btn"; 
-                else sendBtnBottom.className = "key action-btn judge-mode"; 
-            }
-        }
+        // 検定結果は終了時に自動送信する。手動送信ボタンは使用しない。
     }
 
     /* --- Googleフォームへの送信実行（executeFormSubmit） --- */
@@ -2239,42 +2198,20 @@
         setTimeout(() => { document.body.removeChild(form); }, 1000);
     }
 
-    /* --- 送信ボタン押下時の送信処理（manualSendToGoogleForm） --- */
-    function manualSendToGoogleForm() {
+    /* --- 検定結果の自動送信（二重送信防止） --- */
+    function submitResultIfReady() {
+        if (practiceMode || !isCorrectState || window.isAlreadySubmitted) return;
         const numInput = getStudentNumber();
-        if (numInput === "" || !isConfirmed || !/^\d{4}$/.test(numInput) || !isCorrectState || window.isAlreadySubmitted) {
-            return;
-        }
-        
-        const sendBtnTop = document.getElementById('send-btn');
-        const sendBtnBottom = document.getElementById('action-btn'); 
-        
-        if (sendBtnTop) {
-            sendBtnTop.textContent = "送信中";
-            sendBtnTop.disabled = true; 
-        }
-        if (currentControlState === 'finished' && sendBtnBottom) {
-            sendBtnBottom.textContent = "送信中";
-            sendBtnBottom.disabled = true;
-            sendBtnBottom.className = "key clear-btn"; 
-        }
-        
-        const currentTimerText = document.getElementById('timer-display').innerText.replace('⏱️ ', '');
-        const timeToSend = lastClearTimeText || currentTimerText;
-        executeFormSubmit(numInput, timeToSend, score);
+        if (!isConfirmed || !/^\\d{4}$/.test(numInput)) return;
+
+        // 送信済みフラグを先に立て、二重送信を防止する
         window.isAlreadySubmitted = true;
-        
+        const timeText = lastClearTimeText || document.getElementById('timer-display').innerText.replace('⏱️ ', '');
+        executeFormSubmit(numInput, timeText, score);
         if (numberField) numberField.disabled = true;
-        if (tooltip) tooltip.classList.remove('show');
-    
-        setTimeout(() => { 
-            if (sendBtnTop) sendBtnTop.textContent = "完了"; 
-            if (currentControlState === 'finished' && sendBtnBottom) {
-                sendBtnBottom.textContent = "完了";
-                sendBtnBottom.className = "key clear-btn"; 
-            }
-        }, 1000);
     }
+
+    
 
 
     /* ==========================================================================
@@ -2723,10 +2660,7 @@
                 advancePracticeToNext();
                 return;
             }
-            if (currentControlState === 'finished') {
-                manualSendToGoogleForm();
-                return;
-            }
+            if (currentControlState === 'finished') return;
             nextQuestion();
             return;
         }
@@ -2811,7 +2745,7 @@
                 clearAllBtn.textContent = "全消去"; clearAllBtn.disabled = true;
             }
         } else if (state === 'finished') {
-            actionBtn.textContent = "送信"; actionBtn.className = "key action-btn judge-mode"; actionBtn.disabled = false;
+            actionBtn.textContent = "終了"; actionBtn.className = "key clear-btn"; actionBtn.disabled = true;
             clearBtn.textContent = "もう一回"; clearBtn.className = "key action-btn"; clearBtn.disabled = false;
             clearAllBtn.textContent = "戻る"; clearAllBtn.className = "key action-btn-back"; clearAllBtn.disabled = false;
         }
