@@ -1431,10 +1431,10 @@
     const LESSON_CONFIG = {
         categoryTitle: '方程式',
         stepTitle: '132413.異分母を含む方程式②',
-        version: 'ver.17',
+        version: 'ver.18',
         kenteiTimeLimitMs: 6 * 60 * 1000,
         questionTimeLimitSec: 45,
-        kenteiProblemCount: 5,
+        kenteiProblemCount: 4,
         kenteiGroups: ['A'],
         kenteiProblems: [],
         groups: {
@@ -3891,7 +3891,7 @@ function buildTransCandidates(q) {
             // 検定は5グループ(posPattern2「定数×定数」は廃止のため対象外)から
             // 各グループ1問ずつ、順序パターンはランダムに選んで計5問構成にする
             const kenteiGroups = [1, 5, 6, 3, 4]; // ①係数×係数 ⑤混合対角A ⑥混合対角B ③左辺集中 ④右辺集中
-            const shuffledGroups = [...kenteiGroups].sort(() => Math.random() - 0.5);
+            const shuffledGroups = [...kenteiGroups].sort(() => Math.random() - 0.5).slice(0, 4);
 
             return shuffledGroups.map(pos => {
                 const order = Math.floor(Math.random() * 4); // 0〜3からランダム
