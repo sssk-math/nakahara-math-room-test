@@ -6,8 +6,10 @@
     <title>132206.基本の一次方程式</title>
     <script>
     const APP_VERSION = 'ver.2.11';
-    const versionLabelElement = document.querySelector('.version-label');
-    if (versionLabelElement) versionLabelElement.textContent = APP_VERSION;
+    document.addEventListener('DOMContentLoaded', () => {
+        const versionLabelElement = document.querySelector('.version-label');
+        if (versionLabelElement) versionLabelElement.textContent = APP_VERSION;
+    });
         /* ==========================================================================
            1. MathJaxの基本設定
            ========================================================================== */
