@@ -15,11 +15,11 @@ header{height:54px;flex:none;display:grid;grid-template-columns:1fr 2fr 1fr;alig
 h1{font-size:25px;line-height:1;margin:0;text-align:center;color:var(--navy);letter-spacing:.04em}
 .version{text-align:right;font-size:13px;font-weight:700;color:var(--muted)}
 main{flex:1;min-height:0;display:flex;flex-direction:column;padding-top:14px}
-.summary{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.summary{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;white-space:nowrap}
 .summary-label{font-size:16px;font-weight:700;color:var(--navy)}
-.count{font-size:14px;font-weight:700;color:#46566b;background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 12px;white-space:nowrap}
+.count{font-size:13px;font-weight:700;color:#46566b;background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 9px;white-space:nowrap}
 .count .perfect{color:#d58b16}.count .mistake{color:#777}
-.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);align-items:center}
+.legend{display:flex;gap:10px;font-size:12px;color:var(--muted);align-items:center;white-space:nowrap}
 .legend span{display:inline-flex;align-items:center;gap:4px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid var(--line)}
 .legend .l-perfect{background:#fff4ce;border-color:#e8c86c}.legend .l-mistake{background:#f0f1f3;border-color:#c9cdd2}.legend .l-open{background:#e7f2fc;border-color:#a9cbe8}.legend .l-lock{background:#e9ecef;border-color:#d2d6da}
@@ -36,7 +36,7 @@ footer{position:absolute;bottom:8px;left:0;width:100%;text-align:center;font-siz
 .back{position:absolute;left:20px;bottom:27px;border:1px solid #9eb8d2;border-radius:8px;background:#fff;color:var(--navy);font-weight:700;padding:7px 14px;cursor:pointer}
 .message{position:absolute;left:50%;bottom:58px;transform:translateX(-50%);background:#233f68;color:white;padding:8px 16px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .15s}
 .message.show{opacity:1}
-@media(max-width:620px){.app{width:100vw;height:66.6667vw;min-height:480px;padding:12px 12px 34px}header{grid-template-columns:1fr 1.5fr 1fr}.student{font-size:11px}h1{font-size:20px}.version{font-size:11px}.grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.cell{height:38px;font-size:12px}.summary{align-items:flex-start;flex-direction:column;gap:6px}.count{font-size:12px}.back{left:12px}}
+@media(max-width:620px){.app{width:100vw;height:66.6667vw;min-height:480px;padding:12px 12px 34px}header{grid-template-columns:1fr 1.5fr 1fr}.student{font-size:11px}h1{font-size:20px}.version{font-size:11px}.grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.cell{height:38px;font-size:12px}.summary{gap:6px}.summary-label{font-size:12px}.legend{gap:5px;font-size:9px}.legend i{width:9px;height:9px}.count{font-size:10px;padding:5px 6px}.back{left:12px}}
 </style>
 </head>
 <body>
@@ -44,18 +44,18 @@ footer{position:absolute;bottom:8px;left:0;width:100%;text-align:center;font-siz
 <header>
   <div class="student">1年2組34番</div>
   <h1>問題選択</h1>
-  <div class="version">ver.1.00</div>
+  <div class="version">ver.1.01</div>
 </header>
 <main>
   <div class="summary">
     <div class="summary-label">問題を選んで取り組もう</div>
+    <div class="legend" aria-label="問題の状態">
+      <span><i class="l-perfect"></i>★ ノーミスクリア</span>
+      <span><i class="l-mistake"></i>☆ ミスありクリア</span>
+      <span><i class="l-open"></i>挑戦できる問題</span>
+      <span><i class="l-lock"></i>未解放</span>
+    </div>
     <div class="count"><span class="perfect">★ 1問</span>　<span class="mistake">☆ 1問</span>　／ 全300問</div>
-  </div>
-  <div class="legend" aria-label="問題の状態">
-    <span><i class="l-perfect"></i>★ ノーミスクリア</span>
-    <span><i class="l-mistake"></i>☆ ミスありクリア</span>
-    <span><i class="l-open"></i>挑戦できる問題</span>
-    <span><i class="l-lock"></i>未解放</span>
   </div>
   <div class="grid-wrap" id="gridWrap">
     <div class="grid" id="problemGrid" aria-label="問題一覧"></div>
