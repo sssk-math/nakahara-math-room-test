@@ -52,9 +52,7 @@ body {
 }
 .left {
   height: 534px;
-  display: grid;
-  grid-template-rows: 52px 474px;
-  row-gap: 8px;
+  display: block;
   min-width: 0;
 }
 .timer-frame {
@@ -72,9 +70,9 @@ body {
 }
 .timer-value { color: #173b65; font-size: 22px; font-variant-numeric: tabular-nums; }
 .left-content {
-  height: 474px;
+  height: 534px;
   display: grid;
-  grid-template-rows: 88px 290px 80px;
+  grid-template-rows: 88px 350px 80px;
   row-gap: 8px;
   min-width: 0;
 }
@@ -156,9 +154,9 @@ body {
 }
 @keyframes blink { to { visibility: hidden; } }
 .right {
-  height: 474px;
+  height: 534px;
   display: grid;
-  grid-template-rows: 225px 187px 46px;
+  grid-template-rows: 52px 225px 187px 46px;
   row-gap: 8px;
   min-width: 0;
 }
@@ -232,14 +230,11 @@ body {
   <header class="header">
     <div class="student">1年2組34番</div>
     <div class="screen-title">問題演習</div>
-    <div class="version">ver.1.11</div>
+    <div class="version">ver.1.12</div>
   </header>
 
   <section class="main">
     <div class="left">
-      <section class="timer-frame" aria-label="タイマー">
-        <span>タイマー</span><span class="timer-value">--:--</span>
-      </section>
       <div class="left-content">
       <section class="question" aria-label="問題">
         <div class="question-label">二次方程式の解の公式を書きなさい。</div>
@@ -266,6 +261,9 @@ body {
     </div>
 
     <aside class="right">
+      <section class="timer-frame" aria-label="タイマー">
+        <span>タイマー</span><span class="timer-value">--:--</span>
+      </section>
       <section class="hint">
         <div class="hint-title">💡 ステップアップノート</div>
         <div class="hint-heading">分母をそろえて計算しよう。</div>
