@@ -66,13 +66,22 @@ body {
 .question {
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 5px;
-  padding: 7px 12px;
+  justify-content: flex-start;
+  align-items: stretch;
+  gap: 4px;
+  overflow: visible;
 }
-.question-label { align-self: flex-start; color: #53677d; font-size: 13px; font-weight: 700; }
-.question-text { font-size: 20px; font-weight: 700; text-align: center; }
+.question-label { color: #53677d; font-size: 13px; font-weight: 700; line-height: 16px; }
+.question-formula-box {
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  border: 1px solid #9db4cc;
+  border-radius: 8px;
+  padding: 4px 12px;
+}
 .question-formula { font-size: 24px; text-align: center; line-height: 1.15; }
 .notebook {
   position: relative;
@@ -86,7 +95,7 @@ body {
 }
 .notebook-rows { width: 100%; }
 .note-row {
-  height: 27px;
+  height: 54px;
   display: grid;
   grid-template-columns: 1fr 40px 1fr;
   align-items: center;
@@ -198,14 +207,16 @@ body {
   <header class="header">
     <div class="student">1年2組34番</div>
     <div class="screen-title">問題演習</div>
-    <div class="version">ver.1.3</div>
+    <div class="version">ver.1.4</div>
   </header>
 
   <section class="main">
     <div class="left">
-      <section class="panel question">
+      <section class="question" aria-label="問題">
         <div class="question-label">次の方程式を解きなさい。</div>
-        <div class="question-formula">\(\displaystyle \frac{x}{2}+\frac{1}{3}=\frac{5}{6}\)</div>
+        <div class="question-formula-box">
+          <div class="question-formula">\(\displaystyle \frac{x}{2}+\frac{1}{3}=\frac{5}{6}\)</div>
+        </div>
       </section>
 
       <section class="notebook" aria-label="解答ノート">
