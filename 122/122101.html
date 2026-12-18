@@ -1094,7 +1094,7 @@
 <body>
     <div id="app-container">
         <div id="screen-start" class="app-screen start-screen">
-            <div class="version-label">ver.2.07</div>
+            <div class="version-label">ver.2.08</div>
             <div class="start-title" style="text-align:center;">
                 <div class="start-title-main">文字式の加減</div>
                 <div class="start-title-sub">122101.同類項の和</div>
@@ -1668,7 +1668,9 @@
         /* --- 検定の記録(ベストタイム・連続正解記録) --- */
         let correctStreakCount = 0;
         let maxStreakCount = 0;
+        let lastKenteiDate = null;
         const KENTEI_RECORDS_KEY = 'doukou_no_wa_kentei_records_v1';
+        function getMathLabLocalDate(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
 
         
 
@@ -2563,6 +2565,7 @@ function changeHandedness(hand) {
 function startQuizGame() {
             window.isAlreadySubmitted = false; 
             gameStarted = true;
+            if (!practiceMode) { lastKenteiDate = getMathLabLocalDate(); saveKenteiRecords(); }
             score = 0;
             currentQuestionIndex = 0;
             startTimerClock();       
@@ -3067,17 +3070,19 @@ function loadKenteiRecords() {
                     bestNormalTimeMs = (typeof parsed.bestTimeMs === 'number') ? parsed.bestTimeMs : null;
                     correctStreakCount = (typeof parsed.streak === 'number') ? parsed.streak : 0;
                     maxStreakCount = (typeof parsed.maxStreak === 'number') ? parsed.maxStreak : 0;
+                    lastKenteiDate = (typeof parsed.lastAttemptDate === 'string') ? parsed.lastAttemptDate : null;
                     return;
                 }
             } catch (e) { /* 読み込み失敗時は初期化 */ }
             bestNormalTimeMs = null;
             correctStreakCount = 0;
             maxStreakCount = 0;
+            lastKenteiDate = null;
         }
 
 function saveKenteiRecords() {
             try {
-                localStorage.setItem(KENTEI_RECORDS_KEY, JSON.stringify({ bestTimeMs: bestNormalTimeMs, streak: correctStreakCount, maxStreak: maxStreakCount }));
+                localStorage.setItem(KENTEI_RECORDS_KEY, JSON.stringify({ bestTimeMs: bestNormalTimeMs, streak: correctStreakCount, maxStreak: maxStreakCount, lastAttemptDate: lastKenteiDate }));
             } catch (e) { /* 保存失敗時は何もしない */ }
         }
 
@@ -3150,11 +3155,13 @@ function savePracticeProgress() {
         }
 
 function resetPracticeProgress() {
+            const lastPracticeDate = roundState && roundState.lastPracticeDate ? roundState.lastPracticeDate : null;
             FIXED_PROBLEMS = FIXED_PROBLEMS.slice();
             practiceProgress = new Array(FIXED_PROBLEMS.length).fill(0);
             roundState = {
                 schemaVersion: 1, currentRound: 1, questions: FIXED_PROBLEMS,
-                progress: practiceProgress.slice(), roundRecords: [], usedQuestionKeys: [], completed: false
+                progress: practiceProgress.slice(), roundRecords: [], usedQuestionKeys: [], completed: false,
+                lastPracticeDate
             };
             savePracticeProgress();
         }
@@ -3227,6 +3234,7 @@ function startPractice(index) {
                 savedCurrentQuestionIndex = currentQuestionIndex;
             }
 practiceMode = true;
+            if (roundState) { roundState.lastPracticeDate = getMathLabLocalDate(); savePracticeProgress(); }
             practiceCurrentIndex = index;
             quizData = [FIXED_PROBLEMS[index]];
             currentQuestionIndex = 0;
