@@ -94,6 +94,8 @@ body {
   overflow-x: hidden;
 }
 .notebook-rows { width: 100%; }
+.formula-note { height: 54px; display: flex; align-items: center; justify-content: center; font-size: 20px; white-space: nowrap; }
+.formula-note mjx-container { margin: 0 !important; }
 .note-row {
   height: 54px;
   display: grid;
@@ -120,6 +122,7 @@ body {
 }
 .input-caption { font-size: 13px; color: #64748b; margin-bottom: 5px; }
 .input-math { font-size: 22px; min-height: 28px; display: flex; align-items: center; }
+.quadratic-answer { font-size: 20px; white-space: nowrap; }
 .caret {
   display: inline-block;
   width: 2px;
@@ -207,30 +210,27 @@ body {
   <header class="header">
     <div class="student">1年2組34番</div>
     <div class="screen-title">問題演習</div>
-    <div class="version">ver.1.6</div>
+    <div class="version">ver.1.7</div>
   </header>
 
   <section class="main">
     <div class="left">
       <section class="question" aria-label="問題">
-        <div class="question-label">次の方程式を解きなさい。</div>
+        <div class="question-label">二次方程式の解の公式を書きなさい。</div>
         <div class="question-formula-box">
-          <div class="question-formula">\(\displaystyle \frac{x}{2}+\frac{1}{3}=\frac{5}{6}\)</div>
+          <div class="question-formula">\(ax^2+bx+c=0\)</div>
         </div>
       </section>
 
       <section class="notebook" aria-label="解答ノート">
         <div class="notebook-rows">
-          <div class="note-row"><div class="note-left">\(\dfrac{x}{2}+\dfrac{1}{3}\)</div><div class="note-equals">\(=\)</div><div class="note-right">\(\dfrac{5}{6}\)</div></div>
-          <div class="note-row"><div class="note-left">\(\dfrac{x}{2}\)</div><div class="note-equals">\(=\)</div><div class="note-right">\(\dfrac{5}{6}-\dfrac{1}{3}\)</div></div>
-          <div class="note-row"><div class="note-left">\(\dfrac{x}{2}\)</div><div class="note-equals">\(=\)</div><div class="note-right">\(\dfrac{1}{2}\)</div></div>
-          <div class="note-row"><div class="note-left">\(x\)</div><div class="note-equals">\(=\)</div><div class="note-right">\(1\)</div></div>
+          <div class="formula-note">\(x=\dfrac{-b\pm\sqrt{b^2-4ac}}{2a}\)</div>
         </div>
       </section>
 
       <section class="answer-input" aria-label="解答入力枠">
-        <div class="input-caption">解答を入力</div>
-        <div class="input-math">\(x=1\)<span class="caret"></span></div>
+        <div class="input-caption">解答</div>
+        <div class="input-math quadratic-answer">\(x=\dfrac{-b\pm\sqrt{b^2-4ac}}{2a}\)</div>
       </section>
     </div>
 
