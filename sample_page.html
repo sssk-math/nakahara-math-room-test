@@ -199,9 +199,13 @@ body {
   font-weight: 600;
   color: #222;
 }
-.key.operator { font-size: 20px; }
-.key.text-key { font-size: 18px; }
-.key.fraction { font-size: 16px; }
+.key mjx-container { margin: 0 !important; }
+.key.num { background: #F1F3F5; border-color: #CED4DA; color: #222222; }
+.key.operator { background: #E7F1FA; border-color: #B8CDE2; color: #315D83; font-size: 20px; }
+.key.fraction { background: #FFF4E5; border-color: #F2D5A8; color: #A66A16; font-size: 16px; }
+.key.variable { background: #F1EDFA; border-color: #D2C5EA; color: #66508F; font-size: 26px; }
+.key.paren { background: #EAF4EE; border-color: #C2D8C8; color: #477254; font-size: 20px; }
+.key.arrow { background: #FCEFE8; border-color: #E8C9B8; color: #A65B35; font-size: 18px; }
 .actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 .action {
   height: 46px;
@@ -238,7 +242,7 @@ body {
   <header class="header">
     <div class="student">1年2組34番</div>
     <div class="screen-title">問題演習</div>
-    <div class="version">ver.1.30</div>
+    <div class="version">ver.1.31</div>
   </header>
 
   <section class="main">
@@ -281,10 +285,10 @@ body {
       </section>
 
       <section class="keypad" aria-label="数式テンキー">
-        <div class="key">7</div><div class="key">8</div><div class="key">9</div><div class="key operator">＋</div><div class="key operator">−</div>
-        <div class="key">4</div><div class="key">5</div><div class="key">6</div><div class="key operator">×</div><div class="key fraction">分の</div>
-        <div class="key">1</div><div class="key">2</div><div class="key">3</div><div class="key text-key">←</div><div class="key text-key">→</div>
-        <div class="key">0</div><div class="key">(</div><div class="key">)</div><div class="key text-key">x</div><div class="key operator">＝</div>
+        <div class="key num">\\(7\\)</div><div class="key num">\\(8\\)</div><div class="key num">\\(9\\)</div><div class="key operator">\\(+\\)</div><div class="key operator">\\(-\\)</div>
+        <div class="key num">\\(4\\)</div><div class="key num">\\(5\\)</div><div class="key num">\\(6\\)</div><div class="key operator">\\(\\times\\)</div><div class="key fraction">分の</div>
+        <div class="key num">\\(1\\)</div><div class="key num">\\(2\\)</div><div class="key num">\\(3\\)</div><div class="key arrow">\\(\\leftarrow\\)</div><div class="key arrow">\\(\\rightarrow\\)</div>
+        <div class="key num">\\(0\\)</div><div class="key paren">\\((\\)</div><div class="key paren">\\()\\)</div><div class="key variable">\\(x\\)</div><div class="key operator">\\(=\\)</div>
       </section>
 
       <section class="actions">
