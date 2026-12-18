@@ -222,6 +222,54 @@ try {
     }
   }
 
+  // 追加確認：132シリーズ各ページで、検定終了状態からN再挑戦・Backspaceで開始画面へ戻れること
+  const equationPageIds = [
+    "132206", "132307", "132308", "132309",
+    "132410", "132411", "132412", "132413", "132414"
+  ];
+  for (const id of equationPageIds) {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    page.setDefaultTimeout(10000);
+    try {
+      await page.goto(`${baseUrl}/132/${id}.html`, { waitUntil: "domcontentloaded" });
+      await page.locator("#app-container").waitFor({ state: "visible" });
+      await page.waitForFunction(() =>
+        typeof restartQuiz === "function" &&
+        typeof updateControlKeysState === "function" &&
+        Array.isArray(quizData)
+      );
+
+      // Nキーの分岐を単独で検証するため、画面を検定終了状態にセットする。
+      await page.evaluate(() => {
+        practiceMode = false;
+        gameStarted = true;
+        isCompleted = true;
+        currentControlState = "finished";
+        showScreen("screen-kentei");
+        updateControlKeysState("finished");
+        document.activeElement?.blur();
+      });
+      await page.keyboard.press("n");
+      await page.waitForFunction(() =>
+        gameStarted === false &&
+        isCompleted === false &&
+        currentControlState === "start"
+      );
+      assert.equal(await page.evaluate(() => quizData.length), 4,
+        `${id}: Nキー後も検定問題数が4問であること`);
+
+      await page.keyboard.press("Backspace");
+      await page.locator("#screen-start").waitFor({ state: "visible" });
+      console.log(`PASS ${id}: 検定終了状態 → N再挑戦 → Backspace`);
+    } catch (error) {
+      failures.push({ id: `${id} Nキー再挑戦`, message: error.stack || String(error) });
+      console.error(`FAIL ${id} Nキー再挑戦: ${error.message}`);
+    } finally {
+      await context.close();
+    }
+  }
+
   // 追加確認1：問題選択モードの★記録、次の問題への移動、再読み込み後の保持
   {
     const context = await browser.newContext();
