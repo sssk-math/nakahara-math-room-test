@@ -10,7 +10,7 @@
 html,body{margin:0;width:100%;height:100%;font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif;color:var(--ink);background:#dceefa}
 body{display:flex;justify-content:center;align-items:flex-start;overflow:auto}
 .app{width:min(960px,100vw);height:min(640px,66.6667vw);min-height:480px;aspect-ratio:3/2;background:var(--paper);position:relative;display:flex;flex-direction:column;padding:16px 20px 34px;overflow:hidden}
-header{height:46px;flex:none;display:grid;grid-template-columns:1fr 2fr 1fr;align-items:center;border-bottom:1px solid var(--line);padding:0 4px 4px}
+header{height:40px;flex:none;display:grid;grid-template-columns:1fr 2fr 1fr;align-items:center;border-bottom:1px solid var(--line);padding:0 4px 1px}
 .student{font-size:14px;font-weight:700;color:var(--navy)}
 h1{font-size:25px;line-height:1;margin:0;text-align:center;color:var(--navy);letter-spacing:.04em}
 .version{text-align:right;font-size:13px;font-weight:700;color:var(--muted)}
@@ -44,7 +44,7 @@ footer{position:absolute;bottom:8px;left:0;width:100%;text-align:center;font-siz
 <header>
   <div class="student">1年2組34番</div>
   <h1>問題選択</h1>
-  <div class="version">ver.1.04</div>
+  <div class="version">ver.1.05</div>
 </header>
 <main>
   <div class="summary">
@@ -113,7 +113,7 @@ document.addEventListener('keydown',e=>{
   const current=cells.indexOf(document.activeElement);
   if(current<0)return;
   e.preventDefault();
-  const cols=matchMedia('(max-width:620px)').matches?5:6;
+  const cols=5;
   const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-cols,ArrowDown:cols}[e.key];
   const nextIndex=current+delta;
   if(nextIndex>=0&&nextIndex<cells.length){cells[nextIndex].focus();cells[nextIndex].scrollIntoView({block:'nearest'})}
