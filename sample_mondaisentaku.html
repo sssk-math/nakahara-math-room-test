@@ -23,9 +23,9 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;padding-top:14px}
 .legend span{display:inline-flex;align-items:center;gap:4px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid var(--line)}
 .legend .l-perfect{background:#fff4ce;border-color:#e8c86c}.legend .l-mistake{background:#f0f1f3;border-color:#c9cdd2}.legend .l-open{background:#e7f2fc;border-color:#a9cbe8}.legend .l-lock{background:#e9ecef;border-color:#d2d6da}
-.grid-wrap{flex:1;min-height:0;background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px;overflow-y:auto;overscroll-behavior:contain}
+.grid-wrap{flex:1;min-height:0;background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px;overflow-y:auto;overscroll-behavior:contain;scroll-padding:6px}
 .grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-.cell{height:44px;border:1px solid #a9cbe8;border-radius:7px;background:#e7f2fc;color:var(--navy);font:700 14px inherit;position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.cell{height:44px;border:1px solid #a9cbe8;border-radius:7px;background:#e7f2fc;color:var(--navy);font:700 14px inherit;position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer;scroll-margin:6px}
 .cell:focus-visible{outline:3px solid #2368a5;outline-offset:2px;z-index:1}
 .cell.perfect{background:#fff7dc;border-color:#e8c86c}
 .cell.mistake{background:#f0f1f3;border-color:#c9cdd2;color:#626a73}
@@ -44,7 +44,7 @@ footer{position:absolute;bottom:8px;left:0;width:100%;text-align:center;font-siz
 <header>
   <div class="student">1年2組34番</div>
   <h1>問題選択</h1>
-  <div class="version">ver.1.05</div>
+  <div class="version">ver.1.06</div>
 </header>
 <main>
   <div class="summary">
