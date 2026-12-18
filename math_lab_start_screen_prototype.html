@@ -5,7 +5,7 @@
 <title>数学LAB｜開始画面 試作</title>
 <style>
 *{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea,[contenteditable="true"]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}html,body{margin:0;width:100%;height:100%;font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif;background:#dceefa;color:#173f68;overflow:hidden}
-.stage-wrap{width:100vw;height:100vh;padding-top:24px;display:flex;justify-content:center;align-items:flex-start}.stage{position:relative;width:960px;height:640px;transform-origin:top center;background-image:url('./nakahara-math-room-haikei.png');background-size:100% 100%;overflow:hidden;box-shadow:0 12px 38px #315a7930}
+.stage-wrap{width:100vw;height:100vh;padding-top:24px;display:flex;justify-content:center;align-items:flex-start;overflow:hidden}.stage{position:relative;flex:0 0 960px;width:960px;height:640px;transform-origin:top center;background-image:url('./nakahara-math-room-haikei.png');background-size:100% 100%;overflow:hidden;box-shadow:0 12px 38px #315a7930}
 .version{position:absolute;right:24px;top:15px;font-size:15px;font-weight:800;color:#245a91;text-shadow:0 1px 0 #fff;z-index:4}
 .student{position:absolute;top:137px;left:50%;transform:translateX(-50%);min-width:320px;text-align:center;font-weight:800;color:#164f88;text-shadow:0 1px 2px #fff;letter-spacing:.03em;white-space:nowrap;z-index:2;display:flex;flex-direction:column;align-items:center;gap:2px}.student .line1{font-size:23px}.student .line2{font-size:27px}
 .app-title{position:absolute;left:50%;top:226px;transform:translateX(-50%);width:720px;text-align:center;font-size:32px;font-weight:900;letter-spacing:.035em;color:#174f86;text-shadow:0 1px 2px #fff;white-space:nowrap;z-index:2}
@@ -42,5 +42,5 @@ $('regForm').addEventListener('submit',e=>{e.preventDefault();const no=$('studen
 $('settings').addEventListener('click',()=>openReg(true));document.querySelectorAll('[data-menu]').forEach(b=>b.addEventListener('click',()=>toast(`${b.dataset.menu}：遷移先は試作段階では未実装です。`)));
 function toast(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2300)}
 if(localStorage.getItem(KEY_NO)){closeReg()}else{openReg(false)}
-function fit(){const topMargin=24;const availableHeight=Math.max(0,innerHeight-topMargin);const s=Math.min(innerWidth/960,availableHeight/640);$('stage').style.transform=`scale(${s})`}addEventListener('resize',fit);fit();
+function fit(){const wrap=$('stage').parentElement;const style=getComputedStyle(wrap);const topMargin=parseFloat(style.paddingTop)||0;const availableWidth=wrap.clientWidth;const availableHeight=Math.max(0,wrap.clientHeight-topMargin);const s=Math.min(availableWidth/960,availableHeight/640);$('stage').style.transform=`scale(${s})`}addEventListener('resize',fit);fit();
 </script></body></html>
