@@ -193,6 +193,20 @@
                 .find(screen => screen.style.display !== 'none');
             if (!visibleScreen) return;
 
+            // 検定終了後：Nで新しい検定に再挑戦。Enterでは状態を変更しない。
+            if (visibleScreen.id === 'screen-kentei' &&
+                !practiceMode && currentControlState === 'finished') {
+                if (e.key.toLowerCase() === 'n') {
+                    e.preventDefault();
+                    restartQuiz();
+                    return;
+                }
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    return;
+                }
+            }
+
             // 開始画面では上下キーでメニューを移動（初期選択は「問題選択」）
             if (visibleScreen.id === 'screen-start') {
                 if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
