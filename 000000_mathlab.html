@@ -1248,7 +1248,8 @@ height: 46px;
 background: #173b65; color: #fff; border-color: #173b65;
 }
 
-#practiceScreen .practice-header-right{display:flex;justify-content:flex-end;align-items:center;min-width:0;}
+#practiceScreen .common-header{position:relative;}
+#practiceScreen .practice-header-right{position:absolute;top:8px;right:24px;height:32px;display:flex;justify-content:flex-end;align-items:center;min-width:0;}
 #practiceScreen .practice-back{height:32px;padding:0 12px;border:1px solid #8fb5d1;border-radius:7px;background:#fff;color:#245a80;font-size:14px;font-weight:800;white-space:nowrap;cursor:pointer;}
 #practiceScreen[data-mode="practice"] .timer-frame{display:none;}
 #practiceScreen[data-mode="practice"] .right{grid-template-rows:225px 187px 46px;align-content:start;}
@@ -1262,7 +1263,7 @@ background: #173b65; color: #fff; border-color: #173b65;
 }
 </style></head><body>
 <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script><div class="stage-wrap"><main class="stage" id="stage" aria-label="数学LAB開始画面">
-<div class="version">ver.2.26</div><div class="student" id="studentDisplay"></div><div class="app-title" id="appTitle">数学LAB</div>
+<div class="version">ver.2.27</div><div class="student" id="studentDisplay"></div><div class="app-title" id="appTitle">数学LAB</div>
 <section class="menu" aria-label="メインメニュー">
 <button data-menu="問題演習"><span class="ico">✏️</span>問題演習</button>
 document.querySelector('[data-menu="検定に挑戦"]').addEventListener('click',()=>showView('practice','exam'));
@@ -1399,7 +1400,7 @@ document.querySelector('[data-menu="検定に挑戦"]').addEventListener('click'
 <div class="app-info-row"><strong>アプリ名</strong><span>数学LAB</span></div>
 <div class="app-info-row"><strong>教材番号</strong><span>共通テンプレート</span></div>
 <div class="app-info-row"><strong>教材名</strong><span>教材未接続</span></div>
-<div class="app-info-row"><strong>バージョン</strong><span>ver.2.26</span></div>
+<div class="app-info-row"><strong>バージョン</strong><span>ver.2.27</span></div>
 <div class="app-info-row"><strong>制作者</strong><span>中原先生</span></div>
 <div class="app-info-row"><strong>著作権</strong><span>©中原先生の数学部屋</span></div>
 </section>
