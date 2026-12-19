@@ -15541,20 +15541,27 @@ function isCurrentStageEmpty() {
             return `正解は「${q.answer}」だよ。<br>そのまま入力しよう。`;
         }
 
+        const selectedAnswers = q.selectedMultiplier != null
+            ? q.stageAnswersByMultiplier?.[String(q.selectedMultiplier)]
+            : null;
+        const answerData = selectedAnswers || q;
         let leftAnswer = '';
         let rightAnswer = '';
         if (stage === 'expansion') {
-            leftAnswer = q.expLeftList[0];
-            rightAnswer = q.expRightList[0];
+            leftAnswer = answerData.expLeftList?.[0] || '';
+            rightAnswer = answerData.expRightList?.[0] || '';
         } else if (stage === 'transposition') {
-            const candidates = buildTransCandidates(q);
-            leftAnswer = (q.transLeftList && q.transLeftList[0]) || Array.from(candidates.left)[0] || '';
-            rightAnswer = (q.transRightList && q.transRightList[0]) || Array.from(candidates.right)[0] || '';
+            const candidates = buildTransCandidates({
+                ...q,
+                expLeftList: answerData.expLeftList || q.expLeftList,
+                expRightList: answerData.expRightList || q.expRightList
+            });
+            leftAnswer = (answerData.transLeftList && answerData.transLeftList[0]) || Array.from(candidates.left)[0] || '';
+            rightAnswer = (answerData.transRightList && answerData.transRightList[0]) || Array.from(candidates.right)[0] || '';
         } else if (stage === 'arrangement') {
-            leftAnswer = q.arrLeftAns;
-            rightAnswer = q.arrRightAns;
+            leftAnswer = answerData.arrLeftAns || '';
+            rightAnswer = answerData.arrRightAns || '';
         }
-
         const leftLocked = isEditorSideLocked(`math-editor-${stage}-left`);
         const rightLocked = isEditorSideLocked(`math-editor-${stage}-right`);
         const parts = [];
@@ -16086,40 +16093,23 @@ function buildTransCandidates(q) {
             const userLeft = getUserAnswerBySide('clear-denom', 'left');
             const userRight = getUserAnswerBySide('clear-denom', 'right');
             if (!userLeft && !userRight) return;
-            const clean = value => (value || '').replace(/^\\(([0-9x]+)\\)/, '$1').replace(/^\\+/, '');
-            // 倍数の正解は配列（例: ["×10", "×100"]）で保持される教材に対応する。
-            const toCandidates = value => Array.isArray(value)
-                ? value.filter(v => v != null && v !== '').map(clean)
-                : (value != null && value !== '' ? [clean(value)] : []);
-            const leftCandidates = toCandidates(q.clearDenomLeftAns);
-            const rightCandidates = toCandidates(q.clearDenomRightAns);
-            if (leftCandidates.includes(clean(userLeft)) && rightCandidates.includes(clean(userRight))) {
-                advanceStage('clear-denom');
-            } else {
-                showStepError(document.getElementById('group-clear-denom'));
-                document.getElementById('hint-text').innerHTML = getStageErrorHint(currentStage, q);
-            }
-        }
-        else if (['expansion', 'transposition', 'arrangement'].includes(currentStage)) {
-            const stage = currentStage;
-            const leftId = `math-editor-${stage}-left`;
-            const rightId = `math-editor-${stage}-right`;
-            const entered = {
-                left: isEditorSideLocked(leftId) ? '' : getUserAnswerBySide(stage, 'left'),
-                right: isEditorSideLocked(rightId) ? '' : getUserAnswerBySide(stage, 'right')
-            };
-            if ((!isEditorSideLocked(leftId) && !entered.left) ||
-                (!isEditorSideLocked(rightId) && !entered.right)) return;
-
-            const clean = value => (value || '').replace(/^\(([0-9x]+)\)/, '$1').replace(/^\+/, '');
-            const transCand = stage === 'transposition' ? buildTransCandidates(q) : null;
+            const selectedAnswers = q.selectedMultiplier != null
+                ? q.stageAnswersByMultiplier?.[String(q.selectedMultiplier)]
+                : null;
+            // 後続段階は、分母をはらう段階で確定した倍率の候補だけを判定に使う。
+            const answerData = selectedAnswers || q;
+            const transCand = stage === 'transposition' ? buildTransCandidates({
+                ...q,
+                expLeftList: answerData.expLeftList || q.expLeftList,
+                expRightList: answerData.expRightList || q.expRightList
+            }) : null;
             const expected = {
-                left: stage === 'clear-denom' ? [clean(q.clearDenomLeftAns)] :
-                    stage === 'expansion' ? q.expLeftList :
-                    stage === 'transposition' ? [...q.transLeftList, ...transCand.left] : [q.arrLeftAns],
-                right: stage === 'clear-denom' ? [clean(q.clearDenomRightAns)] :
-                    stage === 'expansion' ? q.expRightList :
-                    stage === 'transposition' ? [...q.transRightList, ...transCand.right] : [q.arrRightAns]
+                left: stage === 'expansion' ? answerData.expLeftList :
+                    stage === 'transposition' ? [...(answerData.transLeftList || q.transLeftList), ...transCand.left] :
+                    [answerData.arrLeftAns || q.arrLeftAns],
+                right: stage === 'expansion' ? answerData.expRightList :
+                    stage === 'transposition' ? [...(answerData.transRightList || q.transRightList), ...transCand.right] :
+                    [answerData.arrRightAns || q.arrRightAns]
             };
             if (stage === 'clear-denom') {
                 expected.left = expected.left.map(clean);
@@ -16778,19 +16768,31 @@ function buildTransCandidates(q) {
               const transRightSet = new Set();
               const arrLeftSet = new Set();
               const arrRightSet = new Set();
+              // 倍率ごとに途中式の正解候補を保持し、選択した共通倍率以外を判定対象にしない。
+              const stageAnswersByMultiplier = {};
 
               multipliers.forEach(M => {
                 const cA = clearedValue(aVal, M);
                 const cB = clearedValue(bVal, M);
                 const cC = clearedValue(cVal, M);
                 const cD = clearedValue(dVal, M);
+                const expLeftList = buildOrderListInt(cA, true, cB, false);
+                const expRightList = buildOrderListInt(cC, true, cD, false);
+                const transLeftList = buildOrderListInt(cA, true, -cC, true);
+                const transRightList = buildOrderListInt(cD, false, -cB, false);
+                const arrLeftAns = formatPolySingleInt(cA - cC, 0);
+                const arrRightAns = formatPolySingleInt(0, cD - cB).replace(/^\\+/, '');
 
-                buildOrderListInt(cA, true, cB, false).forEach(s => expLeftSet.add(s));
-                buildOrderListInt(cC, true, cD, false).forEach(s => expRightSet.add(s));
-                buildOrderListInt(cA, true, -cC, true).forEach(s => transLeftSet.add(s));
-                buildOrderListInt(cD, false, -cB, false).forEach(s => transRightSet.add(s));
-                arrLeftSet.add(formatPolySingleInt(cA - cC, 0));
-                arrRightSet.add(formatPolySingleInt(0, cD - cB).replace(/^\+/, ''));
+                expLeftList.forEach(v => expLeftSet.add(v));
+                expRightList.forEach(v => expRightSet.add(v));
+                transLeftList.forEach(v => transLeftSet.add(v));
+                transRightList.forEach(v => transRightSet.add(v));
+                arrLeftSet.add(arrLeftAns);
+                arrRightSet.add(arrRightAns);
+                stageAnswersByMultiplier[String(M)] = {
+                  expLeftList, expRightList, transLeftList, transRightList,
+                  arrLeftAns, arrRightAns
+                };
               });
 
               const toAnsField = (set) => {
@@ -16804,6 +16806,8 @@ function buildTransCandidates(q) {
                 leftPart, rightPart,
                 clearDenomLeftAns: clearDenomAns,
                 clearDenomRightAns: clearDenomAns,
+                stageAnswersByMultiplier,
+                selectedMultiplier: null,
                 expLeftList: Array.from(expLeftSet),
                 expRightList: Array.from(expRightSet),
                 transLeftList: Array.from(transLeftSet),
