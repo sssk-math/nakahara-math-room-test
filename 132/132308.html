@@ -16093,7 +16093,7 @@ function buildTransCandidates(q) {
             const userLeft = getUserAnswerBySide('clear-denom', 'left');
             const userRight = getUserAnswerBySide('clear-denom', 'right');
             if (!userLeft && !userRight) return;
-            const clean = value => (value || '').replace(/^\\(([0-9x]+)\\)/, '$1').replace(/^\\+/, '');
+            const clean = value => (value || '').replace(/^\(([0-9x]+)\)/, '$1').replace(/^\+/, '');
             const toCandidates = value => Array.isArray(value)
                 ? value.filter(v => v != null && v !== '').map(clean)
                 : (value != null && value !== '' ? [clean(value)] : []);
@@ -16101,7 +16101,7 @@ function buildTransCandidates(q) {
             const rightCandidates = toCandidates(q.clearDenomRightAns);
             if (leftCandidates.includes(clean(userLeft)) && rightCandidates.includes(clean(userRight))) {
                 // 左右同期入力された共通倍率を、この問題の後続全段階で使う。
-                const multiplierMatch = clean(userLeft).match(/^×(\\d+)$/);
+                const multiplierMatch = clean(userLeft).match(/^×(\d+)$/);
                 if (!multiplierMatch) {
                     showStepError(document.getElementById('group-clear-denom'));
                     document.getElementById('hint-text').innerHTML = getStageErrorHint(currentStage, q);
@@ -16807,7 +16807,7 @@ function buildTransCandidates(q) {
                 const transLeftList = buildOrderListInt(cA, true, -cC, true);
                 const transRightList = buildOrderListInt(cD, false, -cB, false);
                 const arrLeftAns = formatPolySingleInt(cA - cC, 0);
-                const arrRightAns = formatPolySingleInt(0, cD - cB).replace(/^\\+/, '');
+                const arrRightAns = formatPolySingleInt(0, cD - cB).replace(/^\+/, '');
 
                 expLeftList.forEach(v => expLeftSet.add(v));
                 expRightList.forEach(v => expRightSet.add(v));
