@@ -1428,7 +1428,7 @@ height: 46px;
 
 </main></div>
 <script>
-const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'二次方程式の解の公式',version: 'ver.2.59'};
+const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'二次方程式の解の公式',version: 'ver.2.60'};
 function applyAppConfig(){
  document.title=APP_CONFIG.appName+'｜'+APP_CONFIG.materialId;
  $('appTitle').textContent=APP_CONFIG.materialId+'　'+APP_CONFIG.materialName;
@@ -1693,6 +1693,7 @@ function moveMathCursor(direction){
   const isFractionBranch=path.length>=3&&(path[path.length-2]==='num'||path[path.length-2]==='den');
   if(isFractionBranch){
     const branch=path[path.length-2],fracIndex=path[path.length-3];
+    // 分数の外側の入力リストと、その階層までのパスを取得する。
     const outerPath=path.slice(0,-3);
     let outerList=mathInputState.root;
     for(let j=0;j<outerPath.length;j+=2){
@@ -1703,12 +1704,12 @@ function moveMathCursor(direction){
     const fraction=outerList[fracIndex];
     if(fraction?.type==='frac'){
       if(direction==='left'&&i===0){
-        if(branch==='num')moveTo(path.slice(0,-2).concat(fracIndex,'den',fraction.den.length));
+        if(branch==='num')moveTo(outerPath.concat(fracIndex,'den',fraction.den.length));
         else moveTo(outerPath.concat(fracIndex));
         return;
       }
       if(direction==='right'&&i===list.length){
-        if(branch==='den')moveTo(path.slice(0,-2).concat(fracIndex,'num',0));
+        if(branch==='den')moveTo(outerPath.concat(fracIndex,'num',0));
         else moveTo(outerPath.concat(fracIndex+1));
         return;
       }
