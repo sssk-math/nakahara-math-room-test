@@ -1008,25 +1008,27 @@ html,body{
   color:#fff;
 }
 #practiceScreen .main {
-width: 912px;
+  width: 912px;
   margin: 8px auto 0;
   height: 540px;
-  display: grid;
-  grid-template-columns: 536px 360px;
-  column-gap: 16px;
+  display: flex;
+  flex-direction: row;
+  gap: 16px;
 }
 #practiceScreen.is-left-handed .main {
-  grid-template-columns: 360px 536px;
-}
-#practiceScreen.is-left-handed .left {
-  grid-column: 2;
-}
-#practiceScreen.is-left-handed .right {
-  grid-column: 1;
+  flex-direction: row-reverse;
 }
 #practiceScreen .left {
-height: 540px;
+  flex: 0 0 536px;
+  width: 536px;
+  height: 540px;
   display: block;
+  min-width: 0;
+}
+#practiceScreen .right {
+  flex: 0 0 360px;
+  width: 360px;
+  height: 540px;
   min-width: 0;
 }
 #practiceScreen .timer-frame {
@@ -1441,7 +1443,7 @@ height: 46px;
 
 </main></div>
 <script>
-const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'二次方程式の解の公式',version: 'ver.2.54'};
+const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'二次方程式の解の公式',version: 'ver.2.55'};
 function applyAppConfig(){
  document.title=APP_CONFIG.appName+'｜'+APP_CONFIG.materialId;
  $('appTitle').textContent=APP_CONFIG.materialId+'　'+APP_CONFIG.materialName;
