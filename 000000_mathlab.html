@@ -1551,11 +1551,17 @@ function moveMathCursor(direction){
   const list=currentMathList(),i=mathInputState.path[mathInputState.path.length-1]||0;
   if(direction==='left'&&i>0){mathInputState.path[mathInputState.path.length-1]=i-1;renderMathInput();return;}
   if(direction==='right'&&i<list.length){mathInputState.path[mathInputState.path.length-1]=i+1;renderMathInput();return;}
-  const parentPath=mathInputState.path.slice(0,-2);
-  if(parentPath.length){
-    const parentList=(()=>{let a=mathInputState.root;for(let j=0;j<parentPath.length-1;j+=2){const n=a[parentPath[j]];a=parentPath[j+1]==='num'?n.num:parentPath[j+1]==='den'?n.den:n.body;}return a;})();
-    const parentIndex=parentPath[parentPath.length-1];
-    if(direction==='left'||direction==='right'){mathInputState.path=parentPath.slice(0,-1).concat(parentIndex+(direction==='right'?1:0));renderMathInput();}
+  const listPath=mathInputState.path.slice(0,-1);
+  if(listPath.length>=2){
+    const parentIndex=mathInputState.path[mathInputState.path.length-3];
+    let parentList=mathInputState.root;
+    for(let j=0;j<listPath.length;j+=2){
+      const n=parentList[listPath[j]];
+      if(!n)break;
+      parentList=listPath[j+1]==='num'?n.num:listPath[j+1]==='den'?n.den:n.body;
+    }
+    mathInputState.path=listPath.slice(0,-2).concat(parentIndex+(direction==='right'?1:0));
+    renderMathInput();
   }
 }
 function deleteMathAtCursor(backward){
