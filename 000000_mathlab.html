@@ -1201,10 +1201,22 @@ font-size: 22px; margin-top: 8px;
 width: 360px;
   height: 187px;
   justify-self: stretch;
+}
+#practiceScreen .keypad-page {
+  width: 100%;
+  height: 187px;
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   grid-template-rows: repeat(4, 46px);
   gap: 1px;
+}
+#practiceScreen .keypad-page[hidden] { display: none !important; }
+#practiceScreen .keypad-spacer { visibility: hidden; }
+#practiceScreen .key.switch {
+  background: #E8EEF5;
+  border-color: #C5D1DE;
+  color: #315D83;
+  font-size: 13px;
 }
 #practiceScreen .key {
 border: 1px solid #ced4da;
@@ -1347,10 +1359,17 @@ height: 46px;
       </section>
 
       <section class="keypad" aria-label="数式テンキー">
-        <div class="key num">\(7\)</div><div class="key num">\(8\)</div><div class="key num">\(9\)</div><div class="key operator">\(+\)</div><div class="key operator">\(-\)</div><div class="key fraction">\(\sqrt{\phantom{x}}\)</div>
-        <div class="key num">\(4\)</div><div class="key num">\(5\)</div><div class="key num">\(6\)</div><div class="key operator">\(\times\)</div><div class="key fraction">分の</div><div class="key variable">\(x^2\)</div>
-        <div class="key num">\(1\)</div><div class="key num">\(2\)</div><div class="key num">\(3\)</div><div class="key arrow">\(\leftarrow\)</div><div class="key arrow">\(\rightarrow\)</div><div class="key operator">\(\leqq\)</div>
-        <div class="key num">\(0\)</div><div class="key paren">\((\)</div><div class="key paren">\()\)</div><div class="key variable">\(x\)</div><div class="key operator">\(=\)</div><div class="key operator">\(\geqq\)</div>
+        <div class="keypad-page" id="keypadAPage">
+          <div class="key num" data-math-key="7">\(7\)</div><div class="key num" data-math-key="8">\(8\)</div><div class="key num" data-math-key="9">\(9\)</div><div class="key operator" data-math-key="+">\(+\)</div><div class="key operator" data-math-key="-">\(-\)</div><div class="key fraction" data-math-key="sqrt">\(\sqrt{\phantom{x}}\)</div>
+          <div class="key num" data-math-key="4">\(4\)</div><div class="key num" data-math-key="5">\(5\)</div><div class="key num" data-math-key="6">\(6\)</div><div class="key operator" data-math-key="*">\(\times\)</div><div class="key fraction" data-math-key="frac">分の</div><div class="key variable" data-math-key="x2">\(x^2\)</div>
+          <div class="key num" data-math-key="1">\(1\)</div><div class="key num" data-math-key="2">\(2\)</div><div class="key num" data-math-key="3">\(3\)</div><div class="key arrow" data-math-key="left">\(\leftarrow\)</div><div class="key arrow" data-math-key="right">\(\rightarrow\)</div><div class="key operator" data-math-key="<=">\(\leqq\)</div>
+          <div class="key num" data-math-key="0">\(0\)</div><div class="key paren" data-math-key="(">\((\)</div><div class="key paren" data-math-key=")">\()\)</div><div class="key variable" data-math-key="x">\(x\)</div><div class="key operator" data-math-key="=">\(=\)</div><div class="key switch" data-pad-switch="B">切り替え</div>
+        </div>
+        <div class="keypad-page" id="keypadBPage" hidden>
+          <div class="key variable" data-math-key="a">a</div><div class="key variable" data-math-key="b">b</div><div class="key variable" data-math-key="c">c</div>
+          <div class="keypad-spacer" aria-hidden="true"></div><div class="keypad-spacer" aria-hidden="true"></div><div class="keypad-spacer" aria-hidden="true"></div><div class="keypad-spacer" aria-hidden="true"></div><div class="keypad-spacer" aria-hidden="true"></div><div class="keypad-spacer" aria-hidden="true"></div><div class="keypad-spacer" aria-hidden="true"></div><div class="keypad-spacer" aria-hidden="true"></div><div class="keypad-spacer" aria-hidden="true"></div><div class="keypad-spacer" aria-hidden="true"></div><div class="keypad-spacer" aria-hidden="true"></div><div class="keypad-spacer" aria-hidden="true"></div><div class="keypad-spacer" aria-hidden="true"></div><div class="keypad-spacer" aria-hidden="true"></div><div class="keypad-spacer" aria-hidden="true"></div><div class="keypad-spacer" aria-hidden="true"></div><div class="keypad-spacer" aria-hidden="true"></div><div class="keypad-spacer" aria-hidden="true"></div><div class="keypad-spacer" aria-hidden="true"></div><div class="keypad-spacer" aria-hidden="true"></div>
+          <div class="key switch" data-pad-switch="A">切り替え</div>
+        </div>
       </section>
 
       <section class="actions">
@@ -1413,7 +1432,7 @@ height: 46px;
 
 </main></div>
 <script>
-const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'二次方程式の解の公式',version:'ver.2.49'};
+const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'二次方程式の解の公式',version: 'ver.2.50'};
 function applyAppConfig(){
  document.title=APP_CONFIG.appName+'｜'+APP_CONFIG.materialId;
  $('appTitle').textContent=APP_CONFIG.materialId+'　'+APP_CONFIG.materialName;
@@ -1503,7 +1522,7 @@ function saveExamData(summary,latestResult){
 /* 数式入力エンジン：文字列ではなく、分数・根号を含むノード構造で管理する。 */
 const answerEditor = $('answerEditor');
 const mathInputState = { root: [], path: [0], active: false, pendingSuperscript: false };
-const MATH_KEY_MAP = ['7','8','9','+','-','sqrt','4','5','6','*','frac','x2','1','2','3','left','right','<=','0','(',')','x','=','>='];
+let activeKeypadPage='A';
 function currentMathList(){
   let list=mathInputState.root;
   for(let i=0;i<mathInputState.path.length-1;i+=2){
@@ -1806,8 +1825,9 @@ function judgeCurrentDerivationStage(){
 }
 
 function handleMathInputKey(key){
-  if(/^[0-9]$/.test(key)||['+','-','*','x','x2','=','(',')','<=','>='].includes(key)){
-    insertMathCharacter(key==='*'?'×':key==='x2'?'²':key);return true;
+  if(/^[0-9]$/.test(key)||/^[a-z]$/i.test(key)||['+','-','*','x','x2','=','(',')','<=','>='].includes(key)){
+    const normalized=/^[a-z]$/i.test(key)?key.toLowerCase():key;
+    insertMathCharacter(normalized==='*'?'×':normalized==='x2'?'²':normalized);return true;
   }
   if(key==='sqrt'||key==='frac'){insertMathStructure(key);return true;}
   if(key==='left'||key==='ArrowLeft'){moveMathCursor('left');return true;}
@@ -1859,12 +1879,19 @@ function initMathInput(){
     }
     if(handleMathInputKey(e.key)){e.preventDefault();}
   });
-  document.querySelectorAll('#practiceScreen .key').forEach((key,index)=>{
-    const action=MATH_KEY_MAP[index];
-    key.setAttribute('role','button');key.setAttribute('tabindex','0');key.dataset.mathKey=action;
+  document.querySelectorAll('#practiceScreen .key[data-math-key]').forEach(key=>{
+    const action=key.dataset.mathKey;
+    key.setAttribute('role','button');key.setAttribute('tabindex','0');
     key.addEventListener('pointerdown',e=>e.preventDefault());
     key.addEventListener('click',()=>{activateMathInput();handleMathInputKey(action);});
     key.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activateMathInput();handleMathInputKey(action);}});
+  });
+  document.querySelectorAll('#practiceScreen [data-pad-switch]').forEach(key=>{
+    key.setAttribute('role','button');key.setAttribute('tabindex','0');
+    const switchPad=()=>{activeKeypadPage=key.dataset.padSwitch;$('keypadAPage').hidden=activeKeypadPage!=='A';$('keypadBPage').hidden=activeKeypadPage!=='B';};
+    key.addEventListener('pointerdown',e=>e.preventDefault());
+    key.addEventListener('click',switchPad);
+    key.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();switchPad();}});
   });
   const actionButtons=Array.from(document.querySelectorAll('#practiceScreen .actions .action'));
   actionButtons[0].setAttribute('role','button');actionButtons[0].setAttribute('tabindex','0');
