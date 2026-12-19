@@ -1005,13 +1005,13 @@ html,body{
 #practiceScreen .main {
 width: 912px;
   margin: 8px auto 0;
-  height: 534px;
+  height: 540px;
   display: grid;
   grid-template-columns: 536px 360px;
   column-gap: 16px;
 }
 #practiceScreen .left {
-height: 534px;
+height: 540px;
   display: block;
   min-width: 0;
 }
@@ -1048,10 +1048,10 @@ color: #5f6368; font-size: 12px; font-weight: 700; white-space: nowrap;
 color: #173b65; font-variant-numeric: tabular-nums;
 }
 #practiceScreen .left-content {
-height: 534px;
+height: 540px;
   display: grid;
-  grid-template-rows: 98px 340px 80px;
-  row-gap: 8px;
+  grid-template-rows: 98px 350px 80px;
+  row-gap: 6px;
   min-width: 0;
 }
 #practiceScreen .panel {
@@ -1250,14 +1250,14 @@ height: 46px;
 #practiceScreen .common-header{position:relative;}
 #practiceScreen .practice-header-right{position:absolute;top:8px;right:24px;height:32px;display:flex;justify-content:flex-end;align-items:center;min-width:0;}
 #practiceScreen .practice-back{height:32px;padding:0 12px;border:1px solid #8fb5d1;border-radius:7px;background:#fff;color:#245a80;font-size:14px;font-weight:800;white-space:nowrap;cursor:pointer;}
-#practiceScreen[data-mode="practice"] .timer-frame{display:none;}
-#practiceScreen[data-mode="practice"] .right{grid-template-rows:225px 187px 46px;align-content:start;}
+#practiceScreen[data-mode="practice"] .timer-frame{filter:grayscale(1);opacity:.55;background:#f1f3f5;}
+#practiceScreen[data-mode="practice"] .right{grid-template-rows:52px 237px 187px 46px;align-content:start;}
 @keyframes blink { to { visibility: hidden; } }
 .right {
-  height: 534px;
+  height: 540px;
   display: grid;
-  grid-template-rows: 52px 225px 187px 46px;
-  row-gap: 8px;
+  grid-template-rows: 52px 237px 187px 46px;
+  row-gap: 6px;
   min-width: 0;
 }
 </style></head><body>
@@ -1407,7 +1407,7 @@ height: 46px;
 
 </main></div>
 <script>
-const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'数学LAB',version:'ver.2.31'};
+const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'数学LAB',version:'ver.2.32'};
 function applyAppConfig(){
  document.title=APP_CONFIG.appName+'｜'+APP_CONFIG.materialId;
  $('appTitle').textContent=APP_CONFIG.materialId+'　'+APP_CONFIG.materialName;
