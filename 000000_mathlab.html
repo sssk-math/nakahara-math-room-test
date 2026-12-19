@@ -143,6 +143,10 @@ html,body{
   text-shadow:0 1px 2px #0002;
   transition:transform .12s,filter .12s;
 }
+.menu button:focus{
+  outline:3px solid #e58a32;
+  outline-offset:0;
+}
 .menu button:hover{
   filter:brightness(1.06);
   transform:translateY(-2px);
@@ -1416,7 +1420,7 @@ height: 46px;
 
 </main></div>
 <script>
-const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'数学LAB',version:'ver.2.38'};
+const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'数学LAB',version:'ver.2.39'};
 function applyAppConfig(){
  document.title=APP_CONFIG.appName+'｜'+APP_CONFIG.materialId;
  $('appTitle').textContent=APP_CONFIG.materialId+'　'+APP_CONFIG.materialName;
@@ -1632,12 +1636,14 @@ function initMathInput(){
 
 let currentView='start';
 function showView(view, mode='practice'){
+  if(currentView==='practice'&&view!=='practice')answerEditor.blur();
   if(view==='practice')$('practiceScreen').dataset.mode=mode;
   currentView=view;
   $('stage').dataset.view=view;
   if(view==='selection'){updateCommonStudent('selectionStudent');renderProblemSelection();}
   if(view==='practice'){updateCommonStudent('practiceStudent');activateMathInput();}
   if(view==='records')updateCommonStudent('recordStudent');
+  if(view==='start'&&$('registration').style.display!=='grid'&&$('settingsScreen').style.display!=='grid')menuButtons[focusedMenuIndex]?.focus();
 }
 function updateCommonStudent(id){
   const no=localStorage.getItem(KEY_NO)||'';
@@ -1763,12 +1769,17 @@ function renderLearningRecords(){
 let focusedMenuIndex=0;
 const menuButtons=Array.from(document.querySelectorAll('.menu button'));
 function focusMenu(index){focusedMenuIndex=Math.max(0,Math.min(menuButtons.length-1,index));menuButtons[focusedMenuIndex].focus()}
+menuButtons.forEach((button,index)=>button.addEventListener('focus',()=>{focusedMenuIndex=index;}));
 document.addEventListener('keydown',e=>{
   const tag=(e.target&&e.target.tagName||'').toLowerCase();
   const editingField=tag==='input'||tag==='textarea'||e.target?.isContentEditable;
   if(editingField)return;
-  // 解答入力中のBackspaceは数式削除に使用し、画面遷移処理へ渡さない。
-  if(currentView==='practice'&&e.key==='Backspace'&&e.target===answerEditor)return;
+  // 演習画面ではフォーカス位置にかかわらずBackspaceを画面遷移に使わない。
+  // 解答入力欄にフォーカス中は、入力欄側のキー処理による数式削除を許可する。
+  if(currentView==='practice'&&e.key==='Backspace'){
+    if(e.target!==answerEditor)e.preventDefault();
+    return;
+  }
   if(e.key==='Escape'&&$('appInfoOverlay').classList.contains('open')){closeAppInfo();return}
   if(e.key==='Backspace'){
     if(currentView!=='start'){e.preventDefault();showView('start');return}
@@ -1782,8 +1793,10 @@ document.addEventListener('keydown',e=>{
     if(e.key==='Enter'){const selected=$('selectionGrid').children[selectionIndex];if(selected&&!selected.disabled){e.preventDefault();selected.click();}return;}
   }
   if(currentView==='start'&&$('registration').style.display!=='grid'&&$('settingsScreen').style.display!=='grid'){
-    if(e.key==='ArrowRight'||e.key==='ArrowDown'){e.preventDefault();focusMenu(Math.min(3,focusedMenuIndex+1))}
-    if(e.key==='ArrowLeft'||e.key==='ArrowUp'){e.preventDefault();focusMenu(Math.max(0,focusedMenuIndex-1))}
+    if(e.key==='ArrowRight'){e.preventDefault();if(focusedMenuIndex%2===0)focusMenu(focusedMenuIndex+1);}
+    if(e.key==='ArrowLeft'){e.preventDefault();if(focusedMenuIndex%2===1)focusMenu(focusedMenuIndex-1);}
+    if(e.key==='ArrowDown'){e.preventDefault();if(focusedMenuIndex<2)focusMenu(focusedMenuIndex+2);}
+    if(e.key==='ArrowUp'){e.preventDefault();if(focusedMenuIndex>=2)focusMenu(focusedMenuIndex-2);}
     if(e.key==='Enter'&&document.activeElement!==menuButtons[focusedMenuIndex]){e.preventDefault();menuButtons[focusedMenuIndex].click()}
   }
 });
