@@ -1098,8 +1098,10 @@ width: 100%;
   row-gap: 0;
 }
 #practiceScreen .formula-note {
-height: 54px; display: flex; align-items: center; justify-content: center; font-size: 14px; white-space: nowrap; transform: translateY(8px); overflow: hidden;
+height: 54px; display: flex; align-items: center; justify-content: center; font-size: 20px; white-space: nowrap; transform: translateY(8px);
 }
+.formula-note.is-incorrect { color: #DC2626; }
+.formula-note.is-correct { color: #222222; }
 #practiceScreen .formula-note mjx-container {
 margin: 0 !important;
 }
@@ -1428,7 +1430,7 @@ height: 46px;
 
 </main></div>
 <script>
-const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'二次方程式の解の公式',version: 'ver.2.62'};
+const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'二次方程式の解の公式',version: 'ver.2.63'};
 function applyAppConfig(){
  document.title=APP_CONFIG.appName+'｜'+APP_CONFIG.materialId;
  $('appTitle').textContent=APP_CONFIG.materialId+'　'+APP_CONFIG.materialName;
@@ -1808,6 +1810,7 @@ const ACTIVE_DERIVATION_FLOW=DERIVATION_FLOWS[APP_CONFIG.materialId]||{stages:[]
 const DERIVATION_STAGES=ACTIVE_DERIVATION_FLOW.stages;
 let derivationStageIndex=0;
 let derivationCompleted=false;
+let derivationNotebookEntries=[];
 function mathStructureSignature(list){
   return JSON.stringify(list.map(node=>{
     if(node.type==='char')return ['char',node.value];
@@ -1821,14 +1824,13 @@ function renderDerivationNotebook(){
   if(!notebook)return;
   if(window.MathJax?.typesetClear)MathJax.typesetClear([notebook]);
   notebook.replaceChildren();
-  const rows=DERIVATION_STAGES.slice(0,derivationStageIndex);
-  rows.forEach(stage=>{
+  derivationNotebookEntries.forEach(entry=>{
     const row=document.createElement('div');
-    row.className='formula-note';
-    row.innerHTML='\\('+stage.tex+'\\)';
+    row.className='formula-note '+(entry.correct?'is-correct':'is-incorrect');
+    row.innerHTML='\\('+entry.tex+'\\)';
     notebook.append(row);
   });
-  if(window.MathJax?.typesetPromise&&rows.length)MathJax.typesetPromise([notebook]).catch(()=>{});
+  if(window.MathJax?.typesetPromise&&derivationNotebookEntries.length)MathJax.typesetPromise([notebook]).catch(()=>{});
 }
 function updateDerivationStageUI(){
   const stage=DERIVATION_STAGES[derivationStageIndex]||null;
@@ -1846,6 +1848,7 @@ function updateDerivationStageUI(){
 function resetDerivation(){
   derivationStageIndex=0;
   derivationCompleted=false;
+  derivationNotebookEntries=[];
   clearMathInput();
   renderDerivationNotebook();
   updateDerivationStageUI();
@@ -1879,9 +1882,12 @@ function judgeCurrentDerivationStage(){
   }
   // 数学的な同値変形は行わず、登録された想定解の構造との一致だけを判定する。
   if(!matchesExpectedDerivation(mathInputState.root,stage)){
+    derivationNotebookEntries.push({tex:mathListToTex(mathInputState.root),correct:false});
+    renderDerivationNotebook();
     showDerivationFeedback('式が違うようです。もう一度確認しよう。');
     return;
   }
+  derivationNotebookEntries.push({tex:stage.tex,correct:true});
   derivationStageIndex++;
   renderDerivationNotebook();
   if(derivationStageIndex>=DERIVATION_STAGES.length){
