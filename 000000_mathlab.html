@@ -1587,7 +1587,7 @@ function initMathInput(){
       const list=currentMathList(),i=mathInputState.path[mathInputState.path.length-1]||0,node=list[i]||list[i-1];
       if(node&&node.type==='frac'){
         const idx=list[i]===node?i:i-1;
-        mathInputState.path=mathInputState.path.slice(0,-1).concat(idx,e.key==='ArrowUp','num',0);
+        mathInputState.path=mathInputState.path.slice(0,-1).concat(idx,e.key==='ArrowUp'?'num':'den',0);
         renderMathInput();
       }
       e.preventDefault();return;
