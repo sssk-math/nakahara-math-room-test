@@ -74,9 +74,9 @@
 .common-screen{position:absolute;inset:0;z-index:8;display:none;flex-direction:column;background:#f3f7fb;color:#233f68;padding:16px 24px 34px}
 .stage[data-view="selection"] #selectionScreen,.stage[data-view="practice"] #practiceScreen,.stage[data-view="records"] #recordScreen{display:flex}
 .stage[data-view="selection"]>:not(#selectionScreen):not(.shade),.stage[data-view="practice"]>:not(#practiceScreen):not(.shade),.stage[data-view="records"]>:not(#recordScreen):not(.shade){display:none!important}
-.common-header{height:48px;flex:none;display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;border-bottom:1px solid #b9cfe3;padding:0 4px}
-.common-header h1{font-size:25px;line-height:1;margin:0;text-align:center;color:#233f68;letter-spacing:.05em}
-.common-student{font-size:15px;font-weight:800;white-space:nowrap}
+.common-header{height:54px;flex:0 0 54px;display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;padding:0 25px;background:#fff;border-bottom:1px solid #b9cfe3}
+.common-header h1{font-size:25px;line-height:30px;margin:0;text-align:center;color:#233f68;letter-spacing:.08em}
+.common-student{font-size:16px;font-weight:700;color:#233f68;white-space:nowrap}
 .common-version{text-align:right;font-size:13px;color:#64748b;font-weight:700}
 .common-content{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:20px;padding:20px 16px}
 .unavailable-panel{width:min(680px,100%);margin:0 auto;padding:34px 40px;background:#fff;border:1px solid #b9cfe3;border-radius:16px;text-align:center;box-shadow:0 5px 18px #294c6810}
@@ -90,9 +90,6 @@
 
 /* 学習記録画面：960×640px基準の固定レイアウト */
 .record-screen{position:absolute;inset:0;z-index:20;display:none;flex-direction:column;padding:0;background:#f3f7fb;color:#222;overflow:hidden}
-.record-header{height:54px;flex:0 0 54px;display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;padding:0 25px;background:#fff;border-bottom:1px solid #b9cfe3}
-.record-student{font-size:16px;font-weight:700;color:#233f68;white-space:nowrap}
-.record-heading{font-size:25px;line-height:30px;margin:0;text-align:center;color:#233f68;letter-spacing:.08em}
 .record-content{height:551px;flex:0 0 551px;min-height:0;padding:10px 24px 8px;display:flex;flex-direction:column;gap:0}
 .record-columns{height:407px;flex:0 0 407px;display:grid;grid-template-columns:448px 448px;gap:16px;min-height:0;margin-bottom:8px}
 .record-panel{height:407px;min-width:0;background:#fff;border:1px solid #b9cfe3;border-radius:9px;display:flex;flex-direction:column;overflow:hidden}
@@ -126,7 +123,7 @@
 .record-result-button:disabled{background:#e2e5e9;color:#9299a2;border-color:#d0d4d9;cursor:not-allowed}
 .record-back-button{width:190px;background:#233f68;border:1px solid #233f68;color:#fff}
 </style></head><body><div class="stage-wrap"><main class="stage" id="stage" aria-label="数学LAB開始画面">
-<div class="version">ver.2.21</div><div class="student" id="studentDisplay"></div><div class="app-title" id="appTitle">数学LAB</div>
+<div class="version">ver.2.22</div><div class="student" id="studentDisplay"></div><div class="app-title" id="appTitle">数学LAB</div>
 <section class="menu" aria-label="メインメニュー">
 <button data-menu="問題演習"><span class="ico">✏️</span>問題演習</button>
 <button data-menu="検定に挑戦"><span class="ico">🏅</span>検定に挑戦</button>
@@ -173,7 +170,7 @@
   <footer class="app-footer">©中原先生の数学部屋</footer>
 </section>
 <section class="common-screen record-screen" id="recordScreen" aria-label="学習記録">
-  <header class="record-header"><div class="record-student" id="recordStudent"></div><h1 class="record-heading">学習記録</h1><div></div></header>
+  <header class="common-header"><div class="common-student" id="recordStudent"></div><h1>学習記録</h1><div></div></header>
   <section class="record-content"><div class="record-columns">
     <section class="record-panel" aria-labelledby="recordPracticeTitle">
       <h2 class="record-panel-title" id="recordPracticeTitle"><span class="record-panel-title-text">問題演習の記録</span><span class="record-last-date" id="recordPracticeLastDate">最新取組日：—</span></h2>
@@ -215,7 +212,7 @@
 <div class="app-info-row"><strong>アプリ名</strong><span>数学LAB</span></div>
 <div class="app-info-row"><strong>教材番号</strong><span>共通テンプレート</span></div>
 <div class="app-info-row"><strong>教材名</strong><span>教材未接続</span></div>
-<div class="app-info-row"><strong>バージョン</strong><span>ver.2.21</span></div>
+<div class="app-info-row"><strong>バージョン</strong><span>ver.2.22</span></div>
 <div class="app-info-row"><strong>制作者</strong><span>中原先生</span></div>
 <div class="app-info-row"><strong>著作権</strong><span>©中原先生の数学部屋</span></div>
 </section>
