@@ -1097,41 +1097,42 @@ width: 100%;
   grid-template-columns: minmax(0, 1fr);
   row-gap: 0;
 }
-#practiceScreen .formula-note {
-height: 54px; display: flex; align-items: center; justify-content: center; font-size: 20px; white-space: nowrap; transform: translateY(8px);
-}
-.formula-note.is-incorrect { color: #DC2626; }
-.formula-note.is-correct { color: #222222; }
-#practiceScreen .formula-note mjx-container {
-margin: 0 !important;
-}
 #practiceScreen .note-row {
-height: 27px;
+  box-sizing: border-box;
+  width: 100%;
+  height: 27px;
+  min-height: 0;
+  min-width: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: 1fr 40px 1fr;
   align-items: center;
   font-size: 20px;
   line-height: 1;
   white-space: nowrap;
+  transform: translateY(4px);
 }
 #practiceScreen .note-row.fraction-row {
-height: 54px; transform: translateY(4px);
+  height: 54px;
 }
-#practiceScreen .note-row:not(.fraction-row) {
-transform: translateY(4px);
+#practiceScreen .note-row > div {
+  min-width: 0;
+  white-space: nowrap;
 }
+#practiceScreen .note-row.is-incorrect { color: #DC2626; }
+#practiceScreen .note-row.is-correct { color: #222222; }
 #practiceScreen .note-left {
-text-align: right; padding-right: 5px;
+  text-align: right;
+  padding-right: 5px;
 }
 #practiceScreen .note-equals {
-text-align: center;
+  text-align: center;
 }
 #practiceScreen .note-right {
-text-align: left; padding-left: 5px;
+  text-align: left;
+  padding-left: 5px;
 }
 #practiceScreen .note-row mjx-container {
-margin: 0 !important;
+  margin: 0 !important;
 }
 #practiceScreen .answer-input {
 height: 90px;
@@ -1430,7 +1431,7 @@ height: 46px;
 
 </main></div>
 <script>
-const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'二次方程式の解の公式',version: 'ver.2.63'};
+const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'二次方程式の解の公式',version: 'ver.2.64'};
 function applyAppConfig(){
  document.title=APP_CONFIG.appName+'｜'+APP_CONFIG.materialId;
  $('appTitle').textContent=APP_CONFIG.materialId+'　'+APP_CONFIG.materialName;
@@ -1752,6 +1753,7 @@ const derivationSqrt=body=>({type:'sqrt',body});
 const derivationSequence=(...parts)=>parts.flat();
 const DERIVATION_FLOWS={
   '000000':{
+    notebookMode:'equation',
     completeMessage:'正解！二次方程式の解の公式を導けました。',
     stages:[
       {
@@ -1819,6 +1821,28 @@ function mathStructureSignature(list){
     return ['unknown'];
   }));
 }
+function notebookHasFraction(list){
+  return list.some(node=>{
+    if(node.type==='frac')return true;
+    if(node.type==='sqrt')return notebookHasFraction(node.body);
+    return false;
+  });
+}
+function createDerivationNotebookEntry(list,correct){
+  const equalsIndex=list.findIndex(node=>node.type==='char'&&node.value==='=');
+  const hasEquals=equalsIndex>=0;
+  const left=hasEquals?list.slice(0,equalsIndex):[];
+  const right=hasEquals?list.slice(equalsIndex+1):list;
+  const mode=ACTIVE_DERIVATION_FLOW.notebookMode==='calculation'?'calculation':'equation';
+  return {
+    leftTex:mathListToTex(left),
+    rightTex:mathListToTex(right),
+    hasEquals,
+    hasFraction:notebookHasFraction(list),
+    correct,
+    mode
+  };
+}
 function renderDerivationNotebook(){
   const notebook=$('derivationNotebook');
   if(!notebook)return;
@@ -1826,8 +1850,32 @@ function renderDerivationNotebook(){
   notebook.replaceChildren();
   derivationNotebookEntries.forEach(entry=>{
     const row=document.createElement('div');
-    row.className='formula-note '+(entry.correct?'is-correct':'is-incorrect');
-    row.innerHTML='\\('+entry.tex+'\\)';
+    row.className='note-row'+(entry.hasFraction?' fraction-row':'')+' '+(entry.correct?'is-correct':'is-incorrect');
+    row.style.gridTemplateColumns=entry.mode==='calculation'?'0px 40px minmax(0,1fr)':'minmax(0,1fr) 40px minmax(0,1fr)';
+    const left=document.createElement('div');
+    left.className='note-left';
+    const equals=document.createElement('div');
+    equals.className='note-equals';
+    const right=document.createElement('div');
+    right.className='note-right';
+    if(entry.mode==='calculation'){
+      equals.innerHTML='\\(=\\)';
+      right.innerHTML='\\('+entry.rightTex+'\\)';
+    }else if(entry.hasEquals){
+      left.innerHTML='\\('+entry.leftTex+'\\)';
+      equals.innerHTML='\\(=\\)';
+      right.innerHTML='\\('+entry.rightTex+'\\)';
+    }else{
+      const expression=document.createElement('div');
+      expression.className='note-expression';
+      expression.style.gridColumn='1 / -1';
+      expression.style.textAlign='center';
+      expression.innerHTML='\\('+entry.rightTex+'\\)';
+      row.append(expression);
+    }
+    if(entry.mode==='calculation'||entry.hasEquals){
+      row.append(left,equals,right);
+    }
     notebook.append(row);
   });
   if(window.MathJax?.typesetPromise&&derivationNotebookEntries.length)MathJax.typesetPromise([notebook]).catch(()=>{});
@@ -1882,12 +1930,12 @@ function judgeCurrentDerivationStage(){
   }
   // 数学的な同値変形は行わず、登録された想定解の構造との一致だけを判定する。
   if(!matchesExpectedDerivation(mathInputState.root,stage)){
-    derivationNotebookEntries.push({tex:mathListToTex(mathInputState.root),correct:false});
+    derivationNotebookEntries.push(createDerivationNotebookEntry(mathInputState.root,false));
     renderDerivationNotebook();
     showDerivationFeedback('式が違うようです。もう一度確認しよう。');
     return;
   }
-  derivationNotebookEntries.push({tex:stage.tex,correct:true});
+  derivationNotebookEntries.push(createDerivationNotebookEntry(mathInputState.root,true));
   derivationStageIndex++;
   renderDerivationNotebook();
   if(derivationStageIndex>=DERIVATION_STAGES.length){
