@@ -1008,11 +1008,264 @@ html,body{
   border:1px solid #233f68;
   color:#fff;
 }
-</style></head><body><div class="stage-wrap"><main class="stage" id="stage" aria-label="数学LAB開始画面">
-<div class="version">ver.2.25</div><div class="student" id="studentDisplay"></div><div class="app-title" id="appTitle">数学LAB</div>
+#practiceScreen .main {
+width: 912px;
+  margin: 8px auto 0;
+  height: 534px;
+  display: grid;
+  grid-template-columns: 536px 360px;
+  column-gap: 16px;
+}
+#practiceScreen .left {
+height: 534px;
+  display: block;
+  min-width: 0;
+}
+#practiceScreen .timer-frame {
+height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 12px;
+  background: #fff;
+  border: 1px solid #9db4cc;
+  border-radius: 8px;
+  color: #53677d;
+  font-size: 16px;
+  font-weight: 700;
+}
+#practiceScreen .timer-value {
+color: #173b65; font-size: 22px; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+#practiceScreen .timer-current {
+display: flex; align-items: center; gap: 7px; white-space: nowrap;
+}
+#practiceScreen .record-box {
+min-width: 0; height: 100%; border-left: 2px solid #cbd5e1; padding-left: 10px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
+}
+#practiceScreen .best-update-message {
+height: 1.2em; margin-bottom: 1px; color: #1a73e8; font-size: 11px; font-weight: 700; white-space: nowrap;
+}
+#practiceScreen .best-time-label {
+color: #5f6368; font-size: 12px; font-weight: 700; white-space: nowrap;
+}
+#practiceScreen .best-time-value {
+color: #173b65; font-variant-numeric: tabular-nums;
+}
+#practiceScreen .left-content {
+height: 534px;
+  display: grid;
+  grid-template-rows: 98px 340px 80px;
+  row-gap: 8px;
+  min-width: 0;
+}
+#practiceScreen .panel {
+background: #fff;
+  border: 1px solid #9db4cc;
+  border-radius: 8px;
+  overflow: hidden;
+}
+#practiceScreen .question {
+display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: stretch;
+  gap: 4px;
+  overflow: visible;
+}
+#practiceScreen .question-label {
+color: #53677d; font-size: 20px; font-weight: 700; line-height: 24px;
+}
+#practiceScreen .question-formula-box {
+height: 68px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  border: 1px solid #9db4cc;
+  border-radius: 8px;
+  padding: 4px 12px;
+}
+#practiceScreen .question-formula {
+font-size: 24px; text-align: center; line-height: 1.15;
+}
+#practiceScreen .notebook {
+position: relative;
+  background-color: #fffdf4;
+  background-image: repeating-linear-gradient(to bottom, #c9d9eb 0, #c9d9eb 1px, transparent 1px, transparent 27px);
+  background-position: 0 6px;
+  border: 1px solid #c8c4ae;
+  border-radius: 8px;
+  padding: 4px 10px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+#practiceScreen .notebook-rows {
+width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 0;
+}
+#practiceScreen .formula-note {
+height: 54px; display: flex; align-items: center; justify-content: center; font-size: 20px; white-space: nowrap; transform: translateY(8px);
+}
+#practiceScreen .formula-note mjx-container {
+margin: 0 !important;
+}
+#practiceScreen .note-row {
+height: 27px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 40px 1fr;
+  align-items: center;
+  font-size: 20px;
+  line-height: 1;
+  white-space: nowrap;
+}
+#practiceScreen .note-row.fraction-row {
+height: 54px; transform: translateY(4px);
+}
+#practiceScreen .note-row:not(.fraction-row) {
+transform: translateY(4px);
+}
+#practiceScreen .note-left {
+text-align: right; padding-right: 5px;
+}
+#practiceScreen .note-equals {
+text-align: center;
+}
+#practiceScreen .note-right {
+text-align: left; padding-left: 5px;
+}
+#practiceScreen .note-row mjx-container {
+margin: 0 !important;
+}
+#practiceScreen .answer-input {
+height: 80px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 8px 12px;
+  border: 2px solid #5b8fc5;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px rgba(91,143,197,.08);
+}
+#practiceScreen .input-caption {
+font-size: 13px; color: #64748b; margin-bottom: 5px;
+}
+#practiceScreen .input-math {
+font-size: 22px; min-height: 28px; display: flex; align-items: center; justify-content: center; text-align: center; width: 100%;
+}
+#practiceScreen .quadratic-answer {
+font-size: 20px; white-space: nowrap;
+}
+#practiceScreen .caret {
+display: inline-block;
+  width: 2px;
+  height: 25px;
+  background: #2563eb;
+  margin-left: 3px;
+  vertical-align: middle;
+  animation: blink 1s steps(2, start) infinite;
+}
+#practiceScreen .hint {
+background: #fff;
+  border: 1px solid #9db4cc;
+  border-radius: 8px;
+  padding: 10px 12px;
+  overflow: auto;
+}
+#practiceScreen .hint-title {
+color: #b7791f; font-size: 13px; font-weight: 700; margin-bottom: 8px;
+}
+#practiceScreen .hint-heading {
+font-size: 16px; font-weight: 700; margin-bottom: 7px;
+}
+#practiceScreen .hint-body {
+font-size: 16px; font-weight: 700; line-height: 1.4;
+}
+#practiceScreen .hint-formula {
+font-size: 22px; margin-top: 8px;
+}
+#practiceScreen .keypad {
+width: 360px;
+  height: 187px;
+  justify-self: stretch;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-rows: repeat(4, 46px);
+  gap: 1px;
+}
+#practiceScreen .key {
+border: 1px solid #ced4da;
+  border-radius: 6px;
+  background: #f1f3f5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  font-weight: 600;
+  color: #222;
+}
+#practiceScreen .key mjx-container {
+margin: 0 !important;
+}
+#practiceScreen .key.num {
+background: #F1F3F5; border-color: #CED4DA; color: #222222;
+}
+#practiceScreen .key.operator {
+background: #E7F1FA; border-color: #B8CDE2; color: #315D83; font-size: 20px;
+}
+#practiceScreen .key.fraction {
+background: #FFF4E5; border-color: #F2D5A8; color: #A66A16; font-size: 16px;
+}
+#practiceScreen .key.variable {
+background: #F1EDFA; border-color: #D2C5EA; color: #66508F; font-size: 26px;
+}
+#practiceScreen .key.paren {
+background: #EAF4EE; border-color: #C2D8C8; color: #477254; font-size: 20px;
+}
+#practiceScreen .key.arrow {
+background: #FCEFE8; border-color: #E8C9B8; color: #A65B35; font-size: 18px;
+}
+#practiceScreen .actions {
+display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+}
+#practiceScreen .action {
+height: 46px;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  font-weight: 700;
+  border: 1px solid #b8c9da;
+  background: #e7eef7;
+}
+#practiceScreen .action.primary {
+background: #173b65; color: #fff; border-color: #173b65;
+}
+
+#practiceScreen .practice-header-right{display:flex;justify-content:flex-end;align-items:center;min-width:0;}
+#practiceScreen .practice-back{height:32px;padding:0 12px;border:1px solid #8fb5d1;border-radius:7px;background:#fff;color:#245a80;font-size:14px;font-weight:800;white-space:nowrap;cursor:pointer;}
+#practiceScreen[data-mode="practice"] .timer-frame{display:none;}
+#practiceScreen[data-mode="practice"] .right{grid-template-rows:225px 187px 46px;align-content:start;}
+@keyframes blink { to { visibility: hidden; } }
+.right {
+  height: 534px;
+  display: grid;
+  grid-template-rows: 52px 225px 187px 46px;
+  row-gap: 8px;
+  min-width: 0;
+}
+</style></head><body>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script><div class="stage-wrap"><main class="stage" id="stage" aria-label="数学LAB開始画面">
+<div class="version">ver.2.26</div><div class="student" id="studentDisplay"></div><div class="app-title" id="appTitle">数学LAB</div>
 <section class="menu" aria-label="メインメニュー">
 <button data-menu="問題演習"><span class="ico">✏️</span>問題演習</button>
-<button data-menu="検定に挑戦"><span class="ico">🏅</span>検定に挑戦</button>
+document.querySelector('[data-menu="検定に挑戦"]').addEventListener('click',()=>showView('practice','exam'));
 <button data-menu="数学の小部屋"><span class="ico">📐</span>数学の小部屋</button>
 <button data-menu="学習記録"><span class="ico">📘</span>学習記録</button>
 </section><button class="settings" id="settings">⚙ 設定</button><div class="app-footer">©中原先生の数学部屋</div><div class="toast" id="toast"></div>
@@ -1042,18 +1295,66 @@ html,body{
   </main>
   <footer class="app-footer">©中原先生の数学部屋</footer>
 </section>
-<section class="common-screen" id="practiceScreen" aria-label="問題演習">
-  <header class="common-header"><div class="common-student" id="practiceStudent"></div><h1>問題演習</h1><div></div></header>
-  <main class="common-content">
-    <div class="unavailable-panel">
-      <div class="unavailable-icon">✏️</div>
-      <h2>教材データが接続されていません</h2>
-      <p>問題文の表示・解答判定・ヒントは、教材固有関数を接続した後に利用できます。</p>
-      <p class="muted">サンプル問題や仮の正解・進捗は表示しません。</p>
+<section class="common-screen" id="practiceScreen" data-mode="practice" aria-label="問題演習">
+<header class="common-header"><div class="common-student" id="practiceStudent"></div><h1>問題演習</h1><div class="practice-header-right"><button type="button" class="practice-back" id="practiceBack">←問題選択へ</button></div></header>
+<section class="main">
+    <div class="left">
+      <div class="left-content">
+      <section class="question" aria-label="問題">
+        <div class="question-label">次の方程式を解きなさい。</div>
+        <div class="question-formula-box">
+          <div class="question-formula">\(3(x+1)=-4x+6\)</div>
+        </div>
+      </section>
+
+      <section class="notebook" aria-label="解答ノート">
+        <div class="notebook-rows">
+          <div class="note-row"><div class="note-left">\(3x+3\)</div><div class="note-equals">\(=\)</div><div class="note-right">\(-4x+6\)</div></div>
+          <div class="note-row"><div class="note-left">\(3x+4x\)</div><div class="note-equals">\(=\)</div><div class="note-right">\(6-3\)</div></div>
+          <div class="note-row"><div class="note-left">\(7x\)</div><div class="note-equals">\(=\)</div><div class="note-right">\(3\)</div></div>
+          <div class="note-row fraction-row"><div class="note-left">\(x\)</div><div class="note-equals">\(=\)</div><div class="note-right">\(\dfrac{3}{7}\)</div></div>
+        </div>
+      </section>
+
+      <section class="answer-input" aria-label="解答入力枠">
+        <div class="input-math quadratic-answer">\(x=\dfrac{3}{7}\)</div>
+      </section>
+      </div>
     </div>
-    <div class="common-actions"><button type="button" class="common-button secondary" id="practiceBack">問題選択へ戻る</button></div>
-  </main>
-  <footer class="app-footer">©中原先生の数学部屋</footer>
+
+    <aside class="right">
+      <section class="timer-frame" aria-label="タイマーとベストタイム">
+        <div class="timer-current"><span>タイマー</span><span class="timer-value">--:--</span></div>
+        <div class="record-box">
+          <div class="best-update-message">&nbsp;</div>
+          <div class="best-time-label">ベストタイム <span class="best-time-value">--:--.-</span></div>
+        </div>
+      </section>
+      <section class="hint">
+        <div class="hint-title">💡 ステップアップノート</div>
+        <div class="hint-heading">かっこをはずして、文字の項をまとめよう。</div>
+        <div class="hint-body">
+          まず、かっこをはずそう。<br>
+          次に、文字の項を左辺、数字の項を右辺に集めよう。
+        </div>
+        <div class="hint-formula">\(7x=3\)</div>
+      </section>
+
+      <section class="keypad" aria-label="数式テンキー">
+        <div class="key num">\(7\)</div><div class="key num">\(8\)</div><div class="key num">\(9\)</div><div class="key operator">\(+\)</div><div class="key operator">\(-\)</div><div class="key fraction">\(\sqrt{\phantom{x}}\)</div>
+        <div class="key num">\(4\)</div><div class="key num">\(5\)</div><div class="key num">\(6\)</div><div class="key operator">\(\times\)</div><div class="key fraction">分の</div><div class="key variable">\(x^2\)</div>
+        <div class="key num">\(1\)</div><div class="key num">\(2\)</div><div class="key num">\(3\)</div><div class="key arrow">\(\leftarrow\)</div><div class="key arrow">\(\rightarrow\)</div><div class="key operator">\(\leq\)</div>
+        <div class="key num">\(0\)</div><div class="key paren">\((\)</div><div class="key paren">\()\)</div><div class="key variable">\(x\)</div><div class="key operator">\(=\)</div><div class="key operator">\(\geq\)</div>
+      </section>
+
+      <section class="actions">
+        <div class="action primary">判定</div>
+        <div class="action">消す</div>
+        <div class="action">全消去</div>
+      </section>
+    </aside>
+  </section>
+<footer class="app-footer">©中原先生の数学部屋</footer>
 </section>
 <section class="common-screen record-screen" id="recordScreen" aria-label="学習記録">
   <header class="common-header"><div class="common-student" id="recordStudent"></div><h1>学習記録</h1><div></div></header>
@@ -1098,7 +1399,7 @@ html,body{
 <div class="app-info-row"><strong>アプリ名</strong><span>数学LAB</span></div>
 <div class="app-info-row"><strong>教材番号</strong><span>共通テンプレート</span></div>
 <div class="app-info-row"><strong>教材名</strong><span>教材未接続</span></div>
-<div class="app-info-row"><strong>バージョン</strong><span>ver.2.25</span></div>
+<div class="app-info-row"><strong>バージョン</strong><span>ver.2.26</span></div>
 <div class="app-info-row"><strong>制作者</strong><span>中原先生</span></div>
 <div class="app-info-row"><strong>著作権</strong><span>©中原先生の数学部屋</span></div>
 </section>
@@ -1181,7 +1482,8 @@ function saveExamData(summary,latestResult){
   data.exam.lastUpdated=new Date().toISOString();return saveLearningData(data);
 }
 let currentView='start';
-function showView(view){
+function showView(view, mode='practice'){
+  if(view==='practice')$('practiceScreen').dataset.mode=mode;
   currentView=view;
   $('stage').dataset.view=view;
   if(view==='selection'){updateCommonStudent('selectionStudent');renderProblemSelection();}
@@ -1196,7 +1498,7 @@ function updateCommonStudent(id){
   el.textContent=no==='9999'?'9999　MathLAB MASTER':no[0]+'年'+no[1]+'組'+no.slice(2)+'番'+(name?'　'+name:'');
 }
 document.querySelector('[data-menu="問題演習"]').addEventListener('click',()=>showView('selection'));
-document.querySelector('[data-menu="検定に挑戦"]').addEventListener('click',()=>toast('検定機能は教材固有データの接続後に利用できます。'));
+document.querySelector('[data-menu="検定に挑戦"]').addEventListener('click',()=>showView('practice','exam'));
 document.querySelector('[data-menu="学習記録"]').addEventListener('click',()=>{renderLearningRecords();showView('records')});
 // 演習問題一覧：共通エンジン。教材側は MathLabMaterial.getQuestionLabel(index) で数式文字列のみを返す。
 const QUESTIONS_PER_ROUND=100;
@@ -1237,7 +1539,7 @@ function renderProblemSelection(){
     const canStart=!!adapter&&label.length>0&&selectionRound===1;
     button.disabled=!canStart;
     button.setAttribute('aria-label',number+'番 '+(label||'教材データ未接続'));
-    button.addEventListener('click',()=>{if(button.disabled)return;selectionIndex=i;showView('practice');});
+    button.addEventListener('click',()=>{if(button.disabled)return;selectionIndex=i;showView('practice','practice');});
     grid.append(button);
   }
   $('selectionNext').disabled=selectionRound<=1;
