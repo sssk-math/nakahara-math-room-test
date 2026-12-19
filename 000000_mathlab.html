@@ -1265,6 +1265,11 @@ background: #FCEFE8; border-color: #E8C9B8; color: #A65B35; font-size: 18px;
 display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
 }
 #practiceScreen .action {
+  appearance: none;
+  -webkit-appearance: none;
+  padding: 0;
+  font-family: inherit;
+  cursor: pointer;
 height: 46px;
   border-radius: 7px;
   display: flex;
@@ -1384,7 +1389,7 @@ height: 46px;
       </section>
 
       <section class="actions">
-        <div class="action primary-action">判定</div>
+        <button type="button" class="action primary-action" id="judgeDerivationButton">判定</button>
         <div class="action">消す</div>
         <div class="action">全消去</div>
       </section>
@@ -1443,7 +1448,7 @@ height: 46px;
 
 </main></div>
 <script>
-const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'二次方程式の解の公式',version: 'ver.2.56'};
+const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'二次方程式の解の公式',version: 'ver.2.57'};
 function applyAppConfig(){
  document.title=APP_CONFIG.appName+'｜'+APP_CONFIG.materialId;
  $('appTitle').textContent=APP_CONFIG.materialId+'　'+APP_CONFIG.materialName;
@@ -1825,7 +1830,8 @@ function updateDerivationStageUI(){
   $('derivationHintHeading').textContent=derivationCompleted?'導出完了！':stage.label;
   $('derivationHintBody').textContent=derivationCompleted?'5段階すべて正解しました。解答ノートを確認しよう。':stage.hint;
   $('derivationHintFormula').textContent='';
-  const judgeButton=document.querySelector('#practiceScreen .actions .action.primary-action');
+  const judgeButton=$('judgeDerivationButton');
+  judgeButton.disabled=derivationCompleted;
   judgeButton.setAttribute('aria-disabled',derivationCompleted?'true':'false');
   judgeButton.classList.toggle('is-disabled',derivationCompleted);
   judgeButton.title=derivationCompleted?'導出は完了しています。':'入力した式を判定します。';
@@ -1937,14 +1943,22 @@ function initMathInput(){
     key.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();switchPad();}});
   });
   const actionButtons=Array.from(document.querySelectorAll('#practiceScreen .actions .action'));
-  actionButtons[0].setAttribute('role','button');actionButtons[0].setAttribute('tabindex','0');
-  actionButtons[0].setAttribute('aria-disabled','false');
-  actionButtons[0].addEventListener('click',judgeCurrentDerivationStage);
-  actionButtons[0].addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();judgeCurrentDerivationStage();}});
+  const judgeButton=$('judgeDerivationButton');
+  judgeButton.addEventListener('click',()=>{
+    judgeCurrentDerivationStage();
+    if(currentView==='practice')activateMathInput();
+  });
   actionButtons[1].setAttribute('role','button');actionButtons[1].setAttribute('tabindex','0');
   actionButtons[1].addEventListener('click',()=>{activateMathInput();deleteMathAtCursor(true);});
   actionButtons[2].setAttribute('role','button');actionButtons[2].setAttribute('tabindex','0');
   actionButtons[2].addEventListener('click',()=>{activateMathInput();clearMathInput();});
+  document.addEventListener('keydown',e=>{
+    if(e.key!=='Enter'||currentView!=='practice'||e.isComposing)return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    judgeCurrentDerivationStage();
+    activateMathInput();
+  },true);
   renderMathInput();
   renderDerivationNotebook();
   updateDerivationStageUI();
