@@ -1432,7 +1432,7 @@ height: 46px;
 
 </main></div>
 <script>
-const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'二次方程式の解の公式',version: 'ver.2.51'};
+const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'二次方程式の解の公式',version: 'ver.2.52'};
 function applyAppConfig(){
  document.title=APP_CONFIG.appName+'｜'+APP_CONFIG.materialId;
  $('appTitle').textContent=APP_CONFIG.materialId+'　'+APP_CONFIG.materialName;
@@ -1690,15 +1690,15 @@ function moveMathCursor(direction){
   const path=mathInputState.path;
   const list=currentMathList(),i=path[path.length-1]||0;
   const moveTo=nextPath=>{mathInputState.path=nextPath;renderMathInput();};
-  const isFractionBranch=path.length>=5&&(path[path.length-2]==='num'||path[path.length-2]==='den');
+  const isFractionBranch=path.length>=3&&(path[path.length-2]==='num'||path[path.length-2]==='den');
   if(isFractionBranch){
     const branch=path[path.length-2],fracIndex=path[path.length-3];
-    const outerPath=path.slice(0,-4),outerListPath=path.slice(0,-2);
+    const outerPath=path.slice(0,-3);
     let outerList=mathInputState.root;
-    for(let j=0;j<outerListPath.length-1;j+=2){
-      const n=outerList[outerListPath[j]];
+    for(let j=0;j<outerPath.length;j+=2){
+      const n=outerList[outerPath[j]];
       if(!n)break;
-      outerList=n.type==='frac'?(outerListPath[j+1]==='num'?n.num:n.den):n.body;
+      outerList=n.type==='frac'?(outerPath[j+1]==='num'?n.num:n.den):n.body;
     }
     const fraction=outerList[fracIndex];
     if(fraction?.type==='frac'){
