@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>数学LAB｜共通テンプレート</title>
+<title>数学LAB</title>
 <style>*{
   box-sizing:border-box;
   -webkit-user-select:none;
@@ -1257,7 +1257,7 @@ background: #173b65; color: #fff; border-color: #173b65;
 }
 </style></head><body>
 <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script><div class="stage-wrap"><main class="stage" id="stage" aria-label="数学LAB開始画面">
-<div class="version">ver.2.28</div><div class="student" id="studentDisplay"></div><div class="app-title" id="appTitle">数学LAB</div>
+<div class="version" id="versionDisplay"></div><div class="student" id="studentDisplay"></div><div class="app-title" id="appTitle"></div>
 <section class="menu" aria-label="メインメニュー">
 <button type="button" data-menu="問題演習"><span class="ico">✏️</span>問題演習</button>
 <button type="button" data-menu="検定に挑戦"><span class="ico">🏅</span>検定に挑戦</button>
@@ -1291,7 +1291,7 @@ background: #173b65; color: #fff; border-color: #173b65;
   <footer class="app-footer">©中原先生の数学部屋</footer>
 </section>
 <section class="common-screen" id="practiceScreen" data-mode="practice" aria-label="問題演習">
-<header class="common-header"><div class="common-student" id="practiceStudent"></div><h1>問題演習</h1><div class="practice-header-right"><button type="button" class="practice-back" id="practiceBack">←問題選択へ</button></div></header>
+<header class="common-header"><div class="common-student" id="practiceStudent"></div><h1 id="practiceTitle"></h1><div class="practice-header-right"><button type="button" class="practice-back" id="practiceBack">←問題選択へ</button></div></header>
 <section class="main">
     <div class="left">
       <div class="left-content">
@@ -1392,9 +1392,9 @@ background: #173b65; color: #fff; border-color: #173b65;
 <div class="app-info-overlay" id="appInfoOverlay" aria-label="アプリ情報" aria-hidden="true">
 <section class="app-info-panel" id="appInfoPanel" role="dialog" aria-modal="true" aria-label="アプリ情報">
 <div class="app-info-row"><strong>アプリ名</strong><span>数学LAB</span></div>
-<div class="app-info-row"><strong>教材番号</strong><span>共通テンプレート</span></div>
-<div class="app-info-row"><strong>教材名</strong><span>教材未接続</span></div>
-<div class="app-info-row"><strong>バージョン</strong><span>ver.2.28</span></div>
+<div class="app-info-row"><strong>教材番号</strong><span id="appMaterialId"></span></div>
+<div class="app-info-row"><strong>教材名</strong><span id="appMaterialName"></span></div>
+<div class="app-info-row"><strong>バージョン</strong><span id="appVersion"></span></div>
 <div class="app-info-row"><strong>制作者</strong><span>中原先生</span></div>
 <div class="app-info-row"><strong>著作権</strong><span>©中原先生の数学部屋</span></div>
 </section>
@@ -1402,7 +1402,18 @@ background: #173b65; color: #fff; border-color: #173b65;
 
 </main></div>
 <script>
-const KEY_NO='mathlab_number',KEY_NAME='mathlab_nickname';const $=id=>document.getElementById(id);let editing=false;
+const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'数学LAB',version:'ver.2.29'};
+function applyAppConfig(){
+ document.title=APP_CONFIG.appName+'｜'+APP_CONFIG.materialId;
+ $('appTitle').textContent=APP_CONFIG.materialId+'　'+APP_CONFIG.materialName;
+ $('practiceTitle').textContent=APP_CONFIG.materialName;
+ $('versionDisplay').textContent=APP_CONFIG.version;
+ $('appMaterialId').textContent=APP_CONFIG.materialId;
+ $('appMaterialName').textContent=APP_CONFIG.materialName;
+ $('appVersion').textContent=APP_CONFIG.version;
+}
+const KEY_NO='mathlab_number',KEY_NAME='mathlab_nickname';const $=id=>document.getElementById(id);
+applyAppConfig();let editing=false;
 function isValidStudentNo(no){return /^(?:[1-3][1-5](?:0[1-9]|[12][0-9]|3[0-5])|9999)$/.test(no)}
 function updateNicknameField(){const isTeacher=$('studentNo').value.trim()==='9999',wasTeacher=$('nickname').disabled;if(isTeacher){$('nickname').value='MathLAB MASTER';$('nickname').disabled=true;}else{$('nickname').disabled=false;if(wasTeacher&&$('nickname').value==='MathLAB MASTER')$('nickname').value='';}$('nicknameHint').textContent=isTeacher?'MathLAB MASTERのニックネームは「MathLAB MASTER」に固定されます。':'ニックネームは任意です。';}
 function displayStudent(){const no=localStorage.getItem(KEY_NO);const box=$('studentDisplay');box.replaceChildren();if(!no)return;const line1=document.createElement('div');line1.className='line1';const line2=document.createElement('div');line2.className='line2';if(no==='9999'){line1.textContent='9999';line2.textContent='MathLAB MASTER'}else{line1.textContent=`${no[0]}年${no[1]}組${no.slice(2)}番`;line2.textContent=localStorage.getItem(KEY_NAME)||('LABメンバー'+no)}box.append(line1,line2)}
