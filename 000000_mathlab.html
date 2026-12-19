@@ -1516,7 +1516,7 @@ function currentMathList(){
 function escapeMathText(v){return String(v).replace(/\\/g,'\\textbackslash ').replace(/[{}]/g,'');}
 function mathListToTex(list){
   return list.map(n=>{
-    if(n.type==='char') return /[a-zA-Z]/.test(n.value)?'\\mathrm{'+n.value+'}':escapeMathText(n.value);
+    if(n.type==='char') return n.value==='≤'?'\\leq':n.value==='≥'?'\\geq':/[a-zA-Z]/.test(n.value)?'\\mathrm{'+n.value+'}':escapeMathText(n.value);
     if(n.type==='frac') return '\\dfrac{'+mathListToTex(n.num)+'}{'+mathListToTex(n.den)+'}';
     if(n.type==='sqrt') return '\\sqrt{'+mathListToTex(n.body)+'}';
     return '';
@@ -1537,7 +1537,8 @@ function renderMathInput(){
 function setMathCursor(list,index,path){mathInputState.path=path.concat(index);renderMathInput();}
 function insertMathCharacter(value){
   const list=currentMathList(),i=mathInputState.path[mathInputState.path.length-1]||0;
-  list.splice(i,0,{type:'char',value});mathInputState.path[mathInputState.path.length-1]=i+1;renderMathInput();
+  const normalized=value==='<= '?'≤':value==='<='?'≤':value==='>='?'≥':value==='*'?'×':value;
+  list.splice(i,0,{type:'char',value:normalized});mathInputState.path[mathInputState.path.length-1]=i+1;renderMathInput();
 }
 function insertMathStructure(type){
   const list=currentMathList(),i=mathInputState.path[mathInputState.path.length-1]||0;
@@ -1588,12 +1589,14 @@ function handleMathInputKey(key){
 function activateMathInput(){mathInputState.active=true;answerEditor.setAttribute('tabindex','0');answerEditor.focus({preventScroll:true});}
 function initMathInput(){
   answerEditor.addEventListener('pointerdown',()=>activateMathInput());
+  $('practiceScreen').addEventListener('pointerdown',e=>{if(e.target.closest('.main')&&!e.target.closest('.practice-back'))activateMathInput();});
   answerEditor.addEventListener('keydown',e=>{
     if(e.key==='ArrowUp'||e.key==='ArrowDown'){
       const list=currentMathList(),i=mathInputState.path[mathInputState.path.length-1]||0,node=list[i]||list[i-1];
-      if(node&&node.type==='frac'){
+      if(node&&(node.type==='frac'||node.type==='sqrt')){
         const idx=list[i]===node?i:i-1;
-        mathInputState.path=mathInputState.path.slice(0,-1).concat(idx,e.key==='ArrowUp'?'num':'den',0);
+        const branch=node.type==='frac'?(e.key==='ArrowUp'?'num':'den'):'body';
+        mathInputState.path=mathInputState.path.slice(0,-1).concat(idx,branch,0);
         renderMathInput();
       }
       e.preventDefault();return;
@@ -1623,7 +1626,7 @@ function showView(view, mode='practice'){
   currentView=view;
   $('stage').dataset.view=view;
   if(view==='selection'){updateCommonStudent('selectionStudent');renderProblemSelection();}
-  if(view==='practice')updateCommonStudent('practiceStudent');
+  if(view==='practice'){updateCommonStudent('practiceStudent');activateMathInput();}
   if(view==='records')updateCommonStudent('recordStudent');
 }
 function updateCommonStudent(id){
