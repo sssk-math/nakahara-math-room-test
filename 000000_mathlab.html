@@ -1768,7 +1768,7 @@ document.addEventListener('keydown',e=>{
   const editingField=tag==='input'||tag==='textarea'||e.target?.isContentEditable;
   if(editingField)return;
   // 解答入力中のBackspaceは数式削除に使用し、画面遷移処理へ渡さない。
-  if(currentView==='practice'&&e.target===answerEditor)return;
+  if(currentView==='practice'&&e.key==='Backspace'&&e.target===answerEditor)return;
   if(e.key==='Escape'&&$('appInfoOverlay').classList.contains('open')){closeAppInfo();return}
   if(e.key==='Backspace'){
     if(currentView!=='start'){e.preventDefault();showView('start');return}
