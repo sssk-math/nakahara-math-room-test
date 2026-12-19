@@ -12,6 +12,8 @@ window.MathJax = {
 };
 </script>
 <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<link rel="stylesheet" href="./common/ui.css">
+<script defer src="./common/ui.js"></script>
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { width: 100%; min-height: 100%; }
@@ -32,17 +34,6 @@ body {
   background: #f7faff;
   padding: 0;
 }
-.header {
-  height: 54px;
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  align-items: center;
-  padding: 0 25px;
-  background: #fff;
-  border-bottom: 1px solid #d8e0e8;
-}
-.student { font-size: 16px; font-weight: 700; color: #233f68; white-space: nowrap; }
-.screen-title { text-align: center; font-size: 25px; font-weight: 700; color: #233f68; line-height: 30px; letter-spacing: .08em; }
 .main {
   width: 912px;
   margin: 8px auto 0;
@@ -226,20 +217,6 @@ body {
   background: #e7eef7;
 }
 .action.primary { background: #173b65; color: #fff; border-color: #173b65; }
-.footer {
-  position: absolute;
-  left: 0;
-  bottom: 7px;
-  width: 100%;
-  height: 25px;
-  display: grid;
-  place-items: center;
-  text-align: center;
-  font-size: 11px;
-  font-weight: 700;
-  color: #6c7b8c;
-  z-index: 3;
-}
 @media (max-width: 960px) {
   body { justify-content: flex-start; }
 }
@@ -247,11 +224,7 @@ body {
 </head>
 <body>
 <main id="app">
-  <header class="header">
-    <div class="student" id="examStudent"></div>
-    <div class="screen-title">数学LAB</div>
-    <div></div>
-  </header>
+  <div data-common-header data-title="数学LAB"></div>
 
   <section class="main">
     <div class="left">
@@ -311,20 +284,8 @@ body {
     </aside>
   </section>
 
-  <footer class="footer">©中原先生の数学部屋</footer>
+  <div data-common-footer></div>
 </main>
-<script>
-(() => {
-  const KEY_NO = 'mathlab_number';
-  const KEY_NAME = 'mathlab_nickname';
-  const no = localStorage.getItem(KEY_NO) || '';
-  const name = localStorage.getItem(KEY_NAME) || '';
-  const student = document.getElementById('examStudent');
-  if (!student || !no) return;
-  student.textContent = no === '9999'
-    ? '9999　MathLAB MASTER'
-    : no[0] + '年' + no[1] + '組' + no.slice(2) + '番' + (name ? '　' + name : '');
-})();
-</script>
+
 </body>
 </html>
