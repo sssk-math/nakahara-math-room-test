@@ -46,7 +46,7 @@
 .record-total-label,.record-group-name{flex:0 0 120px;}
 .record-total-value,.record-group-value{flex:1;min-width:0;text-align:right;}
 </style></head><body><div class="stage-wrap"><main class="stage" id="stage" aria-label="数学LAB開始画面">
-<div class="version">ver.2.08</div><div class="student" id="studentDisplay"></div><div class="app-title" id="appTitle">122101　同類項の和</div>
+<div class="version">ver.2.09</div><div class="student" id="studentDisplay"></div><div class="app-title" id="appTitle">122101　同類項の和</div>
 <section class="menu" aria-label="メインメニュー">
 <button data-menu="問題演習"><span class="ico">✏️</span>問題演習</button>
 <button data-menu="検定に挑戦"><span class="ico">🏅</span>検定に挑戦</button>
@@ -73,7 +73,7 @@
 <div class="app-info-row"><strong>教材番号</strong><span>122101</span></div>
 <div class="app-info-row"><strong>教材名</strong><span>同類項の和</span></div>
 <div class="app-info-row"><strong>シリーズ名</strong><span>文字式の加減</span></div>
-<div class="app-info-row"><strong>バージョン</strong><span>ver.2.08</span></div>
+<div class="app-info-row"><strong>バージョン</strong><span>ver.2.09</span></div>
 <div class="app-info-row"><strong>制作者</strong><span>中原先生</span></div>
 <div class="app-info-row"><strong>著作権</strong><span>©中原先生の数学部屋</span></div>
 </section>
@@ -120,6 +120,7 @@ function renderIntegratedRecords(){const round=readRecordJson(RECORD_KEYS.round)
 function openIntegratedRecords(){renderIntegratedRecords();$('stage').classList.add('record-mode')}
 function closeIntegratedRecords(){$('stage').classList.remove('record-mode');displayStudent()}
 $('recordBack').addEventListener('click',closeIntegratedRecords);function toast(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2300)}
+document.querySelectorAll('[data-menu="数学の小部屋"]').forEach(b=>b.addEventListener('click',()=>toast('数学の小部屋：遷移先は試作段階では未実装です。')));
 if(localStorage.getItem(KEY_NO)){closeReg()}else{openReg(false)}
 function fit(){const s=Math.min(1,innerWidth/960,Math.max(0,innerHeight-16)/640);const stage=$('stage');stage.style.left=Math.max(0,(innerWidth-960*s)/2)+'px';stage.style.top='16px';stage.style.transform=`scale(${s})`}addEventListener('resize',fit);addEventListener('orientationchange',fit);if(window.visualViewport)visualViewport.addEventListener('resize',fit);fit();
 </script>
