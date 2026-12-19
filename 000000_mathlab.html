@@ -1015,6 +1015,15 @@ width: 912px;
   grid-template-columns: 536px 360px;
   column-gap: 16px;
 }
+#practiceScreen.is-left-handed .main {
+  grid-template-columns: 360px 536px;
+}
+#practiceScreen.is-left-handed .left {
+  grid-column: 2;
+}
+#practiceScreen.is-left-handed .right {
+  grid-column: 1;
+}
 #practiceScreen .left {
 height: 540px;
   display: block;
@@ -1432,7 +1441,7 @@ height: 46px;
 
 </main></div>
 <script>
-const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'二次方程式の解の公式',version: 'ver.2.53'};
+const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'二次方程式の解の公式',version: 'ver.2.54'};
 function applyAppConfig(){
  document.title=APP_CONFIG.appName+'｜'+APP_CONFIG.materialId;
  $('appTitle').textContent=APP_CONFIG.materialId+'　'+APP_CONFIG.materialName;
@@ -1454,6 +1463,11 @@ $('studentNo').addEventListener('input',updateNicknameField);
 $('regForm').addEventListener('submit',e=>{e.preventDefault();const no=$('studentNo').value.trim(),name=$('nickname').value.trim();if(!isValidStudentNo(no)){$('error').textContent='生徒番号を確認してください。学年は1～3、組は1～5、番号は01～35です。MathLAB MASTERは9999を入力してください。';return}localStorage.setItem(KEY_NO,no);localStorage.setItem(KEY_NAME,no==='9999'?'MathLAB MASTER':name);closeReg();toast(editing?'生徒情報を更新しました':'登録しました。数学LABへようこそ！')});
 let selectedHand='right';
 function setHand(hand){selectedHand=hand;$('leftHand').classList.toggle('selected',hand==='left');$('rightHand').classList.toggle('selected',hand==='right')}
+function applyHandedness(){
+  const hand=localStorage.getItem('mathlab_handedness')||'right';
+  $('practiceScreen').classList.toggle('is-left-handed',hand==='left');
+}
+applyHandedness();
 function openSettings(){
  $('settingsStudentNo').value=localStorage.getItem(KEY_NO)||'';
  $('settingsNickname').value=localStorage.getItem(KEY_NAME)||'';
@@ -1471,7 +1485,7 @@ $('leftHand').addEventListener('click',()=>setHand('left'));
 $('rightHand').addEventListener('click',()=>setHand('right'));
 $('settingsCancel').addEventListener('click',closeSettings);
 $('settingsStudentNo').addEventListener('input',()=>{const teacher=$('settingsStudentNo').value.trim()==='9999';$('settingsNickname').disabled=teacher;if(teacher)$('settingsNickname').value='MathLAB MASTER';else if($('settingsNickname').value==='MathLAB MASTER')$('settingsNickname').value='';});
-$('settingsForm').addEventListener('submit',e=>{e.preventDefault();const no=$('settingsStudentNo').value.trim();if(!isValidStudentNo(no)){$('settingsError').textContent='生徒番号を確認してください。学年は1～3、組は1～5、番号は01～35です。MathLAB MASTERは9999を入力してください。';return;}const name=no==='9999'?'MathLAB MASTER':$('settingsNickname').value.trim();localStorage.setItem(KEY_NO,no);localStorage.setItem(KEY_NAME,name);localStorage.setItem('mathlab_handedness',selectedHand);closeSettings();toast('設定を保存しました。');});
+$('settingsForm').addEventListener('submit',e=>{e.preventDefault();const no=$('settingsStudentNo').value.trim();if(!isValidStudentNo(no)){$('settingsError').textContent='生徒番号を確認してください。学年は1～3、組は1～5、番号は01～35です。MathLAB MASTERは9999を入力してください。';return;}const name=no==='9999'?'MathLAB MASTER':$('settingsNickname').value.trim();localStorage.setItem(KEY_NO,no);localStorage.setItem(KEY_NAME,name);localStorage.setItem('mathlab_handedness',selectedHand);applyHandedness();closeSettings();toast('設定を保存しました。');});
 $('settingsStudentNo').dispatchEvent(new Event('input'));
 
 const MATERIAL_DATA_KEY='mathlab_test_template_data';
