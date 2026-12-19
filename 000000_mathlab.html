@@ -62,12 +62,14 @@
 .common-button{min-width:190px;height:46px;border-radius:10px;padding:0 22px;font-size:17px;font-weight:800;cursor:pointer}
 .common-button.secondary{border:2px solid #8fb5d1;background:#fff;color:#245a80}
 .common-footer{height:24px;flex:none;text-align:center;font-size:11px;color:#6c7b8c;font-weight:700}
-.record-placeholder-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;width:100%;max-width:820px;margin:0 auto}
-.record-placeholder{min-height:150px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:16px;background:#fff;border:1px solid #b9cfe3;border-radius:12px;text-align:center;padding:18px}
-.record-placeholder h2{font-size:18px;margin:0}
-.record-placeholder p{font-size:15px;color:#65758a;margin:0}
-.record-disclaimer{text-align:center}
-@media(max-width:700px){.common-screen{padding:12px}.common-header h1{font-size:19px}.common-student{font-size:11px}.common-content{padding:12px 2px}.unavailable-panel{padding:24px 16px}.unavailable-panel h2{font-size:19px}.unavailable-panel p{font-size:14px}.record-placeholder-grid{gap:6px}.record-placeholder{padding:8px;min-height:120px}.record-placeholder h2{font-size:13px}.record-placeholder p{font-size:11px}}
+.record-screen{position:absolute;inset:0;z-index:20;display:none;background:#f3f7fb;color:#222;flex-direction:column;font-family:"Yu Gothic",YuGothic,"Hiragino Kaku Gothic ProN",Meiryo,sans-serif}.record-header{height:54px;flex:none;display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;padding:0 25px;background:#fff;border-bottom:1px solid #b9cfe3}.record-student{font-size:16px;font-weight:700;color:#233f68;white-space:nowrap}.record-heading{font-size:25px;margin:0;text-align:center;color:#233f68;letter-spacing:.08em}.record-content{flex:1;min-height:0;padding:17px 24px 10px;display:flex;flex-direction:column;gap:12px}.record-columns{display:grid;grid-template-columns:1fr 1fr;gap:16px;flex:1;min-height:0}.record-panel{background:#fff;border:1px solid #b9cfe3;border-radius:9px;min-width:0;display:flex;flex-direction:column;overflow:hidden}.record-panel-title{margin:0;padding:12px 15px;background:#e7f0f8;color:#233f68;font-size:18px;font-weight:800;border-bottom:1px solid #b9cfe3;display:flex;align-items:center;gap:16px;text-align:left}.record-panel-title-text{white-space:nowrap}.record-last-date{font-size:13px;font-weight:700;color:#45566a;text-align:right;margin-left:auto;white-space:nowrap}.record-left-inner{padding:12px 14px;display:flex;flex-direction:column;gap:9px;min-height:0;flex:1}.record-total{background:#fff8e9;border:1px solid #e8c98e;border-radius:7px;padding:9px 11px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px}.record-total-label{font-size:13px;font-weight:800;color:#76551f;text-align:left;white-space:nowrap}.record-total-value{font-size:17px;font-weight:800;white-space:nowrap;text-align:right}.record-group-list{overflow-y:auto;min-height:0;display:flex;flex-direction:column;gap:8px;padding-right:4px}.record-group{border:1px solid #d6e2ed;border-radius:7px;padding:9px 11px;background:#fbfdff;flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px}.record-group-name{font-size:14px;font-weight:800;color:#233f68;white-space:nowrap}.record-group-value{font-size:16px;font-weight:700;white-space:nowrap;text-align:right}.record-right-inner{padding:10px 16px 12px;display:flex;flex-direction:column;justify-content:space-evenly;flex:1;min-height:0}.record-stat{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 1px;border-bottom:1px solid #e8eef4;font-size:15px}.record-stat:last-child{border-bottom:0}.record-stat-label{color:#45566a;font-weight:600}.record-stat-value{font-weight:800;color:#233f68;white-space:nowrap;font-variant-numeric:tabular-nums}.record-actions{display:flex;flex-direction:column;align-items:center;gap:8px;flex:none;padding-top:2px}.record-actions button{font:inherit;cursor:pointer;border-radius:8px;min-height:38px;padding:7px 18px;font-weight:800}.record-result-button{width:310px;max-width:90%;background:#fff;border:1px solid #7e9fbe;color:#233f68}.record-result-button:disabled{background:#e2e5e9;color:#9299a2;border-color:#d0d4d9;cursor:not-allowed}.record-back-button{width:190px;background:#233f68;border:1px solid #233f68;color:#fff}.record-footer{height:25px;flex:none;display:grid;place-items:center;color:#6c7b8c;font-size:11px;font-weight:700}.record-note{font-size:11px;color:#65758a;text-align:center;min-height:14px}@media(max-width:700px){.record-header{padding:0 12px}.record-student{font-size:12px}.record-heading{font-size:19px}.record-content{padding:10px;gap:8px}.record-columns{gap:8px}.record-panel-title{font-size:14px;padding:9px}.record-left-inner{padding:8px;gap:7px}.record-total{padding:7px;gap:5px}.record-total-label{font-size:10px}.record-total-value,.record-group-value{font-size:12px}.record-group{padding:7px;gap:5px}.record-group-name{font-size:11px}.record-right-inner{padding:6px 9px}.record-stat{font-size:11px;padding:8px 0;gap:4px}.record-actions{padding:2px 0 8px}.record-result-button{width:80%;font-size:13px}.record-back-button{width:55%;font-size:13px}}
+/* クリア問題数と教材別行の横幅を統一 */
+.record-total,.record-group{box-sizing:border-box;width:100%;}
+.record-group-list{padding-right:0;}
+.record-total-label,.record-group-name{flex:0 0 120px;}
+.record-total-value,.record-group-value{flex:1;min-width:0;text-align:right;}
+
+.record-round-current{border:1px solid #d6e2ed;border-radius:7px;padding:10px 12px;background:#fbfdff;display:flex;flex-direction:column;gap:8px}.record-round-heading{font-size:15px;font-weight:800;color:#233f68}.record-round-counts{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:700}.record-round-history{display:flex;flex-direction:column;gap:7px;overflow:auto;min-height:0}.record-round-empty{font-size:13px;color:#65758a;text-align:center;padding:16px 8px;border:1px dashed #c7d6e4;border-radius:7px}.record-detail{display:none;border:1px solid #d6e2ed;border-radius:7px;padding:10px 12px;background:#fff}.record-detail.is-visible{display:block}.record-detail h3{font-size:15px;margin:0 0 8px;color:#233f68}.record-detail p{margin:5px 0;font-size:14px;font-weight:700}
 </style></head><body><div class="stage-wrap"><main class="stage" id="stage" aria-label="数学LAB開始画面">
 <div class="version">ver.2.11</div><div class="student" id="studentDisplay"></div><div class="app-title" id="appTitle">数学LAB</div>
 <section class="menu" aria-label="メインメニュー">
@@ -103,18 +105,29 @@
   </main>
   <footer class="common-footer">©中原先生の数学部屋</footer>
 </section>
-<section class="common-screen" id="recordScreen" aria-label="学習記録">
-  <header class="common-header"><div class="common-student" id="recordStudent"></div><h1>学習記録</h1><div></div></header>
-  <main class="common-content">
-    <div class="record-placeholder-grid">
-      <section class="record-placeholder"><h2>問題演習の記録</h2><p>教材の保存データ未接続</p></section>
-      <section class="record-placeholder"><h2>周回の記録</h2><p>教材の保存データ未接続</p></section>
-      <section class="record-placeholder"><h2>検定の記録</h2><p>教材の保存データ未接続</p></section>
-    </div>
-    <p class="muted record-disclaimer">実際の学習記録が接続されるまで、仮の数値や記録は表示しません。</p>
-    <div class="common-actions"><button type="button" class="common-button secondary" id="recordBack">開始画面へ戻る</button></div>
-  </main>
-  <footer class="common-footer">©中原先生の数学部屋</footer>
+<section class="common-screen record-screen" id="recordScreen" aria-label="学習記録">
+  <header class="record-header"><div class="record-student" id="recordStudent"></div><h1 class="record-heading">学習記録</h1><div></div></header>
+  <section class="record-content"><div class="record-columns">
+    <section class="record-panel" aria-labelledby="recordPracticeTitle">
+      <h2 class="record-panel-title" id="recordPracticeTitle"><span class="record-panel-title-text">問題演習の記録</span><span class="record-last-date" id="recordPracticeLastDate">最新取組日：—</span></h2>
+      <div class="record-left-inner">
+        <div class="record-total"><div class="record-total-label">クリア問題数</div><div class="record-total-value" id="recordPracticeTotal">★ —問　☆ —問</div></div>
+        <div class="record-round-current"><div class="record-round-heading" id="recordCurrentRoundTitle">現在の周回</div><div class="record-round-counts"><span>ノーミスクリア回数</span><span id="recordCurrentPerfect">—回</span></div><div class="record-round-counts"><span>クリア回数</span><span id="recordCurrentClear">—回</span></div></div>
+        <div class="record-round-heading">完了した周回</div><div class="record-round-history" id="recordRoundHistory"><div class="record-round-empty">周回記録は、教材データ接続後に表示されます。</div></div>
+        <div class="record-detail" id="recordRoundDetail"><h3 id="recordDetailTitle">周回の記録</h3><p id="recordDetailDate"></p><p>ノーミスクリア回数　<span id="recordDetailPerfect">—</span>回</p><p>クリア回数　<span id="recordDetailClear">—</span>回</p></div>
+      </div></section>
+    <section class="record-panel" aria-labelledby="recordExamTitle"><h2 class="record-panel-title" id="recordExamTitle"><span class="record-panel-title-text">検定記録</span><span class="record-last-date" id="recordLastDate">最新受験日：—</span></h2><div class="record-right-inner">
+      <div class="record-stat"><span class="record-stat-label">受検回数</span><span class="record-stat-value" id="recordAttempts">—</span></div>
+      <div class="record-stat"><span class="record-stat-label">クリア回数</span><span class="record-stat-value" id="recordClears">—</span></div>
+      <div class="record-stat"><span class="record-stat-label">ノーミスクリア回数</span><span class="record-stat-value" id="recordPerfects">—</span></div>
+      <div class="record-stat"><span class="record-stat-label">タイムアップ回数</span><span class="record-stat-value" id="recordTimeouts">—</span></div>
+      <div class="record-stat"><span class="record-stat-label">ベストタイム</span><span class="record-stat-value" id="recordBestTime">—</span></div>
+      <div class="record-stat"><span class="record-stat-label">平均正解数</span><span class="record-stat-value" id="recordAverage">—</span></div>
+      <div class="record-stat"><span class="record-stat-label">連続正解記録</span><span class="record-stat-value" id="recordStreak">—</span></div>
+    </div></section></div>
+    <div class="record-note" id="recordDataNote">— は、まだ教材データが接続されていない項目です。</div>
+    <div class="record-actions"><button class="record-result-button" id="recordLatestResult" type="button" disabled>直近の検定結果を見る</button><button class="record-back-button" id="recordBack" type="button">戻る</button></div>
+  </section><footer class="record-footer">©中原先生の数学部屋</footer>
 </section>
 <div class="shade" id="registration"><section class="panel" role="dialog" aria-modal="true" aria-labelledby="regTitle"><h1 id="regTitle">生徒番号とニックネームを入れて始めよう</h1>
 <form id="regForm"><div class="field"><label for="studentNo">生徒番号（必須）</label><input id="studentNo" inputmode="numeric" maxlength="4" pattern="(?:[1-3][1-5](?:0[1-9]|[12][0-9]|3[0-5])|9999)" placeholder="例：1101" required><p class="hint">学年：1～3、組：1～5、番号：01～35。MathLAB MASTERは9999です。</p></div>
