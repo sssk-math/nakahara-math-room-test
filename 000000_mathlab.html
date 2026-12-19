@@ -1574,7 +1574,7 @@ function deleteMathAtCursor(backward){
 }
 function clearMathInput(){mathInputState.root=[];mathInputState.path=[0];renderMathInput();}
 function handleMathInputKey(key){
-  if(/^[0-9]$/.test(key)||['+','-','*','x','=','(',')','<=','>='].includes(key)){
+  if(/^[0-9]$/.test(key)||['+','-','*','x','x2','=','(',')','<=','>='].includes(key)){
     insertMathCharacter(key==='*'?'×':key==='x2'?'²':key);return true;
   }
   if(key==='sqrt'||key==='frac'){insertMathStructure(key);return true;}
