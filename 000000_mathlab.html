@@ -1152,6 +1152,11 @@ font-size: 13px; color: #64748b; margin-bottom: 5px;
 #practiceScreen .input-math {
 font-size: 22px; min-height: 28px; display: flex; align-items: center; justify-content: center; text-align: center; width: 100%; white-space: nowrap; overflow: hidden;
 }
+#practiceScreen #answerEditor:focus,
+#practiceScreen #answerEditor:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
 /* 入力欄フォーカス時の外側アウトラインは表示しない */
 #practiceScreen .key { cursor: pointer; }
 #practiceScreen .key:focus-visible { outline: 2px solid #2563eb; outline-offset: -2px; }
@@ -1411,7 +1416,7 @@ height: 46px;
 
 </main></div>
 <script>
-const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'数学LAB',version:'ver.2.37'};
+const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'数学LAB',version:'ver.2.38'};
 function applyAppConfig(){
  document.title=APP_CONFIG.appName+'｜'+APP_CONFIG.materialId;
  $('appTitle').textContent=APP_CONFIG.materialId+'　'+APP_CONFIG.materialName;
@@ -1762,6 +1767,8 @@ document.addEventListener('keydown',e=>{
   const tag=(e.target&&e.target.tagName||'').toLowerCase();
   const editingField=tag==='input'||tag==='textarea'||e.target?.isContentEditable;
   if(editingField)return;
+  // 解答入力中のBackspaceは数式削除に使用し、画面遷移処理へ渡さない。
+  if(currentView==='practice'&&e.target===answerEditor)return;
   if(e.key==='Escape'&&$('appInfoOverlay').classList.contains('open')){closeAppInfo();return}
   if(e.key==='Backspace'){
     if(currentView!=='start'){e.preventDefault();showView('start');return}
