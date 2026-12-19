@@ -1238,8 +1238,13 @@ height: 46px;
   border: 1px solid #b8c9da;
   background: #e7eef7;
 }
-#practiceScreen .action.primary {
-background: #173b65; color: #fff; border-color: #173b65;
+#practiceScreen .action.primary-action {
+  margin: 0;
+  width: auto;
+  height: 46px;
+  background: #173b65;
+  color: #fff;
+  border-color: #173b65;
 }
 
 #practiceScreen .common-header{position:relative;}
@@ -1343,7 +1348,7 @@ background: #173b65; color: #fff; border-color: #173b65;
       </section>
 
       <section class="actions">
-        <div class="action primary">判定</div>
+        <div class="action primary-action">判定</div>
         <div class="action">消す</div>
         <div class="action">全消去</div>
       </section>
@@ -1402,7 +1407,7 @@ background: #173b65; color: #fff; border-color: #173b65;
 
 </main></div>
 <script>
-const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'数学LAB',version:'ver.2.30'};
+const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'数学LAB',version:'ver.2.31'};
 function applyAppConfig(){
  document.title=APP_CONFIG.appName+'｜'+APP_CONFIG.materialId;
  $('appTitle').textContent=APP_CONFIG.materialId+'　'+APP_CONFIG.materialName;
