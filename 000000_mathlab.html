@@ -1420,7 +1420,7 @@ height: 46px;
 
 </main></div>
 <script>
-const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'数学LAB',version:'ver.2.40'};
+const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'数学LAB',version:'ver.2.41'};
 function applyAppConfig(){
  document.title=APP_CONFIG.appName+'｜'+APP_CONFIG.materialId;
  $('appTitle').textContent=APP_CONFIG.materialId+'　'+APP_CONFIG.materialName;
@@ -1535,10 +1535,30 @@ function mathCursorTex(list,index){
   const after=mathListToTex(list.slice(index));
   return before+'\\color{#2563eb}{\\vert}'+after;
 }
+function mathListWithCursorTex(list,path,depth=0){
+  const rawIndex=path[depth];
+  const index=Number.isInteger(rawIndex)?Math.max(0,Math.min(rawIndex,list.length)):0;
+  const before=mathListToTex(list.slice(0,index));
+  if(index>=list.length||depth+1>=path.length){
+    return before+'\\color{#2563eb}{\\vert}'+mathListToTex(list.slice(index));
+  }
+  const node=list[index];
+  const branch=path[depth+1];
+  let nodeTex=mathListToTex([node]);
+  if(node?.type==='frac'&&(branch==='num'||branch==='den')){
+    const numTex=branch==='num'?mathListWithCursorTex(node.num,path,depth+2):mathListToTex(node.num);
+    const denTex=branch==='den'?mathListWithCursorTex(node.den,path,depth+2):mathListToTex(node.den);
+    nodeTex='\\dfrac{'+numTex+'}{'+denTex+'}';
+  }else if(node?.type==='sqrt'&&branch==='body'){
+    nodeTex='\\sqrt{'+mathListWithCursorTex(node.body,path,depth+2)+'}';
+  }else{
+    return before+mathCursorTex(list,index);
+  }
+  return before+nodeTex+mathListToTex(list.slice(index+1));
+}
 function renderMathInput(){
-  const list=currentMathList();
-  let tex=mathCursorTex(list,mathInputState.path[mathInputState.path.length-1]||0);
-  if(!mathInputState.root.length) tex='\\color{#2563eb}{\\vert}';
+  const tex=mathListWithCursorTex(mathInputState.root,mathInputState.path);
+  if(window.MathJax?.typesetClear) MathJax.typesetClear([answerEditor]);
   answerEditor.innerHTML='\\('+tex+'\\)';
   if(window.MathJax?.typesetPromise) MathJax.typesetPromise([answerEditor]).catch(()=>{});
 }
