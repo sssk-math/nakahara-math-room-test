@@ -1420,7 +1420,7 @@ height: 46px;
 
 </main></div>
 <script>
-const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'数学LAB',version:'ver.2.45'};
+const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'数学LAB',version:'ver.2.46'};
 function applyAppConfig(){
  document.title=APP_CONFIG.appName+'｜'+APP_CONFIG.materialId;
  $('appTitle').textContent=APP_CONFIG.materialId+'　'+APP_CONFIG.materialName;
@@ -1524,7 +1524,7 @@ function currentMathList(){
 function escapeMathText(v){return String(v).replace(/\\/g,'\\textbackslash ').replace(/[{}]/g,'');}
 function mathListToTex(list){
   return list.map(n=>{
-    if(n.type==='char') return n.value==='≤'?'\\leqq':n.value==='≥'?'\\geqq':n.value==='×'?'\\times':n.value==='²'?'^{2}':/[a-zA-Z]/.test(n.value)?n.value:escapeMathText(n.value);
+    if(n.type==='char') return n.value==='≤'?'\\leqq':n.value==='≥'?'\\geqq':n.value==='×'?'\\times':n.value==='±'?'\\pm':n.value==='²'?'^{2}':/[a-zA-Z]/.test(n.value)?n.value:escapeMathText(n.value);
     if(n.type==='frac') return '\\dfrac{'+mathListToTex(n.num)+'}{'+mathListToTex(n.den)+'}';
     if(n.type==='sqrt') return '\\sqrt{'+mathListToTex(n.body)+'}';
     return '';
@@ -1601,9 +1601,15 @@ function countMathNodes(list){
   return list.reduce((total,node)=>total+1+(node.type==='frac'?countMathNodes(node.num)+countMathNodes(node.den):node.type==='sqrt'?countMathNodes(node.body):0),0);
 }
 function insertMathCharacter(value){
-  if(countMathNodes(mathInputState.root)>=MAX_ANSWER_LENGTH)return;
   const list=currentMathList(),i=mathInputState.path[mathInputState.path.length-1]||0;
   const normalized=value==='<= '?'≤':value==='<='?'≤':value==='>='?'≥':value==='*'?'×':value;
+  if((normalized==='+'||normalized==='-')&&list[i-1]?.type==='char'&&((normalized==='+'&&list[i-1].value==='-')||(normalized==='-'&&list[i-1].value==='+'))){
+    list.splice(i-1,1,{type:'char',value:'±'});
+    mathInputState.path[mathInputState.path.length-1]=i;
+    renderMathInput();
+    return;
+  }
+  if(countMathNodes(mathInputState.root)>=MAX_ANSWER_LENGTH)return;
   if(normalized==='²'&&(list[i-1]?.type==='char'&&list[i-1].value==='²'||list[i]?.type==='char'&&list[i].value==='²'))return;
   list.splice(i,0,{type:'char',value:normalized});mathInputState.path[mathInputState.path.length-1]=i+1;renderMathInput();
 }
