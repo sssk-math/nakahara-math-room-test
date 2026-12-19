@@ -47,6 +47,17 @@
 .record-total-value,.record-group-value{flex:1;min-width:0;text-align:right;}
 
 .selection-content{flex:1;min-height:0;display:flex;flex-direction:column;padding:12px 18px 8px;gap:10px}
+.selection-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:2px;white-space:nowrap;min-height:28px}
+.selection-summary-label{font-size:16px;font-weight:700;color:var(--navy,#173f68)}
+.selection-legend{display:flex;gap:10px;font-size:12px;color:var(--muted,#65758a);align-items:center;white-space:nowrap}
+.selection-legend span{display:inline-flex;align-items:center;gap:4px}
+.selection-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid #cbd8e4;flex:none}
+.selection-legend .l-perfect{background:#fff4ce;border-color:#e8c86c}
+.selection-legend .l-mistake{background:#f0f1f3;border-color:#c9cdd2}
+.selection-legend .l-open{background:#e7f2fc;border-color:#a9cbe8}
+.selection-legend .l-lock{background:#e9ecef;border-color:#d2d6da}
+.selection-count{font-size:13px;font-weight:700;color:#46566b;background:#fff;border:1px solid #d6e2ed;border-radius:8px;padding:6px 9px;white-space:nowrap}
+.selection-count .perfect{color:#d58b16}.selection-count .mistake{color:#777}
 .selection-grid-wrap{position:relative;flex:1;min-height:0;overflow-y:auto;padding:2px 4px;scrollbar-gutter:stable}
 .selection-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px 10px;align-content:start}
 .selection-item{height:66px;min-width:0;border:1px solid #b9cfe3;border-radius:9px;background:#fff;color:#233f68;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:inherit;cursor:pointer;padding:4px}
@@ -91,7 +102,7 @@
 
 .record-round-current{border:1px solid #d6e2ed;border-radius:7px;padding:10px 12px;background:#fbfdff;display:flex;flex-direction:column;gap:8px}.record-round-heading{font-size:15px;font-weight:800;color:#233f68}.record-round-counts{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:700}.record-round-history{display:flex;flex-direction:column;gap:7px;overflow:auto;min-height:0}.record-round-item{font:inherit;text-align:left;cursor:pointer;border:1px solid #d6e2ed;border-radius:7px;background:#fff;color:#233f68;padding:9px 10px;font-size:13px;font-weight:700}.record-round-item:hover,.record-round-item:focus-visible{background:#edf5fc;outline:2px solid #7e9fbe;outline-offset:1px}.record-round-empty{font-size:13px;color:#65758a;text-align:center;padding:16px 8px;border:1px dashed #c7d6e4;border-radius:7px}.record-detail{display:none;border:1px solid #d6e2ed;border-radius:7px;padding:10px 12px;background:#fff}.record-detail.is-visible{display:block}.record-detail h3{font-size:15px;margin:0 0 8px;color:#233f68}.record-detail p{margin:5px 0;font-size:14px;font-weight:700}
 </style></head><body><div class="stage-wrap"><main class="stage" id="stage" aria-label="数学LAB開始画面">
-<div class="version">ver.2.13</div><div class="student" id="studentDisplay"></div><div class="app-title" id="appTitle">数学LAB</div>
+<div class="version">ver.2.14</div><div class="student" id="studentDisplay"></div><div class="app-title" id="appTitle">数学LAB</div>
 <section class="menu" aria-label="メインメニュー">
 <button data-menu="問題演習"><span class="ico">✏️</span>問題演習</button>
 <button data-menu="検定に挑戦"><span class="ico">🏅</span>検定に挑戦</button>
@@ -102,6 +113,16 @@
 <section class="common-screen" id="selectionScreen" aria-label="問題演習一覧">
   <header class="common-header"><div class="common-student" id="selectionStudent"></div><h1>問題演習一覧</h1><div class="selection-page" id="selectionPage">1 / 1</div></header>
   <main class="selection-content">
+    <div class="selection-summary">
+      <div class="selection-summary-label">問題を選んで取り組もう</div>
+      <div class="selection-legend" aria-label="問題の状態">
+        <span><i class="l-perfect"></i>★ ノーミスクリア</span>
+        <span><i class="l-mistake"></i>☆ ミスありクリア</span>
+        <span><i class="l-open"></i>挑戦できる問題</span>
+        <span><i class="l-lock"></i>未解放</span>
+      </div>
+      <div class="selection-count" id="selectionCount"><span class="perfect">★ 0問</span>　<span class="mistake">☆ 0問</span>　／ 全100問</div>
+    </div>
     <div class="selection-grid-wrap" id="selectionGridWrap">
       <div class="selection-grid" id="selectionGrid" aria-label="問題一覧"></div>
       <div class="selection-empty" id="selectionEmpty">教材データが接続されていません。数式データを接続すると問題を選択できます。</div>
@@ -170,7 +191,7 @@
 <div class="app-info-row"><strong>アプリ名</strong><span>数学LAB</span></div>
 <div class="app-info-row"><strong>教材番号</strong><span>共通テンプレート</span></div>
 <div class="app-info-row"><strong>教材名</strong><span>教材未接続</span></div>
-<div class="app-info-row"><strong>バージョン</strong><span>ver.2.13</span></div>
+<div class="app-info-row"><strong>バージョン</strong><span>ver.2.14</span></div>
 <div class="app-info-row"><strong>制作者</strong><span>中原先生</span></div>
 <div class="app-info-row"><strong>著作権</strong><span>©中原先生の数学部屋</span></div>
 </section>
@@ -283,6 +304,13 @@ function getSelectionStatus(problemNumber){
 }
 function renderProblemSelection(){
   const grid=$('selectionGrid'),adapter=getMaterialAdapter(),data=loadLearningData();
+  let perfectCount=0,clearCount=0;
+  for(let i=0;i<QUESTIONS_PER_ROUND;i++){
+    const status=problemStatus(data.practice.problems[String((selectionRound-1)*QUESTIONS_PER_ROUND+i+1)]);
+    if(status===PROBLEM_STATUS.NO_MISS_CLEAR)perfectCount++;
+    else if(status===PROBLEM_STATUS.CLEAR)clearCount++;
+  }
+  $('selectionCount').innerHTML='<span class="perfect">★ '+perfectCount+'問</span>　<span class="mistake">☆ '+clearCount+'問</span>　／ 全'+QUESTIONS_PER_ROUND+'問';
   grid.replaceChildren();grid.classList.toggle('has-data',!!adapter);
   $('selectionPage').textContent=selectionRound+' / '+Math.max(1,Math.ceil((data.round.currentRound&&data.round.currentRound.totalRounds)||1));
   $('selectionEmpty').textContent=adapter?'':'教材データが接続されていません。数式データを接続すると問題を選択できます。';
