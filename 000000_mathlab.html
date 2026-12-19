@@ -1432,7 +1432,7 @@ height: 46px;
 
 </main></div>
 <script>
-const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'二次方程式の解の公式',version: 'ver.2.50'};
+const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'二次方程式の解の公式',version: 'ver.2.51'};
 function applyAppConfig(){
  document.title=APP_CONFIG.appName+'｜'+APP_CONFIG.materialId;
  $('appTitle').textContent=APP_CONFIG.materialId+'　'+APP_CONFIG.materialName;
@@ -1687,20 +1687,48 @@ function insertMathStructure(type){
   renderMathInput();
 }
 function moveMathCursor(direction){
-  const list=currentMathList(),i=mathInputState.path[mathInputState.path.length-1]||0;
-  if(direction==='left'&&i>0){mathInputState.path[mathInputState.path.length-1]=i-1;renderMathInput();return;}
-  if(direction==='right'&&i<list.length){mathInputState.path[mathInputState.path.length-1]=i+1;renderMathInput();return;}
-  const listPath=mathInputState.path.slice(0,-1);
-  if(listPath.length>=2){
-    const parentIndex=mathInputState.path[mathInputState.path.length-3];
-    let parentList=mathInputState.root;
-    for(let j=0;j<listPath.length;j+=2){
-      const n=parentList[listPath[j]];
+  const path=mathInputState.path;
+  const list=currentMathList(),i=path[path.length-1]||0;
+  const moveTo=nextPath=>{mathInputState.path=nextPath;renderMathInput();};
+  const isFractionBranch=path.length>=5&&(path[path.length-2]==='num'||path[path.length-2]==='den');
+  if(isFractionBranch){
+    const branch=path[path.length-2],fracIndex=path[path.length-3];
+    const outerPath=path.slice(0,-4),outerListPath=path.slice(0,-2);
+    let outerList=mathInputState.root;
+    for(let j=0;j<outerListPath.length-1;j+=2){
+      const n=outerList[outerListPath[j]];
       if(!n)break;
-      parentList=listPath[j+1]==='num'?n.num:listPath[j+1]==='den'?n.den:n.body;
+      outerList=n.type==='frac'?(outerListPath[j+1]==='num'?n.num:n.den):n.body;
     }
-    mathInputState.path=listPath.slice(0,-2).concat(parentIndex+(direction==='right'?1:0));
-    renderMathInput();
+    const fraction=outerList[fracIndex];
+    if(fraction?.type==='frac'){
+      if(direction==='left'&&i===0){
+        if(branch==='num')moveTo(path.slice(0,-2).concat(fracIndex,'den',fraction.den.length));
+        else moveTo(outerPath.concat(fracIndex));
+        return;
+      }
+      if(direction==='right'&&i===list.length){
+        if(branch==='den')moveTo(path.slice(0,-2).concat(fracIndex,'num',0));
+        else moveTo(outerPath.concat(fracIndex+1));
+        return;
+      }
+    }
+  }else{
+    if(direction==='left'&&i>0&&list[i-1]?.type==='frac'){
+      const frac=list[i-1];
+      moveTo(path.slice(0,-1).concat(i-1,'num',frac.num.length));
+      return;
+    }
+    if(direction==='right'&&i<list.length&&list[i]?.type==='frac'){
+      moveTo(path.slice(0,-1).concat(i,'den',0));
+      return;
+    }
+  }
+  if(direction==='left'&&i>0){path[path.length-1]=i-1;renderMathInput();return;}
+  if(direction==='right'&&i<list.length){path[path.length-1]=i+1;renderMathInput();return;}
+  if(path.length>=3){
+    const parentIndex=path[path.length-3];
+    moveTo(path.slice(0,-4).concat(parentIndex+(direction==='right'?1:0)));
   }
 }
 function deleteMathAtCursor(backward){
