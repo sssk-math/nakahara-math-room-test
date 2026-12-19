@@ -1420,7 +1420,7 @@ height: 46px;
 
 </main></div>
 <script>
-const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'数学LAB',version:'ver.2.39'};
+const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'数学LAB',version:'ver.2.40'};
 function applyAppConfig(){
  document.title=APP_CONFIG.appName+'｜'+APP_CONFIG.materialId;
  $('appTitle').textContent=APP_CONFIG.materialId+'　'+APP_CONFIG.materialName;
@@ -1553,13 +1553,51 @@ function insertMathCharacter(value){
   const normalized=value==='<= '?'≤':value==='<='?'≤':value==='>='?'≥':value==='*'?'×':value;
   list.splice(i,0,{type:'char',value:normalized});mathInputState.path[mathInputState.path.length-1]=i+1;renderMathInput();
 }
+function isMathOperator(value){
+  return ['+','-','×','=','≤','≥'].includes(value);
+}
+function isInsideMathFraction(){
+  let list=mathInputState.root;
+  for(let i=0;i<mathInputState.path.length-1;i+=2){
+    const node=list[mathInputState.path[i]];
+    if(!node)break;
+    if(node.type==='frac')return true;
+    list=mathInputState.path[i+1]==='num'?node.num:mathInputState.path[i+1]==='den'?node.den:node.body;
+  }
+  return false;
+}
+function insertMathFractionFromPrevious(){
+  if(isInsideMathFraction())return false;
+  const list=currentMathList();
+  const cursorIndex=mathInputState.path[mathInputState.path.length-1]||0;
+  let start=cursorIndex;
+  while(start>0&&list[start-1]?.type==='char')start--;
+  if(start===cursorIndex)return false;
+  let segment=list.slice(start,cursorIndex);
+  if(start>0&&list[start-1]?.type==='frac'){
+    if(!isMathOperator(segment[0]?.value))return false;
+    start++;
+    segment=segment.slice(1);
+  }
+  if(!segment.length||!segment.some(node=>node.type==='char'&&!isMathOperator(node.value)))return false;
+  if(countMathNodes(mathInputState.root)>=MAX_ANSWER_LENGTH)return false;
+  const denominator=list.splice(start,cursorIndex-start);
+  const node={type:'frac',num:[],den:denominator};
+  list.splice(start,0,node);
+  mathInputState.path=mathInputState.path.slice(0,-1).concat(start,'num',0);
+  renderMathInput();
+  return true;
+}
 function insertMathStructure(type){
+  if(type==='frac'){
+    insertMathFractionFromPrevious();
+    return;
+  }
   if(countMathNodes(mathInputState.root)>=MAX_ANSWER_LENGTH)return;
   const list=currentMathList(),i=mathInputState.path[mathInputState.path.length-1]||0;
-  const node=type==='frac'?{type:'frac',num:[],den:[]}:{type:'sqrt',body:[]};
+  const node={type:'sqrt',body:[]};
   list.splice(i,0,node);
-  if(type==='frac') mathInputState.path=mathInputState.path.slice(0,-1).concat(i,'num',0);
-  else mathInputState.path=mathInputState.path.slice(0,-1).concat(i,'body',0);
+  mathInputState.path=mathInputState.path.slice(0,-1).concat(i,'body',0);
   renderMathInput();
 }
 function moveMathCursor(direction){
