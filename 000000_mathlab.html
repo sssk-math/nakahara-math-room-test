@@ -1420,7 +1420,7 @@ height: 46px;
 
 </main></div>
 <script>
-const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'数学LAB',version:'ver.2.44'};
+const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'数学LAB',version:'ver.2.45'};
 function applyAppConfig(){
  document.title=APP_CONFIG.appName+'｜'+APP_CONFIG.materialId;
  $('appTitle').textContent=APP_CONFIG.materialId+'　'+APP_CONFIG.materialName;
@@ -1604,6 +1604,7 @@ function insertMathCharacter(value){
   if(countMathNodes(mathInputState.root)>=MAX_ANSWER_LENGTH)return;
   const list=currentMathList(),i=mathInputState.path[mathInputState.path.length-1]||0;
   const normalized=value==='<= '?'≤':value==='<='?'≤':value==='>='?'≥':value==='*'?'×':value;
+  if(normalized==='²'&&(list[i-1]?.type==='char'&&list[i-1].value==='²'||list[i]?.type==='char'&&list[i].value==='²'))return;
   list.splice(i,0,{type:'char',value:normalized});mathInputState.path[mathInputState.path.length-1]=i+1;renderMathInput();
 }
 function isMathOperator(value){
