@@ -659,6 +659,7 @@ html,body{
   border-bottom:1px solid #b9cfe3;
 }
 .common-header h1{
+  white-space:nowrap;
   font-size:25px;
   line-height:30px;
   margin:0;
@@ -1412,7 +1413,7 @@ height: 46px;
 
 </main></div>
 <script>
-const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'二次方程式の解の公式',version:'ver.2.48'};
+const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'二次方程式の解の公式',version:'ver.2.49'};
 function applyAppConfig(){
  document.title=APP_CONFIG.appName+'｜'+APP_CONFIG.materialId;
  $('appTitle').textContent=APP_CONFIG.materialId+'　'+APP_CONFIG.materialName;
@@ -1501,7 +1502,7 @@ function saveExamData(summary,latestResult){
 
 /* 数式入力エンジン：文字列ではなく、分数・根号を含むノード構造で管理する。 */
 const answerEditor = $('answerEditor');
-const mathInputState = { root: [], path: [0], active: false };
+const mathInputState = { root: [], path: [0], active: false, pendingSuperscript: false };
 const MATH_KEY_MAP = ['7','8','9','+','-','sqrt','4','5','6','*','frac','x2','1','2','3','left','right','<=','0','(',')','x','=','>='];
 function currentMathList(){
   let list=mathInputState.root;
@@ -1531,6 +1532,9 @@ function mathListWithCursorTex(list,path,depth=0){
   const rawIndex=path[depth];
   const index=Number.isInteger(rawIndex)?Math.max(0,Math.min(rawIndex,list.length)):0;
   const before=mathListToTex(list.slice(0,index));
+  if(mathInputState.pendingSuperscript && depth===path.length-1 && index>0 && list[index-1]?.type==='char' && list[index-1].value==='x'){
+    return mathListToTex(list.slice(0,index-1))+'x^{\\color{#2563eb}{\\scriptscriptstyle\\vert}}'+mathListToTex(list.slice(index));
+  }
   if(index>=list.length||depth+1>=path.length){
     return before+'\\color{#2563eb}{\\vert}'+mathListToTex(list.slice(index));
   }
@@ -1688,7 +1692,7 @@ function deleteMathAtCursor(backward){
   mathInputState.path[mathInputState.path.length-1]=target;
   renderMathInput();
 }
-function clearMathInput(){mathInputState.root=[];mathInputState.path=[0];renderMathInput();}
+function clearMathInput(){mathInputState.root=[];mathInputState.path=[0];mathInputState.pendingSuperscript=false;renderMathInput();}
 
 /* 二次方程式の解の公式：登録済みの構造候補だけを正解として扱う。 */
 const derivationChar=value=>({type:'char',value});
@@ -1818,6 +1822,26 @@ function initMathInput(){
   answerEditor.addEventListener('pointerdown',()=>activateMathInput());
   $('practiceScreen').addEventListener('pointerdown',e=>{if(e.target.closest('.main')&&!e.target.closest('.practice-back'))activateMathInput();});
   answerEditor.addEventListener('keydown',e=>{
+    if(mathInputState.pendingSuperscript){
+      mathInputState.pendingSuperscript=false;
+      if(e.key==='2'){
+        e.preventDefault();
+        insertMathCharacter('²');
+        return;
+      }
+      renderMathInput();
+    }
+    if(e.key==='^'){
+      const list=currentMathList(),i=mathInputState.path[mathInputState.path.length-1]||0;
+      if(i>0 && list[i-1]?.type==='char' && list[i-1].value==='x'){
+        e.preventDefault();
+        mathInputState.pendingSuperscript=true;
+        renderMathInput();
+      }else{
+        e.preventDefault();
+      }
+      return;
+    }
     if(e.key==='Enter'){
       e.preventDefault();
       judgeCurrentDerivationStage();
