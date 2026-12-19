@@ -33,15 +33,19 @@ html,body{
   height:100vh;
   box-sizing:border-box;
   display:flex;
-  justify-content:flex-start;
-  align-items:flex-start;
+  justify-content:center;
+  align-items:center;
   padding:0;
+  overflow:hidden;
 }
 .stage{
-  position:relative;
+  position:absolute;
+  left:50%;
+  top:50%;
   width:960px;
   height:640px;
-  transform-origin:top left;
+  transform:translate(-50%,-50%) scale(1);
+  transform-origin:center center;
   background-image:url('./nakahara-math-room-haikei.png');
   background-size:100% 100%;
   overflow:hidden;
@@ -425,16 +429,6 @@ html,body{
 }
 .app-info-row strong{
   white-space:nowrap;
-}
-@media(max-aspect-ratio:3/2){
-  .stage{
-    transform:scale(calc(100vh / 640));
-  }
-}
-@media(min-aspect-ratio:3/2){
-  .stage{
-    transform:scale(calc(100vw / 960));
-  }
 }
 .selection-content{
   height:551px;
@@ -1263,12 +1257,12 @@ background: #173b65; color: #fff; border-color: #173b65;
 }
 </style></head><body>
 <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script><div class="stage-wrap"><main class="stage" id="stage" aria-label="数学LAB開始画面">
-<div class="version">ver.2.27</div><div class="student" id="studentDisplay"></div><div class="app-title" id="appTitle">数学LAB</div>
+<div class="version">ver.2.28</div><div class="student" id="studentDisplay"></div><div class="app-title" id="appTitle">数学LAB</div>
 <section class="menu" aria-label="メインメニュー">
-<button data-menu="問題演習"><span class="ico">✏️</span>問題演習</button>
-document.querySelector('[data-menu="検定に挑戦"]').addEventListener('click',()=>showView('practice','exam'));
-<button data-menu="数学の小部屋"><span class="ico">📐</span>数学の小部屋</button>
-<button data-menu="学習記録"><span class="ico">📘</span>学習記録</button>
+<button type="button" data-menu="問題演習"><span class="ico">✏️</span>問題演習</button>
+<button type="button" data-menu="検定に挑戦"><span class="ico">🏅</span>検定に挑戦</button>
+<button type="button" data-menu="数学の小部屋"><span class="ico">📐</span>数学の小部屋</button>
+<button type="button" data-menu="学習記録"><span class="ico">📘</span>学習記録</button>
 </section><button class="settings" id="settings">⚙ 設定</button><div class="app-footer">©中原先生の数学部屋</div><div class="toast" id="toast"></div>
 
 <section class="common-screen" id="selectionScreen" aria-label="問題演習一覧">
@@ -1400,7 +1394,7 @@ document.querySelector('[data-menu="検定に挑戦"]').addEventListener('click'
 <div class="app-info-row"><strong>アプリ名</strong><span>数学LAB</span></div>
 <div class="app-info-row"><strong>教材番号</strong><span>共通テンプレート</span></div>
 <div class="app-info-row"><strong>教材名</strong><span>教材未接続</span></div>
-<div class="app-info-row"><strong>バージョン</strong><span>ver.2.27</span></div>
+<div class="app-info-row"><strong>バージョン</strong><span>ver.2.28</span></div>
 <div class="app-info-row"><strong>制作者</strong><span>中原先生</span></div>
 <div class="app-info-row"><strong>著作権</strong><span>©中原先生の数学部屋</span></div>
 </section>
@@ -1522,7 +1516,8 @@ function renderProblemSelection(){
   }
   $('selectionCount').innerHTML='<span class="perfect">★ '+perfectCount+'問</span>　<span class="mistake">☆ '+clearCount+'問</span>　／ 全'+QUESTIONS_PER_ROUND+'問';
   grid.replaceChildren();grid.classList.toggle('has-data',!!adapter);
-  $('selectionPage').textContent=selectionRound+' / '+Math.max(1,Math.ceil((data.round.currentRound&&data.round.currentRound.totalRounds)||1));
+  const totalRounds=Math.max(1,Math.ceil(Number(data.round.currentRound&&data.round.currentRound.totalRounds)||1));
+  $('selectionPage').textContent=selectionRound+' / '+totalRounds;
   $('selectionEmpty').textContent=adapter?'':'教材データが接続されていません。数式データを接続すると問題を選択できます。';
   for(let i=0;i<QUESTIONS_PER_ROUND;i++){
     const number=(selectionRound-1)*QUESTIONS_PER_ROUND+i+1;
@@ -1543,8 +1538,8 @@ function renderProblemSelection(){
     button.addEventListener('click',()=>{if(button.disabled)return;selectionIndex=i;showView('practice','practice');});
     grid.append(button);
   }
-  $('selectionNext').disabled=selectionRound<=1;
-  $('selectionPrev').disabled=true;
+  $('selectionNext').disabled=selectionRound>=totalRounds;
+  $('selectionPrev').disabled=selectionRound<=1;
   $('selectionBack').textContent='戻る';
   updateSelectionFocus();
 }
@@ -1559,8 +1554,8 @@ function moveSelectionFocus(dx,dy){
   if(next<0||next>=QUESTIONS_PER_ROUND)return;
   selectionIndex=next;updateSelectionFocus();
 }
-$('selectionNext').addEventListener('click',()=>{});
-$('selectionPrev').addEventListener('click',()=>{});
+$('selectionNext').addEventListener('click',()=>{const data=loadLearningData();const total=Math.max(1,Math.ceil(Number(data.round.currentRound&&data.round.currentRound.totalRounds)||1));if(selectionRound<total){selectionRound++;selectionIndex=0;renderProblemSelection();}});
+$('selectionPrev').addEventListener('click',()=>{if(selectionRound>1){selectionRound--;selectionIndex=0;renderProblemSelection();}});
 $('selectionBack').addEventListener('click',()=>showView('start'));
 $('practiceBack').addEventListener('click',()=>showView('selection'));
 $('recordBack').addEventListener('click',()=>showView('start'));
@@ -1639,6 +1634,6 @@ document.addEventListener('keydown',e=>{
 function toast(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2300)}
 document.querySelectorAll('[data-menu="数学の小部屋"]').forEach(b=>b.addEventListener('click',()=>toast('数学の小部屋：遷移先は試作段階では未実装です。')));
 if(localStorage.getItem(KEY_NO)){closeReg()}else{openReg(false)}
-function fit(){const s=Math.min(1,innerWidth/960,Math.max(0,innerHeight-16)/640);const stage=$('stage');stage.style.left=Math.max(0,(innerWidth-960*s)/2)+'px';stage.style.top='16px';stage.style.transform=`scale(${s})`}addEventListener('resize',fit);addEventListener('orientationchange',fit);if(window.visualViewport)visualViewport.addEventListener('resize',fit);fit();
+function fit(){const s=Math.min(1,innerWidth/960,innerHeight/640);$('stage').style.transform=`translate(-50%,-50%) scale(${s})`}addEventListener('resize',fit);addEventListener('orientationchange',fit);if(window.visualViewport)visualViewport.addEventListener('resize',fit);fit();
 </script>
 </body></html>
