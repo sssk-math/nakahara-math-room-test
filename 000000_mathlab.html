@@ -46,7 +46,7 @@
 .record-total-label,.record-group-name{flex:0 0 120px;}
 .record-total-value,.record-group-value{flex:1;min-width:0;text-align:right;}
 </style></head><body><div class="stage-wrap"><main class="stage" id="stage" aria-label="数学LAB開始画面">
-<div class="version">ver.2.01</div><div class="student" id="studentDisplay"></div><div class="app-title" id="appTitle">122101　同類項の和</div>
+<div class="version">ver.2.02</div><div class="student" id="studentDisplay"></div><div class="app-title" id="appTitle">122101　同類項の和</div>
 <section class="menu" aria-label="メインメニュー">
 <button data-menu="問題演習"><span class="ico">✏️</span>問題演習</button>
 <button data-menu="検定に挑戦"><span class="ico">🏅</span>検定に挑戦</button>
@@ -73,7 +73,7 @@
 <div class="app-info-row"><strong>教材番号</strong><span>122101</span></div>
 <div class="app-info-row"><strong>教材名</strong><span>同類項の和</span></div>
 <div class="app-info-row"><strong>シリーズ名</strong><span>文字式の加減</span></div>
-<div class="app-info-row"><strong>バージョン</strong><span>ver.2.01</span></div>
+<div class="app-info-row"><strong>バージョン</strong><span>ver.2.02</span></div>
 <div class="app-info-row"><strong>制作者</strong><span>中原先生</span></div>
 <div class="app-info-row"><strong>著作権</strong><span>©中原先生の数学部屋</span></div>
 </section>
@@ -110,7 +110,7 @@ $('settingsCancel').addEventListener('click',closeSettings);
 $('settingsStudentNo').addEventListener('input',()=>{const teacher=$('settingsStudentNo').value.trim()==='9999';$('settingsNickname').disabled=teacher;if(teacher)$('settingsNickname').value='先生用';else if($('settingsNickname').value==='先生用')$('settingsNickname').value='';});
 $('settingsForm').addEventListener('submit',e=>{e.preventDefault();const no=$('settingsStudentNo').value.trim();if(!isValidStudentNo(no)){$('settingsError').textContent='生徒番号を確認してください。学年は1～3、組は1～5、番号は01～35です。先生用は9999を入力してください。';return;}const name=no==='9999'?'先生用':$('settingsNickname').value.trim();localStorage.setItem(KEY_NO,no);localStorage.setItem(KEY_NAME,name);localStorage.setItem('student_handedness',selectedHand);closeSettings();toast('設定を保存しました。');});
 $('settingsStudentNo').dispatchEvent(new Event('input'));
-document.querySelectorAll('[data-menu]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.menu==='学習記録'){openIntegratedRecords()}else{toast(`${b.dataset.menu}：遷移先は試作段階では未実装です。`)}}));
+document.querySelectorAll('[data-menu="学習記録"]').forEach(b=>b.addEventListener('click',openIntegratedRecords));
 const RECORD_KEYS={practice:'doukou_no_wa_practice_progress_v1',round:'mojishiki_kagen_step1_round_state_v1',exam:'doukou_no_wa_kentei_records_v1'};
 function readRecordJson(key){try{const raw=localStorage.getItem(key);return raw?JSON.parse(raw):null}catch(e){return null}}
 function formatRecordTime(ms){if(typeof ms!=='number'||!Number.isFinite(ms)||ms<0)return '—';const m=Math.floor(ms/60000),s=Math.floor(ms%60000/1000),t=Math.floor(ms%1000/100);return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')+'.'+t}
@@ -147,12 +147,7 @@ function fit(){const availableHeight=Math.max(1,innerHeight-24);const s=Math.min
    if(view==='practice') frame.srcdoc=practiceDoc;
    fit();
  }
- document.addEventListener('click',function(e){
-   const menu=e.target.closest('[data-menu]');
-   if(menu && menu.getAttribute('data-menu')==='問題演習'){
-     e.preventDefault();e.stopImmediatePropagation();show('selection');
-   }
- },true);
+ document.querySelector('[data-menu="問題演習"]').addEventListener('click',()=>show('selection'));
  window.addEventListener('message',function(e){
    if(e.source!==frame.contentWindow)return;
    if(e.data?.type==='mathlab-return'){show('start');}
