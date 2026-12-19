@@ -124,7 +124,7 @@
       <div class="record-stat"><span class="record-stat-label">ベストタイム</span><span class="record-stat-value" id="recordBestTime">—</span></div>
       <div class="record-stat"><span class="record-stat-label">平均正解数</span><span class="record-stat-value" id="recordAverage">—</span></div>
       <div class="record-stat"><span class="record-stat-label">連続正解記録</span><span class="record-stat-value" id="recordStreak">—</span></div>
-    </div></section></div>
+    </div><div class="record-detail" id="recordExamDetail"></div></section></div>
     <div class="record-note" id="recordDataNote">— は、まだ教材データが接続されていない項目です。</div>
     <div class="record-actions"><button class="record-result-button" id="recordLatestResult" type="button" disabled>直近の検定結果を見る</button><button class="record-back-button" id="recordBack" type="button">戻る</button></div>
   </section><footer class="record-footer">©中原先生の数学部屋</footer>
@@ -187,24 +187,48 @@ $('settingsForm').addEventListener('submit',e=>{e.preventDefault();const no=$('s
 $('settingsStudentNo').dispatchEvent(new Event('input'));
 
 const MATERIAL_DATA_KEY='mathlab_test_template_data';
-function emptyLearningData(){return {practice:{},round:{},exam:{}}}
+const PROBLEM_STATUS={UNTOUCHED:'untouched',ATTEMPTED:'attempted',CLEAR:'clear',NO_MISS_CLEAR:'noMissClear'};
+function emptyLearningData(){return {practice:{problems:{},totalCorrect:0,totalIncorrect:0,lastUpdated:null},round:{currentRound:null,roundRecords:[],lastUpdated:null},exam:{summary:{attemptCount:0,clearCount:0,noMissClearCount:0,timeUpCount:0,bestTime:null,averageCorrectCount:null,consecutiveCorrectRecord:0},history:null,lastUpdated:null}};}
+function isPlainObject(value){return !!value&&typeof value==='object'&&!Array.isArray(value);}
+function nonNegativeNumber(value){return Number.isFinite(Number(value))&&Number(value)>=0?Number(value):0;}
 function loadLearningData(){
+  const empty=emptyLearningData();
   try{
-    const raw=localStorage.getItem(MATERIAL_DATA_KEY);
-    if(!raw)return emptyLearningData();
-    const saved=JSON.parse(raw);
-    if(!saved||typeof saved!=='object'||Array.isArray(saved))return emptyLearningData();
+    const raw=localStorage.getItem(MATERIAL_DATA_KEY);if(!raw)return empty;
+    const saved=JSON.parse(raw);if(!isPlainObject(saved))return empty;
+    const practice=isPlainObject(saved.practice)?saved.practice:{},round=isPlainObject(saved.round)?saved.round:{},exam=isPlainObject(saved.exam)?saved.exam:{},summary=isPlainObject(exam.summary)?exam.summary:{};
     return {
-      practice:saved.practice&&typeof saved.practice==='object'&&!Array.isArray(saved.practice)?saved.practice:{},
-      round:saved.round&&typeof saved.round==='object'&&!Array.isArray(saved.round)?saved.round:{},
-      exam:saved.exam&&typeof saved.exam==='object'&&!Array.isArray(saved.exam)?saved.exam:{}
+      practice:{...empty.practice,...practice,problems:isPlainObject(practice.problems)?practice.problems:{},totalCorrect:nonNegativeNumber(practice.totalCorrect),totalIncorrect:nonNegativeNumber(practice.totalIncorrect)},
+      round:{...empty.round,...round,currentRound:isPlainObject(round.currentRound)?round.currentRound:null,roundRecords:Array.isArray(round.roundRecords)?round.roundRecords.filter(isPlainObject):[]},
+      exam:{...empty.exam,...exam,summary:{...empty.exam.summary,...summary},history:isPlainObject(exam.history)?exam.history:null}
     };
-  }catch(error){return emptyLearningData()}
+  }catch(error){return empty;}
 }
 function saveLearningData(data){
-  if(!data||typeof data!=='object')return false;
-  const safe={practice:data.practice||{},round:data.round||{},exam:data.exam||{}};
-  try{localStorage.setItem(MATERIAL_DATA_KEY,JSON.stringify(safe));return true}catch(error){return false}
+  if(!isPlainObject(data))return false;
+  const empty=emptyLearningData(),p=isPlainObject(data.practice)?data.practice:{},r=isPlainObject(data.round)?data.round:{},e=isPlainObject(data.exam)?data.exam:{};
+  const safe={
+    practice:{...empty.practice,...p,problems:isPlainObject(p.problems)?p.problems:{},totalCorrect:nonNegativeNumber(p.totalCorrect),totalIncorrect:nonNegativeNumber(p.totalIncorrect)},
+    round:{...empty.round,...r,currentRound:isPlainObject(r.currentRound)?r.currentRound:null,roundRecords:Array.isArray(r.roundRecords)?r.roundRecords.filter(isPlainObject):[]},
+    exam:{...empty.exam,...e,summary:{...empty.exam.summary,...(isPlainObject(e.summary)?e.summary:{})},history:isPlainObject(e.history)?e.history:null}
+  };
+  try{localStorage.setItem(MATERIAL_DATA_KEY,JSON.stringify(safe));return true;}catch(error){return false;}
+}
+function savePracticeProblem(problemId,status,correctDelta=0,incorrectDelta=0){
+  if(!problemId||![PROBLEM_STATUS.UNTOUCHED,PROBLEM_STATUS.ATTEMPTED,PROBLEM_STATUS.CLEAR,PROBLEM_STATUS.NO_MISS_CLEAR].includes(status))return false;
+  const data=loadLearningData();data.practice.problems[String(problemId)]={status};
+  data.practice.totalCorrect+=nonNegativeNumber(correctDelta);data.practice.totalIncorrect+=nonNegativeNumber(incorrectDelta);
+  data.practice.lastUpdated=new Date().toISOString();return saveLearningData(data);
+}
+function saveRoundData(currentRound,roundRecords){
+  const data=loadLearningData();if(currentRound!==undefined)data.round.currentRound=isPlainObject(currentRound)?currentRound:null;
+  if(roundRecords!==undefined)data.round.roundRecords=Array.isArray(roundRecords)?roundRecords.filter(isPlainObject):data.round.roundRecords;
+  data.round.lastUpdated=new Date().toISOString();return saveLearningData(data);
+}
+function saveExamData(summary,latestResult){
+  const data=loadLearningData();if(isPlainObject(summary))data.exam.summary={...data.exam.summary,...summary};
+  if(latestResult!==undefined)data.exam.history=isPlainObject(latestResult)?latestResult:null;
+  data.exam.lastUpdated=new Date().toISOString();return saveLearningData(data);
 }
 let currentView='start';
 function showView(view){
@@ -227,19 +251,52 @@ document.querySelector('[data-menu="学習記録"]').addEventListener('click',()
 $('selectionBack').addEventListener('click',()=>showView('start'));
 $('practiceBack').addEventListener('click',()=>showView('selection'));
 $('recordBack').addEventListener('click',()=>showView('start'));
+function formatRecordDate(value){
+  if(!value)return '—';const date=new Date(value);if(Number.isNaN(date.getTime()))return String(value);
+  return date.getFullYear()+'/'+String(date.getMonth()+1).padStart(2,'0')+'/'+String(date.getDate()).padStart(2,'0');
+}
+function problemStatus(value){return typeof value==='string'?value:(isPlainObject(value)?value.status:null);}
+function showRoundDetail(record){
+  $('recordDetailTitle').textContent=(record.roundNumber||'—')+'周目の記録';
+  $('recordDetailDate').textContent=formatRecordDate(record.completedAt||record.completedDate)+' 完成';
+  $('recordDetailPerfect').textContent=String(nonNegativeNumber(record.noMissClearCount));
+  $('recordDetailClear').textContent=String(nonNegativeNumber(record.clearCount));
+  $('recordRoundDetail').classList.add('is-visible');
+}
+function showLatestExamResult(result){
+  const detail=$('recordExamDetail');if(!result){detail.classList.remove('is-visible');return;}
+  const rows=[['受検日',formatRecordDate(result.date||result.completedAt)],['結果',result.result??'—'],['正解数',result.correctCount==null?'—':String(result.correctCount)+'問'],['所要時間',result.elapsedTime==null?'—':String(result.elapsedTime)]];
+  detail.replaceChildren();const heading=document.createElement('h3');heading.textContent='直近の検定結果';detail.append(heading);
+  rows.forEach(([label,value])=>{const p=document.createElement('p');p.textContent=label+'　'+value;detail.append(p);});detail.classList.add('is-visible');
+}
 function renderLearningRecords(){
-  loadLearningData();
-  $('recordPracticeTotal').textContent='★ —問　☆ —問';
-  $('recordPracticeLastDate').textContent='最新取組日：—';
-  $('recordCurrentRoundTitle').textContent='現在の周回';
-  $('recordCurrentPerfect').textContent='—回';
-  $('recordCurrentClear').textContent='—回';
-  $('recordRoundHistory').innerHTML='<div class="record-round-empty">周回記録は、教材データ接続後に表示されます。</div>';
+  const data=loadLearningData(),practice=data.practice,round=data.round,exam=data.exam,summary=exam.summary;
+  const problems=Object.values(practice.problems||{});
+  const starCount=problems.filter(item=>problemStatus(item)===PROBLEM_STATUS.NO_MISS_CLEAR).length;
+  const clearCount=problems.filter(item=>problemStatus(item)===PROBLEM_STATUS.CLEAR).length;
+  $('recordPracticeTotal').textContent=problems.length?'★ '+starCount+'問　☆ '+clearCount+'問':'★ —問　☆ —問';
+  $('recordPracticeLastDate').textContent='最新取組日：'+formatRecordDate(practice.lastUpdated);
+  const current=round.currentRound;
+  $('recordCurrentRoundTitle').textContent=current&&Number.isFinite(Number(current.roundNumber))?'現在の周回（'+current.roundNumber+'周目）':'現在の周回';
+  $('recordCurrentPerfect').textContent=current?nonNegativeNumber(current.noMissClearCount)+'回':'—回';
+  $('recordCurrentClear').textContent=current?nonNegativeNumber(current.clearCount)+'回':'—回';
+  const history=round.roundRecords.slice().sort((a,b)=>nonNegativeNumber(b.roundNumber)-nonNegativeNumber(a.roundNumber));
+  const historyBox=$('recordRoundHistory');historyBox.replaceChildren();
+  if(!history.length){const empty=document.createElement('div');empty.className='record-round-empty';empty.textContent='完了した周回の記録はありません。';historyBox.append(empty);}
+  else history.forEach(record=>{const button=document.createElement('button');button.type='button';button.className='record-round-item';button.textContent=(record.roundNumber||'—')+'周目の記録　'+formatRecordDate(record.completedAt||record.completedDate)+' 完成';button.addEventListener('click',()=>showRoundDetail(record));historyBox.append(button);});
   $('recordRoundDetail').classList.remove('is-visible');
-  $('recordLastDate').textContent='最新受験日：—';
-  ['recordAttempts','recordClears','recordPerfects','recordTimeouts','recordBestTime','recordAverage','recordStreak'].forEach(id=>$(id).textContent='—');
-  $('recordLatestResult').disabled=true;
-  $('recordDataNote').textContent='— は、まだ教材データが接続されていない項目です。';
+  $('recordLastDate').textContent='最新受験日：'+formatRecordDate(exam.lastUpdated);
+  const hasExam=nonNegativeNumber(summary.attemptCount)>0;
+  $('recordAttempts').textContent=nonNegativeNumber(summary.attemptCount)+'回';
+  $('recordClears').textContent=nonNegativeNumber(summary.clearCount)+'回';
+  $('recordPerfects').textContent=nonNegativeNumber(summary.noMissClearCount)+'回';
+  $('recordTimeouts').textContent=nonNegativeNumber(summary.timeUpCount)+'回';
+  $('recordBestTime').textContent=summary.bestTime==null?'—':String(summary.bestTime);
+  $('recordAverage').textContent=summary.averageCorrectCount==null?'—':String(summary.averageCorrectCount)+'問';
+  $('recordStreak').textContent=nonNegativeNumber(summary.consecutiveCorrectRecord)+'回';
+  const latest=exam.history;$('recordLatestResult').disabled=!latest;$('recordLatestResult').onclick=()=>showLatestExamResult(latest);
+  showLatestExamResult(null);
+  $('recordDataNote').textContent='保存された学習データを表示しています。記録がない項目は「—」または「0回」と表示します。';
 }
 let focusedMenuIndex=0;
 const menuButtons=Array.from(document.querySelectorAll('.menu button'));
