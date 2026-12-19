@@ -46,6 +46,26 @@
 .record-total-label,.record-group-name{flex:0 0 120px;}
 .record-total-value,.record-group-value{flex:1;min-width:0;text-align:right;}
 
+.selection-content{flex:1;min-height:0;display:flex;flex-direction:column;padding:12px 18px 8px;gap:10px}
+.selection-grid-wrap{position:relative;flex:1;min-height:0;overflow-y:auto;padding:2px 4px;scrollbar-gutter:stable}
+.selection-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px 10px;align-content:start}
+.selection-item{height:66px;min-width:0;border:1px solid #b9cfe3;border-radius:9px;background:#fff;color:#233f68;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:inherit;cursor:pointer;padding:4px}
+.selection-item:disabled{cursor:default;opacity:.72}
+.selection-item.status-clear{background:#fff4d6}
+.selection-item.status-perfect{background:#ffe29a}
+.selection-item.selected{outline:3px solid #e58a32;outline-offset:0}
+.selection-item:focus-visible{outline:3px solid #e58a32;outline-offset:0}
+.selection-item-number{font-size:16px;font-weight:800;line-height:1.1}
+.selection-item-star{font-size:17px;line-height:1}
+.selection-item-formula{font-size:20px;line-height:1.15;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.selection-empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:30px;color:#65758a;font-size:15px;pointer-events:none}
+.selection-grid.has-data+.selection-empty{display:none}
+.selection-actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;flex:none}
+.selection-nav{height:42px;border:2px solid #8fb5d1;border-radius:9px;background:#fff;color:#245a80;font-size:16px;font-weight:800;cursor:pointer}
+.selection-return{background:#233f68;border-color:#233f68;color:#fff}
+.selection-nav:disabled{background:#e7edf3;color:#9aa8b5;border-color:#d5dee7;cursor:not-allowed}
+.selection-page{text-align:right;font-size:14px;font-weight:700;color:#64748b}
+@media(max-width:700px){.selection-content{padding:8px 8px 5px;gap:7px}.selection-grid{gap:6px}.selection-item{height:58px;padding:3px}.selection-item-number{font-size:13px}.selection-item-star{font-size:14px}.selection-item-formula{font-size:15px}.selection-nav{height:38px;font-size:13px}}
 .common-screen{position:absolute;inset:0;z-index:8;display:none;flex-direction:column;background:#f3f7fb;color:#233f68;padding:16px 24px 10px}
 .stage[data-view="selection"] #selectionScreen,.stage[data-view="practice"] #practiceScreen,.stage[data-view="records"] #recordScreen{display:flex}
 .common-header{height:48px;flex:none;display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;border-bottom:1px solid #b9cfe3;padding:0 4px}
@@ -71,7 +91,7 @@
 
 .record-round-current{border:1px solid #d6e2ed;border-radius:7px;padding:10px 12px;background:#fbfdff;display:flex;flex-direction:column;gap:8px}.record-round-heading{font-size:15px;font-weight:800;color:#233f68}.record-round-counts{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:700}.record-round-history{display:flex;flex-direction:column;gap:7px;overflow:auto;min-height:0}.record-round-item{font:inherit;text-align:left;cursor:pointer;border:1px solid #d6e2ed;border-radius:7px;background:#fff;color:#233f68;padding:9px 10px;font-size:13px;font-weight:700}.record-round-item:hover,.record-round-item:focus-visible{background:#edf5fc;outline:2px solid #7e9fbe;outline-offset:1px}.record-round-empty{font-size:13px;color:#65758a;text-align:center;padding:16px 8px;border:1px dashed #c7d6e4;border-radius:7px}.record-detail{display:none;border:1px solid #d6e2ed;border-radius:7px;padding:10px 12px;background:#fff}.record-detail.is-visible{display:block}.record-detail h3{font-size:15px;margin:0 0 8px;color:#233f68}.record-detail p{margin:5px 0;font-size:14px;font-weight:700}
 </style></head><body><div class="stage-wrap"><main class="stage" id="stage" aria-label="数学LAB開始画面">
-<div class="version">ver.2.12</div><div class="student" id="studentDisplay"></div><div class="app-title" id="appTitle">数学LAB</div>
+<div class="version">ver.2.13</div><div class="student" id="studentDisplay"></div><div class="app-title" id="appTitle">数学LAB</div>
 <section class="menu" aria-label="メインメニュー">
 <button data-menu="問題演習"><span class="ico">✏️</span>問題演習</button>
 <button data-menu="検定に挑戦"><span class="ico">🏅</span>検定に挑戦</button>
@@ -80,15 +100,17 @@
 </section><button class="settings" id="settings">⚙ 設定</button><div class="start-footer">©中原先生の数学部屋</div><div class="toast" id="toast"></div>
 
 <section class="common-screen" id="selectionScreen" aria-label="問題演習一覧">
-  <header class="common-header"><div class="common-student" id="selectionStudent"></div><h1>問題演習一覧</h1><div></div></header>
-  <main class="common-content">
-    <div class="unavailable-panel">
-      <div class="unavailable-icon">📘</div>
-      <h2>教材データが接続されていません</h2>
-      <p>問題生成関数と問題データを接続すると、ここに問題一覧が表示されます。</p>
-      <p class="muted">問題数・★クリア数・周回情報は、実際のデータがないため表示していません。</p>
+  <header class="common-header"><div class="common-student" id="selectionStudent"></div><h1>問題演習一覧</h1><div class="selection-page" id="selectionPage">1 / 1</div></header>
+  <main class="selection-content">
+    <div class="selection-grid-wrap" id="selectionGridWrap">
+      <div class="selection-grid" id="selectionGrid" aria-label="問題一覧"></div>
+      <div class="selection-empty" id="selectionEmpty">教材データが接続されていません。数式データを接続すると問題を選択できます。</div>
     </div>
-    <div class="common-actions"><button type="button" class="common-button secondary" id="selectionBack">開始画面へ戻る</button></div>
+    <nav class="selection-actions" aria-label="周回・画面操作">
+      <button type="button" class="selection-nav" id="selectionNext">←次へ</button>
+      <button type="button" class="selection-nav selection-return" id="selectionBack">🔚戻る</button>
+      <button type="button" class="selection-nav" id="selectionPrev">前へ→</button>
+    </nav>
   </main>
   <footer class="common-footer">©中原先生の数学部屋</footer>
 </section>
@@ -148,7 +170,7 @@
 <div class="app-info-row"><strong>アプリ名</strong><span>数学LAB</span></div>
 <div class="app-info-row"><strong>教材番号</strong><span>共通テンプレート</span></div>
 <div class="app-info-row"><strong>教材名</strong><span>教材未接続</span></div>
-<div class="app-info-row"><strong>バージョン</strong><span>ver.2.12</span></div>
+<div class="app-info-row"><strong>バージョン</strong><span>ver.2.13</span></div>
 <div class="app-info-row"><strong>制作者</strong><span>中原先生</span></div>
 <div class="app-info-row"><strong>著作権</strong><span>©中原先生の数学部屋</span></div>
 </section>
@@ -234,7 +256,7 @@ let currentView='start';
 function showView(view){
   currentView=view;
   $('stage').dataset.view=view;
-  if(view==='selection')updateCommonStudent('selectionStudent');
+  if(view==='selection'){updateCommonStudent('selectionStudent');renderProblemSelection();}
   if(view==='practice')updateCommonStudent('practiceStudent');
   if(view==='records')updateCommonStudent('recordStudent');
 }
@@ -248,6 +270,59 @@ function updateCommonStudent(id){
 document.querySelector('[data-menu="問題演習"]').addEventListener('click',()=>showView('selection'));
 document.querySelector('[data-menu="検定に挑戦"]').addEventListener('click',()=>toast('検定機能は教材固有データの接続後に利用できます。'));
 document.querySelector('[data-menu="学習記録"]').addEventListener('click',()=>{renderLearningRecords();showView('records')});
+// 演習問題一覧：共通エンジン。教材側は MathLabMaterial.getQuestionLabel(index) で数式文字列のみを返す。
+const QUESTIONS_PER_ROUND=100;
+let selectionRound=1,selectionIndex=0;
+function getMaterialAdapter(){return window.MathLabMaterial&&typeof window.MathLabMaterial.getQuestionLabel==='function'?window.MathLabMaterial:null;}
+function getSelectionStatus(problemNumber){
+  const saved=loadLearningData().practice.problems[String(problemNumber)];
+  const status=problemStatus(saved);
+  if(status===PROBLEM_STATUS.NO_MISS_CLEAR)return 'perfect';
+  if(status===PROBLEM_STATUS.CLEAR)return 'clear';
+  return 'untouched';
+}
+function renderProblemSelection(){
+  const grid=$('selectionGrid'),adapter=getMaterialAdapter(),data=loadLearningData();
+  grid.replaceChildren();grid.classList.toggle('has-data',!!adapter);
+  $('selectionPage').textContent=selectionRound+' / '+Math.max(1,Math.ceil((data.round.currentRound&&data.round.currentRound.totalRounds)||1));
+  $('selectionEmpty').textContent=adapter?'':'教材データが接続されていません。数式データを接続すると問題を選択できます。';
+  for(let i=0;i<QUESTIONS_PER_ROUND;i++){
+    const number=(selectionRound-1)*QUESTIONS_PER_ROUND+i+1;
+    const button=document.createElement('button');button.type='button';button.className='selection-item';
+    button.dataset.index=String(i);button.dataset.problemNumber=String(number);
+    const status=getSelectionStatus(number);
+    if(status==='clear')button.classList.add('status-clear');
+    if(status==='perfect')button.classList.add('status-perfect');
+    const numberLine=document.createElement('span');numberLine.className='selection-item-number';numberLine.textContent=String(number).padStart(3,'0');
+    const formulaLine=document.createElement('span');formulaLine.className='selection-item-formula';
+    let label='';
+    if(adapter){try{const value=adapter.getQuestionLabel(i);label=typeof value==='string'?value:'';}catch(error){label='';}}
+    formulaLine.textContent=label;
+    button.append(numberLine,formulaLine);
+    const canStart=!!adapter&&label.length>0&&selectionRound===1;
+    button.disabled=!canStart;
+    button.setAttribute('aria-label',number+'番 '+(label||'教材データ未接続'));
+    button.addEventListener('click',()=>{if(button.disabled)return;selectionIndex=i;showView('practice');});
+    grid.append(button);
+  }
+  $('selectionNext').disabled=selectionRound<=1;
+  $('selectionPrev').disabled=true;
+  $('selectionBack').textContent='🔚戻る';
+  updateSelectionFocus();
+}
+function updateSelectionFocus(){
+  const buttons=Array.from($('selectionGrid').children);
+  buttons.forEach((button,index)=>button.classList.toggle('selected',index===selectionIndex));
+  const selected=buttons[selectionIndex];
+  if(selected&&currentView==='selection')selected.scrollIntoView({block:'nearest',inline:'nearest'});
+}
+function moveSelectionFocus(dx,dy){
+  const next=selectionIndex+dx+dy*5;
+  if(next<0||next>=QUESTIONS_PER_ROUND)return;
+  selectionIndex=next;updateSelectionFocus();
+}
+$('selectionNext').addEventListener('click',()=>{});
+$('selectionPrev').addEventListener('click',()=>{});
 $('selectionBack').addEventListener('click',()=>showView('start'));
 $('practiceBack').addEventListener('click',()=>showView('selection'));
 $('recordBack').addEventListener('click',()=>showView('start'));
@@ -309,6 +384,13 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Backspace'){
     if(currentView!=='start'){e.preventDefault();showView('start');return}
     if($('settingsScreen').style.display==='grid'){e.preventDefault();closeSettings();return}
+  }
+  if(currentView==='selection'){
+    if(e.key==='ArrowRight'){e.preventDefault();moveSelectionFocus(1,0);return;}
+    if(e.key==='ArrowLeft'){e.preventDefault();moveSelectionFocus(-1,0);return;}
+    if(e.key==='ArrowDown'){e.preventDefault();moveSelectionFocus(0,1);return;}
+    if(e.key==='ArrowUp'){e.preventDefault();moveSelectionFocus(0,-1);return;}
+    if(e.key==='Enter'){const selected=$('selectionGrid').children[selectionIndex];if(selected&&!selected.disabled){e.preventDefault();selected.click();}return;}
   }
   if(currentView==='start'&&$('registration').style.display!=='grid'&&$('settingsScreen').style.display!=='grid'){
     if(e.key==='ArrowRight'||e.key==='ArrowDown'){e.preventDefault();focusMenu(Math.min(3,focusedMenuIndex+1))}
