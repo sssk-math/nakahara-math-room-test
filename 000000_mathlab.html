@@ -1152,7 +1152,7 @@ font-size: 13px; color: #64748b; margin-bottom: 5px;
 #practiceScreen .input-math {
 font-size: 22px; min-height: 28px; display: flex; align-items: center; justify-content: center; text-align: center; width: 100%; white-space: nowrap; overflow: hidden;
 }
-#practiceScreen .answer-input:focus-within { outline: 2px solid #5b8fc5; outline-offset: 1px; }
+/* 入力欄フォーカス時の外側アウトラインは表示しない */
 #practiceScreen .key { cursor: pointer; }
 #practiceScreen .key:focus-visible { outline: 2px solid #2563eb; outline-offset: -2px; }
 #practiceScreen .quadratic-answer {
@@ -1411,7 +1411,7 @@ height: 46px;
 
 </main></div>
 <script>
-const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'数学LAB',version:'ver.2.35'};
+const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'数学LAB',version:'ver.2.36'};
 function applyAppConfig(){
  document.title=APP_CONFIG.appName+'｜'+APP_CONFIG.materialId;
  $('appTitle').textContent=APP_CONFIG.materialId+'　'+APP_CONFIG.materialName;
