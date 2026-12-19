@@ -16093,6 +16093,38 @@ function buildTransCandidates(q) {
             const userLeft = getUserAnswerBySide('clear-denom', 'left');
             const userRight = getUserAnswerBySide('clear-denom', 'right');
             if (!userLeft && !userRight) return;
+            const clean = value => (value || '').replace(/^\\(([0-9x]+)\\)/, '$1').replace(/^\\+/, '');
+            const toCandidates = value => Array.isArray(value)
+                ? value.filter(v => v != null && v !== '').map(clean)
+                : (value != null && value !== '' ? [clean(value)] : []);
+            const leftCandidates = toCandidates(q.clearDenomLeftAns);
+            const rightCandidates = toCandidates(q.clearDenomRightAns);
+            if (leftCandidates.includes(clean(userLeft)) && rightCandidates.includes(clean(userRight))) {
+                // 左右同期入力された共通倍率を、この問題の後続全段階で使う。
+                const multiplierMatch = clean(userLeft).match(/^×(\\d+)$/);
+                if (!multiplierMatch) {
+                    showStepError(document.getElementById('group-clear-denom'));
+                    document.getElementById('hint-text').innerHTML = getStageErrorHint(currentStage, q);
+                    return;
+                }
+                q.selectedMultiplier = Number(multiplierMatch[1]);
+                advanceStage('clear-denom');
+            } else {
+                showStepError(document.getElementById('group-clear-denom'));
+                document.getElementById('hint-text').innerHTML = getStageErrorHint(currentStage, q);
+            }
+        }
+        else if (['expansion', 'transposition', 'arrangement'].includes(currentStage)) {
+            const stage = currentStage;
+            const leftId = `math-editor-${stage}-left`;
+            const rightId = `math-editor-${stage}-right`;
+            const entered = {
+                left: isEditorSideLocked(leftId) ? '' : getUserAnswerBySide(stage, 'left'),
+                right: isEditorSideLocked(rightId) ? '' : getUserAnswerBySide(stage, 'right')
+            };
+            if ((!isEditorSideLocked(leftId) && !entered.left) ||
+                (!isEditorSideLocked(rightId) && !entered.right)) return;
+
             const selectedAnswers = q.selectedMultiplier != null
                 ? q.stageAnswersByMultiplier?.[String(q.selectedMultiplier)]
                 : null;
@@ -16111,17 +16143,12 @@ function buildTransCandidates(q) {
                     stage === 'transposition' ? [...(answerData.transRightList || q.transRightList), ...transCand.right] :
                     [answerData.arrRightAns || q.arrRightAns]
             };
-            if (stage === 'clear-denom') {
-                expected.left = expected.left.map(clean);
-                expected.right = expected.right.map(clean);
-            }
 
             let hasError = false;
             ['left', 'right'].forEach(side => {
                 const id = side === 'left' ? leftId : rightId;
                 if (isEditorSideLocked(id)) return;
-                const value = stage === 'clear-denom' ? clean(entered[side]) : entered[side];
-                if (expected[side].includes(value)) setEditorSideLocked(stage, side, true);
+                if (expected[side].includes(entered[side])) setEditorSideLocked(stage, side, true);
                 else hasError = true;
             });
 
@@ -16143,7 +16170,6 @@ function buildTransCandidates(q) {
             if (!userAns) return;
             if (userAns === q.answer) {
                 isCompleted = true;
-                // 練習問題のクリア時点で★／☆を確定・保存する（戻り方に依存させない）。
                 if (practiceMode) saveCurrentPracticeResult();
                 clearInterval(questionTimerId);
                 document.getElementById('countdown-timer').style.display = 'none';
