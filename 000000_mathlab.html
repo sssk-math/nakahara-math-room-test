@@ -1347,8 +1347,8 @@ height: 46px;
       <section class="keypad" aria-label="数式テンキー">
         <div class="key num">\(7\)</div><div class="key num">\(8\)</div><div class="key num">\(9\)</div><div class="key operator">\(+\)</div><div class="key operator">\(-\)</div><div class="key fraction">\(\sqrt{\phantom{x}}\)</div>
         <div class="key num">\(4\)</div><div class="key num">\(5\)</div><div class="key num">\(6\)</div><div class="key operator">\(\times\)</div><div class="key fraction">分の</div><div class="key variable">\(x^2\)</div>
-        <div class="key num">\(1\)</div><div class="key num">\(2\)</div><div class="key num">\(3\)</div><div class="key arrow">\(\leftarrow\)</div><div class="key arrow">\(\rightarrow\)</div><div class="key operator">\(\leq\)</div>
-        <div class="key num">\(0\)</div><div class="key paren">\((\)</div><div class="key paren">\()\)</div><div class="key variable">\(x\)</div><div class="key operator">\(=\)</div><div class="key operator">\(\geq\)</div>
+        <div class="key num">\(1\)</div><div class="key num">\(2\)</div><div class="key num">\(3\)</div><div class="key arrow">\(\leftarrow\)</div><div class="key arrow">\(\rightarrow\)</div><div class="key operator">\(\leqq\)</div>
+        <div class="key num">\(0\)</div><div class="key paren">\((\)</div><div class="key paren">\()\)</div><div class="key variable">\(x\)</div><div class="key operator">\(=\)</div><div class="key operator">\(\geqq\)</div>
       </section>
 
       <section class="actions">
@@ -1411,7 +1411,7 @@ height: 46px;
 
 </main></div>
 <script>
-const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'数学LAB',version:'ver.2.36'};
+const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'数学LAB',version:'ver.2.37'};
 function applyAppConfig(){
  document.title=APP_CONFIG.appName+'｜'+APP_CONFIG.materialId;
  $('appTitle').textContent=APP_CONFIG.materialId+'　'+APP_CONFIG.materialName;
@@ -1515,7 +1515,7 @@ function currentMathList(){
 function escapeMathText(v){return String(v).replace(/\\/g,'\\textbackslash ').replace(/[{}]/g,'');}
 function mathListToTex(list){
   return list.map(n=>{
-    if(n.type==='char') return n.value==='≤'?'\\leq':n.value==='≥'?'\\geq':/[a-zA-Z]/.test(n.value)?'\\mathrm{'+n.value+'}':escapeMathText(n.value);
+    if(n.type==='char') return n.value==='≤'?'\\leqq':n.value==='≥'?'\\geqq':n.value==='×'?'\\times':n.value==='²'?'^{2}':/[a-zA-Z]/.test(n.value)?n.value:escapeMathText(n.value);
     if(n.type==='frac') return '\\dfrac{'+mathListToTex(n.num)+'}{'+mathListToTex(n.den)+'}';
     if(n.type==='sqrt') return '\\sqrt{'+mathListToTex(n.body)+'}';
     return '';
@@ -1534,12 +1534,18 @@ function renderMathInput(){
   if(window.MathJax?.typesetPromise) MathJax.typesetPromise([answerEditor]).catch(()=>{});
 }
 function setMathCursor(list,index,path){mathInputState.path=path.concat(index);renderMathInput();}
+const MAX_ANSWER_LENGTH=30;
+function countMathNodes(list){
+  return list.reduce((total,node)=>total+1+(node.type==='frac'?countMathNodes(node.num)+countMathNodes(node.den):node.type==='sqrt'?countMathNodes(node.body):0),0);
+}
 function insertMathCharacter(value){
+  if(countMathNodes(mathInputState.root)>=MAX_ANSWER_LENGTH)return;
   const list=currentMathList(),i=mathInputState.path[mathInputState.path.length-1]||0;
   const normalized=value==='<= '?'≤':value==='<='?'≤':value==='>='?'≥':value==='*'?'×':value;
   list.splice(i,0,{type:'char',value:normalized});mathInputState.path[mathInputState.path.length-1]=i+1;renderMathInput();
 }
 function insertMathStructure(type){
+  if(countMathNodes(mathInputState.root)>=MAX_ANSWER_LENGTH)return;
   const list=currentMathList(),i=mathInputState.path[mathInputState.path.length-1]||0;
   const node=type==='frac'?{type:'frac',num:[],den:[]}:{type:'sqrt',body:[]};
   list.splice(i,0,node);
