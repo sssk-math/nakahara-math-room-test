@@ -1420,7 +1420,7 @@ height: 46px;
 
 </main></div>
 <script>
-const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'数学LAB',version:'ver.2.42'};
+const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'数学LAB',version:'ver.2.43'};
 function applyAppConfig(){
  document.title=APP_CONFIG.appName+'｜'+APP_CONFIG.materialId;
  $('appTitle').textContent=APP_CONFIG.materialId+'　'+APP_CONFIG.materialName;
@@ -1608,11 +1608,22 @@ function insertMathFractionFromPrevious(){
   renderMathInput();
   return true;
 }
+function isInsideMathSqrt(){
+  let list=mathInputState.root;
+  for(let i=0;i<mathInputState.path.length-1;i+=2){
+    const node=list[mathInputState.path[i]];
+    if(!node)break;
+    if(node.type==='sqrt')return true;
+    list=node.type==='frac'?(mathInputState.path[i+1]==='num'?node.num:node.den):node.body;
+  }
+  return false;
+}
 function insertMathStructure(type){
   if(type==='frac'){
     insertMathFractionFromPrevious();
     return;
   }
+  if(type==='sqrt'&&isInsideMathSqrt())return;
   if(countMathNodes(mathInputState.root)>=MAX_ANSWER_LENGTH)return;
   const list=currentMathList(),i=mathInputState.path[mathInputState.path.length-1]||0;
   const node={type:'sqrt',body:[]};
