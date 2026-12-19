@@ -1428,7 +1428,7 @@ height: 46px;
 
 </main></div>
 <script>
-const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'二次方程式の解の公式',version: 'ver.2.60'};
+const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'二次方程式の解の公式',version: 'ver.2.61'};
 function applyAppConfig(){
  document.title=APP_CONFIG.appName+'｜'+APP_CONFIG.materialId;
  $('appTitle').textContent=APP_CONFIG.materialId+'　'+APP_CONFIG.materialName;
@@ -1752,8 +1752,8 @@ const DERIVATION_STAGES=[
   {
     label:'① 両辺を a で割ろう。',
     hint:'左辺・右辺のすべての項を a で割ろう。',
-    tex:'x^2+\\dfrac{b}{a}x=-\\dfrac{c}{a}',
-    candidates:[derivationSequence(derivationChars('x²+'),derivationFrac('b','a'),derivationChars('x=-'),derivationFrac('c','a'))]
+    tex:'x^2+\\dfrac{b}{a}x+\\dfrac{c}{a}=0',
+    candidates:[derivationSequence(derivationChars('x²+'),derivationFrac('b','a'),derivationChars('x+'),derivationFrac('c','a'),derivationChars('=0'))]
   },
   {
     label:'② 平方完成しよう。',
@@ -1834,16 +1834,26 @@ function showDerivationFeedback(message){
   body.textContent=message;
   body.classList.add('is-feedback');
 }
+function getCurrentDerivationStage(){
+  return DERIVATION_STAGES[derivationStageIndex]||null;
+}
+function matchesExpectedDerivation(input,stage){
+  if(!stage||!Array.isArray(stage.candidates))return false;
+  const inputSignature=mathStructureSignature(input);
+  return stage.candidates.some(expected=>
+    mathStructureSignature(expected)===inputSignature
+  );
+}
 function judgeCurrentDerivationStage(){
   if(derivationCompleted)return;
-  if(mathInputState.root.length===0){
+  const stage=getCurrentDerivationStage();
+  if(!stage)return;
+  if(!Array.isArray(mathInputState.root)||mathInputState.root.length===0){
     showDerivationFeedback('式を入力してから判定しよう。');
     return;
   }
-  const signature=mathStructureSignature(mathInputState.root);
-  const stage=DERIVATION_STAGES[derivationStageIndex];
-  const correct=stage.candidates.some(candidate=>mathStructureSignature(candidate)===signature);
-  if(!correct){
+  // 数学的な同値変形は行わず、登録された想定解の構造との一致だけを判定する。
+  if(!matchesExpectedDerivation(mathInputState.root,stage)){
     showDerivationFeedback('式が違うようです。もう一度確認しよう。');
     return;
   }
