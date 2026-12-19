@@ -1552,7 +1552,7 @@ function mathListWithCursorTex(list,path,depth=0){
   }else if(node?.type==='sqrt'&&branch==='body'){
     nodeTex='\\sqrt{'+mathListWithCursorTex(node.body,path,depth+2)+'}';
   }else{
-    return before+mathCursorTex(list,index);
+    return mathCursorTex(list,index);
   }
   return before+nodeTex+mathListToTex(list.slice(index+1));
 }
