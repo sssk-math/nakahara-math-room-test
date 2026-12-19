@@ -1150,8 +1150,11 @@ height: 80px;
 font-size: 13px; color: #64748b; margin-bottom: 5px;
 }
 #practiceScreen .input-math {
-font-size: 22px; min-height: 28px; display: flex; align-items: center; justify-content: center; text-align: center; width: 100%;
+font-size: 22px; min-height: 28px; display: flex; align-items: center; justify-content: flex-start; text-align: left; width: 100%; white-space: nowrap; overflow: hidden;
 }
+#practiceScreen .answer-input:focus-within { outline: 2px solid #5b8fc5; outline-offset: 1px; }
+#practiceScreen .key { cursor: pointer; }
+#practiceScreen .key:focus-visible { outline: 2px solid #2563eb; outline-offset: -2px; }
 #practiceScreen .quadratic-answer {
 font-size: 20px; white-space: nowrap;
 }
@@ -1317,8 +1320,9 @@ height: 46px;
         </div>
       </section>
 
-      <section class="answer-input" aria-label="解答入力枠">
-        <div class="input-math quadratic-answer">\(x=\dfrac{3}{7}\)</div>
+      <section class="answer-input" aria-label="解答入力枠" id="answerInput">
+        <div class="input-caption">解答を入力</div>
+        <div class="input-math" id="answerEditor" aria-label="数式入力欄"></div>
       </section>
       </div>
     </div>
@@ -1408,7 +1412,7 @@ height: 46px;
 
 </main></div>
 <script>
-const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'数学LAB',version:'ver.2.33'};
+const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'数学LAB',version:'ver.2.34'};
 function applyAppConfig(){
  document.title=APP_CONFIG.appName+'｜'+APP_CONFIG.materialId;
  $('appTitle').textContent=APP_CONFIG.materialId+'　'+APP_CONFIG.materialName;
@@ -1420,6 +1424,7 @@ function applyAppConfig(){
 }
 const KEY_NO='mathlab_number',KEY_NAME='mathlab_nickname';const $=id=>document.getElementById(id);
 applyAppConfig();let editing=false;
+
 function isValidStudentNo(no){return /^(?:[1-3][1-5](?:0[1-9]|[12][0-9]|3[0-5])|9999)$/.test(no)}
 function updateNicknameField(){const isTeacher=$('studentNo').value.trim()==='9999',wasTeacher=$('nickname').disabled;if(isTeacher){$('nickname').value='MathLAB MASTER';$('nickname').disabled=true;}else{$('nickname').disabled=false;if(wasTeacher&&$('nickname').value==='MathLAB MASTER')$('nickname').value='';}$('nicknameHint').textContent=isTeacher?'MathLAB MASTERのニックネームは「MathLAB MASTER」に固定されます。':'ニックネームは任意です。';}
 function displayStudent(){const no=localStorage.getItem(KEY_NO);const box=$('studentDisplay');box.replaceChildren();if(!no)return;const line1=document.createElement('div');line1.className='line1';const line2=document.createElement('div');line2.className='line2';if(no==='9999'){line1.textContent='9999';line2.textContent='MathLAB MASTER'}else{line1.textContent=`${no[0]}年${no[1]}組${no.slice(2)}番`;line2.textContent=localStorage.getItem(KEY_NAME)||('LABメンバー'+no)}box.append(line1,line2)}
@@ -1493,6 +1498,119 @@ function saveExamData(summary,latestResult){
   if(latestResult!==undefined)data.exam.history=isPlainObject(latestResult)?latestResult:null;
   data.exam.lastUpdated=new Date().toISOString();return saveLearningData(data);
 }
+
+/* 数式入力エンジン：文字列ではなく、分数・根号を含むノード構造で管理する。 */
+const answerEditor = $('answerEditor');
+const mathInputState = { root: [], path: [0], active: false };
+const MATH_KEY_MAP = ['7','8','9','+','-','sqrt','4','5','6','*','frac','x2','1','2','3','left','right','<=','0','(',')','x','=','>='];
+function currentMathList(){
+  let list=mathInputState.root;
+  for(let i=0;i<mathInputState.path.length-1;i+=2){
+    const node=list[mathInputState.path[i]];
+    if(!node || (node.type!=='frac' && node.type!=='sqrt')) break;
+    const branch=mathInputState.path[i+1];
+    list=branch==='num'?node.num:branch==='den'?node.den:node.body;
+  }
+  return list;
+}
+function escapeMathText(v){return String(v).replace(/\\/g,'\\textbackslash ').replace(/[{}]/g,'');}
+function mathListToTex(list){
+  return list.map(n=>{
+    if(n.type==='char') return /[a-zA-Z]/.test(n.value)?'\\mathrm{'+n.value+'}':escapeMathText(n.value);
+    if(n.type==='frac') return '\\dfrac{'+mathListToTex(n.num)+'}{'+mathListToTex(n.den)+'}';
+    if(n.type==='sqrt') return '\\sqrt{'+mathListToTex(n.body)+'}';
+    return '';
+  }).join('');
+}
+function mathCursorTex(list,index){
+  const before=mathListToTex(list.slice(0,index));
+  const after=mathListToTex(list.slice(index));
+  return before+'\\color{#2563eb}{\\vert}'+after;
+}
+function renderMathInput(){
+  const list=currentMathList();
+  let tex=mathCursorTex(list,mathInputState.path[mathInputState.path.length-1]||0);
+  if(!mathInputState.root.length) tex='\\color{#2563eb}{\\vert}';
+  answerEditor.innerHTML='\\('+tex+'\\)';
+  if(window.MathJax?.typesetPromise) MathJax.typesetPromise([answerEditor]).catch(()=>{});
+}
+function setMathCursor(list,index,path){mathInputState.path=path.concat(index);renderMathInput();}
+function insertMathCharacter(value){
+  const list=currentMathList(),i=mathInputState.path[mathInputState.path.length-1]||0;
+  list.splice(i,0,{type:'char',value});mathInputState.path[mathInputState.path.length-1]=i+1;renderMathInput();
+}
+function insertMathStructure(type){
+  const list=currentMathList(),i=mathInputState.path[mathInputState.path.length-1]||0;
+  const node=type==='frac'?{type:'frac',num:[],den:[]}:{type:'sqrt',body:[]};
+  list.splice(i,0,node);
+  if(type==='frac') mathInputState.path=mathInputState.path.slice(0,-1).concat(i,'num',0);
+  else mathInputState.path=mathInputState.path.slice(0,-1).concat(i,'body',0);
+  renderMathInput();
+}
+function moveMathCursor(direction){
+  const list=currentMathList(),i=mathInputState.path[mathInputState.path.length-1]||0;
+  if(direction==='left'&&i>0){mathInputState.path[mathInputState.path.length-1]=i-1;renderMathInput();return;}
+  if(direction==='right'&&i<list.length){mathInputState.path[mathInputState.path.length-1]=i+1;renderMathInput();return;}
+  const parentPath=mathInputState.path.slice(0,-2);
+  if(parentPath.length){
+    const parentList=(()=>{let a=mathInputState.root;for(let j=0;j<parentPath.length-1;j+=2){const n=a[parentPath[j]];a=parentPath[j+1]==='num'?n.num:parentPath[j+1]==='den'?n.den:n.body;}return a;})();
+    const parentIndex=parentPath[parentPath.length-1];
+    if(direction==='left'||direction==='right'){mathInputState.path=parentPath.slice(0,-1).concat(parentIndex+(direction==='right'?1:0));renderMathInput();}
+  }
+}
+function deleteMathAtCursor(backward){
+  const list=currentMathList(),i=mathInputState.path[mathInputState.path.length-1]||0;
+  const target=backward?i-1:i;
+  if(target<0||target>=list.length)return;
+  list.splice(target,1);
+  mathInputState.path[mathInputState.path.length-1]=target;
+  renderMathInput();
+}
+function clearMathInput(){mathInputState.root=[];mathInputState.path=[0];renderMathInput();}
+function handleMathInputKey(key){
+  if(/^[0-9]$/.test(key)||['+','-','*','x','=','(',')','<=','>='].includes(key)){
+    insertMathCharacter(key==='*'?'×':key==='x2'?'²':key);return true;
+  }
+  if(key==='sqrt'||key==='frac'){insertMathStructure(key);return true;}
+  if(key==='left'||key==='ArrowLeft'){moveMathCursor('left');return true;}
+  if(key==='right'||key==='ArrowRight'){moveMathCursor('right');return true;}
+  if(key==='Backspace'){deleteMathAtCursor(true);return true;}
+  if(key==='Delete'){deleteMathAtCursor(false);return true;}
+  if(key==='Escape'){return true;}
+  return false;
+}
+function activateMathInput(){mathInputState.active=true;answerEditor.setAttribute('tabindex','0');answerEditor.focus({preventScroll:true});}
+function initMathInput(){
+  answerEditor.addEventListener('pointerdown',()=>activateMathInput());
+  answerEditor.addEventListener('keydown',e=>{
+    if(e.key==='ArrowUp'||e.key==='ArrowDown'){
+      const list=currentMathList(),i=mathInputState.path[mathInputState.path.length-1]||0,node=list[i]||list[i-1];
+      if(node&&node.type==='frac'){
+        const idx=list[i]===node?i:i-1;
+        mathInputState.path=mathInputState.path.slice(0,-1).concat(idx,e.key==='ArrowUp','num',0);
+        renderMathInput();
+      }
+      e.preventDefault();return;
+    }
+    if(handleMathInputKey(e.key)){e.preventDefault();}
+  });
+  document.querySelectorAll('#practiceScreen .key').forEach((key,index)=>{
+    const action=MATH_KEY_MAP[index];
+    key.setAttribute('role','button');key.setAttribute('tabindex','0');key.dataset.mathKey=action;
+    key.addEventListener('pointerdown',e=>e.preventDefault());
+    key.addEventListener('click',()=>{activateMathInput();handleMathInputKey(action);});
+    key.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activateMathInput();handleMathInputKey(action);}});
+  });
+  const actionButtons=Array.from(document.querySelectorAll('#practiceScreen .actions .action'));
+  actionButtons[0].setAttribute('aria-disabled','true');
+  actionButtons[0].title='判定処理は未実装です';
+  actionButtons[1].setAttribute('role','button');actionButtons[1].setAttribute('tabindex','0');
+  actionButtons[1].addEventListener('click',()=>{activateMathInput();deleteMathAtCursor(true);});
+  actionButtons[2].setAttribute('role','button');actionButtons[2].setAttribute('tabindex','0');
+  actionButtons[2].addEventListener('click',()=>{activateMathInput();clearMathInput();});
+  renderMathInput();
+}
+
 let currentView='start';
 function showView(view, mode='practice'){
   if(view==='practice')$('practiceScreen').dataset.mode=mode;
@@ -1650,6 +1768,7 @@ document.addEventListener('keydown',e=>{
 });
 function toast(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2300)}
 document.querySelectorAll('[data-menu="数学の小部屋"]').forEach(b=>b.addEventListener('click',()=>toast('数学の小部屋：遷移先は試作段階では未実装です。')));
+initMathInput();
 if(localStorage.getItem(KEY_NO)){closeReg()}else{openReg(false)}
 function fit(){const s=Math.min(1,innerWidth/960,innerHeight/640);$('stage').style.transform=`translate(-50%,-50%) scale(${s})`}addEventListener('resize',fit);addEventListener('orientationchange',fit);if(window.visualViewport)visualViewport.addEventListener('resize',fit);fit();
 </script>
