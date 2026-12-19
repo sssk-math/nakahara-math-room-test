@@ -210,10 +210,24 @@ function updateCommonStudent(id){
 }
 document.querySelector('[data-menu="問題演習"]').addEventListener('click',()=>showView('selection'));
 document.querySelector('[data-menu="検定に挑戦"]').addEventListener('click',()=>toast('検定機能は教材固有データの接続後に利用できます。'));
-document.querySelector('[data-menu="学習記録"]').addEventListener('click',()=>{loadLearningData();showView('records')});
+document.querySelector('[data-menu="学習記録"]').addEventListener('click',()=>{renderLearningRecords();showView('records')});
 $('selectionBack').addEventListener('click',()=>showView('start'));
 $('practiceBack').addEventListener('click',()=>showView('selection'));
 $('recordBack').addEventListener('click',()=>showView('start'));
+function renderLearningRecords(){
+  loadLearningData();
+  $('recordPracticeTotal').textContent='★ —問　☆ —問';
+  $('recordPracticeLastDate').textContent='最新取組日：—';
+  $('recordCurrentRoundTitle').textContent='現在の周回';
+  $('recordCurrentPerfect').textContent='—回';
+  $('recordCurrentClear').textContent='—回';
+  $('recordRoundHistory').innerHTML='<div class="record-round-empty">周回記録は、教材データ接続後に表示されます。</div>';
+  $('recordRoundDetail').classList.remove('is-visible');
+  $('recordLastDate').textContent='最新受験日：—';
+  ['recordAttempts','recordClears','recordPerfects','recordTimeouts','recordBestTime','recordAverage','recordStreak'].forEach(id=>$(id).textContent='—');
+  $('recordLatestResult').disabled=true;
+  $('recordDataNote').textContent='— は、まだ教材データが接続されていない項目です。';
+}
 let focusedMenuIndex=0;
 const menuButtons=Array.from(document.querySelectorAll('.menu button'));
 function focusMenu(index){focusedMenuIndex=Math.max(0,Math.min(menuButtons.length-1,index));menuButtons[focusedMenuIndex].focus()}
