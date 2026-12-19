@@ -1340,7 +1340,7 @@ height: 46px;
       </section>
       <section class="hint">
         <div class="hint-title">💡 ステップアップノート</div>
-        <div class="hint-heading" id="derivationHintHeading">① 両辺を a で割ろう。</div>
+        <div class="hint-heading" id="derivationHintHeading">① 与えられた式を書こう。</div>
         <div class="hint-body" id="derivationHintBody">問題に示された二次方程式を、そのまま入力しよう。</div>
         <div class="hint-formula" id="derivationHintFormula"></div>
       </section>
@@ -1412,7 +1412,7 @@ height: 46px;
 
 </main></div>
 <script>
-const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'二次方程式の解の公式',version:'ver.2.48'};
+const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'二次方程式の解の公式',version:'ver.2.47'};
 function applyAppConfig(){
  document.title=APP_CONFIG.appName+'｜'+APP_CONFIG.materialId;
  $('appTitle').textContent=APP_CONFIG.materialId+'　'+APP_CONFIG.materialName;
@@ -1698,13 +1698,19 @@ const derivationSqrt=body=>({type:'sqrt',body});
 const derivationSequence=(...parts)=>parts.flat();
 const DERIVATION_STAGES=[
   {
-    label:'① 両辺を a で割ろう。,
+    label:'① 与えられた式を書こう。',
+    hint:'問題に示された二次方程式を、そのまま入力しよう。',
+    tex:'ax^2+bx+c=0',
+    candidates:[derivationChars('ax²+bx+c=0')]
+  },
+  {
+    label:'② 両辺を a で割ろう。',
     hint:'左辺・右辺のすべての項を a で割ろう。',
     tex:'x^2+\\dfrac{b}{a}x=-\\dfrac{c}{a}',
     candidates:[derivationSequence(derivationChars('x²+'),derivationFrac('b','a'),derivationChars('x=-'),derivationFrac('c','a'))]
   },
   {
-    label:'② 平方完成しよう。,
+    label:'③ 平方完成しよう。',
     hint:'両辺に同じ平方の項を加えよう。ここでは式を約分・整理せずに入力しよう。',
     tex:'x^2+\\dfrac{b}{a}x+\\left(\\dfrac{b}{2a}\\right)^2=-\\dfrac{c}{a}+\\left(\\dfrac{b}{2a}\\right)^2',
     candidates:[derivationSequence(
@@ -1712,19 +1718,19 @@ const DERIVATION_STAGES=[
     )]
   },
   {
-    label:'③ 左辺を平方の形にまとめよう。,
+    label:'④ 左辺を平方の形にまとめよう。',
     hint:'左辺をかっこでまとめて2乗し、右辺は通分しよう。',
     tex:'\\left(x+\\dfrac{b}{2a}\\right)^2=\\dfrac{b^2-4ac}{4a^2}',
     candidates:[derivationSequence(derivationChars('(x+'),derivationFrac('b','2a'),derivationChars(')²='),derivationFrac('b²-4ac','4a²'))]
   },
   {
-    label:'④ 両辺の平方根をとろう。,
+    label:'⑤ 両辺の平方根をとろう。',
     hint:'平方の形を外すため、右辺に平方根をつけ、±を使おう。',
     tex:'x+\\dfrac{b}{2a}=\\pm\\sqrt{\\dfrac{b^2-4ac}{4a^2}}',
     candidates:[derivationSequence(derivationChars('x+'),derivationFrac('b','2a'),derivationChars('=±'),derivationSqrt([derivationFrac('b²-4ac','4a²')]))]
   },
   {
-    label:'⑤ x について解こう。,
+    label:'⑥ x について解こう。',
     hint:'分母をはらい、解の公式の形にまとめよう。',
     tex:'x=\\dfrac{-b\\pm\\sqrt{b^2-4ac}}{2a}',
     candidates:[derivationSequence(derivationChars('x='),{type:'frac',num:derivationSequence(derivationChars('-b±'),derivationSqrt(derivationChars('b²-4ac'))),den:derivationChars('2a')})]
@@ -1757,7 +1763,7 @@ function renderDerivationNotebook(){
 function updateDerivationStageUI(){
   const stage=DERIVATION_STAGES[derivationStageIndex];
   $('derivationHintHeading').textContent=derivationCompleted?'導出完了！':stage.label;
-  $('derivationHintBody').textContent=derivationCompleted?'5段階すべて正解しました。解答ノートを確認しよう。':stage.hint;
+  $('derivationHintBody').textContent=derivationCompleted?'6段階すべて正解しました。解答ノートを確認しよう。':stage.hint;
   $('derivationHintFormula').textContent='';
   const judgeButton=document.querySelector('#practiceScreen .actions .action.primary-action');
   judgeButton.setAttribute('aria-disabled',derivationCompleted?'true':'false');
