@@ -1428,7 +1428,7 @@ height: 46px;
 
 </main></div>
 <script>
-const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'二次方程式の解の公式',version: 'ver.2.61'};
+const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'二次方程式の解の公式',version: 'ver.2.62'};
 function applyAppConfig(){
  document.title=APP_CONFIG.appName+'｜'+APP_CONFIG.materialId;
  $('appTitle').textContent=APP_CONFIG.materialId+'　'+APP_CONFIG.materialName;
@@ -1748,40 +1748,64 @@ const derivationChars=value=>Array.from(value,derivationChar);
 const derivationFrac=(num,den)=>({type:'frac',num:derivationChars(num),den:derivationChars(den)});
 const derivationSqrt=body=>({type:'sqrt',body});
 const derivationSequence=(...parts)=>parts.flat();
-const DERIVATION_STAGES=[
-  {
-    label:'① 両辺を a で割ろう。',
-    hint:'左辺・右辺のすべての項を a で割ろう。',
-    tex:'x^2+\\dfrac{b}{a}x+\\dfrac{c}{a}=0',
-    candidates:[derivationSequence(derivationChars('x²+'),derivationFrac('b','a'),derivationChars('x+'),derivationFrac('c','a'),derivationChars('=0'))]
-  },
-  {
-    label:'② 平方完成しよう。',
-    hint:'両辺に同じ平方の項を加えよう。ここでは式を約分・整理せずに入力しよう。',
-    tex:'x^2+\\dfrac{b}{a}x+\\left(\\dfrac{b}{2a}\\right)^2=-\\dfrac{c}{a}+\\left(\\dfrac{b}{2a}\\right)^2',
-    candidates:[derivationSequence(
-      derivationChars('x²+'),derivationFrac('b','a'),derivationChars('x+('),derivationFrac('b','2a'),derivationChars(')²=-'),derivationFrac('c','a'),derivationChars('+('),derivationFrac('b','2a'),derivationChars(')²')
-    )]
-  },
-  {
-    label:'③ 左辺を平方の形にまとめよう。',
-    hint:'左辺をかっこでまとめて2乗し、右辺は通分しよう。',
-    tex:'\\left(x+\\dfrac{b}{2a}\\right)^2=\\dfrac{b^2-4ac}{4a^2}',
-    candidates:[derivationSequence(derivationChars('(x+'),derivationFrac('b','2a'),derivationChars(')²='),derivationFrac('b²-4ac','4a²'))]
-  },
-  {
-    label:'④ 両辺の平方根をとろう。',
-    hint:'平方の形を外すため、右辺に平方根をつけ、±を使おう。',
-    tex:'x+\\dfrac{b}{2a}=\\pm\\sqrt{\\dfrac{b^2-4ac}{4a^2}}',
-    candidates:[derivationSequence(derivationChars('x+'),derivationFrac('b','2a'),derivationChars('=±'),derivationSqrt([derivationFrac('b²-4ac','4a²')]))]
-  },
-  {
-    label:'⑤ x について解こう。',
-    hint:'分母をはらい、解の公式の形にまとめよう。',
-    tex:'x=\\dfrac{-b\\pm\\sqrt{b^2-4ac}}{2a}',
-    candidates:[derivationSequence(derivationChars('x='),{type:'frac',num:derivationSequence(derivationChars('-b±'),derivationSqrt(derivationChars('b²-4ac'))),den:derivationChars('2a')})]
+const DERIVATION_FLOWS={
+  '000000':{
+    completeMessage:'正解！二次方程式の解の公式を導けました。',
+    stages:[
+      {
+        label:'① 両辺を a で割ろう。',
+        hint:'左辺・右辺のすべての項を a で割ろう。',
+        tex:'x^2+\\dfrac{b}{a}x+\\dfrac{c}{a}=0',
+        candidates:[derivationSequence(derivationChars('x²+'),derivationFrac('b','a'),derivationChars('x+'),derivationFrac('c','a'),derivationChars('=0'))]
+      },
+      {
+        label:'② c/a を右辺に移項しよう。',
+        hint:'左辺の c/a を右辺に移項しよう。',
+        tex:'x^2+\\dfrac{b}{a}x=-\\dfrac{c}{a}',
+        candidates:[derivationSequence(derivationChars('x²+'),derivationFrac('b','a'),derivationChars('x=-'),derivationFrac('c','a'))]
+      },
+      {
+        label:'③ 両辺に同じ平方の項を加えよう。',
+        hint:'両辺に (b/2a)² を加えよう。ここでは式を約分・整理せずに入力しよう。',
+        tex:'x^2+\\dfrac{b}{a}x+\\left(\\dfrac{b}{2a}\\right)^2=-\\dfrac{c}{a}+\\left(\\dfrac{b}{2a}\\right)^2',
+        candidates:[derivationSequence(derivationChars('x²+'),derivationFrac('b','a'),derivationChars('x+('),derivationFrac('b','2a'),derivationChars(')²=-'),derivationFrac('c','a'),derivationChars('+('),derivationFrac('b','2a'),derivationChars(')²'))]
+      },
+      {
+        label:'④ 左辺を平方の形にまとめよう。',
+        hint:'左辺を ( )² の形に因数分解し、右辺のかっこを外そう。',
+        tex:'\\left(x+\\dfrac{b}{2a}\\right)^2=-\\dfrac{c}{a}+\\dfrac{b^2}{4a^2}',
+        candidates:[derivationSequence(derivationChars('(x+'),derivationFrac('b','2a'),derivationChars(')²=-'),derivationFrac('c','a'),derivationChars('+'),derivationFrac('b²','4a²'))]
+      },
+      {
+        label:'⑤ 右辺を通分しよう。',
+        hint:'右辺の分数を通分して、ひとつの分数にまとめよう。',
+        tex:'\\left(x+\\dfrac{b}{2a}\\right)^2=\\dfrac{b^2-4ac}{4a^2}',
+        candidates:[derivationSequence(derivationChars('(x+'),derivationFrac('b','2a'),derivationChars(')²='),derivationFrac('b²-4ac','4a²'))]
+      },
+      {
+        label:'⑥ 両辺の平方根をとろう。',
+        hint:'左辺の2乗を外し、右辺全体に平方根をつけて ± を使おう。',
+        tex:'x+\\dfrac{b}{2a}=\\pm\\sqrt{\\dfrac{b^2-4ac}{4a^2}}',
+        candidates:[derivationSequence(derivationChars('x+'),derivationFrac('b','2a'),derivationChars('=±'),derivationSqrt([derivationFrac('b²-4ac','4a²')]))]
+      },
+      {
+        label:'⑦ x を左辺だけにしよう。',
+        hint:'左辺の b/2a を右辺に移項し、右辺の平方根を分数の形にしよう。',
+        tex:'x=-\\dfrac{b}{2a}\\pm\\dfrac{\\sqrt{b^2-4ac}}{2a}',
+        candidates:[derivationSequence(derivationChars('x=-'),derivationFrac('b','2a'),derivationChars('±'),{type:'frac',num:derivationSequence(derivationSqrt(derivationChars('b²-4ac'))),den:derivationChars('2a')})]
+      },
+      {
+        label:'⑧ 最終形にまとめよう。',
+        hint:'2つの分数をひとつにまとめ、解の公式の形にしよう。',
+        tex:'x=\\dfrac{-b\\pm\\sqrt{b^2-4ac}}{2a}',
+        candidates:[derivationSequence(derivationChars('x='),{type:'frac',num:derivationSequence(derivationChars('-b±'),derivationSqrt(derivationChars('b²-4ac'))),den:derivationChars('2a')})]
+      }
+    ]
   }
-];
+};
+// 教材IDごとに導出手順を登録する。段階数は stages 配列の長さから決まり、固定上限を設けない。
+const ACTIVE_DERIVATION_FLOW=DERIVATION_FLOWS[APP_CONFIG.materialId]||{stages:[],completeMessage:'導出が完了しました。'};
+const DERIVATION_STAGES=ACTIVE_DERIVATION_FLOW.stages;
 let derivationStageIndex=0;
 let derivationCompleted=false;
 function mathStructureSignature(list){
@@ -1807,16 +1831,17 @@ function renderDerivationNotebook(){
   if(window.MathJax?.typesetPromise&&rows.length)MathJax.typesetPromise([notebook]).catch(()=>{});
 }
 function updateDerivationStageUI(){
-  const stage=DERIVATION_STAGES[derivationStageIndex];
-  $('derivationHintHeading').textContent=derivationCompleted?'導出完了！':stage.label;
-  $('derivationHintBody').textContent=derivationCompleted?'5段階すべて正解しました。解答ノートを確認しよう。':stage.hint;
+  const stage=DERIVATION_STAGES[derivationStageIndex]||null;
+  const hasStages=DERIVATION_STAGES.length>0;
+  $('derivationHintHeading').textContent=derivationCompleted?'導出完了！':(stage?.label||'導出手順は未登録です。');
+  $('derivationHintBody').textContent=derivationCompleted?`全${DERIVATION_STAGES.length}段階すべて正解しました。解答ノートを確認しよう。`:(stage?.hint||'この教材の導出手順は準備中です。');
   $('derivationHintBody').classList.remove('is-feedback');
   $('derivationHintFormula').textContent='';
   const judgeButton=$('judgeDerivationButton');
-  judgeButton.disabled=derivationCompleted;
-  judgeButton.setAttribute('aria-disabled',derivationCompleted?'true':'false');
-  judgeButton.classList.toggle('is-disabled',derivationCompleted);
-  judgeButton.title=derivationCompleted?'導出は完了しています。':'入力した式を判定します。';
+  judgeButton.disabled=derivationCompleted||!hasStages;
+  judgeButton.setAttribute('aria-disabled',judgeButton.disabled?'true':'false');
+  judgeButton.classList.toggle('is-disabled',judgeButton.disabled);
+  judgeButton.title=derivationCompleted?'導出は完了しています。':(hasStages?'入力した式を判定します。':'導出手順は未登録です。');
 }
 function resetDerivation(){
   derivationStageIndex=0;
@@ -1862,7 +1887,7 @@ function judgeCurrentDerivationStage(){
   if(derivationStageIndex>=DERIVATION_STAGES.length){
     derivationCompleted=true;
     updateDerivationStageUI();
-    showDerivationFeedback('正解！二次方程式の解の公式を導けました。');
+    showDerivationFeedback(ACTIVE_DERIVATION_FLOW.completeMessage||'正解！導出が完了しました。');
     return;
   }
   clearMathInput();
