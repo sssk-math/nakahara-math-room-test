@@ -1106,7 +1106,7 @@ width: 100%;
   row-gap: 0;
 }
 #practiceScreen .formula-note {
-height: 54px; display: flex; align-items: center; justify-content: center; font-size: 20px; white-space: nowrap; transform: translateY(8px);
+height: 54px; display: flex; align-items: center; justify-content: center; font-size: 14px; white-space: nowrap; transform: translateY(8px); overflow: hidden;
 }
 #practiceScreen .formula-note mjx-container {
 margin: 0 !important;
@@ -1314,19 +1314,14 @@ height: 46px;
     <div class="left">
       <div class="left-content">
       <section class="question" aria-label="問題">
-        <div class="question-label">次の方程式を解きなさい。</div>
+        <div class="question-label">平方完成を使って、二次方程式の解の公式を導こう。</div>
         <div class="question-formula-box">
-          <div class="question-formula">\(3(x+1)=-4x+6\)</div>
+          <div class="question-formula">\(ax^2+bx+c=0\quad(a\ne0)\)</div>
         </div>
       </section>
 
       <section class="notebook" aria-label="解答ノート">
-        <div class="notebook-rows">
-          <div class="note-row"><div class="note-left">\(3x+3\)</div><div class="note-equals">\(=\)</div><div class="note-right">\(-4x+6\)</div></div>
-          <div class="note-row"><div class="note-left">\(3x+4x\)</div><div class="note-equals">\(=\)</div><div class="note-right">\(6-3\)</div></div>
-          <div class="note-row"><div class="note-left">\(7x\)</div><div class="note-equals">\(=\)</div><div class="note-right">\(3\)</div></div>
-          <div class="note-row fraction-row"><div class="note-left">\(x\)</div><div class="note-equals">\(=\)</div><div class="note-right">\(\dfrac{3}{7}\)</div></div>
-        </div>
+        <div class="notebook-rows" id="derivationNotebook" aria-live="polite"></div>
       </section>
 
       <section class="answer-input" aria-label="解答入力枠" id="answerInput">
@@ -1345,12 +1340,9 @@ height: 46px;
       </section>
       <section class="hint">
         <div class="hint-title">💡 ステップアップノート</div>
-        <div class="hint-heading">かっこをはずして、文字の項をまとめよう。</div>
-        <div class="hint-body">
-          まず、かっこをはずそう。<br>
-          次に、文字の項を左辺、数字の項を右辺に集めよう。
-        </div>
-        <div class="hint-formula">\(7x=3\)</div>
+        <div class="hint-heading" id="derivationHintHeading">① 与えられた式を書こう。</div>
+        <div class="hint-body" id="derivationHintBody">問題に示された二次方程式を、そのまま入力しよう。</div>
+        <div class="hint-formula" id="derivationHintFormula"></div>
       </section>
 
       <section class="keypad" aria-label="数式テンキー">
@@ -1420,7 +1412,7 @@ height: 46px;
 
 </main></div>
 <script>
-const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'数学LAB',version:'ver.2.46'};
+const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'二次方程式の解の公式',version:'ver.2.47'};
 function applyAppConfig(){
  document.title=APP_CONFIG.appName+'｜'+APP_CONFIG.materialId;
  $('appTitle').textContent=APP_CONFIG.materialId+'　'+APP_CONFIG.materialName;
@@ -1697,6 +1689,124 @@ function deleteMathAtCursor(backward){
   renderMathInput();
 }
 function clearMathInput(){mathInputState.root=[];mathInputState.path=[0];renderMathInput();}
+
+/* 二次方程式の解の公式：登録済みの構造候補だけを正解として扱う。 */
+const derivationChar=value=>({type:'char',value});
+const derivationChars=value=>Array.from(value,derivationChar);
+const derivationFrac=(num,den)=>({type:'frac',num:derivationChars(num),den:derivationChars(den)});
+const derivationSqrt=body=>({type:'sqrt',body});
+const derivationSequence=(...parts)=>parts.flat();
+const DERIVATION_STAGES=[
+  {
+    label:'① 与えられた式を書こう。',
+    hint:'問題に示された二次方程式を、そのまま入力しよう。',
+    tex:'ax^2+bx+c=0',
+    candidates:[derivationChars('ax²+bx+c=0')]
+  },
+  {
+    label:'② 両辺を a で割ろう。',
+    hint:'左辺・右辺のすべての項を a で割ろう。',
+    tex:'x^2+\\dfrac{b}{a}x=-\\dfrac{c}{a}',
+    candidates:[derivationSequence(derivationChars('x²+'),derivationFrac('b','a'),derivationChars('x=-'),derivationFrac('c','a'))]
+  },
+  {
+    label:'③ 平方完成しよう。',
+    hint:'両辺に同じ平方の項を加えよう。ここでは式を約分・整理せずに入力しよう。',
+    tex:'x^2+\\dfrac{b}{a}x+\\left(\\dfrac{b}{2a}\\right)^2=-\\dfrac{c}{a}+\\left(\\dfrac{b}{2a}\\right)^2',
+    candidates:[derivationSequence(
+      derivationChars('x²+'),derivationFrac('b','a'),derivationChars('x+('),derivationFrac('b','2a'),derivationChars(')²=-'),derivationFrac('c','a'),derivationChars('+('),derivationFrac('b','2a'),derivationChars(')²')
+    )]
+  },
+  {
+    label:'④ 左辺を平方の形にまとめよう。',
+    hint:'左辺をかっこでまとめて2乗し、右辺は通分しよう。',
+    tex:'\\left(x+\\dfrac{b}{2a}\\right)^2=\\dfrac{b^2-4ac}{4a^2}',
+    candidates:[derivationSequence(derivationChars('(x+'),derivationFrac('b','2a'),derivationChars(')²='),derivationFrac('b²-4ac','4a²'))]
+  },
+  {
+    label:'⑤ 両辺の平方根をとろう。',
+    hint:'平方の形を外すため、右辺に平方根をつけ、±を使おう。',
+    tex:'x+\\dfrac{b}{2a}=\\pm\\sqrt{\\dfrac{b^2-4ac}{4a^2}}',
+    candidates:[derivationSequence(derivationChars('x+'),derivationFrac('b','2a'),derivationChars('=±'),derivationSqrt([derivationFrac('b²-4ac','4a²')]))]
+  },
+  {
+    label:'⑥ x について解こう。',
+    hint:'分母をはらい、解の公式の形にまとめよう。',
+    tex:'x=\\dfrac{-b\\pm\\sqrt{b^2-4ac}}{2a}',
+    candidates:[derivationSequence(derivationChars('x='),{type:'frac',num:derivationSequence(derivationChars('-b±'),derivationSqrt(derivationChars('b²-4ac'))),den:derivationChars('2a')})]
+  }
+];
+let derivationStageIndex=0;
+let derivationCompleted=false;
+function mathStructureSignature(list){
+  return JSON.stringify(list.map(node=>{
+    if(node.type==='char')return ['char',node.value];
+    if(node.type==='frac')return ['frac',mathStructureSignature(node.num),mathStructureSignature(node.den)];
+    if(node.type==='sqrt')return ['sqrt',mathStructureSignature(node.body)];
+    return ['unknown'];
+  }));
+}
+function renderDerivationNotebook(){
+  const notebook=$('derivationNotebook');
+  if(!notebook)return;
+  if(window.MathJax?.typesetClear)MathJax.typesetClear([notebook]);
+  notebook.replaceChildren();
+  const rows=DERIVATION_STAGES.slice(0,derivationStageIndex);
+  rows.forEach(stage=>{
+    const row=document.createElement('div');
+    row.className='formula-note';
+    row.innerHTML='\\('+stage.tex+'\\)';
+    notebook.append(row);
+  });
+  if(window.MathJax?.typesetPromise&&rows.length)MathJax.typesetPromise([notebook]).catch(()=>{});
+}
+function updateDerivationStageUI(){
+  const stage=DERIVATION_STAGES[derivationStageIndex];
+  $('derivationHintHeading').textContent=derivationCompleted?'導出完了！':stage.label;
+  $('derivationHintBody').textContent=derivationCompleted?'6段階すべて正解しました。解答ノートを確認しよう。':stage.hint;
+  $('derivationHintFormula').textContent='';
+  const judgeButton=document.querySelector('#practiceScreen .actions .action.primary-action');
+  judgeButton.setAttribute('aria-disabled',derivationCompleted?'true':'false');
+  judgeButton.classList.toggle('is-disabled',derivationCompleted);
+  judgeButton.title=derivationCompleted?'導出は完了しています。':'入力した式を判定します。';
+}
+function resetDerivation(){
+  derivationStageIndex=0;
+  derivationCompleted=false;
+  clearMathInput();
+  renderDerivationNotebook();
+  updateDerivationStageUI();
+  const questionFormula=document.querySelector('#practiceScreen .question-formula');
+  questionFormula.innerHTML='\\(ax^2+bx+c=0\\quad(a\\ne0)\\)';
+  if(window.MathJax?.typesetClear)MathJax.typesetClear([questionFormula]);
+  if(window.MathJax?.typesetPromise)MathJax.typesetPromise([questionFormula]).catch(()=>{});
+}
+function judgeCurrentDerivationStage(){
+  if(derivationCompleted)return;
+  if(mathInputState.root.length===0){
+    toast('式を入力してから判定しよう。');
+    return;
+  }
+  const signature=mathStructureSignature(mathInputState.root);
+  const stage=DERIVATION_STAGES[derivationStageIndex];
+  const correct=stage.candidates.some(candidate=>mathStructureSignature(candidate)===signature);
+  if(!correct){
+    toast('式が違うようです。もう一度確認しよう。');
+    return;
+  }
+  derivationStageIndex++;
+  renderDerivationNotebook();
+  if(derivationStageIndex>=DERIVATION_STAGES.length){
+    derivationCompleted=true;
+    updateDerivationStageUI();
+    toast('正解！二次方程式の解の公式を導けました。');
+    return;
+  }
+  clearMathInput();
+  updateDerivationStageUI();
+  toast('正解！次の段階へ進もう。');
+}
+
 function handleMathInputKey(key){
   if(/^[0-9]$/.test(key)||['+','-','*','x','x2','=','(',')','<=','>='].includes(key)){
     insertMathCharacter(key==='*'?'×':key==='x2'?'²':key);return true;
@@ -1714,6 +1824,11 @@ function initMathInput(){
   answerEditor.addEventListener('pointerdown',()=>activateMathInput());
   $('practiceScreen').addEventListener('pointerdown',e=>{if(e.target.closest('.main')&&!e.target.closest('.practice-back'))activateMathInput();});
   answerEditor.addEventListener('keydown',e=>{
+    if(e.key==='Enter'){
+      e.preventDefault();
+      judgeCurrentDerivationStage();
+      return;
+    }
     if(e.key==='ArrowUp'||e.key==='ArrowDown'){
       const list=currentMathList(),i=mathInputState.path[mathInputState.path.length-1]||0,node=list[i]||list[i-1];
       if(node&&(node.type==='frac'||node.type==='sqrt')){
@@ -1734,19 +1849,26 @@ function initMathInput(){
     key.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activateMathInput();handleMathInputKey(action);}});
   });
   const actionButtons=Array.from(document.querySelectorAll('#practiceScreen .actions .action'));
-  actionButtons[0].setAttribute('aria-disabled','true');
-  actionButtons[0].title='判定処理は未実装です';
+  actionButtons[0].setAttribute('role','button');actionButtons[0].setAttribute('tabindex','0');
+  actionButtons[0].setAttribute('aria-disabled','false');
+  actionButtons[0].addEventListener('click',judgeCurrentDerivationStage);
+  actionButtons[0].addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();judgeCurrentDerivationStage();}});
   actionButtons[1].setAttribute('role','button');actionButtons[1].setAttribute('tabindex','0');
   actionButtons[1].addEventListener('click',()=>{activateMathInput();deleteMathAtCursor(true);});
   actionButtons[2].setAttribute('role','button');actionButtons[2].setAttribute('tabindex','0');
   actionButtons[2].addEventListener('click',()=>{activateMathInput();clearMathInput();});
   renderMathInput();
+  renderDerivationNotebook();
+  updateDerivationStageUI();
 }
 
 let currentView='start';
 function showView(view, mode='practice'){
   if(currentView==='practice'&&view!=='practice')answerEditor.blur();
-  if(view==='practice')$('practiceScreen').dataset.mode=mode;
+  if(view==='practice'){
+    $('practiceScreen').dataset.mode=mode;
+    if(currentView!=='practice')resetDerivation();
+  }
   currentView=view;
   $('stage').dataset.view=view;
   if(view==='selection'){updateCommonStudent('selectionStudent');renderProblemSelection();}
