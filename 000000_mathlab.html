@@ -1402,11 +1402,11 @@ background: #173b65; color: #fff; border-color: #173b65;
 
 </main></div>
 <script>
-const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'数学LAB',version:'ver.2.29'};
+const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'数学LAB',version:'ver.2.30'};
 function applyAppConfig(){
  document.title=APP_CONFIG.appName+'｜'+APP_CONFIG.materialId;
  $('appTitle').textContent=APP_CONFIG.materialId+'　'+APP_CONFIG.materialName;
- $('practiceTitle').textContent=APP_CONFIG.materialName;
+ $('practiceTitle').textContent=APP_CONFIG.materialId+'　'+APP_CONFIG.materialName;
  $('versionDisplay').textContent=APP_CONFIG.version;
  $('appMaterialId').textContent=APP_CONFIG.materialId;
  $('appMaterialName').textContent=APP_CONFIG.materialName;
