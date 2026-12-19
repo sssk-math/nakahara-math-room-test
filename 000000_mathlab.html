@@ -203,26 +203,6 @@ html,body{
   color:#6c7b8c;
   z-index:3;
 }
-.toast{
-  position:absolute;
-  left:50%;
-  bottom:30px;
-  transform:translateX(-50%);
-  z-index:30;
-  background:#173f68;
-  color:#fff;
-  padding:11px 22px;
-  border-radius:99px;
-  font-size:16px;
-  font-weight:700;
-  opacity:0;
-  pointer-events:none;
-  transition:opacity .2s;
-  white-space:nowrap;
-}
-.toast.show{
-  opacity:1;
-}
 .shade{
   position:absolute;
   inset:0;
@@ -1310,7 +1290,7 @@ height: 46px;
 <button type="button" data-menu="検定に挑戦"><span class="ico">🏅</span>検定に挑戦</button>
 <button type="button" data-menu="数学の小部屋"><span class="ico">📐</span>数学の小部屋</button>
 <button type="button" data-menu="学習記録"><span class="ico">📘</span>学習記録</button>
-</section><button class="settings" id="settings">⚙ 設定</button><div class="app-footer">©中原先生の数学部屋</div><div class="toast" id="toast"></div>
+</section><button class="settings" id="settings">⚙ 設定</button><div class="app-footer">©中原先生の数学部屋</div>
 
 <section class="common-screen" id="selectionScreen" aria-label="問題演習一覧">
   <header class="common-header"><div class="common-student" id="selectionStudent"></div><h1>問題演習一覧</h1><div class="selection-page" id="selectionPage">1 / 1</div></header>
@@ -1448,7 +1428,7 @@ height: 46px;
 
 </main></div>
 <script>
-const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'二次方程式の解の公式',version: 'ver.2.58'};
+const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'二次方程式の解の公式',version: 'ver.2.59'};
 function applyAppConfig(){
  document.title=APP_CONFIG.appName+'｜'+APP_CONFIG.materialId;
  $('appTitle').textContent=APP_CONFIG.materialId+'　'+APP_CONFIG.materialName;
@@ -1829,6 +1809,7 @@ function updateDerivationStageUI(){
   const stage=DERIVATION_STAGES[derivationStageIndex];
   $('derivationHintHeading').textContent=derivationCompleted?'導出完了！':stage.label;
   $('derivationHintBody').textContent=derivationCompleted?'5段階すべて正解しました。解答ノートを確認しよう。':stage.hint;
+  $('derivationHintBody').classList.remove('is-feedback');
   $('derivationHintFormula').textContent='';
   const judgeButton=$('judgeDerivationButton');
   judgeButton.disabled=derivationCompleted;
@@ -1847,17 +1828,22 @@ function resetDerivation(){
   if(window.MathJax?.typesetClear)MathJax.typesetClear([questionFormula]);
   if(window.MathJax?.typesetPromise)MathJax.typesetPromise([questionFormula]).catch(()=>{});
 }
+function showDerivationFeedback(message){
+  const body=$('derivationHintBody');
+  body.textContent=message;
+  body.classList.add('is-feedback');
+}
 function judgeCurrentDerivationStage(){
   if(derivationCompleted)return;
   if(mathInputState.root.length===0){
-    toast('式を入力してから判定しよう。');
+    showDerivationFeedback('式を入力してから判定しよう。');
     return;
   }
   const signature=mathStructureSignature(mathInputState.root);
   const stage=DERIVATION_STAGES[derivationStageIndex];
   const correct=stage.candidates.some(candidate=>mathStructureSignature(candidate)===signature);
   if(!correct){
-    toast('式が違うようです。もう一度確認しよう。');
+    showDerivationFeedback('式が違うようです。もう一度確認しよう。');
     return;
   }
   derivationStageIndex++;
@@ -1865,12 +1851,12 @@ function judgeCurrentDerivationStage(){
   if(derivationStageIndex>=DERIVATION_STAGES.length){
     derivationCompleted=true;
     updateDerivationStageUI();
-    toast('正解！二次方程式の解の公式を導けました。');
+    showDerivationFeedback('正解！二次方程式の解の公式を導けました。');
     return;
   }
   clearMathInput();
   updateDerivationStageUI();
-  toast('正解！次の段階へ進もう。');
+  showDerivationFeedback('正解！次の段階へ進もう。');
 }
 
 function handleMathInputKey(key){
@@ -2133,8 +2119,7 @@ document.addEventListener('keydown',e=>{
     if(e.key==='Enter'&&document.activeElement!==menuButtons[focusedMenuIndex]){e.preventDefault();menuButtons[focusedMenuIndex].click()}
   }
 });
-function toast(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2300)}
-document.querySelectorAll('[data-menu="数学の小部屋"]').forEach(b=>b.addEventListener('click',()=>toast('数学の小部屋：遷移先は試作段階では未実装です。')));
+document.querySelectorAll('[data-menu="数学の小部屋"]').forEach(b=>b.addEventListener('click',()=>{}));
 initMathInput();
 if(localStorage.getItem(KEY_NO)){closeReg()}else{openReg(false)}
 function fit(){const s=Math.min(1,innerWidth/960,innerHeight/640);$('stage').style.transform=`translate(-50%,-50%) scale(${s})`}addEventListener('resize',fit);addEventListener('orientationchange',fit);if(window.visualViewport)visualViewport.addEventListener('resize',fit);fit();
