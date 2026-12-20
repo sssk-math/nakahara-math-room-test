@@ -1454,7 +1454,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.07'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.08'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function applyAppConfig(){
  document.title=APP_CONFIG.appName+'｜'+APP_CONFIG.materialId;
@@ -2084,8 +2084,12 @@ function initMathInput(){
     const action=key.dataset.mathKey;
     key.setAttribute('role','button');key.setAttribute('tabindex','0');
     key.addEventListener('pointerdown',e=>e.preventDefault());
-    key.addEventListener('click',()=>{activateMathInput();handleMathInputKey(action);});
-    key.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activateMathInput();handleMathInputKey(action);}});
+    const activateKey=()=>{
+      if(IS_112101&&action==='='){judge112101Answer();return;}
+      activateMathInput();handleMathInputKey(action);
+    };
+    key.addEventListener('click',activateKey);
+    key.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activateKey();}});
   });
   document.querySelectorAll('#practiceScreen [data-pad-switch]').forEach(key=>{
     key.setAttribute('role','button');key.setAttribute('tabindex','0');
