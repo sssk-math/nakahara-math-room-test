@@ -1156,19 +1156,6 @@ width: 100%;
   align-items: center;
   justify-content: center;
 }
-#practiceScreen .input-left {
-  border-right: 1px solid #b7c8d8;
-}
-#practiceScreen .input-equals {
-  flex: 0 0 48px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-right: 1px solid #b7c8d8;
-  color: #173f68;
-  font-size: 24px;
-  font-weight: 700;
-}
 #practiceScreen .input-right {
   padding: 0 4px;
 }
@@ -1364,8 +1351,6 @@ height: 46px;
       </section>
 
       <section class="answer-input" aria-label="解答入力枠" id="answerInput">
-        <div class="input-side input-left" aria-label="左側入力欄"></div>
-        <div class="input-equals" aria-hidden="true">＝</div>
         <div class="input-side input-right">
           <div class="input-math" id="answerEditor" aria-label="右側数式入力欄"></div>
         </div>
@@ -1459,7 +1444,7 @@ height: 46px;
 
 </main></div>
 <script>
-const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'二次方程式の解の公式',version: 'ver.3.01'};
+const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'二次方程式の解の公式',version: 'ver.3.02'};
 function applyAppConfig(){
  document.title=APP_CONFIG.appName+'｜'+APP_CONFIG.materialId;
  $('appTitle').textContent=APP_CONFIG.materialId+'　'+APP_CONFIG.materialName;
