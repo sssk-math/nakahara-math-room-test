@@ -530,7 +530,10 @@ html,body{
 }
 .selection-item:disabled{
   cursor:default;
-  opacity:.72;
+  opacity:1;
+  background:#e8edf2;
+  border-color:#d2dbe4;
+  color:#9aa7b5;
 }
 .selection-item.status-clear{
   background:#fff4d6;
@@ -1463,7 +1466,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.11'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.12'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function applyAppConfig(){
  document.title=APP_CONFIG.appName+'｜'+APP_CONFIG.materialId;
@@ -2284,6 +2287,10 @@ function judge112101Answer(){
 function start112101Question(index){
   const data=loadLearningData(),round=data.round.currentRound,adapter=getMaterialAdapter();
   if(!adapter||!isUsableMaterialRound(round)||index<0||index>=round.questionOrder.length)return;
+  if(index>0){
+    const previousStatus=getRoundProblemStatus(round,round.questionOrder[index-1]);
+    if(previousStatus!==PROBLEM_STATUS.CLEAR&&previousStatus!==PROBLEM_STATUS.NO_MISS_CLEAR)return;
+  }
   materialQuestionIndex=index;materialQuestionId=round.questionOrder[index];materialQuestion=round.questions[materialQuestionId];
   const progress=round.progress?.[materialQuestionId]||{hasFirstAttemptMistake:false,isCleared:false};
   materialIncorrectCount=0;materialQuestionLocked=!!progress.isCleared;materialJudging=false;
@@ -2338,10 +2345,24 @@ function leave112101Question(){
   if(data.round.currentRound){data.round.currentRound.currentQuestionIndex=materialQuestionIndex;saveLearningData(data);}
   showView('selection');updateSelectionFocus();
 }
+function getProblemSelectionFocusIndex(currentRound){
+  const statuses=currentRound.questionOrder.map(questionId=>getRoundProblemStatus(currentRound,questionId));
+  const allCompleted=statuses.length===QUESTIONS_PER_ROUND&&statuses.every(status=>status===PROBLEM_STATUS.CLEAR||status===PROBLEM_STATUS.NO_MISS_CLEAR);
+  if(allCompleted){
+    const firstMistakeIndex=statuses.findIndex(status=>status===PROBLEM_STATUS.CLEAR);
+    return firstMistakeIndex>=0?firstMistakeIndex:0;
+  }
+  let focusIndex=0;
+  for(let i=0;i<statuses.length;i++){
+    const unlocked=i===0||statuses[i-1]===PROBLEM_STATUS.CLEAR||statuses[i-1]===PROBLEM_STATUS.NO_MISS_CLEAR;
+    if(unlocked)focusIndex=i;
+  }
+  return focusIndex;
+}
 function renderProblemSelection(){
   const grid=$('selectionGrid'),adapter=getMaterialAdapter(),data=loadLearningData(),currentRound=data.round.currentRound;
   const usable=!!adapter&&isUsableMaterialRound(currentRound);
-  if(usable&&Number.isInteger(currentRound.currentQuestionIndex))selectionIndex=Math.max(0,Math.min(QUESTIONS_PER_ROUND-1,currentRound.currentQuestionIndex));
+  selectionIndex=usable?getProblemSelectionFocusIndex(currentRound):0;
   let perfectCount=0,clearCount=0;
   if(usable)currentRound.questionOrder.forEach(questionId=>{
     const status=getRoundProblemStatus(currentRound,questionId);
@@ -2360,13 +2381,19 @@ function renderProblemSelection(){
     const status=usable?getRoundProblemStatus(currentRound,questionId):PROBLEM_STATUS.UNTOUCHED;
     if(status===PROBLEM_STATUS.CLEAR)button.classList.add('status-clear');
     if(status===PROBLEM_STATUS.NO_MISS_CLEAR)button.classList.add('status-perfect');
+    const unlocked=i===0||getRoundProblemStatus(currentRound,currentRound.questionOrder[i-1])===PROBLEM_STATUS.CLEAR||getRoundProblemStatus(currentRound,currentRound.questionOrder[i-1])===PROBLEM_STATUS.NO_MISS_CLEAR;
     const numberLine=document.createElement('span');numberLine.className='selection-item-number';numberLine.textContent=String(number).padStart(3,'0');
     const formulaLine=document.createElement('span');formulaLine.className='selection-item-formula';
     let label='';
     if(usable){try{const value=adapter.getQuestionLabel(question);label=typeof value==='string'?value:'';}catch(error){label='';}}
-    formulaLine.textContent=label?'\\('+label+'\\)':'';button.append(numberLine,formulaLine);
-    button.disabled=!usable;button.setAttribute('aria-label',number+'番 '+(label||'問題データ未接続'));
-    if(usable&&IS_112101)button.addEventListener('click',()=>start112101Question(i));
+    formulaLine.textContent=label?'\\('+label+'\\)':'';
+    if(status===PROBLEM_STATUS.CLEAR||status===PROBLEM_STATUS.NO_MISS_CLEAR){
+      const star=document.createElement('span');star.className='selection-item-star';star.textContent=status===PROBLEM_STATUS.NO_MISS_CLEAR?'★':'☆';button.append(numberLine,star,formulaLine);
+    }else button.append(numberLine,formulaLine);
+    button.disabled=!usable||!unlocked;
+    const statusLabel=status===PROBLEM_STATUS.NO_MISS_CLEAR?'、ノーミスクリア':status===PROBLEM_STATUS.CLEAR?'、クリア済み':status===PROBLEM_STATUS.ATTEMPTED?'、挑戦中':'';
+    button.setAttribute('aria-label',number+'番'+statusLabel+' '+(label||'問題データ未接続'));
+    if(usable&&unlocked&&IS_112101)button.addEventListener('click',()=>start112101Question(i));
     grid.append(button);
   }
   $('selectionNext').disabled=true;
@@ -2382,7 +2409,9 @@ function updateSelectionFocus(){
   if(selected&&currentView==='selection')selected.scrollIntoView({block:'nearest',inline:'nearest'});
 }
 function moveSelectionFocus(dx,dy){
-  const next=selectionIndex+dx+dy*5;
+  const step=dx+dy*5;
+  let next=selectionIndex+step;
+  while(next>=0&&next<QUESTIONS_PER_ROUND&&$('selectionGrid').children[next]?.disabled)next+=step;
   if(next<0||next>=QUESTIONS_PER_ROUND)return;
   selectionIndex=next;updateSelectionFocus();
 }
