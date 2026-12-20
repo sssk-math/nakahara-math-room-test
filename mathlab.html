@@ -1440,7 +1440,7 @@ height: 46px;
 
 </main></div>
 <script>
-const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'二次方程式の解の公式',version: 'ver.3.02'};
+const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'二次方程式の解の公式',version: 'ver.3.03'};
 const requestedMaterialId=new URLSearchParams(window.location.search).get('material');
 if(/^\d{6}$/.test(requestedMaterialId||''))APP_CONFIG.materialId=requestedMaterialId;
 const INPUT_MODE=APP_CONFIG.materialId==='000000'?'legacy':APP_CONFIG.materialId.startsWith('13')?'equation':'calculation';
