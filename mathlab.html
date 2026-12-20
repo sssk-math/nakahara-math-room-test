@@ -1137,15 +1137,40 @@ width: 100%;
   margin: 0 !important;
 }
 #practiceScreen .answer-input {
-height: 90px;
+  height: 90px;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
+  align-items: stretch;
   justify-content: center;
   padding: 8px 12px;
   border: 2px solid #5b8fc5;
   background: #fff;
   border-radius: 8px;
   box-shadow: 0 0 0 1px rgba(91,143,197,.08);
+}
+#practiceScreen .input-side {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#practiceScreen .input-left {
+  border-right: 1px solid #b7c8d8;
+}
+#practiceScreen .input-equals {
+  flex: 0 0 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-right: 1px solid #b7c8d8;
+  color: #173f68;
+  font-size: 24px;
+  font-weight: 700;
+}
+#practiceScreen .input-right {
+  padding: 0 4px;
 }
 #practiceScreen .input-caption {
 font-size: 13px; color: #64748b; margin-bottom: 5px;
@@ -1339,7 +1364,11 @@ height: 46px;
       </section>
 
       <section class="answer-input" aria-label="解答入力枠" id="answerInput">
-        <div class="input-math" id="answerEditor" aria-label="数式入力欄"></div>
+        <div class="input-side input-left" aria-label="左側入力欄"></div>
+        <div class="input-equals" aria-hidden="true">＝</div>
+        <div class="input-side input-right">
+          <div class="input-math" id="answerEditor" aria-label="右側数式入力欄"></div>
+        </div>
       </section>
       </div>
     </div>
@@ -1430,7 +1459,7 @@ height: 46px;
 
 </main></div>
 <script>
-const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'二次方程式の解の公式',version: 'ver.3.00'};
+const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'二次方程式の解の公式',version: 'ver.3.01'};
 function applyAppConfig(){
  document.title=APP_CONFIG.appName+'｜'+APP_CONFIG.materialId;
  $('appTitle').textContent=APP_CONFIG.materialId+'　'+APP_CONFIG.materialName;
