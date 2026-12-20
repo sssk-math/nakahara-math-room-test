@@ -1431,7 +1431,7 @@ height: 46px;
 
 </main></div>
 <script>
-const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'二次方程式の解の公式',version: 'ver.2.65'};
+const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'二次方程式の解の公式',version: 'ver.2.66'};
 function applyAppConfig(){
  document.title=APP_CONFIG.appName+'｜'+APP_CONFIG.materialId;
  $('appTitle').textContent=APP_CONFIG.materialId+'　'+APP_CONFIG.materialName;
@@ -1539,41 +1539,84 @@ function currentMathList(){
 }
 function escapeMathText(v){return String(v).replace(/\\/g,'\\textbackslash ').replace(/[{}]/g,'');}
 function mathListToTex(list){
-  return list.map(n=>{
-    if(n.type==='char') return n.value==='≤'?'\\leqq':n.value==='≥'?'\\geqq':n.value==='×'?'\\times':n.value==='±'?'\\pm':n.value==='²'?'^{2}':/[a-zA-Z]/.test(n.value)?n.value:escapeMathText(n.value);
-    if(n.type==='frac') return '\\dfrac{'+mathListToTex(n.num)+'}{'+mathListToTex(n.den)+'}';
-    if(n.type==='sqrt') return '\\sqrt{'+mathListToTex(n.body)+'}';
+  // 対応する丸かっこを検出し、内部に分数などがある場合も高さに追従させる。
+  const matchingParens=new Set(),openParens=[];
+  list.forEach((node,index)=>{
+    if(node.type!=='char')return;
+    if(node.value==='(')openParens.push(index);
+    else if(node.value===')'&&openParens.length){
+      matchingParens.add(openParens.pop());
+      matchingParens.add(index);
+    }
+  });
+  return list.map((n,index)=>{
+    if(n.type==='cursor')return '\\color{#2563eb}{\\vert}';
+    if(n.type==='supcursor')return '^{\\color{#2563eb}{\\scriptscriptstyle\\vert}}';
+    if(n.type==='char'){
+      if(n.value==='('&&matchingParens.has(index))return '\\left(';
+      if(n.value===')'&&matchingParens.has(index))return '\\right)';
+      return n.value==='≤'?'\\leqq':n.value==='≥'?'\\geqq':n.value==='×'?'\\times':n.value==='±'?'\\pm':n.value==='²'?'^{2}':/[a-zA-Z]/.test(n.value)?n.value:escapeMathText(n.value);
+    }
+    if(n.type==='frac')return '\\dfrac{'+mathListToTex(n.num)+'}{'+mathListToTex(n.den)+'}';
+    if(n.type==='sqrt')return '\\sqrt{'+mathListToTex(n.body)+'}';
     return '';
   }).join('');
 }
 function mathCursorTex(list,index){
-  const before=mathListToTex(list.slice(0,index));
-  const after=mathListToTex(list.slice(index));
-  return before+'\\color{#2563eb}{\\vert}'+after;
+  const marked=list.slice();
+  marked.splice(index,0,{type:'cursor'});
+  return mathListToTex(marked);
 }
 function mathListWithCursorTex(list,path,depth=0){
   const rawIndex=path[depth];
   const index=Number.isInteger(rawIndex)?Math.max(0,Math.min(rawIndex,list.length)):0;
-  const before=mathListToTex(list.slice(0,index));
-  if(mathInputState.pendingSuperscript && depth===path.length-1 && index>0 && list[index-1]?.type==='char' && list[index-1].value==='x'){
-    return mathListToTex(list.slice(0,index-1))+'x^{\\color{#2563eb}{\\scriptscriptstyle\\vert}}'+mathListToTex(list.slice(index));
+  const marked=list.slice();
+  if(mathInputState.pendingSuperscript&&depth===path.length-1&&index>0&&list[index-1]?.type==='char'&&list[index-1].value==='x'){
+    marked.splice(index,0,{type:'supcursor'});
+    return mathListToTex(marked);
   }
   if(index>=list.length||depth+1>=path.length){
-    return before+'\\color{#2563eb}{\\vert}'+mathListToTex(list.slice(index));
+    marked.splice(index,0,{type:'cursor'});
+    return mathListToTex(marked);
   }
   const node=list[index];
   const branch=path[depth+1];
-  let nodeTex=mathListToTex([node]);
   if(node?.type==='frac'&&(branch==='num'||branch==='den')){
-    const numTex=branch==='num'?mathListWithCursorTex(node.num,path,depth+2):mathListToTex(node.num);
-    const denTex=branch==='den'?mathListWithCursorTex(node.den,path,depth+2):mathListToTex(node.den);
-    nodeTex='\\dfrac{'+numTex+'}{'+denTex+'}';
+    marked[index]={...node,
+      num:branch==='num'?mathListWithCursorTexList(node.num,path,depth+2):node.num,
+      den:branch==='den'?mathListWithCursorTexList(node.den,path,depth+2):node.den
+    };
   }else if(node?.type==='sqrt'&&branch==='body'){
-    nodeTex='\\sqrt{'+mathListWithCursorTex(node.body,path,depth+2)+'}';
+    marked[index]={...node,body:mathListWithCursorTexList(node.body,path,depth+2)};
   }else{
     return mathCursorTex(list,index);
   }
-  return before+nodeTex+mathListToTex(list.slice(index+1));
+  return mathListToTex(marked);
+}
+function mathListWithCursorTexList(list,path,depth){
+  const rawIndex=path[depth];
+  const index=Number.isInteger(rawIndex)?Math.max(0,Math.min(rawIndex,list.length)):0;
+  const marked=list.slice();
+  if(mathInputState.pendingSuperscript&&depth===path.length-1&&index>0&&list[index-1]?.type==='char'&&list[index-1].value==='x'){
+    marked.splice(index,0,{type:'supcursor'});
+    return marked;
+  }
+  if(index>=list.length||depth+1>=path.length){
+    marked.splice(index,0,{type:'cursor'});
+    return marked;
+  }
+  const node=list[index],branch=path[depth+1];
+  if(node?.type==='frac'&&(branch==='num'||branch==='den')){
+    marked[index]={...node,
+      num:branch==='num'?mathListWithCursorTexList(node.num,path,depth+2):node.num,
+      den:branch==='den'?mathListWithCursorTexList(node.den,path,depth+2):node.den
+    };
+  }else if(node?.type==='sqrt'&&branch==='body'){
+    marked[index]={...node,body:mathListWithCursorTexList(node.body,path,depth+2)};
+  }else{
+    marked.splice(index,0,{type:'cursor'});
+  }
+  return marked;
 }
 const ANSWER_FONT_BASE=22;
 const ANSWER_FONT_MIN=18;
