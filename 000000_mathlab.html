@@ -1431,7 +1431,7 @@ height: 46px;
 
 </main></div>
 <script>
-const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'二次方程式の解の公式',version: 'ver.2.64'};
+const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'二次方程式の解の公式',version: 'ver.2.65'};
 function applyAppConfig(){
  document.title=APP_CONFIG.appName+'｜'+APP_CONFIG.materialId;
  $('appTitle').textContent=APP_CONFIG.materialId+'　'+APP_CONFIG.materialName;
@@ -1812,7 +1812,9 @@ const ACTIVE_DERIVATION_FLOW=DERIVATION_FLOWS[APP_CONFIG.materialId]||{stages:[]
 const DERIVATION_STAGES=ACTIVE_DERIVATION_FLOW.stages;
 let derivationStageIndex=0;
 let derivationCompleted=false;
+// 誤答式は表示状態と切り離して履歴として保持する。
 let derivationNotebookEntries=[];
+let derivationReviewVisible=false;
 function mathStructureSignature(list){
   return JSON.stringify(list.map(node=>{
     if(node.type==='char')return ['char',node.value];
@@ -1828,7 +1830,7 @@ function notebookHasFraction(list){
     return false;
   });
 }
-function createDerivationNotebookEntry(list,correct){
+function createDerivationNotebookEntry(list,correct,stageIndex=derivationStageIndex){
   const equalsIndex=list.findIndex(node=>node.type==='char'&&node.value==='=');
   const hasEquals=equalsIndex>=0;
   const left=hasEquals?list.slice(0,equalsIndex):[];
@@ -1840,15 +1842,21 @@ function createDerivationNotebookEntry(list,correct){
     hasEquals,
     hasFraction:notebookHasFraction(list),
     correct,
+    stageIndex,
     mode
   };
+}
+function isDerivationNotebookEntryVisible(entry){
+  // 誤答は該当段階の解答中だけ表示し、段階正解後はいったん隠す。
+  // 問題演習の1問クリア後・検定の振り返り時には履歴を再表示する。
+  return entry.correct || derivationReviewVisible || entry.stageIndex===derivationStageIndex;
 }
 function renderDerivationNotebook(){
   const notebook=$('derivationNotebook');
   if(!notebook)return;
   if(window.MathJax?.typesetClear)MathJax.typesetClear([notebook]);
   notebook.replaceChildren();
-  derivationNotebookEntries.forEach(entry=>{
+  derivationNotebookEntries.filter(isDerivationNotebookEntryVisible).forEach(entry=>{
     const row=document.createElement('div');
     row.className='note-row'+(entry.hasFraction?' fraction-row':'')+' '+(entry.correct?'is-correct':'is-incorrect');
     row.style.gridTemplateColumns=entry.mode==='calculation'?'0px 40px minmax(0,1fr)':'minmax(0,1fr) 40px minmax(0,1fr)';
@@ -1897,6 +1905,7 @@ function resetDerivation(){
   derivationStageIndex=0;
   derivationCompleted=false;
   derivationNotebookEntries=[];
+  derivationReviewVisible=false;
   clearMathInput();
   renderDerivationNotebook();
   updateDerivationStageUI();
@@ -1940,6 +1949,10 @@ function judgeCurrentDerivationStage(){
   renderDerivationNotebook();
   if(derivationStageIndex>=DERIVATION_STAGES.length){
     derivationCompleted=true;
+    // このテンプレートでは導出完了を1問クリアとして扱う。
+    // 問題演習はクリア時に誤答履歴を再表示し、検定中は非表示を維持する。
+    derivationReviewVisible=$('practiceScreen').dataset.mode!=='exam';
+    renderDerivationNotebook();
     updateDerivationStageUI();
     showDerivationFeedback(ACTIVE_DERIVATION_FLOW.completeMessage||'正解！導出が完了しました。');
     return;
@@ -1948,6 +1961,17 @@ function judgeCurrentDerivationStage(){
   updateDerivationStageUI();
   showDerivationFeedback('正解！次の段階へ進もう。');
 }
+
+// 検定終了後の振り返り画面から呼び出す。検定中の表示状態は変更しない。
+function showExamDerivationReview(){
+  if($('practiceScreen').dataset.mode!=='exam'||!derivationCompleted)return false;
+  derivationReviewVisible=true;
+  renderDerivationNotebook();
+  return true;
+}
+// 検定の終了・振り返り画面を実装する際に共通エンジンから呼び出せるよう公開する。
+window.MathLabReview=window.MathLabReview||{};
+window.MathLabReview.showExamDerivationReview=showExamDerivationReview;
 
 function handleMathInputKey(key){
   if(/^[0-9]$/.test(key)||/^[a-z]$/i.test(key)||['+','-','*','x','x2','=','(',')','<=','>='].includes(key)){
