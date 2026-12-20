@@ -513,6 +513,7 @@ html,body{
   align-content:start;
 }
 .selection-item{
+  position:relative;
   height:66px;
   min-width:0;
   border:1px solid #b9cfe3;
@@ -555,6 +556,9 @@ html,body{
   line-height:1.1;
 }
 .selection-item-star{
+  position:absolute;
+  top:4px;
+  right:6px;
   font-size:17px;
   line-height:1;
 }
@@ -1466,7 +1470,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.12'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.13'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function applyAppConfig(){
  document.title=APP_CONFIG.appName+'｜'+APP_CONFIG.materialId;
