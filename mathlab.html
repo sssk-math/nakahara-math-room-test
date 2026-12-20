@@ -1460,7 +1460,7 @@ let materialConfig=null;
 if(materialId!=='000000'){
   await new Promise((resolve,reject)=>{
     const script=document.createElement('script');
-    script.src='./'+materialId+'_mathlab.js';
+    script.src='./'+materialId+'_mathlab.js?v=3.15';
     script.onload=resolve;
     script.onerror=()=>reject(new Error('教材JSを読み込めません: '+script.src));
     document.head.appendChild(script);
@@ -1470,7 +1470,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.14'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.15'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function applyAppConfig(){
  document.title=APP_CONFIG.appName+'｜'+APP_CONFIG.materialId;
@@ -2198,6 +2198,27 @@ function ensureMaterialRound(){
   const data=loadLearningData(),current=data.round.currentRound;
   const pending=Number.isInteger(data.round.pendingRoundNumber)&&data.round.pendingRoundNumber>0?data.round.pendingRoundNumber:null;
   if(!pending&&isUsableMaterialRound(current)){
+    // 112101の1周目：既存の保存済み問題も、問題ID・進捗を維持したまま先頭24問だけ並べ替える。
+    // 1問目から24問目の各パターンが3問ずつ揃っている場合のみ移行し、25問目以降は変更しない。
+    if(APP_CONFIG.materialId==='112101'&&Number(current.roundNumber)===1&&current.questionOrderVersion!==2){
+      const targetPatternOrder=[0,7,1,2,3,4,5,6];
+      const first24=current.questionOrder.slice(0,24);
+      const buckets=new Map(targetPatternOrder.map(id=>[id,[]]));
+      for(const questionId of first24){
+        const question=current.questions[questionId];
+        if(question&&buckets.has(question.patternId))buckets.get(question.patternId).push(questionId);
+      }
+      if(targetPatternOrder.every(id=>buckets.get(id).length===3)){
+        const activeQuestionId=current.questionOrder[current.currentQuestionIndex||0];
+        const reorderedFirst24=targetPatternOrder.flatMap(id=>buckets.get(id));
+        current.questionOrder=reorderedFirst24.concat(current.questionOrder.slice(24));
+        current.questionOrderVersion=2;
+        const restoredIndex=current.questionOrder.indexOf(activeQuestionId);
+        if(restoredIndex>=0)current.currentQuestionIndex=restoredIndex;
+        data.round.lastUpdated=new Date().toISOString();
+        if(!saveLearningData(data))throw new Error('1周目の問題順を保存できませんでした。学習記録は変更せず停止しました。');
+      }
+    }
     selectionRound=Number(current.roundNumber)||1;
     selectionIndex=Math.max(0,Math.min(QUESTIONS_PER_ROUND-1,Number(current.currentQuestionIndex)||0));
     return true;
