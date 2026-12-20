@@ -1440,10 +1440,25 @@ height: 46px;
 
 </main></div>
 <script>
-const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'二次方程式の解の公式',version: 'ver.3.03'};
+(async()=>{
 const requestedMaterialId=new URLSearchParams(window.location.search).get('material');
-if(/^\d{6}$/.test(requestedMaterialId||''))APP_CONFIG.materialId=requestedMaterialId;
-const INPUT_MODE=APP_CONFIG.materialId==='000000'?'legacy':APP_CONFIG.materialId.startsWith('13')?'equation':'calculation';
+const materialId=/^\d{6}$/.test(requestedMaterialId||'')?requestedMaterialId:'000000';
+let materialConfig=null;
+if(materialId!=='000000'){
+  await new Promise((resolve,reject)=>{
+    const script=document.createElement('script');
+    script.src='./'+materialId+'_mathlab.js';
+    script.onload=resolve;
+    script.onerror=()=>reject(new Error('教材JSを読み込めません: '+script.src));
+    document.head.appendChild(script);
+  });
+  materialConfig=window.MathLabMaterial;
+  if(!materialConfig||materialConfig.materialId!==materialId||!['calculation','equation'].includes(materialConfig.materialType)){
+    throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
+  }
+}
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'二次方程式の解の公式',version:'ver.3.04'};
+const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function applyAppConfig(){
  document.title=APP_CONFIG.appName+'｜'+APP_CONFIG.materialId;
  $('appTitle').textContent=APP_CONFIG.materialId+'　'+APP_CONFIG.materialName;
@@ -2330,5 +2345,12 @@ document.querySelectorAll('[data-menu="数学の小部屋"]').forEach(b=>b.addEv
 initMathInput();
 if(localStorage.getItem(KEY_NO)){closeReg()}else{openReg(false)}
 function fit(){const s=Math.min(1,innerWidth/960,innerHeight/640);$('stage').style.transform=`translate(-50%,-50%) scale(${s})`}addEventListener('resize',fit);addEventListener('orientationchange',fit);if(window.visualViewport)visualViewport.addEventListener('resize',fit);fit();
+})().catch(error=>{
+  console.error(error);
+  const message=document.createElement('div');
+  message.style.cssText='position:fixed;inset:0;display:grid;place-items:center;padding:24px;background:#f3f7fb;color:#9b2c2c;font:700 18px/1.7 system-ui;text-align:center;z-index:9999';
+  message.textContent='教材を読み込めませんでした。教材JSのファイル名・設定を確認してください。';
+  document.body.appendChild(message);
+});
 </script>
 </body></html>
