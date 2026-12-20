@@ -163,8 +163,8 @@
       groups.push(shufflePatternGroup(ids, previousIds));
     };
     if (roundNumber === 1) {
-      // 1〜24問は指定どおりパターン順（各3問）。この固定構成では同パターン連続を許容。
-      for (let id = 0; id <= 7; id++) add(id, 3);
+      // 1〜24問：正＋正、負＋負、正＋負（答え正・負・0）、負＋正（答え正・負・0）の順。
+      for (const id of [0, 7, 1, 2, 3, 4, 5, 6]) add(id, 3);
       // 25〜46問：まとまりごとに構成を保ち、まとまり内をランダム化。
       addGroup([0,0,0,7,7,7]);
       addGroup([1,1,1,4,4,4]);
