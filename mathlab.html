@@ -1151,7 +1151,8 @@ width: 100%;
 #practiceScreen .input-side { min-width:0;height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden; }
 #practiceScreen .input-left,#practiceScreen .input-right { padding:0 4px; }
 #practiceScreen .input-equals { display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700; }
-#practiceScreen[data-input-mode="equation"] .input-equals { visibility:hidden; }
+#practiceScreen[data-input-mode="equation"] .input-equals,#practiceScreen[data-input-mode="legacy"] .input-equals { visibility:hidden; }
+#practiceScreen[data-input-mode="legacy"] .input-left { visibility:hidden; }
 #practiceScreen[data-input-mode="equation"].has-equals .input-equals { visibility:visible; }
 #practiceScreen[data-input-mode="calculation"] .input-left { visibility:hidden; }
 #practiceScreen .input-caption {
@@ -1541,7 +1542,7 @@ const mathInputSides={left:{root:[],path:[0]},right:{root:[],path:[0]}};
 const mathInputState={
   activeSide:INPUT_MODE==='equation'?'left':'right',active:false,pendingSuperscript:false,
   get root(){return INPUT_MODE==='legacy'?mathInputSides.right.root:mathInputSides[this.activeSide].root;},
-  set root(value){if(INPUT_MODE==='legacy)mathInputSides.right.root=value;else mathInputSides[this.activeSide].root=value;},
+  set root(value){if(INPUT_MODE==='legacy')mathInputSides.right.root=value;else mathInputSides[this.activeSide].root=value;},
   get path(){return INPUT_MODE==='legacy'?mathInputSides.right.path:mathInputSides[this.activeSide].path;},
   set path(value){if(INPUT_MODE==='legacy')mathInputSides.right.path=value;else mathInputSides[this.activeSide].path=value;}
 };
@@ -1818,7 +1819,11 @@ function deleteMathAtCursor(backward){
   mathInputState.path[mathInputState.path.length-1]=target;
   renderMathInput();
 }
-function clearMathInput(){mathInputState.root=[];mathInputState.path=[0];mathInputState.pendingSuperscript=false;renderMathInput();}
+function clearMathInput(){
+  if(INPUT_MODE==='legacy'){mathInputSides.right.root=[];mathInputSides.right.path=[0];}
+  else{mathInputSides.left.root=[];mathInputSides.left.path=[0];mathInputSides.right.root=[];mathInputSides.right.path=[0];mathInputState.activeSide=INPUT_MODE==='equation'?'left':'right';$('practiceScreen').classList.remove('has-equals');}
+  mathInputState.pendingSuperscript=false;renderMathInput();
+}
 
 /* 二次方程式の解の公式：登録済みの構造候補だけを正解として扱う。 */
 const derivationChar=value=>({type:'char',value});
@@ -2115,7 +2120,7 @@ function initMathInput(){
     if(handleMathInputKey(e.key)){e.preventDefault();}
     });
   });
-  $('practiceScreen').dataset.inputMode=INPUT_MODE==='legacy'?'equation':INPUT_MODE;
+  $('practiceScreen').dataset.inputMode=INPUT_MODE;
   if(INPUT_MODE==='calculation')$('practiceScreen').classList.add('has-equals');
   document.querySelectorAll('#practiceScreen .key[data-math-key]').forEach(key=>{
     const action=key.dataset.mathKey;
