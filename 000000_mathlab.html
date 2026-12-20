@@ -1431,7 +1431,7 @@ height: 46px;
 
 </main></div>
 <script>
-const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'二次方程式の解の公式',version: 'ver.2.66'};
+const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'二次方程式の解の公式',version: 'ver.2.67'};
 function applyAppConfig(){
  document.title=APP_CONFIG.appName+'｜'+APP_CONFIG.materialId;
  $('appTitle').textContent=APP_CONFIG.materialId+'　'+APP_CONFIG.materialName;
@@ -1929,7 +1929,16 @@ function renderDerivationNotebook(){
     }
     notebook.append(row);
   });
-  if(window.MathJax?.typesetPromise&&derivationNotebookEntries.length)MathJax.typesetPromise([notebook]).catch(()=>{});
+  // 数式描画が完了してからノートの表示位置を最下部へ合わせる。
+  const scrollNotebookToBottom=()=>{
+    const viewport=notebook.closest('.notebook');
+    if(viewport)viewport.scrollTop=viewport.scrollHeight;
+  };
+  if(window.MathJax?.typesetPromise&&derivationNotebookEntries.length){
+    MathJax.typesetPromise([notebook]).then(()=>requestAnimationFrame(scrollNotebookToBottom)).catch(()=>requestAnimationFrame(scrollNotebookToBottom));
+  }else{
+    requestAnimationFrame(scrollNotebookToBottom);
+  }
 }
 function updateDerivationStageUI(){
   const stage=DERIVATION_STAGES[derivationStageIndex]||null;
