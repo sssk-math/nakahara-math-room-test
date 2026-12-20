@@ -1671,7 +1671,7 @@ function renderMathInput(){
   const renderSide=(side,editor)=>{
     const state=mathInputSides[side];
     const active=INPUT_MODE==='legacy'?side==='right':mathInputState.activeSide===side;
-    const tex=mathListWithCursorTex(state.root,active?state.path:[state.root.length]);
+    const tex=active?mathListWithCursorTex(state.root,state.path):mathListToTex(state.root);
     editor.style.fontSize=ANSWER_FONT_BASE+'px';
     if(window.MathJax?.typesetClear)MathJax.typesetClear([editor]);
     editor.innerHTML='\\('+tex+'\\)';
