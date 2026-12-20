@@ -1012,36 +1012,38 @@ html,body{
   min-width: 0;
 }
 #practiceScreen .timer-frame {
-height: 52px;
+  height: 52px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
   padding: 5px 12px;
   background: #fff;
   border: 1px solid #9db4cc;
   border-radius: 8px;
   color: #53677d;
-  font-size: 16px;
+  font-size: 12px;
   font-weight: 700;
 }
+#practiceScreen .timer-block {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  white-space: nowrap;
+}
+#practiceScreen .timer-divider {
+  flex: 0 0 2px;
+  align-self: stretch;
+  background: #cbd5e1;
+}
 #practiceScreen .timer-value {
-color: #173b65; font-size: 22px; font-variant-numeric: tabular-nums; white-space: nowrap;
-}
-#practiceScreen .timer-current {
-display: flex; align-items: center; gap: 7px; white-space: nowrap;
-}
-#practiceScreen .record-box {
-min-width: 0; height: 100%; border-left: 2px solid #cbd5e1; padding-left: 10px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
-}
-#practiceScreen .best-update-message {
-height: 1.2em; margin-bottom: 1px; color: #1a73e8; font-size: 11px; font-weight: 700; white-space: nowrap;
-}
-#practiceScreen .best-time-label {
-color: #5f6368; font-size: 12px; font-weight: 700; white-space: nowrap;
-}
-#practiceScreen .best-time-value {
-color: #173b65; font-variant-numeric: tabular-nums;
+  color: #173b65;
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 #practiceScreen .left-content {
 height: 540px;
@@ -1343,12 +1345,10 @@ height: 46px;
     </div>
 
     <aside class="right">
-      <section class="timer-frame" aria-label="タイマーとベストタイム">
-        <div class="timer-current"><span>タイマー</span><span class="timer-value">--:--</span></div>
-        <div class="record-box">
-          <div class="best-update-message">&nbsp;</div>
-          <div class="best-time-label">ベストタイム <span class="best-time-value">--:--.-</span></div>
-        </div>
+      <section class="timer-frame" aria-label="検定時間と1行の解答時間">
+        <div class="timer-block"><span>検定時間</span><span class="timer-value">0:00</span></div>
+        <div class="timer-divider" aria-hidden="true"></div>
+        <div class="timer-block"><span>1行の時間</span><span class="timer-value">30.0</span></div>
       </section>
       <section class="hint">
         <div class="hint-title">💡 ステップアップノート</div>
@@ -1396,7 +1396,6 @@ height: 46px;
       <div class="record-stat"><span class="record-stat-label">クリア回数</span><span class="record-stat-value" id="recordClears">—</span></div>
       <div class="record-stat"><span class="record-stat-label">ノーミスクリア回数</span><span class="record-stat-value" id="recordPerfects">—</span></div>
       <div class="record-stat"><span class="record-stat-label">タイムアップ回数</span><span class="record-stat-value" id="recordTimeouts">—</span></div>
-      <div class="record-stat"><span class="record-stat-label">ベストタイム</span><span class="record-stat-value" id="recordBestTime">—</span></div>
       <div class="record-stat"><span class="record-stat-label">平均正解数</span><span class="record-stat-value" id="recordAverage">—</span></div>
       <div class="record-stat"><span class="record-stat-label">連続正解記録</span><span class="record-stat-value" id="recordStreak">—</span></div>
     </div><div class="record-detail" id="recordExamDetail"></div></section></div>
@@ -2244,7 +2243,6 @@ function renderLearningRecords(){
   $('recordClears').textContent=nonNegativeNumber(summary.clearCount)+'回';
   $('recordPerfects').textContent=nonNegativeNumber(summary.noMissClearCount)+'回';
   $('recordTimeouts').textContent=nonNegativeNumber(summary.timeUpCount)+'回';
-  $('recordBestTime').textContent=summary.bestTime==null?'—':String(summary.bestTime);
   $('recordAverage').textContent=summary.averageCorrectCount==null?'—':String(summary.averageCorrectCount)+'問';
   $('recordStreak').textContent=nonNegativeNumber(summary.consecutiveCorrectRecord)+'回';
   const latest=exam.history;$('recordLatestResult').disabled=!latest;$('recordLatestResult').onclick=()=>showLatestExamResult(latest);
