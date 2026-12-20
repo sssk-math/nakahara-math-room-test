@@ -2196,9 +2196,9 @@ function update112101Controls(cleared){
   if(buttons.length!==3)return;
   const [judge,erase,clear]=buttons;
   if(cleared){
-    judge.textContent='終了';judge.disabled=true;judge.setAttribute('aria-disabled','true');judge.className='action clear-btn';
+    judge.textContent='終了';judge.disabled=true;judge.setAttribute('aria-disabled','true');judge.className='action';
     erase.textContent='次へ';erase.className='action primary-action';erase.setAttribute('aria-disabled','false');
-    clear.textContent='戻る';clear.className='action action-btn-back';clear.setAttribute('aria-disabled','false');
+    clear.textContent='戻る';clear.className='action';clear.setAttribute('aria-disabled','false');
   }else{
     judge.textContent='判定';judge.disabled=false;judge.removeAttribute('aria-disabled');judge.className='action primary-action';
     erase.textContent='消す';erase.className='action';erase.setAttribute('aria-disabled','false');
