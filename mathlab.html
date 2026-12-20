@@ -1454,7 +1454,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.05'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.06'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function applyAppConfig(){
  document.title=APP_CONFIG.appName+'｜'+APP_CONFIG.materialId;
@@ -1502,7 +1502,7 @@ $('settingsStudentNo').addEventListener('input',()=>{const teacher=$('settingsSt
 $('settingsForm').addEventListener('submit',e=>{e.preventDefault();const no=$('settingsStudentNo').value.trim();if(!isValidStudentNo(no)){$('settingsError').textContent='生徒番号を確認してください。学年は1～3、組は1～5、番号は01～35です。MathLAB MASTERは9999を入力してください。';return;}const name=no==='9999'?'MathLAB MASTER':$('settingsNickname').value.trim();localStorage.setItem(KEY_NO,no);localStorage.setItem(KEY_NAME,name);localStorage.setItem('mathlab_handedness',selectedHand);applyHandedness();closeSettings();toast('設定を保存しました。');});
 $('settingsStudentNo').dispatchEvent(new Event('input'));
 
-const MATERIAL_DATA_KEY='mathlab_test_template_data';
+const MATERIAL_DATA_KEY=APP_CONFIG.materialId==='000000'?'mathlab_test_template_data':'mathlab_test_'+APP_CONFIG.materialId;
 const PROBLEM_STATUS={UNTOUCHED:'untouched',ATTEMPTED:'attempted',CLEAR:'clear',NO_MISS_CLEAR:'noMissClear'};
 function emptyLearningData(){return {practice:{problems:{},totalCorrect:0,totalIncorrect:0,lastUpdated:null},round:{currentRound:null,roundRecords:[],lastUpdated:null},exam:{summary:{attemptCount:0,clearCount:0,noMissClearCount:0,timeUpCount:0,bestTime:null,averageCorrectCount:null,consecutiveCorrectRecord:0},history:null,lastUpdated:null}};}
 function isPlainObject(value){return !!value&&typeof value==='object'&&!Array.isArray(value);}
@@ -2135,48 +2135,71 @@ function updateCommonStudent(id){
 document.querySelector('[data-menu="問題演習"]').addEventListener('click',()=>showView('selection'));
 document.querySelector('[data-menu="検定に挑戦"]').addEventListener('click',()=>showView('practice','exam'));
 document.querySelector('[data-menu="学習記録"]').addEventListener('click',()=>{renderLearningRecords();showView('records')});
-// 演習問題一覧：共通エンジン。教材側は MathLabMaterial.getQuestionLabel(index) で数式文字列のみを返す。
+// 演習問題一覧：教材JSが生成した問題データと出題順を共通HTMLで保存・復元する。
 const QUESTIONS_PER_ROUND=100;
 let selectionRound=1,selectionIndex=0;
-function getMaterialAdapter(){return window.MathLabMaterial&&typeof window.MathLabMaterial.getQuestionLabel==='function'?window.MathLabMaterial:null;}
-function getSelectionStatus(problemNumber){
-  const saved=loadLearningData().practice.problems[String(problemNumber)];
-  const status=problemStatus(saved);
-  if(status===PROBLEM_STATUS.NO_MISS_CLEAR)return 'perfect';
-  if(status===PROBLEM_STATUS.CLEAR)return 'clear';
-  return 'untouched';
+function getMaterialAdapter(){return window.MathLabMaterial&&typeof window.MathLabMaterial.generateRound==='function'&&typeof window.MathLabMaterial.getQuestionLabel==='function'?window.MathLabMaterial:null;}
+function isUsableMaterialRound(currentRound){
+  if(!isPlainObject(currentRound)||!isPlainObject(currentRound.questions)||!Array.isArray(currentRound.questionOrder)||currentRound.questionOrder.length!==QUESTIONS_PER_ROUND)return false;
+  return currentRound.questionOrder.every(id=>typeof id==='string'&&isPlainObject(currentRound.questions[id]));
+}
+function ensureMaterialRound(){
+  const adapter=getMaterialAdapter();
+  if(!adapter)return false;
+  const data=loadLearningData();
+  if(isUsableMaterialRound(data.round.currentRound)){
+    selectionRound=Number(data.round.currentRound.roundNumber)||1;
+    return true;
+  }
+  const current=data.round.currentRound;
+  if(current&&(current.questionOrder?.length||Object.keys(current.questions||{}).length)){
+    throw new Error('保存済みの周回データが不完全なため、問題を再生成せず停止しました。');
+  }
+  const roundNumber=current&&Number.isInteger(current.roundNumber)&&current.roundNumber>0?current.roundNumber:1;
+  const generated=adapter.generateRound({roundNumber,generationHistory:data.round.generationHistory||null});
+  if(!generated||!isPlainObject(generated.questions)||!Array.isArray(generated.questionOrder)||generated.questionOrder.length!==QUESTIONS_PER_ROUND||!generated.questionOrder.every(id=>isPlainObject(generated.questions[id]))){
+    throw new Error('教材JSが100問分の問題データを正しく返しませんでした。');
+  }
+  data.round.currentRound={roundNumber,questions:generated.questions,questionOrder:generated.questionOrder,progress:isPlainObject(current?.progress)?current.progress:{},noMissClearCount:nonNegativeNumber(current?.noMissClearCount),clearCount:nonNegativeNumber(current?.clearCount)};
+  data.round.generationHistory=generated.generationHistory;
+  data.round.lastUpdated=new Date().toISOString();
+  if(!saveLearningData(data))throw new Error('生成した100問を保存できませんでした。');
+  selectionRound=roundNumber;
+  return true;
+}
+function getRoundProblemStatus(currentRound,questionId){
+  const progress=currentRound?.progress?.[questionId];
+  if(progress?.isCleared)return progress.hasFirstAttemptMistake?PROBLEM_STATUS.CLEAR:PROBLEM_STATUS.NO_MISS_CLEAR;
+  if(progress?.hasFirstAttemptMistake)return PROBLEM_STATUS.ATTEMPTED;
+  return PROBLEM_STATUS.UNTOUCHED;
 }
 function renderProblemSelection(){
-  const grid=$('selectionGrid'),adapter=getMaterialAdapter(),data=loadLearningData();
+  const grid=$('selectionGrid'),adapter=getMaterialAdapter(),data=loadLearningData(),currentRound=data.round.currentRound;
+  const usable=!!adapter&&isUsableMaterialRound(currentRound);
   let perfectCount=0,clearCount=0;
-  for(let i=0;i<QUESTIONS_PER_ROUND;i++){
-    const status=problemStatus(data.practice.problems[String((selectionRound-1)*QUESTIONS_PER_ROUND+i+1)]);
+  if(usable)currentRound.questionOrder.forEach(questionId=>{
+    const status=getRoundProblemStatus(currentRound,questionId);
     if(status===PROBLEM_STATUS.NO_MISS_CLEAR)perfectCount++;
     else if(status===PROBLEM_STATUS.CLEAR)clearCount++;
-  }
+  });
   $('selectionCount').innerHTML='<span class="perfect">★ '+perfectCount+'問</span>　<span class="mistake">☆ '+clearCount+'問</span>　／ 全'+QUESTIONS_PER_ROUND+'問';
-  grid.replaceChildren();grid.classList.toggle('has-data',!!adapter);
-  const totalRounds=Math.max(1,Math.ceil(Number(data.round.currentRound&&data.round.currentRound.totalRounds)||1));
-  $('selectionPage').textContent=selectionRound+' / '+totalRounds;
-  $('selectionEmpty').textContent=adapter?'':'教材データが接続されていません。数式データを接続すると問題を選択できます。';
+  grid.replaceChildren();grid.classList.toggle('has-data',usable);
+  $('selectionPage').textContent=usable?String(currentRound.roundNumber)+'周目':'—';
+  $('selectionEmpty').textContent=usable?'':'教材データが接続されていません。問題データを確認してください。';
   for(let i=0;i<QUESTIONS_PER_ROUND;i++){
-    const number=(selectionRound-1)*QUESTIONS_PER_ROUND+i+1;
+    const questionId=usable?currentRound.questionOrder[i]:null,question=questionId?currentRound.questions[questionId]:null,number=i+1;
     const button=document.createElement('button');button.type='button';button.className='selection-item';
-    button.dataset.index=String(i);button.dataset.problemNumber=String(number);
-    const status=getSelectionStatus(number);
-    if(status==='clear')button.classList.add('status-clear');
-    if(status==='perfect')button.classList.add('status-perfect');
+    button.dataset.index=String(i);button.dataset.questionId=questionId||'';
+    const status=usable?getRoundProblemStatus(currentRound,questionId):PROBLEM_STATUS.UNTOUCHED;
+    if(status===PROBLEM_STATUS.CLEAR)button.classList.add('status-clear');
+    if(status===PROBLEM_STATUS.NO_MISS_CLEAR)button.classList.add('status-perfect');
     const numberLine=document.createElement('span');numberLine.className='selection-item-number';numberLine.textContent=String(number).padStart(3,'0');
     const formulaLine=document.createElement('span');formulaLine.className='selection-item-formula';
     let label='';
-    if(adapter){try{const value=adapter.getQuestionLabel(i);label=typeof value==='string'?value:'';}catch(error){label='';}}
-    formulaLine.textContent=label;
-    button.append(numberLine,formulaLine);
-    const canStart=!!adapter&&label.length>0&&selectionRound===1;
-    button.disabled=!canStart;
-    button.setAttribute('aria-label',number+'番 '+(label||'教材データ未接続'));
-    button.addEventListener('click',()=>{if(button.disabled)return;selectionIndex=i;showView('practice','practice');});
-    grid.append(button);
+    if(usable){try{const value=adapter.getQuestionLabel(question);label=typeof value==='string'?value:'';}catch(error){label='';}}
+    formulaLine.textContent=label;button.append(numberLine,formulaLine);
+    // 演習画面の共通解答処理は次段階で接続するため、現段階では一覧表示のみ。
+    button.disabled=true;button.setAttribute('aria-label',number+'番 '+(label||'問題データ未接続'));grid.append(button);
   }
   $('selectionNext').disabled=selectionRound>=totalRounds;
   $('selectionPrev').disabled=selectionRound<=1;
@@ -2194,8 +2217,8 @@ function moveSelectionFocus(dx,dy){
   if(next<0||next>=QUESTIONS_PER_ROUND)return;
   selectionIndex=next;updateSelectionFocus();
 }
-$('selectionNext').addEventListener('click',()=>{const data=loadLearningData();const total=Math.max(1,Math.ceil(Number(data.round.currentRound&&data.round.currentRound.totalRounds)||1));if(selectionRound<total){selectionRound++;selectionIndex=0;renderProblemSelection();}});
-$('selectionPrev').addEventListener('click',()=>{if(selectionRound>1){selectionRound--;selectionIndex=0;renderProblemSelection();}});
+$('selectionNext').disabled=true;
+$('selectionPrev').disabled=true;
 $('selectionBack').addEventListener('click',()=>showView('start'));
 $('practiceBack').addEventListener('click',()=>showView('selection'));
 $('recordBack').addEventListener('click',()=>showView('start'));
@@ -2280,6 +2303,7 @@ document.addEventListener('keydown',e=>{
   }
 });
 document.querySelectorAll('[data-menu="数学の小部屋"]').forEach(b=>b.addEventListener('click',()=>{}));
+if(APP_CONFIG.materialId!=='000000')ensureMaterialRound();
 initMathInput();
 if(localStorage.getItem(KEY_NO)){closeReg()}else{openReg(false)}
 function fit(){const s=Math.min(1,innerWidth/960,innerHeight/640);$('stage').style.transform=`translate(-50%,-50%) scale(${s})`}addEventListener('resize',fit);addEventListener('orientationchange',fit);if(window.visualViewport)visualViewport.addEventListener('resize',fit);fit();
