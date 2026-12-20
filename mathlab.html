@@ -1138,27 +1138,22 @@ width: 100%;
 }
 #practiceScreen .answer-input {
   height: 90px;
-  display: flex;
-  flex-direction: row;
+  display: grid;
+  grid-template-columns: 0px 40px 1fr;
   align-items: stretch;
-  justify-content: center;
   padding: 8px 12px;
   border: 2px solid #5b8fc5;
   background: #fff;
   border-radius: 8px;
   box-shadow: 0 0 0 1px rgba(91,143,197,.08);
 }
-#practiceScreen .input-side {
-  flex: 1 1 0;
-  min-width: 0;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-#practiceScreen .input-right {
-  padding: 0 4px;
-}
+#practiceScreen[data-input-mode="equation"] .answer-input { grid-template-columns: 1fr 40px 1fr; }
+#practiceScreen .input-side { min-width:0;height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden; }
+#practiceScreen .input-left,#practiceScreen .input-right { padding:0 4px; }
+#practiceScreen .input-equals { display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700; }
+#practiceScreen[data-input-mode="equation"] .input-equals { visibility:hidden; }
+#practiceScreen[data-input-mode="equation"].has-equals .input-equals { visibility:visible; }
+#practiceScreen[data-input-mode="calculation"] .input-left { visibility:hidden; }
 #practiceScreen .input-caption {
 font-size: 13px; color: #64748b; margin-bottom: 5px;
 }
@@ -1351,9 +1346,9 @@ height: 46px;
       </section>
 
       <section class="answer-input" aria-label="解答入力枠" id="answerInput">
-        <div class="input-side input-right">
-          <div class="input-math" id="answerEditor" aria-label="右側数式入力欄"></div>
-        </div>
+        <div class="input-side input-left"><div class="input-math" id="leftAnswerEditor" aria-label="左側数式入力欄"></div></div>
+        <div class="input-equals" id="inputEquals" aria-hidden="true">＝</div>
+        <div class="input-side input-right"><div class="input-math" id="answerEditor" aria-label="右側数式入力欄"></div></div>
       </section>
       </div>
     </div>
@@ -1445,6 +1440,9 @@ height: 46px;
 </main></div>
 <script>
 const APP_CONFIG={appName:'数学LAB',materialId:'000000',materialName:'二次方程式の解の公式',version: 'ver.3.02'};
+const requestedMaterialId=new URLSearchParams(window.location.search).get('material');
+if(/^\d{6}$/.test(requestedMaterialId||''))APP_CONFIG.materialId=requestedMaterialId;
+const INPUT_MODE=APP_CONFIG.materialId==='000000'?'legacy':APP_CONFIG.materialId.startsWith('13')?'equation':'calculation';
 function applyAppConfig(){
  document.title=APP_CONFIG.appName+'｜'+APP_CONFIG.materialId;
  $('appTitle').textContent=APP_CONFIG.materialId+'　'+APP_CONFIG.materialName;
@@ -1538,7 +1536,16 @@ function saveExamData(summary,latestResult){
 
 /* 数式入力エンジン：文字列ではなく、分数・根号を含むノード構造で管理する。 */
 const answerEditor = $('answerEditor');
-const mathInputState = { root: [], path: [0], active: false, pendingSuperscript: false };
+const leftAnswerEditor = $('leftAnswerEditor');
+const mathInputSides={left:{root:[],path:[0]},right:{root:[],path:[0]}};
+const mathInputState={
+  activeSide:INPUT_MODE==='equation'?'left':'right',active:false,pendingSuperscript:false,
+  get root(){return INPUT_MODE==='legacy'?mathInputSides.right.root:mathInputSides[this.activeSide].root;},
+  set root(value){if(INPUT_MODE==='legacy)mathInputSides.right.root=value;else mathInputSides[this.activeSide].root=value;},
+  get path(){return INPUT_MODE==='legacy'?mathInputSides.right.path:mathInputSides[this.activeSide].path;},
+  set path(value){if(INPUT_MODE==='legacy')mathInputSides.right.path=value;else mathInputSides[this.activeSide].path=value;}
+};
+function getActiveMathEditor(){return INPUT_MODE==='legacy'||mathInputState.activeSide==='right'?answerEditor:leftAnswerEditor;}
 let activeKeypadPage='A';
 function currentMathList(){
   let list=mathInputState.root;
@@ -1634,21 +1641,21 @@ function mathListWithCursorTexList(list,path,depth){
 const ANSWER_FONT_BASE=22;
 const ANSWER_FONT_MIN=18;
 let mathRenderSequence=0;
-function fitAnswerMath(){
-  const output=answerEditor.querySelector('mjx-container');
-  answerEditor.style.fontSize=ANSWER_FONT_BASE+'px';
+function fitAnswerMath(editor){
+  const output=editor.querySelector('mjx-container');
+  editor.style.fontSize=ANSWER_FONT_BASE+'px';
   if(!output)return;
-  const availableWidth=answerEditor.clientWidth;
-  const availableHeight=answerEditor.clientHeight;
+  const availableWidth=editor.clientWidth;
+  const availableHeight=editor.clientHeight;
   if(!availableWidth||!availableHeight)return;
   const fits=size=>{
-    answerEditor.style.fontSize=size+'px';
+    editor.style.fontSize=size+'px';
     const rect=output.getBoundingClientRect();
     return rect.width<=availableWidth+0.5&&rect.height<=availableHeight+0.5;
   };
   if(fits(ANSWER_FONT_BASE))return;
   if(!fits(ANSWER_FONT_MIN)){
-    answerEditor.style.fontSize=ANSWER_FONT_MIN+'px';
+    editor.style.fontSize=ANSWER_FONT_MIN+'px';
     return;
   }
   let low=ANSWER_FONT_MIN,high=ANSWER_FONT_BASE;
@@ -1656,19 +1663,23 @@ function fitAnswerMath(){
     const mid=(low+high)/2;
     if(fits(mid))low=mid;else high=mid;
   }
-  answerEditor.style.fontSize=low.toFixed(2)+'px';
+  editor.style.fontSize=low.toFixed(2)+'px';
 }
 function renderMathInput(){
   const sequence=++mathRenderSequence;
-  const tex=mathListWithCursorTex(mathInputState.root,mathInputState.path);
-  answerEditor.style.fontSize=ANSWER_FONT_BASE+'px';
-  if(window.MathJax?.typesetClear) MathJax.typesetClear([answerEditor]);
-  answerEditor.innerHTML='\\('+tex+'\\)';
-  if(window.MathJax?.typesetPromise){
-    MathJax.typesetPromise([answerEditor]).then(()=>{
-      if(sequence===mathRenderSequence)fitAnswerMath();
-    }).catch(()=>{});
-  }
+  const renderSide=(side,editor)=>{
+    const state=mathInputSides[side];
+    const active=INPUT_MODE==='legacy'?side==='right':mathInputState.activeSide===side;
+    const tex=mathListWithCursorTex(state.root,active?state.path:[state.root.length]);
+    editor.style.fontSize=ANSWER_FONT_BASE+'px';
+    if(window.MathJax?.typesetClear)MathJax.typesetClear([editor]);
+    editor.innerHTML='\\('+tex+'\\)';
+  };
+  renderSide('left',leftAnswerEditor);
+  renderSide('right',answerEditor);
+  if(window.MathJax?.typesetPromise)MathJax.typesetPromise([leftAnswerEditor,answerEditor]).then(()=>{
+    if(sequence===mathRenderSequence){fitAnswerMath(leftAnswerEditor);fitAnswerMath(answerEditor);}
+  }).catch(()=>{});
 }
 function setMathCursor(list,index,path){mathInputState.path=path.concat(index);renderMathInput();}
 const MAX_ANSWER_LENGTH=30;
@@ -1676,6 +1687,14 @@ function countMathNodes(list){
   return list.reduce((total,node)=>total+1+(node.type==='frac'?countMathNodes(node.num)+countMathNodes(node.den):node.type==='sqrt'?countMathNodes(node.body):0),0);
 }
 function insertMathCharacter(value){
+  if(value==='='&&INPUT_MODE==='equation'){
+    if(mathInputState.activeSide!=='left'||mathInputSides.left.root.length===0)return;
+    mathInputState.activeSide='right';mathInputState.pendingSuperscript=false;
+    $('practiceScreen').classList.add('has-equals');renderMathInput();
+    if(mathInputState.active)getActiveMathEditor().focus({preventScroll:true});
+    return;
+  }
+  if(value==='='&&INPUT_MODE==='calculation')return;
   const list=currentMathList(),i=mathInputState.path[mathInputState.path.length-1]||0;
   const normalized=value==='<= '?'≤':value==='<='?'≤':value==='>='?'≥':value==='*'?'×':value;
   if((normalized==='+'||normalized==='-')&&list[i-1]?.type==='char'&&((normalized==='+'&&list[i-1].value==='-')||(normalized==='-'&&list[i-1].value==='+'))){
@@ -2051,11 +2070,13 @@ function handleMathInputKey(key){
   if(key==='Escape'){return true;}
   return false;
 }
-function activateMathInput(){mathInputState.active=true;answerEditor.setAttribute('tabindex','0');answerEditor.focus({preventScroll:true});}
+function activateMathInput(){
+  mathInputState.active=true;const editor=getActiveMathEditor();editor.setAttribute('tabindex','0');editor.focus({preventScroll:true});
+}
 function initMathInput(){
-  answerEditor.addEventListener('pointerdown',()=>activateMathInput());
-  $('practiceScreen').addEventListener('pointerdown',e=>{if(e.target.closest('.main')&&!e.target.closest('.practice-back'))activateMathInput();});
-  answerEditor.addEventListener('keydown',e=>{
+  [leftAnswerEditor,answerEditor].forEach(editor=>{
+    editor.addEventListener('pointerdown',()=>{if(INPUT_MODE!=='legacy')mathInputState.activeSide=editor===leftAnswerEditor?'left':'right';activateMathInput();});
+    editor.addEventListener('keydown',e=>{
     if(mathInputState.pendingSuperscript){
       mathInputState.pendingSuperscript=false;
       if(e.key==='2'){
@@ -2092,7 +2113,10 @@ function initMathInput(){
       e.preventDefault();return;
     }
     if(handleMathInputKey(e.key)){e.preventDefault();}
+    });
   });
+  $('practiceScreen').dataset.inputMode=INPUT_MODE==='legacy'?'equation':INPUT_MODE;
+  if(INPUT_MODE==='calculation')$('practiceScreen').classList.add('has-equals');
   document.querySelectorAll('#practiceScreen .key[data-math-key]').forEach(key=>{
     const action=key.dataset.mathKey;
     key.setAttribute('role','button');key.setAttribute('tabindex','0');
@@ -2131,7 +2155,7 @@ function initMathInput(){
 
 let currentView='start';
 function showView(view, mode='practice'){
-  if(currentView==='practice'&&view!=='practice')answerEditor.blur();
+  if(currentView==='practice'&&view!=='practice'){answerEditor.blur();leftAnswerEditor.blur();}
   if(view==='practice'){
     $('practiceScreen').dataset.mode=mode;
     if(currentView!=='practice')resetDerivation();
@@ -2274,7 +2298,7 @@ document.addEventListener('keydown',e=>{
   // 演習画面ではフォーカス位置にかかわらずBackspaceを画面遷移に使わない。
   // 解答入力欄にフォーカス中は、入力欄側のキー処理による数式削除を許可する。
   if(currentView==='practice'&&e.key==='Backspace'){
-    if(e.target!==answerEditor)e.preventDefault();
+    if(e.target!==answerEditor&&e.target!==leftAnswerEditor)e.preventDefault();
     return;
   }
   if(e.key==='Escape'&&$('appInfoOverlay').classList.contains('open')){closeAppInfo();return}
