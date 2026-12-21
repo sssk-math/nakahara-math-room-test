@@ -1926,7 +1926,7 @@ function countMathNodes(list){
 }
 function insertMathCharacter(value){
   if(IS_112101&&materialQuestionLocked)return;
-  if(IS_112101&&!materialStepControlsActive){materialInputStarted=true;update112101Controls(false);}
+  if(IS_112101&&!examIsActive()&&!materialStepControlsActive){materialInputStarted=true;update112101Controls(false);}
   if(value==='='&&INPUT_MODE==='equation'){
     if(mathInputState.activeSide!=='left'||mathInputSides.left.root.length===0)return;
     mathInputState.activeSide='right';mathInputState.pendingSuperscript=false;
