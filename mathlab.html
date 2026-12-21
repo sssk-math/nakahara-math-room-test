@@ -1401,9 +1401,9 @@ height: 46px;
 
     <aside class="right">
       <section class="timer-frame" aria-label="検定時間と1行の解答時間">
-        <div class="timer-block"><span>検定時間</span><span class="timer-value">0:00</span></div>
+        <div class="timer-block"><span>検定時間</span><span class="timer-value" id="examElapsedDisplay">0:00</span></div>
         <div class="timer-divider" aria-hidden="true"></div>
-        <div class="timer-block"><span>1行の時間</span><span class="timer-value">30.0</span></div>
+        <div class="timer-block"><span>1行の時間</span><span class="timer-value" id="rowTimerDisplay">30.0</span></div>
       </section>
       <section class="hint">
         <div class="hint-title">💡 ステップアップノート</div>
@@ -1503,7 +1503,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.39'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.40'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2651,15 +2651,20 @@ function renderLearningRecords(){
 }
 
 /* 112101 検定エンジン */
-const examRuntime={active:false,questions:null,index:0,startedAt:0,deadline:0,timerId:null,incorrectCount:0,correctCount:0,hadMistake:false,answers:[],finalCorrect:[],finished:false,saveRetryUsed:false,lastResult:null,lastSummary:null};
+const examRuntime={active:false,questions:null,index:0,startedAt:0,deadline:0,rowDeadline:0,timerId:null,incorrectCount:0,correctCount:0,hadMistake:false,answers:[],finalCorrect:[],finished:false,saveRetryUsed:false,lastResult:null,lastSummary:null};
 function examIsActive(){return IS_112101&&examRuntime.active&&!examRuntime.finished;}
 function examFormatTime(ms){const sec=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');}
 function examSetTimerText(){
- let el=$('examTimerDisplay');
- if(!el){el=document.createElement('div');el.id='examTimerDisplay';el.style.cssText='position:absolute;top:66px;right:28px;z-index:5;padding:7px 14px;border-radius:9px;background:#173f68;color:#fff;font-size:20px;font-weight:850;font-variant-numeric:tabular-nums;';$('practiceScreen').append(el);}
- el.textContent='残り '+examFormatTime(examRuntime.deadline-Date.now());
+ const overall=$('examElapsedDisplay'),row=$('rowTimerDisplay');
+ if(overall)overall.textContent=examFormatTime(examRuntime.deadline-Date.now());
+ if(row)row.textContent=materialStepMode?'じっくりタイム':Math.max(0,(examRuntime.rowDeadline-Date.now())/1000).toFixed(1);
 }
-function examStopTimer(){if(examRuntime.timerId){clearInterval(examRuntime.timerId);examRuntime.timerId=null;}}
+function examStartRowTimer(){
+ if(!examIsActive())return;
+ if(materialStepMode){examRuntime.rowDeadline=0;if($('rowTimerDisplay'))$('rowTimerDisplay').textContent='じっくりタイム';return;}
+ examRuntime.rowDeadline=Date.now()+30000;examSetTimerText();
+}
+function examStopTimer(){if(examRuntime.timerId){clearInterval(examRuntime.timerId);examRuntime.timerId=null;}examRuntime.rowDeadline=0;}
 function examLoadQuestion(index){
  const id=examRuntime.questions.questionOrder[index];
  if(!id){examFinish('clear');return;}
@@ -2669,7 +2674,7 @@ function examLoadQuestion(index){
  derivationStageIndex=0;derivationCompleted=false;derivationNotebookEntries=[];derivationReviewVisible=false;
  clearMathInput();mathInputState.activeSide='right';renderDerivationNotebook();
  showView('practice','practice');render112101Question();$('practiceScreen').dataset.mode='exam';
- setExamEntryControls(false);examSetTimerText();
+ setExamEntryControls(false);examStartRowTimer();examSetTimerText();
 }
 function start112101Exam(){
  if(!IS_112101||examRuntime.active)return;
@@ -2677,9 +2682,9 @@ function start112101Exam(){
  const data=loadLearningData();let generated;
  try{generated=adapter.generateExam({previousExam:data.exam.history});}catch(error){console.error(error);toast('検定問題を生成できませんでした。');return;}
  if(!generated||!isPlainObject(generated.questions)||!Array.isArray(generated.questionOrder)||generated.questionOrder.length!==10||!generated.questionOrder.every(id=>isPlainObject(generated.questions[id]))){toast('検定問題の構成が正しくありません。');return;}
- Object.assign(examRuntime,{active:true,questions:generated,index:0,startedAt:Date.now(),deadline:Date.now()+300000,incorrectCount:0,correctCount:0,hadMistake:false,answers:[],finalCorrect:[],finished:false,saveRetryUsed:false,lastResult:null,lastSummary:null});
- examLoadQuestion(0);
- examRuntime.timerId=setInterval(()=>{examSetTimerText();if(Date.now()>=examRuntime.deadline)examFinish('timeUp');},250);
+ Object.assign(examRuntime,{active:true,questions:generated,index:0,startedAt:Date.now(),deadline:Date.now()+300000,rowDeadline:Date.now()+30000,incorrectCount:0,correctCount:0,hadMistake:false,answers:[],finalCorrect:[],finished:false,saveRetryUsed:false,lastResult:null,lastSummary:null});
+  examLoadQuestion(0);
+  examRuntime.timerId=setInterval(()=>{if(!examIsActive())return;const now=Date.now();examSetTimerText();if(now>=examRuntime.deadline){examFinish('timeUp');return;}if(!materialStepMode&&examRuntime.rowDeadline&&now>=examRuntime.rowDeadline)examHandleRowTimeout();},100);
 }
 const originalSave112101Progress=save112101Progress;
 save112101Progress=function(correct){if(examIsActive())return true;return originalSave112101Progress(correct);};
@@ -2693,12 +2698,23 @@ judge112101Answer=function(){
  originalJudge112101Answer();
  const record=examRuntime.answers[examRuntime.index]||(examRuntime.answers[examRuntime.index]=[]);
  record.push({value:submitted,isCorrect:!!correct});
- if(!correct)examRuntime.hadMistake=true;
- if(isStep||!correct)return;
+ if(!correct){examRuntime.hadMistake=true;if(materialStepMode){examRuntime.rowDeadline=0;examSetTimerText();}else examStartRowTimer();return;}
+ if(isStep){examRuntime.rowDeadline=0;examSetTimerText();return;}
  examRuntime.correctCount++;examRuntime.finalCorrect[examRuntime.index]=true;examRuntime.index++;
  if(examRuntime.index>=examRuntime.questions.questionOrder.length){examFinish('clear');return;}
  examLoadQuestion(examRuntime.index);
 };
+function examHandleRowTimeout(){
+ if(!examIsActive()||materialStepMode||materialQuestionLocked)return;
+ examRuntime.rowDeadline=0;materialIncorrectCount++;examRuntime.hadMistake=true;
+ const record=examRuntime.answers[examRuntime.index]||(examRuntime.answers[examRuntime.index]=[]);
+ record.push({value:'時間切れ',isCorrect:false});
+ $('derivationHintHeading').textContent=materialIncorrectCount===1?'時間切れ！もう一度考えよう':'途中式を確認しよう';
+ $('derivationHintBody').textContent=window.MathLabMaterial.getQuestionHint(materialQuestion,materialIncorrectCount)||'時間内に答えられませんでした。符号に注意して計算しよう。';
+ $('derivationHintFormula').textContent='';
+ if(materialIncorrectCount>=2)start112101StepMode(true);else examStartRowTimer();
+ examSetTimerText();
+}
 function examBuildResult(resultType){
  const questions=[],endIndex=resultType==='clear'?examRuntime.questions.questionOrder.length-1:examRuntime.index;
  for(let i=0;i<=endIndex;i++){
@@ -2711,7 +2727,7 @@ function examBuildResult(resultType){
 function examFinish(resultType){
  if(!examRuntime.active||examRuntime.finished)return;
  examRuntime.finished=true;examRuntime.active=false;examStopTimer();
- const timer=$('examTimerDisplay');if(timer)timer.remove();
+ examRuntime.rowDeadline=0;
  const result=examBuildResult(resultType),elapsedTime=Math.max(0,Date.now()-examRuntime.startedAt);examRuntime.lastResult=result;
  const data=loadLearningData(),old=data.exam.summary||{},examCount=nonNegativeNumber(old.examCount??old.attemptCount)+1;
  const clearCount=nonNegativeNumber(old.clearCount)+(resultType==='clear'?1:0);
