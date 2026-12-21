@@ -1572,7 +1572,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.47'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.48'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2781,7 +2781,7 @@ function renderLearningRecords(){
 }
 
 /* 112101 検定エンジン */
-const examRuntime={active:false,questions:null,index:0,startedAt:0,deadline:0,rowDeadline:0,timerId:null,incorrectCount:0,correctCount:0,hadMistake:false,answers:[],finalCorrect:[],finished:false,saveRetryUsed:false,lastResult:null,lastSummary:null};
+const examRuntime={active:false,questions:null,index:0,startedAt:0,deadline:0,rowDeadline:0,timerId:null,timerToken:0,incorrectCount:0,correctCount:0,hadMistake:false,answers:[],finalCorrect:[],finished:false,saveRetryUsed:false,lastResult:null,lastSummary:null};
 function examIsActive(){return IS_112101&&examRuntime.active&&!examRuntime.finished;}
 function examFormatTime(ms){const sec=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');}
 function examSetTimerText(){
@@ -2794,7 +2794,7 @@ function examStartRowTimer(){
  if(materialStepMode){examRuntime.rowDeadline=0;if($('rowTimerDisplay'))$('rowTimerDisplay').textContent='じっくりタイム';return;}
  examRuntime.rowDeadline=Date.now()+30000;examSetTimerText();
 }
-function examStopTimer(){if(examRuntime.timerId){clearInterval(examRuntime.timerId);examRuntime.timerId=null;}examRuntime.rowDeadline=0;}
+function examStopTimer(){if(examRuntime.timerId!==null){clearInterval(examRuntime.timerId);examRuntime.timerId=null;}examRuntime.timerToken++;examRuntime.rowDeadline=0;}
 function examLoadQuestion(index){
  const id=examRuntime.questions.questionOrder[index];
  if(!id){examFinish('clear');return;}
@@ -2808,13 +2808,19 @@ function examLoadQuestion(index){
 }
 function start112101Exam(){
  if(!IS_112101||examRuntime.active)return;
+ // 前回の検定で残ったタイマーを破棄し、古いコールバックも無効化する。
+ examStopTimer();
  const adapter=getMaterialAdapter();if(!adapter||typeof adapter.generateExam!=='function'){toast('この教材の検定問題を生成できません。');return;}
  const data=loadLearningData();let generated;
  try{generated=adapter.generateExam({previousExam:data.exam.history});}catch(error){console.error(error);toast('検定問題を生成できませんでした。');return;}
  if(!generated||!isPlainObject(generated.questions)||!Array.isArray(generated.questionOrder)||generated.questionOrder.length!==10||!generated.questionOrder.every(id=>isPlainObject(generated.questions[id]))){toast('検定問題の構成が正しくありません。');return;}
- Object.assign(examRuntime,{active:true,questions:generated,index:0,startedAt:Date.now(),deadline:Date.now()+300000,rowDeadline:Date.now()+30000,incorrectCount:0,correctCount:0,hadMistake:false,answers:[],finalCorrect:[],finished:false,saveRetryUsed:false,lastResult:null,lastSummary:null});
-  examLoadQuestion(0);
-  examRuntime.timerId=setInterval(()=>{if(!examIsActive())return;const now=Date.now();examSetTimerText();if(now>=examRuntime.deadline){examFinish('timeUp');return;}if(!materialStepMode&&examRuntime.rowDeadline&&now>=examRuntime.rowDeadline)examHandleRowTimeout();},100);
+ const startedAt=Date.now();
+ Object.assign(examRuntime,{active:true,questions:generated,index:0,startedAt,deadline:startedAt+300000,rowDeadline:startedAt+30000,incorrectCount:0,correctCount:0,hadMistake:false,answers:[],finalCorrect:[],finished:false,saveRetryUsed:false,lastResult:null,lastSummary:null});
+ // 新しい検定の初期表示を必ず05:00に更新してから問題・タイマーを開始する。
+ examSetTimerText();
+ examLoadQuestion(0);
+ const timerToken=++examRuntime.timerToken;
+ examRuntime.timerId=setInterval(()=>{if(timerToken!==examRuntime.timerToken||!examIsActive())return;const now=Date.now();examSetTimerText();if(now>=examRuntime.deadline){examFinish('timeUp');return;}if(!materialStepMode&&examRuntime.rowDeadline&&now>=examRuntime.rowDeadline)examHandleRowTimeout();},100);
 }
 const originalSave112101Progress=save112101Progress;
 save112101Progress=function(correct){if(examIsActive())return true;return originalSave112101Progress(correct);};
@@ -2925,7 +2931,7 @@ function examShowAbortConfirmation(){
   examStopTimer();
   examRuntime.active=false;examRuntime.finished=true;
   examRuntime.questions=null;examRuntime.index=0;examRuntime.startedAt=0;
-  examRuntime.deadline=0;examRuntime.rowDeadline=0;
+  examRuntime.deadline=0;examRuntime.rowDeadline=0;examSetTimerText();
   examRuntime.incorrectCount=0;examRuntime.correctCount=0;examRuntime.hadMistake=false;
   examRuntime.answers=[];examRuntime.finalCorrect=[];
   examRuntime.lastResult=null;examRuntime.lastSummary=null;examRuntime.saveRetryUsed=false;
