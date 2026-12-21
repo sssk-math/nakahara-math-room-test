@@ -1119,8 +1119,26 @@ display: flex;
   gap: 4px;
   overflow: visible;
 }
+#practiceScreen .question-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 24px;
+}
+#practiceScreen .question-prompt {
+  color: #53677d;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 24px;
+}
 #practiceScreen .question-label {
-color: #53677d; font-size: 20px; font-weight: 700; line-height: 24px;
+  color: #53677d;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 24px;
+  text-align: right;
+  margin-left: auto;
 }
 #practiceScreen .question-formula-box {
 height: 68px;
@@ -1431,7 +1449,10 @@ height: 46px;
     <div class="left">
       <div class="left-content">
       <section class="question" aria-label="問題">
-        <div class="question-label">教材の問題</div>
+        <div class="question-heading">
+          <div class="question-prompt">次の計算をしよう。</div>
+          <div class="question-label">教材の問題</div>
+        </div>
         <div class="question-formula-box">
           <div class="question-formula"></div>
         </div>
@@ -1577,7 +1598,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.06'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.07'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
