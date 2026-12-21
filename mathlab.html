@@ -2657,7 +2657,7 @@ function examFormatTime(ms){const sec=Math.max(0,Math.ceil(ms/1000));return Stri
 function examSetTimerText(){
  const overall=$('examElapsedDisplay'),row=$('rowTimerDisplay');
  if(overall)overall.textContent=examFormatTime(examRuntime.deadline-Date.now());
- if(row)row.textContent=materialStepMode?'じっくりタイム':Math.max(0,(examRuntime.rowDeadline-Date.now())/1000).toFixed(1);
+ if(row)row.textContent=materialIncorrectCount>=2?'じっくりタイム':Math.max(0,(examRuntime.rowDeadline-Date.now())/1000).toFixed(1);
 }
 function examStartRowTimer(){
  if(!examIsActive())return;
