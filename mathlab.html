@@ -2334,7 +2334,7 @@ function finish112101StepMode(){
   activateMathInput();
 }
 function update112101Controls(cleared){
-  const buttons=Array.from(document.querySelectorAll('#practiceScreen .actions .action'));
+  const buttons=Array.from(document.querySelectorAll('#practiceScreen .actions .practice-control-action'));
   if(buttons.length!==3)return;
   const [judge,step,back]=buttons;
   if(cleared){
