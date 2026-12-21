@@ -60,6 +60,20 @@ html,body{
   color:#245a91;
   text-shadow:0 1px 0 #fff;
   z-index:4;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-end;
+  gap:2px;
+}
+.version-date{
+  font-size:13px;
+  font-weight:700;
+  line-height:1.25;
+}
+.version-label{
+  font-size:15px;
+  font-weight:800;
+  line-height:1.25;
 }
 .student{
   position:absolute;
@@ -665,6 +679,19 @@ html,body{
   font-size:13px;
   color:#64748b;
   font-weight:700;
+}
+.header-right{
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:14px;
+  min-width:0;
+}
+.header-date{
+  color:#64748b;
+  font-size:13px;
+  font-weight:700;
+  white-space:nowrap;
 }
 .common-content{
   flex:1;
@@ -1314,7 +1341,7 @@ height: 46px;
 }
 </style></head><body>
 <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script><div class="stage-wrap"><main class="stage" id="stage" aria-label="数学LAB開始画面">
-<div class="version" id="versionDisplay"></div><div class="student" id="studentDisplay"></div><div class="app-title" id="appTitle"></div>
+<div class="version" id="versionDisplay"><span class="version-date" id="startDateDisplay"></span><span class="version-label" id="versionLabel"></span></div><div class="student" id="studentDisplay"></div><div class="app-title" id="appTitle"></div>
 <section class="menu" aria-label="メインメニュー">
 <button type="button" data-menu="問題演習"><span class="ico">✏️</span>問題演習</button>
 <button type="button" data-menu="検定に挑戦"><span class="ico">🏅</span>検定に挑戦</button>
@@ -1323,7 +1350,7 @@ height: 46px;
 </section><button class="settings" id="settings">⚙ 設定</button><div class="app-footer">©中原先生の数学部屋</div>
 
 <section class="common-screen" id="selectionScreen" aria-label="問題演習一覧">
-  <header class="common-header"><div class="common-student" id="selectionStudent"></div><h1>問題演習一覧</h1><div class="selection-page" id="selectionPage">1 / 1</div></header>
+  <header class="common-header"><div class="common-student" id="selectionStudent"></div><h1>問題演習一覧</h1><div class="header-right"><div class="selection-page" id="selectionPage">1 / 1</div><div class="header-date" id="selectionDateDisplay"></div></div></header>
   <main class="selection-content">
     <div class="selection-summary">
       <div class="selection-summary-label">問題を選んで取り組もう</div>
@@ -1348,7 +1375,7 @@ height: 46px;
   <footer class="app-footer">©中原先生の数学部屋</footer>
 </section>
 <section class="common-screen" id="practiceScreen" data-mode="practice" aria-label="問題演習">
-<header class="common-header"><div class="common-student" id="practiceStudent"></div><h1 id="practiceTitle"></h1><div></div></header>
+<header class="common-header"><div class="common-student" id="practiceStudent"></div><h1 id="practiceTitle"></h1><div class="header-date" id="practiceDateDisplay"></div></header>
 <section class="main">
     <div class="left">
       <div class="left-content">
@@ -1408,7 +1435,7 @@ height: 46px;
 <footer class="app-footer">©中原先生の数学部屋</footer>
 </section>
 <section class="common-screen record-screen" id="recordScreen" aria-label="学習記録">
-  <header class="common-header"><div class="common-student" id="recordStudent"></div><h1>学習記録</h1><div></div></header>
+  <header class="common-header"><div class="common-student" id="recordStudent"></div><h1>学習記録</h1><div class="header-date" id="recordDateDisplay"></div></header>
   <section class="record-content"><div class="record-columns">
     <section class="record-panel" aria-labelledby="recordPracticeTitle">
       <h2 class="record-panel-title" id="recordPracticeTitle"><span class="record-panel-title-text">問題演習の記録</span><span class="record-last-date" id="recordPracticeLastDate">最新取組日：—</span></h2>
@@ -1474,13 +1501,23 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.25'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.26'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
+function formatJapaneseDate(){
+ const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
+ const values=Object.fromEntries(parts.filter(part=>part.type!=='literal').map(part=>[part.type,part.value]));
+ return values.era+values.year+'年'+values.month+'月'+values.day+'日('+values.weekday+')';
+}
+function updateHeaderDates(){
+ const date=formatJapaneseDate();
+ ['startDateDisplay','selectionDateDisplay','practiceDateDisplay','recordDateDisplay'].forEach(id=>{const element=$(id);if(element)element.textContent=date;});
+}
 function applyAppConfig(){
  document.title=APP_CONFIG.appName+'｜'+APP_CONFIG.materialId;
  $('appTitle').textContent=APP_CONFIG.materialId+'　'+APP_CONFIG.materialName;
  $('practiceTitle').textContent=APP_CONFIG.materialId+'　'+APP_CONFIG.materialName;
- $('versionDisplay').textContent=APP_CONFIG.version;
+ $('versionLabel').textContent=APP_CONFIG.version;
+ updateHeaderDates();
  $('appMaterialId').textContent=APP_CONFIG.materialId;
  $('appMaterialName').textContent=APP_CONFIG.materialName;
  $('appVersion').textContent=APP_CONFIG.version;
