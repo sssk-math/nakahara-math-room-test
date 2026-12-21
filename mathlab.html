@@ -1331,9 +1331,6 @@ height: 46px;
 
 #practiceScreen[data-mode="practice"] .timer-frame{filter:grayscale(1);opacity:.55;background:#f1f3f5;}
 .header-date{text-align:right;}
-#practiceScreen .exam-control-button{display:none;}
-#practiceScreen[data-exam-entry="true"] .actions .practice-control-action{display:none;}
-#practiceScreen[data-exam-entry="true"] .actions .exam-control-button{display:flex;}
 #practiceScreen[data-mode="practice"] .right{grid-template-rows:52px 237px 187px 46px;align-content:start;}
 @keyframes blink { to { visibility: hidden; } }
 .right {
@@ -1430,12 +1427,9 @@ height: 46px;
       </section>
 
       <section class="actions">
-        <button type="button" class="action primary-action practice-control-action" id="judgeDerivationButton">判定</button>
-        <div class="action practice-control-action">消す</div>
-        <div class="action practice-control-action">全消去</div>
-        <button type="button" class="action primary-action exam-control-button" id="examStartButton">開始</button>
-        <button type="button" class="action step-action exam-control-button" id="examLatestButton">直近</button>
-        <button type="button" class="action exam-control-button" id="examBackButton">戻る</button>
+        <button type="button" class="action primary-action" id="judgeDerivationButton">判定</button>
+        <button type="button" class="action step-action" id="stepControlButton">途中式</button>
+        <button type="button" class="action" id="backControlButton">戻る</button>
       </section>
     </aside>
   </section>
@@ -1508,7 +1502,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.30'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.31'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2178,14 +2172,16 @@ function initMathInput(){
     key.addEventListener('click',switchPad);
     key.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();switchPad();}});
   });
-  const actionButtons=Array.from(document.querySelectorAll('#practiceScreen .actions .practice-control-action'));
   const judgeButton=$('judgeDerivationButton');
+  const stepButton=$('stepControlButton');
+  const backButton=$('backControlButton');
   judgeButton.addEventListener('click',()=>{
+    if($('practiceScreen').dataset.examEntry==='true')return;
     judgeCurrentDerivationStage();
     if(currentView==='practice'&&!(IS_112101&&materialQuestionLocked))activateMathInput();
   });
-  actionButtons[1].setAttribute('role','button');actionButtons[1].setAttribute('tabindex','0');
-  actionButtons[1].addEventListener('click',()=>{
+  stepButton.addEventListener('click',()=>{
+    if($('practiceScreen').dataset.examEntry==='true')return;
     if(IS_112101){
       if(materialQuestionLocked){advance112101Question();return;}
       if(materialStepMode){activateMathInput();deleteMathAtCursor(true);return;}
@@ -2195,8 +2191,8 @@ function initMathInput(){
     }
     activateMathInput();deleteMathAtCursor(true);
   });
-  actionButtons[2].setAttribute('role','button');actionButtons[2].setAttribute('tabindex','0');
-  actionButtons[2].addEventListener('click',()=>{
+  backButton.addEventListener('click',()=>{
+    if($('practiceScreen').dataset.examEntry==='true'){showView('start');return;}
     if(IS_112101){leave112101Question();return;}
     activateMathInput();clearMathInput();
   });
@@ -2221,7 +2217,10 @@ function showView(view, mode='practice'){
   if(view!=='practice')delete $('practiceScreen').dataset.examEntry;
   if(view==='practice'){
     $('practiceScreen').dataset.mode=mode;
+    if(mode==='exam')$('practiceScreen').dataset.examEntry='true';
+    else delete $('practiceScreen').dataset.examEntry;
     if(currentView!=='practice')resetDerivation();
+    setExamEntryControls(mode==='exam');
   }
   currentView=view;
   $('stage').dataset.view=view;
@@ -2238,8 +2237,7 @@ function updateCommonStudent(id){
   el.textContent=no==='9999'?'9999　MathLAB MASTER':no[0]+'年'+no[1]+'組'+no.slice(2)+'番'+(name?'　'+name:'');
 }
 document.querySelector('[data-menu="問題演習"]').addEventListener('click',()=>showView('selection'));
-document.querySelector('[data-menu="検定に挑戦"]').addEventListener('click',()=>{showView('practice','exam');$('practiceScreen').dataset.examEntry='true';});
-$('examBackButton').addEventListener('click',()=>{delete $('practiceScreen').dataset.examEntry;showView('start');});
+document.querySelector('[data-menu="検定に挑戦"]').addEventListener('click',()=>showView('practice','exam'));
 document.querySelector('[data-menu="学習記録"]').addEventListener('click',()=>{renderLearningRecords();showView('records')});
 // 演習問題一覧：教材JSが生成した問題データと出題順を共通HTMLで保存・復元する。
 const QUESTIONS_PER_ROUND=100;
@@ -2333,10 +2331,20 @@ function finish112101StepMode(){
   $('derivationHintFormula').textContent='';
   activateMathInput();
 }
+function setExamEntryControls(isExam){
+  const judge=$('judgeDerivationButton'),step=$('stepControlButton'),back=$('backControlButton');
+  if(isExam){
+    judge.textContent='開始';judge.className='action primary-action';
+    step.textContent='直近';step.className='action step-action';
+    back.textContent='戻る';back.className='action';
+  }else{
+    judge.textContent='判定';judge.className='action primary-action';
+    step.textContent='途中式';step.className='action step-action';
+    back.textContent='戻る';back.className='action';
+  }
+}
 function update112101Controls(cleared){
-  const buttons=Array.from(document.querySelectorAll('#practiceScreen .actions .practice-control-action'));
-  if(buttons.length!==3)return;
-  const [judge,step,back]=buttons;
+  const judge=$('judgeDerivationButton'),step=$('stepControlButton'),back=$('backControlButton');
   if(cleared){
     judge.textContent='終了';judge.disabled=true;judge.setAttribute('aria-disabled','true');judge.className='action';
     step.textContent='次へ';step.className='action primary-action';step.setAttribute('aria-disabled','false');
