@@ -1572,7 +1572,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.46'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.47'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2912,15 +2912,12 @@ $('stepControlButton').addEventListener('click',()=>{if($('practiceScreen').data
 function examShowAbortConfirmation(){
  if(!examIsActive())return;
  let dialog=$('examAbortDialog');if(dialog)dialog.remove();
- dialog=document.createElement('dialog');dialog.id='examAbortDialog';
- dialog.style.cssText='border:0;border-radius:18px;padding:26px 28px;max-width:480px;width:calc(100% - 36px);color:#173f68;box-shadow:0 14px 45px #12395c55;';
+ dialog=document.createElement('dialog');dialog.id='examAbortDialog';dialog.className='reset-confirm-panel';
  const heading=document.createElement('h2');heading.textContent='検定を中断しますか？';
- heading.style.cssText='margin:0 0 14px;text-align:center;';
  const message=document.createElement('p');message.textContent='検定を中断すると、今回の結果は記録されません。';
- message.style.cssText='margin:0;text-align:center;line-height:1.8;';
- const actions=document.createElement('div');actions.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px;';
- const cancel=document.createElement('button');cancel.type='button';cancel.textContent='キャンセル';cancel.className='action';
- const abort=document.createElement('button');abort.type='button';abort.textContent='中断する';abort.className='action primary-action';
+ const actions=document.createElement('div');actions.className='reset-confirm-actions';
+ const cancel=document.createElement('button');cancel.type='button';cancel.textContent='キャンセル';cancel.className='reset-cancel';
+ const abort=document.createElement('button');abort.type='button';abort.textContent='中断する';abort.className='reset-confirm-execute';
  cancel.addEventListener('click',()=>{dialog.close();dialog.remove();});
  abort.addEventListener('click',()=>{
   dialog.close();dialog.remove();
