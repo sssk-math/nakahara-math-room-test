@@ -1598,7 +1598,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.08'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.09'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2563,7 +2563,7 @@ function show112101IntermediateExpression(){
 }
 function render112101Question(){
   if(!IS_112101||!materialQuestion)return;
-  $('practiceScreen').querySelector('.question-label').textContent='問題 '+String(materialQuestionIndex+1).padStart(3,'0');
+  $('practiceScreen').querySelector('.question-label').textContent=examRuntime.active?'第 '+(materialQuestionIndex+1)+' 問／全 10 問':'問題 '+String(materialQuestionIndex+1).padStart(3,'0');
   const questionFormula=$('practiceScreen').querySelector('.question-formula');
   questionFormula.textContent='\\('+window.MathLabMaterial.getQuestionLabel(materialQuestion)+'\\)';
   typesetMathIn([questionFormula]);
@@ -2930,7 +2930,7 @@ function examBuildResult(resultType){
 }
 function examFinish(resultType){
  if(!examRuntime.active||examRuntime.finished)return;
- examRuntime.finished=true;examRuntime.active=false;examStopTimer();
+ examRuntime.finished=true;examRuntime.active=false;examStopTimer();$('practiceScreen').querySelector('.question-label').textContent='検定終了';
  examRuntime.rowDeadline=0;
  const result=examBuildResult(resultType),elapsedTime=Math.max(0,Date.now()-examRuntime.startedAt);examRuntime.lastResult=result;
  const data=loadLearningData(),old=data.exam.summary||{},examCount=nonNegativeNumber(old.examCount??old.attemptCount)+1;
@@ -2975,7 +2975,7 @@ showLatestExamResult=function(result){if(result&&Array.isArray(result.questions)
 $('judgeDerivationButton').addEventListener('click',()=>{if($('practiceScreen').dataset.examEntry==='true')start112101Exam();});
 document.querySelector('[data-menu="検定に挑戦"]').addEventListener('click',()=>{
  if(!IS_112101)return;
- $('practiceScreen').querySelector('.question-label').textContent='検定';
+ $('practiceScreen').querySelector('.question-label').textContent='第 - 問／全 10 問';
  $('practiceScreen').querySelector('.question-formula').textContent='';
  $('derivationHintHeading').textContent='検定に挑戦';
  $('derivationHintBody').textContent='全10問に挑戦しよう。制限時間は5分です。「開始」を押すと検定が始まります。';
