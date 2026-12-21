@@ -268,6 +268,9 @@ html,body{
   color:#607b91;
   margin:5px 0 0;
 }
+#regDescription{
+  font-size:17px;
+}
 .primary{
   margin-top:16px;
   width:100%;
@@ -1484,9 +1487,9 @@ height: 46px;
     <div class="record-actions"><button class="record-result-button" id="recordLatestResult" type="button" disabled>直近の検定結果を見る</button><button class="record-back-button" id="recordBack" type="button">戻る</button></div>
   </section><footer class="app-footer">©中原先生の数学部屋</footer>
 </section>
-<div class="shade" id="registration"><section class="panel" role="dialog" aria-modal="true" aria-labelledby="regTitle"><h1 id="regTitle">数学LABのメンバーになろう！</h1><p class="hint" id="regDescription">きみの生徒番号とニックネームを登録しよう</p>
+<div class="shade" id="registration"><section class="panel" role="dialog" aria-modal="true" aria-labelledby="regTitle"><h1 id="regTitle">数学LABのメンバーになろう！</h1><p class="hint" id="regDescription">数学LABに君の情報を登録しよう！</p>
 <form id="regForm"><div class="field"><label for="studentNo">生徒番号（必須）</label><input id="studentNo" inputmode="numeric" maxlength="4" pattern="(?:[1-3][1-5](?:0[1-9]|[12][0-9]|3[0-5])|9999)" placeholder="例：1年2組34番→「1234」と入力" required><p class="hint">学年：1～3、組：1～5、番号：01～35。</p></div>
-<div class="field"><label for="nickname">ニックネーム（任意）</label><input id="nickname" maxlength="20" placeholder="例：ピタゴラ"><p class="hint" id="nicknameHint"></p></div><button class="primary" type="submit">登録して始める</button><div class="error" id="error"></div><p class="hint">ニックネームは後から設定画面で変更できます。</p></form></section></div>
+<div class="field"><label for="nickname">ニックネーム（任意）</label><input id="nickname" maxlength="20" placeholder="例：ピタゴラ"><p class="hint" id="nicknameHint"></p></div><button class="primary" type="submit">登録して始める</button><div class="error" id="error"></div><p class="hint"></p></form></section></div>
 <div class="shade" id="settingsScreen" style="display:none"><section class="settings-panel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
 <h1 id="settingsTitle">設定</h1>
 <form id="settingsForm">
@@ -1552,7 +1555,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.43'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.44'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -1589,7 +1592,7 @@ document.addEventListener('DOMContentLoaded',()=>typesetMathIn([$('keypadAPage')
 applyAppConfig();let editing=false;
 
 function isValidStudentNo(no){return /^(?:[1-3][1-5](?:0[1-9]|[12][0-9]|3[0-5])|9999)$/.test(no)}
-function updateNicknameField(){const isTeacher=$('studentNo').value.trim()==='9999',wasTeacher=$('nickname').disabled;if(isTeacher){$('nickname').value='MathLAB MASTER';$('nickname').disabled=true;}else{$('nickname').disabled=false;if(wasTeacher&&$('nickname').value==='MathLAB MASTER')$('nickname').value='';}$('nicknameHint').textContent=isTeacher?'MathLAB MASTERのニックネームは「MathLAB MASTER」に固定されます。':'ニックネームは任意です。';}
+function updateNicknameField(){const isTeacher=$('studentNo').value.trim()==='9999',wasTeacher=$('nickname').disabled;if(isTeacher){$('nickname').value='MathLAB MASTER';$('nickname').disabled=true;}else{$('nickname').disabled=false;if(wasTeacher&&$('nickname').value==='MathLAB MASTER')$('nickname').value='';}$('nicknameHint').textContent=isTeacher?'MathLAB MASTERのニックネームは「MathLAB MASTER」に固定されます。':'ニックネームは後からでもOK！';}
 function displayStudent(){const no=localStorage.getItem(KEY_NO);const box=$('studentDisplay');box.replaceChildren();if(!no)return;const line1=document.createElement('div');line1.className='line1';const line2=document.createElement('div');line2.className='line2';if(no==='9999'){line1.textContent='9999';line2.textContent='MathLAB MASTER'}else{line1.textContent=`${no[0]}年${no[1]}組${no.slice(2)}番`;line2.textContent=localStorage.getItem(KEY_NAME)||('LABメンバー'+no)}box.append(line1,line2)}
 function openReg(isEdit=false){editing=isEdit;$('registration').style.display='grid';$('regTitle').textContent=isEdit?'生徒情報を変更':'数学LABのメンバーになろう！';$('studentNo').value=localStorage.getItem(KEY_NO)||'';$('nickname').value=localStorage.getItem(KEY_NAME)||'';$('error').textContent='';updateNicknameField();$('studentNo').focus()}
 function closeReg(){$('registration').style.display='none';displayStudent()}
