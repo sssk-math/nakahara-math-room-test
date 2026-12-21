@@ -1572,7 +1572,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.01'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.02'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2351,7 +2351,14 @@ function initMathInput(){
     if(IS_112101){
       if(materialQuestionLocked){leave112101Question();return;}
       if(!materialInputStarted&&!materialStepControlsActive){leave112101Question();return;}
-      activateMathInput();clearMathInput();update112101Controls(false);return;
+      // 全消去後も、全消去前の操作モードに応じた2番目のボタンを維持する。
+      const keepStepControls=materialStepControlsActive;
+      activateMathInput();
+      clearMathInput();
+      materialInputStarted=true;
+      materialStepControlsActive=keepStepControls;
+      update112101Controls(false);
+      return;
     }
     activateMathInput();clearMathInput();
   });
