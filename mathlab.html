@@ -1433,8 +1433,8 @@ height: 46px;
         <button type="button" class="action primary-action practice-control-action" id="judgeDerivationButton">判定</button>
         <div class="action practice-control-action">消す</div>
         <div class="action practice-control-action">全消去</div>
-        <button type="button" class="action exam-control-button" id="examStartButton">開始</button>
-        <button type="button" class="action exam-control-button" id="examLatestButton">直近</button>
+        <button type="button" class="action primary-action exam-control-button" id="examStartButton">開始</button>
+        <button type="button" class="action step-action exam-control-button" id="examLatestButton">直近</button>
         <button type="button" class="action exam-control-button" id="examBackButton">戻る</button>
       </section>
     </aside>
@@ -1508,7 +1508,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.29'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.30'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
