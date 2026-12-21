@@ -1349,6 +1349,7 @@ height: 46px;
 .reset-panel{width:520px;max-width:100%;padding:26px 30px;background:#fffdf7;border:3px solid #fff;border-radius:20px;box-shadow:0 14px 45px #12395c66;color:#214c70}
 .reset-panel h2{margin:0 0 10px;text-align:center;color:#164f88;font-size:24px}
 .reset-caption{margin:0 0 18px;text-align:center;color:#607b91;font-size:14px}
+.reset-status{min-height:20px;margin:0 0 8px;text-align:center;color:#245a80;font-size:14px;font-weight:800}
 .reset-material{margin:0 0 18px;padding:12px 14px;border:1px solid #b9cfe3;border-radius:10px;background:#f3f8fc;font-weight:800;text-align:center}
 .reset-action-row{display:grid;grid-template-columns:1fr 120px;align-items:center;gap:12px;margin:12px 0;padding:12px 14px;border:1px solid #d6e2ed;border-radius:10px;background:#fff}
 .reset-action-row strong{font-size:17px}
@@ -1513,6 +1514,7 @@ height: 46px;
   <section class="reset-panel" role="dialog" aria-modal="true" aria-labelledby="resetTitle">
     <h2 id="resetTitle">学習記録の初期化</h2>
     <p class="reset-caption">先生用メニュー</p>
+    <p class="reset-status" id="resetStatus" role="status" aria-live="polite"></p>
     <div class="reset-material" id="resetMaterialLabel"></div>
     <div class="reset-action-row"><strong>問題演習の記録</strong><button type="button" class="reset-danger" data-reset-scope="practice">初期化</button></div>
     <div class="reset-action-row"><strong>検定の記録</strong><button type="button" class="reset-danger" data-reset-scope="exam">初期化</button></div>
@@ -1610,7 +1612,7 @@ function openSettings(){
 function closeSettings(){$('settingsScreen').style.display='none';displayStudent()}
 $('settings').addEventListener('click',openSettings);
 function closeAppInfo(){$('appInfoOverlay').classList.remove('open');$('appInfoOverlay').setAttribute('aria-hidden','true');$('appInfoToggle').setAttribute('aria-expanded','false');}
-$('appInfoToggle').addEventListener('click',()=>{$('appInfoOverlay').classList.add('open');$('appInfoOverlay').setAttribute('aria-hidden','false');$('appInfoToggle').setAttribute('aria-expanded','true');});
+$('appInfoToggle').addEventListener('click',()=>{$('appInfoCreator').classList.toggle('is-teacher',localStorage.getItem(KEY_NO)==='9999');$('appInfoOverlay').classList.add('open');$('appInfoOverlay').setAttribute('aria-hidden','false');$('appInfoToggle').setAttribute('aria-expanded','true');});
 $('appInfoOverlay').addEventListener('click',e=>{if(e.target===$('appInfoOverlay'))closeAppInfo();});
 $('appInfoPanel').addEventListener('click',e=>e.stopPropagation());
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('appInfoOverlay').classList.contains('open'))closeAppInfo();});
@@ -1672,7 +1674,8 @@ function saveExamData(summary,latestResult){
 let pendingResetScope=null;
 function openResetWindow(){
   if(localStorage.getItem(KEY_NO)!=='9999')return;
-  if(materialId==='000000'){toast('初期化する教材を開いてください。');return;}
+  if(materialId==='000000')return;
+  $('resetStatus').textContent='';
   $('resetMaterialLabel').textContent=APP_CONFIG.materialId+'　'+APP_CONFIG.materialName;
   $('resetOverlay').classList.add('open');
   $('resetOverlay').setAttribute('aria-hidden','false');
@@ -1697,7 +1700,7 @@ function askResetConfirmation(scope){
   $('resetConfirmOverlay').setAttribute('aria-hidden','false');
 }
 function executeLearningDataReset(){
-  if(localStorage.getItem(KEY_NO)!=='9999'){closeResetWindow();toast('先生用アカウントでのみ実行できます。');return;}
+  if(localStorage.getItem(KEY_NO)!=='9999'){closeResetWindow();return;}
   if(materialId==='000000'||!pendingResetScope)return;
   const data=loadLearningData(),empty=emptyLearningData();
   if(pendingResetScope==='practice'){
@@ -1706,11 +1709,11 @@ function executeLearningDataReset(){
   }else if(pendingResetScope==='exam'){
     data.exam=empty.exam;
   }else return;
-  if(!saveLearningData(data)){toast('初期化に失敗しました。保存容量を確認してください。');closeResetConfirmation();return;}
+  if(!saveLearningData(data)){$('resetStatus').textContent='初期化に失敗しました。保存容量を確認してください。';closeResetConfirmation();return;}
   const completedScope=pendingResetScope;
   closeResetConfirmation();
   if(currentView==='records')renderLearningRecords();
-  toast(completedScope==='practice'?'問題演習の記録を初期化しました。':'検定の記録を初期化しました。');
+  $('resetStatus').textContent=completedScope==='practice'?'問題演習の記録を初期化しました。':'検定の記録を初期化しました。';
 }
 $('appInfoCreator').addEventListener('click',()=>{
   if(localStorage.getItem(KEY_NO)!=='9999')return;
