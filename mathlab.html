@@ -1460,7 +1460,7 @@ let materialConfig=null;
 if(materialId!=='000000'){
   await new Promise((resolve,reject)=>{
     const script=document.createElement('script');
-    script.src='./'+materialId+'_mathlab.js?v=3.22';
+    script.src='./'+materialId+'_mathlab.js?v=3.23';
     script.onload=resolve;
     script.onerror=()=>reject(new Error('教材JSを読み込めません: '+script.src));
     document.head.appendChild(script);
@@ -1470,7 +1470,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.22'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.23'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function applyAppConfig(){
  document.title=APP_CONFIG.appName+'｜'+APP_CONFIG.materialId;
@@ -2253,7 +2253,7 @@ function getRoundProblemStatus(currentRound,questionId){
   return PROBLEM_STATUS.UNTOUCHED;
 }
 function getMaterialAnswerText(){return mathInputSides.right.root.map(node=>node.type==='char'?node.value:'').join('').trim();}
-function getMaterialStepText(){return mathInputSides.left.root.map(node=>node.type==='char'?node.value:'').join('').trim();}
+function getMaterialStepText(){return mathInputSides.right.root.map(node=>node.type==='char'?node.value:'').join('').trim();}
 function start112101StepMode(force=false){
   if(!IS_112101||materialQuestionLocked)return;
   if(!force&&getMaterialAnswerText().length>0){activateMathInput();deleteMathAtCursor(true);return;}
@@ -2262,8 +2262,8 @@ function start112101StepMode(force=false){
   mathInputSides.right.root=[];mathInputSides.right.path=[0];
   $('practiceScreen').dataset.inputMode='calculation';
   $('practiceScreen').classList.add('has-equals');
-  answerEditor.style.pointerEvents='none';answerEditor.style.opacity='.45';
-  mathInputState.activeSide='left';
+  answerEditor.style.pointerEvents='auto';answerEditor.style.opacity='1';
+  mathInputState.activeSide='right';
   renderMathInput();
   $('derivationHintHeading').textContent='途中式を入力しよう';
   $('derivationHintBody').textContent='符号に注意して、途中式を入力しよう。正解すると答えの入力に進みます。';
@@ -2275,7 +2275,7 @@ function finish112101StepMode(){
   $('practiceScreen').dataset.inputMode='calculation';
   $('practiceScreen').classList.add('has-equals');
   answerEditor.style.pointerEvents='auto';answerEditor.style.opacity='1';
-  mathInputSides.left.root=[];mathInputSides.left.path=[0];
+  mathInputSides.right.root=[];mathInputSides.right.path=[0];
   mathInputState.activeSide='right';
   renderMathInput();
   $('derivationHintHeading').textContent='途中式は正解！';
@@ -2349,7 +2349,7 @@ function judge112101Answer(){
     if(!expression){materialJudging=false;showDerivationFeedback('途中式を入力してから判定しよう。');return;}
     const expected=window.MathLabMaterial.getIntermediateExpression(materialQuestion).replace(/\s/g,'');
     const correct=expression.replace(/\s/g,'')===expected;
-    derivationNotebookEntries.push({leftTex:'',rightTex:mathListToTex(mathInputSides.left.root),hasEquals:false,hasFraction:false,correct,stageIndex:0,mode:'calculation'});
+    derivationNotebookEntries.push({leftTex:'',rightTex:mathListToTex(mathInputSides.right.root),hasEquals:false,hasFraction:false,correct,stageIndex:0,mode:'calculation'});
     renderDerivationNotebook();
     if(!correct){
       materialIncorrectCount++;save112101Progress(false);
