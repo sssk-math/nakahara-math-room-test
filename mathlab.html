@@ -1503,7 +1503,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.37'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.38'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2749,6 +2749,15 @@ function examShowReview(result){
 const originalShowLatestExamResult=showLatestExamResult;
 showLatestExamResult=function(result){if(result&&Array.isArray(result.questions)){examShowReview(result);return;}return originalShowLatestExamResult(result);};
 $('judgeDerivationButton').addEventListener('click',()=>{if($('practiceScreen').dataset.examEntry==='true')start112101Exam();});
+document.querySelector('[data-menu="検定に挑戦"]').addEventListener('click',()=>{
+ if(!IS_112101)return;
+ $('practiceScreen').querySelector('.question-label').textContent='検定';
+ $('practiceScreen').querySelector('.question-formula').textContent='';
+ $('derivationHintHeading').textContent='検定に挑戦';
+ $('derivationHintBody').textContent='全10問に挑戦しよう。制限時間は5分です。「開始」を押すと検定が始まります。';
+ $('derivationHintFormula').textContent='';
+ typesetMathIn([$('derivationHintBody'),$('derivationHintFormula')]);
+});
 $('stepControlButton').addEventListener('click',()=>{if($('practiceScreen').dataset.examEntry==='true'){const result=loadLearningData().exam.history;if(result)examShowReview(result);else toast('直近の検定結果はありません。');}});
 $('backControlButton').addEventListener('click',()=>{if(examIsActive()){examStopTimer();examRuntime.active=false;examRuntime.finished=true;showView('start');}});
 $('backControlButton').addEventListener('click',event=>{if(examIsActive()){event.preventDefault();event.stopImmediatePropagation();examStopTimer();examRuntime.active=false;examRuntime.finished=true;showView('start');}},true);
