@@ -1340,6 +1340,31 @@ height: 46px;
   row-gap: 6px;
   min-width: 0;
 }
+
+/* 先生用リセット機能 */
+.app-info-creator{border:0;padding:0;background:transparent;color:inherit;font:inherit;font-weight:800;cursor:default}
+.app-info-creator.is-teacher{color:#1767a8;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.reset-overlay{position:absolute;inset:0;z-index:25;display:none;place-items:center;padding:20px;background:#102f4f99}
+.reset-overlay.open{display:grid}
+.reset-panel{width:520px;max-width:100%;padding:26px 30px;background:#fffdf7;border:3px solid #fff;border-radius:20px;box-shadow:0 14px 45px #12395c66;color:#214c70}
+.reset-panel h2{margin:0 0 10px;text-align:center;color:#164f88;font-size:24px}
+.reset-caption{margin:0 0 18px;text-align:center;color:#607b91;font-size:14px}
+.reset-material{margin:0 0 18px;padding:12px 14px;border:1px solid #b9cfe3;border-radius:10px;background:#f3f8fc;font-weight:800;text-align:center}
+.reset-action-row{display:grid;grid-template-columns:1fr 120px;align-items:center;gap:12px;margin:12px 0;padding:12px 14px;border:1px solid #d6e2ed;border-radius:10px;background:#fff}
+.reset-action-row strong{font-size:17px}
+.reset-action-row button,.reset-confirm-actions button,.reset-close{height:42px;border-radius:9px;font-size:15px;font-weight:800;cursor:pointer}
+.reset-danger{border:0;background:#b83b3b;color:#fff}
+.reset-close{display:block;width:180px;margin:20px auto 0;border:2px solid #8fb5d1;background:#f4f9fd;color:#245a80}
+.reset-confirm-panel{width:460px;max-width:100%;padding:26px 28px;background:#fff;border:3px solid #f2c5c5;border-radius:18px;box-shadow:0 14px 45px #12395c66;color:#214c70;text-align:center}
+.reset-confirm-panel h2{margin:0 0 12px;color:#a52e2e;font-size:22px}
+.reset-confirm-panel p{margin:8px 0;line-height:1.7}
+.reset-confirm-target{margin:14px 0;padding:12px;border-radius:9px;background:#fff2f2;font-weight:850;color:#8d2525}
+.reset-confirm-actions{display:flex;justify-content:center;gap:12px;margin-top:20px}
+.reset-confirm-actions button{min-width:140px;padding:0 16px}
+.reset-cancel{border:2px solid #8fb5d1;background:#f4f9fd;color:#245a80}
+.reset-confirm-execute{border:0;background:#b83b3b;color:#fff}
+@media(max-width:600px){.reset-panel{padding:20px 16px}.reset-action-row{grid-template-columns:1fr 105px;padding:10px}.reset-panel h2{font-size:21px}}
+
 </style></head><body>
 <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script><div class="stage-wrap"><main class="stage" id="stage" aria-label="数学LAB開始画面">
 <div class="version" id="versionDisplay"><span class="version-date" id="startDateDisplay"></span><span class="version-label" id="versionLabel"></span></div><div class="student" id="studentDisplay"></div><div class="app-title" id="appTitle"></div>
@@ -1479,9 +1504,32 @@ height: 46px;
 <div class="app-info-row"><strong>教材番号</strong><span id="appMaterialId"></span></div>
 <div class="app-info-row"><strong>教材名</strong><span id="appMaterialName"></span></div>
 <div class="app-info-row"><strong>バージョン</strong><span id="appVersion"></span></div>
-<div class="app-info-row"><strong>制作者</strong><span>中原先生</span></div>
+<div class="app-info-row"><strong>制作者</strong><span><button type="button" class="app-info-creator" id="appInfoCreator">中原先生</button></span></div>
 <div class="app-info-row"><strong>著作権</strong><span>©中原先生の数学部屋</span></div>
 </section>
+</div>
+
+<div class="reset-overlay" id="resetOverlay" aria-hidden="true">
+  <section class="reset-panel" role="dialog" aria-modal="true" aria-labelledby="resetTitle">
+    <h2 id="resetTitle">学習記録の初期化</h2>
+    <p class="reset-caption">先生用メニュー</p>
+    <div class="reset-material" id="resetMaterialLabel"></div>
+    <div class="reset-action-row"><strong>問題演習の記録</strong><button type="button" class="reset-danger" data-reset-scope="practice">初期化</button></div>
+    <div class="reset-action-row"><strong>検定の記録</strong><button type="button" class="reset-danger" data-reset-scope="exam">初期化</button></div>
+    <button type="button" class="reset-close" id="resetClose">閉じる</button>
+  </section>
+</div>
+<div class="reset-overlay" id="resetConfirmOverlay" aria-hidden="true">
+  <section class="reset-confirm-panel" role="alertdialog" aria-modal="true" aria-labelledby="resetConfirmTitle">
+    <h2 id="resetConfirmTitle">初期化の確認</h2>
+    <p>次の学習記録をすべて初期化します。</p>
+    <div class="reset-confirm-target" id="resetConfirmTarget"></div>
+    <p>この操作は元に戻せません。実行してよろしいですか？</p>
+    <div class="reset-confirm-actions">
+      <button type="button" class="reset-cancel" id="resetCancel">キャンセル</button>
+      <button type="button" class="reset-confirm-execute" id="resetExecute">初期化する</button>
+    </div>
+  </section>
 </div>
 
 </main></div>
@@ -1503,7 +1551,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.40'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.41'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -1613,11 +1661,75 @@ function saveRoundData(currentRound,roundRecords){
   if(roundRecords!==undefined)data.round.roundRecords=Array.isArray(roundRecords)?roundRecords.filter(isPlainObject):data.round.roundRecords;
   data.round.lastUpdated=new Date().toISOString();return saveLearningData(data);
 }
+
 function saveExamData(summary,latestResult){
   const data=loadLearningData();if(isPlainObject(summary))data.exam.summary={...data.exam.summary,...summary};
   if(latestResult!==undefined)data.exam.history=isPlainObject(latestResult)?latestResult:null;
   data.exam.lastUpdated=new Date().toISOString();return saveLearningData(data);
 }
+
+/* 先生用：教材単位で問題演習・検定の記録を個別初期化する。 */
+let pendingResetScope=null;
+function openResetWindow(){
+  if(localStorage.getItem(KEY_NO)!=='9999')return;
+  if(materialId==='000000'){toast('初期化する教材を開いてください。');return;}
+  $('resetMaterialLabel').textContent=APP_CONFIG.materialId+'　'+APP_CONFIG.materialName;
+  $('resetOverlay').classList.add('open');
+  $('resetOverlay').setAttribute('aria-hidden','false');
+}
+function closeResetWindow(){
+  $('resetOverlay').classList.remove('open');
+  $('resetOverlay').setAttribute('aria-hidden','true');
+  closeResetConfirmation();
+}
+function closeResetConfirmation(){
+  $('resetConfirmOverlay').classList.remove('open');
+  $('resetConfirmOverlay').setAttribute('aria-hidden','true');
+  pendingResetScope=null;
+}
+function askResetConfirmation(scope){
+  if(localStorage.getItem(KEY_NO)!=='9999'||materialId==='000000')return;
+  if(scope!=='practice'&&scope!=='exam')return;
+  pendingResetScope=scope;
+  const label=scope==='practice'?'問題演習の記録（現在の進捗・現在の周回・過去の周回履歴すべて）':'検定の記録（検定回数・成績・直近の検定結果すべて）';
+  $('resetConfirmTarget').textContent=APP_CONFIG.materialId+' '+APP_CONFIG.materialName+'：'+label;
+  $('resetConfirmOverlay').classList.add('open');
+  $('resetConfirmOverlay').setAttribute('aria-hidden','false');
+}
+function executeLearningDataReset(){
+  if(localStorage.getItem(KEY_NO)!=='9999'){closeResetWindow();toast('先生用アカウントでのみ実行できます。');return;}
+  if(materialId==='000000'||!pendingResetScope)return;
+  const data=loadLearningData(),empty=emptyLearningData();
+  if(pendingResetScope==='practice'){
+    data.practice=empty.practice;
+    data.round=empty.round;
+  }else if(pendingResetScope==='exam'){
+    data.exam=empty.exam;
+  }else return;
+  if(!saveLearningData(data)){toast('初期化に失敗しました。保存容量を確認してください。');closeResetConfirmation();return;}
+  const completedScope=pendingResetScope;
+  closeResetConfirmation();
+  if(currentView==='records')renderLearningRecords();
+  toast(completedScope==='practice'?'問題演習の記録を初期化しました。':'検定の記録を初期化しました。');
+}
+$('appInfoCreator').addEventListener('click',()=>{
+  if(localStorage.getItem(KEY_NO)!=='9999')return;
+  $('appInfoCreator').classList.add('is-teacher');
+  openResetWindow();
+});
+$('appInfoCreator').classList.toggle('is-teacher',localStorage.getItem(KEY_NO)==='9999');
+document.querySelectorAll('[data-reset-scope]').forEach(button=>button.addEventListener('click',()=>askResetConfirmation(button.dataset.resetScope)));
+$('resetClose').addEventListener('click',closeResetWindow);
+$('resetCancel').addEventListener('click',closeResetConfirmation);
+$('resetExecute').addEventListener('click',executeLearningDataReset);
+$('resetOverlay').addEventListener('click',event=>{if(event.target===$('resetOverlay'))closeResetWindow();});
+$('resetConfirmOverlay').addEventListener('click',event=>{if(event.target===$('resetConfirmOverlay'))closeResetConfirmation();});
+document.addEventListener('keydown',event=>{
+  if(event.key!=='Escape')return;
+  if($('resetConfirmOverlay').classList.contains('open'))closeResetConfirmation();
+  else if($('resetOverlay').classList.contains('open'))closeResetWindow();
+});
+
 
 /* 数式入力エンジン：文字列ではなく、分数・根号を含むノード構造で管理する。 */
 const answerEditor = $('answerEditor');
