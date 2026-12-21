@@ -1460,7 +1460,7 @@ let materialConfig=null;
 if(materialId!=='000000'){
   await new Promise((resolve,reject)=>{
     const script=document.createElement('script');
-    script.src='./'+materialId+'_mathlab.js?v=3.18';
+    script.src='./'+materialId+'_mathlab.js?v=3.19';
     script.onload=resolve;
     script.onerror=()=>reject(new Error('教材JSを読み込めません: '+script.src));
     document.head.appendChild(script);
@@ -1470,7 +1470,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.18'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.19'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function applyAppConfig(){
  document.title=APP_CONFIG.appName+'｜'+APP_CONFIG.materialId;
@@ -2253,9 +2253,9 @@ function getRoundProblemStatus(currentRound,questionId){
 }
 function getMaterialAnswerText(){return mathInputSides.right.root.map(node=>node.type==='char'?node.value:'').join('').trim();}
 function getMaterialStepText(){return mathInputSides.left.root.map(node=>node.type==='char'?node.value:'').join('').trim();}
-function start112101StepMode(){
+function start112101StepMode(force=false){
   if(!IS_112101||materialQuestionLocked)return;
-  if(getMaterialAnswerText().length>0){activateMathInput();deleteMathAtCursor(true);return;}
+  if(!force&&getMaterialAnswerText().length>0){activateMathInput();deleteMathAtCursor(true);return;}
   materialStepMode=true;materialStepCompleted=false;
   mathInputSides.left.root=[];mathInputSides.left.path=[0];
   mathInputSides.right.root=[];mathInputSides.right.path=[0];
@@ -2376,7 +2376,7 @@ function judge112101Answer(){
     materialIncorrectCount++;save112101Progress(false);
     $('derivationHintHeading').textContent=materialIncorrectCount===1?'もう一度考えよう':'途中式を確認しよう';
     $('derivationHintBody').textContent=window.MathLabMaterial.getQuestionHint(materialQuestion,materialIncorrectCount)||'符号に注意して計算しよう。';
-    if(materialIncorrectCount>=2)show112101IntermediateExpression();
+    if(materialIncorrectCount>=2)start112101StepMode(true);
   }
   materialJudging=false;
 }
