@@ -1572,7 +1572,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.51'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.52'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2994,7 +2994,7 @@ document.querySelectorAll('[data-menu="数学の小部屋"]').forEach(b=>b.addEv
 if(APP_CONFIG.materialId!=='000000')ensureMaterialRound();
 initMathInput();
 if(localStorage.getItem(KEY_NO)){closeReg()}else{openReg(false)}
-function fit(){const viewport=window.visualViewport;const width=viewport?viewport.width:document.documentElement.clientWidth;const height=viewport?viewport.height:document.documentElement.clientHeight;const offsetLeft=viewport?viewport.offsetLeft:0;const offsetTop=viewport?viewport.offsetTop:0;const scale=Math.min(1,width/960,height/640);const stage=$('stage');stage.style.left=`${offsetLeft+width/2}px`;stage.style.top=`${offsetTop+height/2}px`;stage.style.transform=`translate(-50%,-50%) scale(${scale})`}addEventListener('resize',fit);addEventListener('orientationchange',fit);if(window.visualViewport){visualViewport.addEventListener('resize',fit);visualViewport.addEventListener('scroll',fit)}fit();
+function fit(){const width=document.documentElement.clientWidth||innerWidth;const height=document.documentElement.clientHeight||innerHeight;const scale=Math.min(1,width/960,height/640);const stage=$('stage');stage.style.left=`${width/2}px`;stage.style.top=`${height/2}px`;stage.style.transform=`translate(-50%,-50%) scale(${scale})`}addEventListener('resize',fit);addEventListener('orientationchange',fit);fit();
 })().catch(error=>{
   console.error(error);
   const message=document.createElement('div');
