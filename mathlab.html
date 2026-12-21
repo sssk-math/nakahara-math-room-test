@@ -1572,7 +1572,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.03'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.04'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -1924,9 +1924,15 @@ const MAX_ANSWER_LENGTH=30;
 function countMathNodes(list){
   return list.reduce((total,node)=>total+1+(node.type==='frac'?countMathNodes(node.num)+countMathNodes(node.den):node.type==='sqrt'?countMathNodes(node.body):0),0);
 }
+function mark112101InputStarted(){
+  if(!IS_112101||examIsActive()||materialInputStarted)return;
+  materialInputStarted=true;
+  materialStepControlsActive=true;
+  update112101Controls(false);
+}
 function insertMathCharacter(value){
   if(IS_112101&&materialQuestionLocked)return;
-  if(IS_112101&&!examIsActive()&&!materialStepControlsActive){materialInputStarted=true;update112101Controls(false);}
+  mark112101InputStarted();
   if(value==='='&&INPUT_MODE==='equation'){
     if(mathInputState.activeSide!=='left'||mathInputSides.left.root.length===0)return;
     mathInputState.activeSide='right';mathInputState.pendingSuperscript=false;
@@ -1994,11 +2000,12 @@ function isInsideMathSqrt(){
 function insertMathStructure(type){
   if(IS_112101&&materialQuestionLocked)return;
   if(type==='frac'){
-    insertMathFractionFromPrevious();
+    if(insertMathFractionFromPrevious())mark112101InputStarted();
     return;
   }
   if(type==='sqrt'&&isInsideMathSqrt())return;
   if(countMathNodes(mathInputState.root)>=MAX_ANSWER_LENGTH)return;
+  mark112101InputStarted();
   const list=currentMathList(),i=mathInputState.path[mathInputState.path.length-1]||0;
   const node={type:'sqrt',body:[]};
   list.splice(i,0,node);
@@ -2352,7 +2359,7 @@ function initMathInput(){
       if(materialQuestionLocked){leave112101Question();return;}
       if(!materialInputStarted&&!materialStepControlsActive){leave112101Question();return;}
       // 全消去後も、全消去前の操作モードに応じた2番目のボタンを維持する。
-      const keepStepControls=materialStepControlsActive;
+      const keepStepControls=materialStepModeUsed;
       activateMathInput();
       clearMathInput();
       materialInputStarted=true;
@@ -2410,7 +2417,7 @@ const QUESTIONS_PER_ROUND=100;
 let selectionRound=1,selectionIndex=0;
 const IS_112101=APP_CONFIG.materialId==='112101';
 let materialQuestionIndex=-1,materialQuestionId=null,materialQuestion=null;
-let materialIncorrectCount=0,materialQuestionLocked=false,materialJudging=false,materialRetryingClear=false,materialStepMode=false,materialStepCompleted=false,materialInputStarted=false,materialStepControlsActive=false,materialIntermediateExpression='',materialIntermediateExpressionTex='';
+let materialIncorrectCount=0,materialQuestionLocked=false,materialJudging=false,materialRetryingClear=false,materialStepMode=false,materialStepCompleted=false,materialInputStarted=false,materialStepControlsActive=false,materialStepModeUsed=false,materialIntermediateExpression='',materialIntermediateExpressionTex='';
 function getMaterialAdapter(){return window.MathLabMaterial&&typeof window.MathLabMaterial.generateRound==='function'&&typeof window.MathLabMaterial.getQuestionLabel==='function'?window.MathLabMaterial:null;}
 function isUsableMaterialRound(currentRound){
   if(!isPlainObject(currentRound)||!isPlainObject(currentRound.questions)||!Array.isArray(currentRound.questionOrder)||currentRound.questionOrder.length!==QUESTIONS_PER_ROUND)return false;
@@ -2454,7 +2461,7 @@ function getMaterialAnswerText(){return mathInputSides.right.root.map(node=>node
 function getMaterialStepText(){return mathInputSides.right.root.map(node=>node.type==='char'?node.value:'').join('').trim();}
 function start112101StepMode(force=false){
   if(!IS_112101||materialQuestionLocked)return;
-  materialInputStarted=true;materialStepControlsActive=true;
+  materialInputStarted=true;materialStepControlsActive=true;materialStepModeUsed=true;
   if(!examIsActive())update112101Controls(false);
   materialStepMode=true;materialStepCompleted=false;
   mathInputSides.left.root=[];mathInputSides.left.path=[0];
@@ -2620,7 +2627,7 @@ function start112101Question(index){
   materialQuestionIndex=index;materialQuestionId=round.questionOrder[index];materialQuestion=round.questions[materialQuestionId];
   const progress=round.progress?.[materialQuestionId]||{hasFirstAttemptMistake:false,isCleared:false};
   materialRetryingClear=!!progress.isCleared&&!is112101LatestNoMissClear(progress);
-  materialIncorrectCount=0;materialInputStarted=false;materialStepControlsActive=false;
+  materialIncorrectCount=0;materialInputStarted=false;materialStepControlsActive=false;materialStepModeUsed=false;
   materialIntermediateExpression='';materialIntermediateExpressionTex='';
   materialQuestionLocked=!!progress.isCleared&&is112101LatestNoMissClear(progress);
   materialJudging=false;
