@@ -1460,7 +1460,7 @@ let materialConfig=null;
 if(materialId!=='000000'){
   await new Promise((resolve,reject)=>{
     const script=document.createElement('script');
-    script.src='./'+materialId+'_mathlab.js?v=3.23';
+    script.src='./'+materialId+'_mathlab.js?v=3.24';
     script.onload=resolve;
     script.onerror=()=>reject(new Error('教材JSを読み込めません: '+script.src));
     document.head.appendChild(script);
@@ -1470,7 +1470,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.23'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.24'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function applyAppConfig(){
  document.title=APP_CONFIG.appName+'｜'+APP_CONFIG.materialId;
@@ -2196,7 +2196,7 @@ const QUESTIONS_PER_ROUND=100;
 let selectionRound=1,selectionIndex=0;
 const IS_112101=APP_CONFIG.materialId==='112101';
 let materialQuestionIndex=-1,materialQuestionId=null,materialQuestion=null;
-let materialIncorrectCount=0,materialQuestionLocked=false,materialJudging=false,materialRetryingClear=false,materialStepMode=false,materialStepCompleted=false;
+let materialIncorrectCount=0,materialQuestionLocked=false,materialJudging=false,materialRetryingClear=false,materialStepMode=false,materialStepCompleted=false,materialIntermediateExpression='',materialIntermediateExpressionTex='';
 function getMaterialAdapter(){return window.MathLabMaterial&&typeof window.MathLabMaterial.generateRound==='function'&&typeof window.MathLabMaterial.getQuestionLabel==='function'?window.MathLabMaterial:null;}
 function isUsableMaterialRound(currentRound){
   if(!isPlainObject(currentRound)||!isPlainObject(currentRound.questions)||!Array.isArray(currentRound.questionOrder)||currentRound.questionOrder.length!==QUESTIONS_PER_ROUND)return false;
@@ -2331,6 +2331,13 @@ function save112101Progress(correct){
   }else{
     next.isCleared=true;
     if(materialRetryingClear&&materialIncorrectCount===0)next.hasFirstAttemptMistake=false;
+    if(materialIntermediateExpression){
+      next.intermediateExpression=materialIntermediateExpression;
+      next.intermediateExpressionTex=materialIntermediateExpressionTex;
+    }else{
+      delete next.intermediateExpression;
+      delete next.intermediateExpressionTex;
+    }
   }
   round.progress[materialQuestionId]=next;round.noMissClearCount=0;round.clearCount=0;
   round.questionOrder.forEach(id=>{const p=round.progress[id];if(p?.isCleared){if(p.hasFirstAttemptMistake)round.clearCount++;else round.noMissClearCount++;}});
@@ -2360,6 +2367,8 @@ function judge112101Answer(){
       typesetMathIn([$ ('derivationHintBody'),$('derivationHintFormula')]);
       materialJudging=false;return;
     }
+    materialIntermediateExpression=expression;
+    materialIntermediateExpressionTex=mathListToTex(mathInputSides.right.root);
     finish112101StepMode();materialJudging=false;return;
   }
   const answer=getMaterialAnswerText();
@@ -2392,6 +2401,7 @@ function start112101Question(index){
   const progress=round.progress?.[materialQuestionId]||{hasFirstAttemptMistake:false,isCleared:false};
   materialRetryingClear=!!progress.isCleared&&!!progress.hasFirstAttemptMistake;
   materialIncorrectCount=0;
+  materialIntermediateExpression='';materialIntermediateExpressionTex='';
   materialQuestionLocked=!!progress.isCleared&&!progress.hasFirstAttemptMistake;
   materialJudging=false;
   round.currentQuestionIndex=index;data.round.lastUpdated=new Date().toISOString();saveLearningData(data);
@@ -2403,10 +2413,13 @@ function start112101Question(index){
     mathInputState.activeSide='left';
     answerEditor.style.color='#222';
     renderMathInput();update112101Controls(true);
-    derivationNotebookEntries.push({leftTex:'',rightTex:mathListToTex(mathInputSides.right.root),hasEquals:false,hasFraction:false,correct:true,stageIndex:0,mode:'calculation'});
+    if(progress.intermediateExpressionTex){
+      derivationNotebookEntries.push({leftTex:'',rightTex:progress.intermediateExpressionTex,hasEquals:false,hasFraction:false,correct:true,stageIndex:0,mode:'calculation'});
+    }
+    derivationNotebookEntries.push({leftTex:'',rightTex:mathListToTex(mathInputSides.right.root),hasEquals:false,hasFraction:false,correct:true,stageIndex:progress.intermediateExpressionTex?1:0,mode:'calculation'});
     renderDerivationNotebook();
     $('derivationHintHeading').textContent='ノーミスクリア！';
-    $('derivationHintBody').textContent='正解した答えをノートに記録しています。';
+    $('derivationHintBody').textContent=progress.intermediateExpressionTex?'入力した途中式と答えをノートに記録しています。':'正解した答えをノートに記録しています。';
     $('derivationHintFormula').textContent='';
   }
 }
