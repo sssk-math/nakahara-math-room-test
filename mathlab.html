@@ -1451,6 +1451,7 @@ height: 46px;
       <div class="record-stat"><span class="record-stat-label">クリア回数</span><span class="record-stat-value" id="recordClears">—</span></div>
       <div class="record-stat"><span class="record-stat-label">ノーミスクリア回数</span><span class="record-stat-value" id="recordPerfects">—</span></div>
       <div class="record-stat"><span class="record-stat-label">タイムアップ回数</span><span class="record-stat-value" id="recordTimeouts">—</span></div>
+       <div class="record-stat"><span class="record-stat-label">最短クリア時間</span><span class="record-stat-value" id="recordBestTime">—</span></div>
       <div class="record-stat"><span class="record-stat-label">平均正解数</span><span class="record-stat-value" id="recordAverage">—</span></div>
       <div class="record-stat"><span class="record-stat-label">連続正解記録</span><span class="record-stat-value" id="recordStreak">—</span></div>
     </div><div class="record-detail" id="recordExamDetail"></div></section></div>
@@ -1502,7 +1503,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.36'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.37'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2637,6 +2638,7 @@ function renderLearningRecords(){
   $('recordClears').textContent=nonNegativeNumber(summary.clearCount)+'回';
   $('recordPerfects').textContent=nonNegativeNumber(summary.noMistakeClearCount??summary.noMissClearCount)+'回';
   $('recordTimeouts').textContent=nonNegativeNumber(summary.timeUpCount)+'回';
+  $('recordBestTime').textContent=summary.bestTime==null?'—':examFormatTime(summary.bestTime);
   $('recordAverage').textContent=summary.averageCorrectCount==null?'—':nonNegativeNumber(summary.averageCorrectCount).toFixed(1)+'問';
   $('recordStreak').textContent=nonNegativeNumber(summary.consecutiveCorrectRecord)+'回';
   const latest=exam.history;$('recordLatestResult').disabled=!latest;$('recordLatestResult').onclick=()=>showLatestExamResult(latest);
