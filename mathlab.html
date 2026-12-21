@@ -1598,7 +1598,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.07'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.08'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2093,8 +2093,8 @@ function deleteMathAtCursor(backward){
   mathInputState.path[mathInputState.path.length-1]=target;
   renderMathInput();
 }
-function clearMathInput(){
-  if(IS_112101&&materialQuestionLocked)return;
+function clearMathInput(force=false){
+  if(IS_112101&&materialQuestionLocked&&!force)return;
   if(INPUT_MODE==='legacy'){mathInputSides.right.root=[];mathInputSides.right.path=[0];}
   else{mathInputSides.left.root=[];mathInputSides.left.path=[0];mathInputSides.right.root=[];mathInputSides.right.path=[0];mathInputState.activeSide=INPUT_MODE==='equation'?'left':'right';$('practiceScreen').classList.remove('has-equals');}
   mathInputState.pendingSuperscript=false;renderMathInput();
@@ -2215,7 +2215,7 @@ function resetDerivation(){
   derivationCompleted=false;
   derivationNotebookEntries=[];
   derivationReviewVisible=false;
-  clearMathInput();
+  clearMathInput(true);
   renderDerivationNotebook();
   updateDerivationStageUI();
 }
