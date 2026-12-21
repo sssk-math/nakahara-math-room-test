@@ -318,6 +318,23 @@ html,body{
   font-size:17px;
   font-weight:850;
 }
+.settings-id-display{
+  width:100%;
+  min-height:46px;
+  padding:0 13px;
+  border:2px solid #d6e2ed;
+  border-radius:10px;
+  background:#f4f8fb;
+  color:#214c70;
+  text-align:left;
+  font-size:19px;
+  font-weight:800;
+  cursor:pointer;
+}
+.settings-id-display:focus-visible{
+  outline:3px solid #e58a32;
+  outline-offset:2px;
+}
 .settings-row input{
   width:100%;
   height:46px;
@@ -1488,13 +1505,13 @@ height: 46px;
   </section><footer class="app-footer">©中原先生の数学部屋</footer>
 </section>
 <div class="shade" id="registration"><section class="panel" role="dialog" aria-modal="true" aria-labelledby="regTitle"><h1 id="regTitle">数学LABのメンバーになろう！</h1><p class="hint" id="regDescription">数学LABに君の情報を登録しよう！</p>
-<form id="regForm"><div class="field"><label for="studentNo">生徒番号（必須）</label><input id="studentNo" inputmode="numeric" maxlength="4" pattern="(?:[1-3][1-5](?:0[1-9]|[12][0-9]|3[0-5])|9999)" placeholder="例：1年2組34番→「1234」と入力" required><p class="hint">学年：1～3、組：1～5、番号：01～35。</p></div>
-<div class="field"><label for="nickname">ニックネーム（任意）</label><input id="nickname" maxlength="20" placeholder="例：ピタゴラ"><p class="hint" id="nicknameHint"></p></div><button class="primary" type="submit">登録して始める</button><div class="error" id="error"></div><p class="hint"></p></form></section></div>
+<form id="regForm"><div class="field"><label for="studentNo">メンバーID（必須）</label><input id="studentNo" inputmode="numeric" maxlength="4" pattern="(?:[1-3][1-5](?:0[1-9]|[12][0-9]|3[0-5])|9999)" placeholder="例：1年2組34番→「1234」と入力" required><p class="hint">学年：1～3、組：1～5、番号：01～35。</p></div>
+<div class="field"><label for="nickname">メンバー名（任意）</label><input id="nickname" maxlength="20" placeholder="例：ピタゴラ"><p class="hint" id="nicknameHint"></p></div><button class="primary" type="submit">登録して始める</button><div class="error" id="error"></div><p class="hint"></p></form></section></div>
 <div class="shade" id="settingsScreen" style="display:none"><section class="settings-panel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
 <h1 id="settingsTitle">設定</h1>
 <form id="settingsForm">
-<div class="settings-row"><label for="settingsStudentNo">生徒番号</label><input id="settingsStudentNo" inputmode="numeric" maxlength="4" placeholder="例：1101" required></div>
-<div class="settings-row"><label for="settingsNickname">ニックネーム</label><input id="settingsNickname" maxlength="20" placeholder="任意"></div>
+<div class="settings-row"><label for="settingsStudentNoDisplay">メンバーID</label><div><button type="button" id="settingsStudentNoDisplay" class="settings-id-display"></button><input id="settingsStudentNo" inputmode="numeric" maxlength="4" placeholder="例：1101" disabled></div></div>
+<div class="settings-row"><label for="settingsNickname">メンバー名</label><input id="settingsNickname" maxlength="20" placeholder="任意"></div>
 <div class="settings-row"><label>利き手</label><div class="hand-options"><button type="button" id="leftHand" data-hand="left">👈 左利き</button><button type="button" id="rightHand" data-hand="right">右利き 👉</button></div></div>
 <button class="app-info-toggle" type="button" id="appInfoToggle" aria-expanded="false" aria-controls="appInfoPanel">ーアプリ情報ー</button>
 
@@ -1555,7 +1572,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.44'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.45'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -1605,11 +1622,24 @@ function applyHandedness(){
   $('practiceScreen').classList.toggle('is-left-handed',hand==='left');
 }
 applyHandedness();
+function formatMemberId(no){return no==='9999'?'9999（先生用）':no.length===4?no[0]+'年'+no[1]+'組'+no.slice(2)+'番（'+no+'）':no;}
+function showMemberIdEditor(editing){
+ $('settingsStudentNoDisplay').style.display=editing?'none':'block';
+ $('settingsStudentNo').disabled=!editing;
+ $('settingsStudentNo').required=editing;
+ $('settingsStudentNo').style.display=editing?'block':'none';
+ if(editing)$('settingsStudentNo').focus();
+ else $('settingsStudentNoDisplay').focus();
+}
 function openSettings(){
- $('settingsStudentNo').value=localStorage.getItem(KEY_NO)||'';
+ const no=localStorage.getItem(KEY_NO)||'';
+ $('settingsStudentNo').value=no;
+ $('settingsStudentNoDisplay').textContent=formatMemberId(no);
  $('settingsNickname').value=localStorage.getItem(KEY_NAME)||'';
+ $('settingsStudentNo').dispatchEvent(new Event('input'));
+ showMemberIdEditor(false);
  const savedHand=localStorage.getItem('mathlab_handedness')||'right';setHand(savedHand);
- $('settingsError').textContent='';$('settingsScreen').style.display='grid';$('settingsStudentNo').focus();
+ $('settingsError').textContent='';$('settingsScreen').style.display='grid';
 }
 function closeSettings(){$('settingsScreen').style.display='none';displayStudent()}
 $('settings').addEventListener('click',openSettings);
@@ -1621,8 +1651,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('appInfoOverlay')
 $('leftHand').addEventListener('click',()=>setHand('left'));
 $('rightHand').addEventListener('click',()=>setHand('right'));
 $('settingsCancel').addEventListener('click',closeSettings);
+$('settingsStudentNoDisplay').addEventListener('click',()=>{if(window.confirm('メンバーIDを変更しますか？'))showMemberIdEditor(true);});
 $('settingsStudentNo').addEventListener('input',()=>{const teacher=$('settingsStudentNo').value.trim()==='9999';$('settingsNickname').disabled=teacher;if(teacher)$('settingsNickname').value='MathLAB MASTER';else if($('settingsNickname').value==='MathLAB MASTER')$('settingsNickname').value='';});
-$('settingsForm').addEventListener('submit',e=>{e.preventDefault();const no=$('settingsStudentNo').value.trim();if(!isValidStudentNo(no)){$('settingsError').textContent='生徒番号を確認してください。学年は1～3、組は1～5、番号は01～35です。MathLAB MASTERは9999を入力してください。';return;}const name=no==='9999'?'MathLAB MASTER':$('settingsNickname').value.trim();localStorage.setItem(KEY_NO,no);localStorage.setItem(KEY_NAME,name);localStorage.setItem('mathlab_handedness',selectedHand);applyHandedness();closeSettings();toast('設定を保存しました。');});
+$('settingsForm').addEventListener('submit',e=>{e.preventDefault();const editingId=!$('settingsStudentNo').disabled;const no=editingId?$('settingsStudentNo').value.trim():(localStorage.getItem(KEY_NO)||'');if(!isValidStudentNo(no)){$('settingsError').textContent='メンバーIDを確認してください。学年は1～3、組は1～5、番号は01～35です。先生用は9999を入力してください。';return;}const name=no==='9999'?'MathLAB MASTER':$('settingsNickname').value.trim();localStorage.setItem(KEY_NO,no);localStorage.setItem(KEY_NAME,name);localStorage.setItem('mathlab_handedness',selectedHand);applyHandedness();closeSettings();toast('設定を保存しました。');});
 $('settingsStudentNo').dispatchEvent(new Event('input'));
 
 const MATERIAL_DATA_KEY=APP_CONFIG.materialId==='000000'?'mathlab_test_template_data':'mathlab_test_'+APP_CONFIG.materialId;
