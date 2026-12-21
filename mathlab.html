@@ -1502,7 +1502,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.34'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.35'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2637,7 +2637,7 @@ function renderLearningRecords(){
   $('recordClears').textContent=nonNegativeNumber(summary.clearCount)+'回';
   $('recordPerfects').textContent=nonNegativeNumber(summary.noMistakeClearCount??summary.noMissClearCount)+'回';
   $('recordTimeouts').textContent=nonNegativeNumber(summary.timeUpCount)+'回';
-  $('recordAverage').textContent=summary.averageCorrectCount==null?'—':String(summary.averageCorrectCount)+'問';
+  $('recordAverage').textContent=summary.averageCorrectCount==null?'—':nonNegativeNumber(summary.averageCorrectCount).toFixed(1)+'問';
   $('recordStreak').textContent=nonNegativeNumber(summary.consecutiveCorrectRecord)+'回';
   const latest=exam.history;$('recordLatestResult').disabled=!latest;$('recordLatestResult').onclick=()=>showLatestExamResult(latest);
   showLatestExamResult(null);
@@ -2711,7 +2711,7 @@ function examFinish(resultType){
  const timeUpCount=nonNegativeNumber(old.timeUpCount)+(resultType==='timeUp'?1:0);
  const bestTime=resultType==='clear'?(old.bestTime==null?result.elapsedTime:Math.min(nonNegativeNumber(old.bestTime),result.elapsedTime)):old.bestTime;
  let streak=nonNegativeNumber(old.currentConsecutiveCorrectCount);
- examRuntime.answers.forEach(answers=>{if(answers?.some(a=>!a.isCorrect))streak=0;else if(answers?.some(a=>a.isCorrect))streak++;});
+ examRuntime.answers.forEach(answers=>{(answers||[]).forEach(answer=>{if(answer.isCorrect)streak++;else streak=0;});});
  const summary={examCount,clearCount,noMistakeClearCount,timeUpCount,bestTime,averageCorrectCount:Number(((nonNegativeNumber(old.averageCorrectCount)*(examCount-1)+examRuntime.correctCount)/examCount).toFixed(8)),consecutiveCorrectRecord:Math.max(nonNegativeNumber(old.consecutiveCorrectRecord),streak),currentConsecutiveCorrectCount:streak};
  examRuntime.lastSummary=summary;
  const saved=saveExamData(summary,result);examShowResult(result,saved);
@@ -2739,7 +2739,7 @@ function examShowReview(result){
  const nav=document.createElement('div');nav.style.cssText='display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:16px;';
  const prev=document.createElement('button');prev.textContent='前へ';prev.className='action';const next=document.createElement('button');next.textContent='次へ';next.className='action primary-action';const close=document.createElement('button');close.textContent='戻る';close.className='action';
  function render(){const item=result.questions[index];count.textContent='第'+(index+1)+'問／全'+result.questions.length+'問';formula.textContent='\\('+window.MathLabMaterial.getQuestionLabel(item.question)+'\\)';answers.replaceChildren();if(!item.answers.length){const p=document.createElement('p');p.textContent='未解答';answers.append(p);}item.answers.forEach((a,i)=>{const p=document.createElement('p');p.textContent=(i+1)+'回目：'+a.value;p.style.color=a.isCorrect?'#222':'#c62828';p.style.fontWeight='700';answers.append(p);});prev.disabled=index===0;next.disabled=index===result.questions.length-1;typesetMathIn([formula]);}
- prev.addEventListener('click',()=>{if(index>0){index--;render();}});next.addEventListener('click',()=>{if(index<result.questions.length-1){index++;render();}});close.addEventListener('click',()=>{dialog.close();dialog.remove();});
+ prev.addEventListener('click',()=>{if(index>0){index--;render();}});next.addEventListener('click',()=>{if(index<result.questions.length-1){index++;render();}});close.addEventListener('click',()=>{dialog.close();dialog.remove();if(currentView==='practice')showView('start');});
  nav.append(prev,next,close);dialog.append(heading,count,formula,answers,nav);document.body.append(dialog);dialog.addEventListener('cancel',e=>e.preventDefault());dialog.showModal();render();
 }
 const originalShowLatestExamResult=showLatestExamResult;
@@ -2747,6 +2747,7 @@ showLatestExamResult=function(result){if(result&&Array.isArray(result.questions)
 $('judgeDerivationButton').addEventListener('click',()=>{if($('practiceScreen').dataset.examEntry==='true')start112101Exam();});
 $('stepControlButton').addEventListener('click',()=>{if($('practiceScreen').dataset.examEntry==='true'){const result=loadLearningData().exam.history;if(result)examShowReview(result);else toast('直近の検定結果はありません。');}});
 $('backControlButton').addEventListener('click',()=>{if(examIsActive()){examStopTimer();examRuntime.active=false;examRuntime.finished=true;showView('start');}});
+$('backControlButton').addEventListener('click',event=>{if(examIsActive()){event.preventDefault();event.stopImmediatePropagation();examStopTimer();examRuntime.active=false;examRuntime.finished=true;showView('start');}},true);
 
 let focusedMenuIndex=0;
 const menuButtons=Array.from(document.querySelectorAll('.menu button'));
