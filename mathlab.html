@@ -1667,9 +1667,10 @@ function loadLearningData(){
     const raw=localStorage.getItem(MATERIAL_DATA_KEY);if(!raw)return empty;
     const saved=JSON.parse(raw);if(!isPlainObject(saved))return empty;
     const practice=isPlainObject(saved.practice)?saved.practice:{},round=isPlainObject(saved.round)?saved.round:{},exam=isPlainObject(saved.exam)?saved.exam:{},summary=isPlainObject(exam.summary)?exam.summary:{};
+    const roundData={...empty.round,...round};if(APP_CONFIG.materialId==='112101')delete roundData.generationHistory;
     return {
       practice:{...empty.practice,...practice,problems:isPlainObject(practice.problems)?practice.problems:{},totalCorrect:nonNegativeNumber(practice.totalCorrect),totalIncorrect:nonNegativeNumber(practice.totalIncorrect)},
-      round:{...empty.round,...round,currentRound:isPlainObject(round.currentRound)?round.currentRound:null,roundRecords:Array.isArray(round.roundRecords)?round.roundRecords.filter(isPlainObject):[]},
+      round:{...roundData,currentRound:isPlainObject(round.currentRound)?round.currentRound:null,roundRecords:Array.isArray(round.roundRecords)?round.roundRecords.filter(isPlainObject):[]},
       exam:{...empty.exam,...exam,summary:{...empty.exam.summary,...summary,examCount:nonNegativeNumber(summary.examCount??summary.attemptCount),noMistakeClearCount:nonNegativeNumber(summary.noMistakeClearCount??summary.noMissClearCount),averageCorrectCount:nonNegativeNumber(summary.averageCorrectCount),currentConsecutiveCorrectCount:nonNegativeNumber(summary.currentConsecutiveCorrectCount)},history:isPlainObject(exam.history)?exam.history:null}
     };
   }catch(error){return empty;}
@@ -1678,9 +1679,10 @@ function saveLearningData(data){
   if(!isPlainObject(data))return false;
   const empty=emptyLearningData(),p=isPlainObject(data.practice)?data.practice:{},r=isPlainObject(data.round)?data.round:{},e=isPlainObject(data.exam)?data.exam:{};
   const oldSummary=isPlainObject(e.summary)?e.summary:{};
+  const roundData={...empty.round,...r};if(APP_CONFIG.materialId==='112101')delete roundData.generationHistory;
   const safe={
     practice:{...empty.practice,...p,problems:isPlainObject(p.problems)?p.problems:{},totalCorrect:nonNegativeNumber(p.totalCorrect),totalIncorrect:nonNegativeNumber(p.totalIncorrect)},
-    round:{...empty.round,...r,currentRound:isPlainObject(r.currentRound)?r.currentRound:null,roundRecords:Array.isArray(r.roundRecords)?r.roundRecords.filter(isPlainObject):[]},
+    round:{...roundData,currentRound:isPlainObject(r.currentRound)?r.currentRound:null,roundRecords:Array.isArray(r.roundRecords)?r.roundRecords.filter(isPlainObject):[]},
     exam:{...empty.exam,...e,summary:{...empty.exam.summary,...oldSummary,examCount:nonNegativeNumber(oldSummary.examCount??oldSummary.attemptCount),noMistakeClearCount:nonNegativeNumber(oldSummary.noMistakeClearCount??oldSummary.noMissClearCount),averageCorrectCount:nonNegativeNumber(oldSummary.averageCorrectCount),currentConsecutiveCorrectCount:nonNegativeNumber(oldSummary.currentConsecutiveCorrectCount)},history:isPlainObject(e.history)?e.history:null}
   };
   try{localStorage.setItem(MATERIAL_DATA_KEY,JSON.stringify(safe));return true;}catch(error){return false;}
@@ -2401,6 +2403,7 @@ let materialIncorrectCount=0,materialQuestionLocked=false,materialJudging=false,
 function getMaterialAdapter(){return window.MathLabMaterial&&typeof window.MathLabMaterial.generateRound==='function'&&typeof window.MathLabMaterial.getQuestionLabel==='function'?window.MathLabMaterial:null;}
 function isUsableMaterialRound(currentRound){
   if(!isPlainObject(currentRound)||!isPlainObject(currentRound.questions)||!Array.isArray(currentRound.questionOrder)||currentRound.questionOrder.length!==QUESTIONS_PER_ROUND)return false;
+  if(IS_112101){const adapter=getMaterialAdapter();if(!adapter||currentRound.generationVersion!==adapter.generationVersion||currentRound.problemSetId!==adapter.problemSetId)return false;}
   return currentRound.questionOrder.every(id=>typeof id==='string'&&isPlainObject(currentRound.questions[id]));
 }
 function ensureMaterialRound(){
@@ -2413,16 +2416,16 @@ function ensureMaterialRound(){
     selectionIndex=Math.max(0,Math.min(QUESTIONS_PER_ROUND-1,Number(current.currentQuestionIndex)||0));
     return true;
   }
-  if(!pending&&current&&(current.questionOrder?.length||Object.keys(current.questions||{}).length)){
+  if(!pending&&current&&(current.questionOrder?.length||Object.keys(current.questions||{}).length)&&!IS_112101){
     throw new Error('保存済みの周回データが不完全なため、問題を再生成せず停止しました。');
   }
   const roundNumber=pending||(current&&Number.isInteger(current.roundNumber)&&current.roundNumber>0?current.roundNumber:1);
-  const generated=adapter.generateRound({roundNumber,generationHistory:data.round.generationHistory||null});
+  const generated=adapter.generateRound({roundNumber});
   if(!generated||!isPlainObject(generated.questions)||!Array.isArray(generated.questionOrder)||generated.questionOrder.length!==QUESTIONS_PER_ROUND||!generated.questionOrder.every(id=>isPlainObject(generated.questions[id]))){
     throw new Error('教材JSが100問分の問題データを正しく返しませんでした。');
   }
-  data.round.currentRound={roundNumber,questions:generated.questions,questionOrder:generated.questionOrder,progress:{},currentQuestionIndex:0,noMissClearCount:0,clearCount:0};
-  data.round.generationHistory=generated.generationHistory;data.round.pendingRoundNumber=null;data.round.lastUpdated=new Date().toISOString();
+  data.round.currentRound={roundNumber,questions:generated.questions,questionOrder:generated.questionOrder,progress:{},currentQuestionIndex:0,noMissClearCount:0,clearCount:0,...(IS_112101?{generationVersion:generated.generationVersion,problemSetId:generated.problemSetId}:{})};
+  if(IS_112101)delete data.round.generationHistory;data.round.pendingRoundNumber=null;data.round.lastUpdated=new Date().toISOString();
   if(!saveLearningData(data))throw new Error('生成した100問を保存できませんでした。');
   selectionRound=roundNumber;selectionIndex=0;return true;
 }
