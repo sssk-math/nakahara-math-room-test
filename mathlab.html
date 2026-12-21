@@ -1503,7 +1503,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.38'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.39'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2337,11 +2337,15 @@ function setExamEntryControls(isExam){
   const judge=$('judgeDerivationButton'),step=$('stepControlButton'),back=$('backControlButton');
   if(isExam){
     judge.textContent='開始';judge.className='action primary-action';
+    judge.disabled=false;judge.removeAttribute('aria-disabled');judge.title='検定を開始します。';
     step.textContent='直近';step.className='action step-action';
+    step.disabled=false;step.removeAttribute('aria-disabled');step.title='直近の検定結果を確認します。';
     back.textContent='戻る';back.className='action';
   }else{
     judge.textContent='判定';judge.className='action primary-action';
+    judge.title='入力した答えを判定します。';
     step.textContent='途中式';step.className='action step-action';
+    step.title='途中式を表示・入力します。';
     back.textContent='戻る';back.className='action';
   }
 }
