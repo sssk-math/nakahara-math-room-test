@@ -1702,6 +1702,11 @@ function askResetConfirmation(scope){
 function executeLearningDataReset(){
   if(localStorage.getItem(KEY_NO)!=='9999'){closeResetWindow();return;}
   if(materialId==='000000'||!pendingResetScope)return;
+  const raw=localStorage.getItem(MATERIAL_DATA_KEY);
+  if(raw!==null){
+    try{const parsed=JSON.parse(raw);if(!isPlainObject(parsed))throw new Error('invalid learning data');}
+    catch(error){$('resetStatus').textContent='保存データを読み取れないため初期化できません。記録を保護しました。';closeResetConfirmation();return;}
+  }
   const data=loadLearningData(),empty=emptyLearningData();
   if(pendingResetScope==='practice'){
     data.practice=empty.practice;
