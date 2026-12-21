@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>132308.小数を含む方程式</title>
     <script>
-    const APP_VERSION = 'ver.2.11';
+    const APP_VERSION = 'ver.2.12';
     const versionLabelElement = document.querySelector('.version-label');
     if (versionLabelElement) versionLabelElement.textContent = APP_VERSION;
         /* ==========================================================================
@@ -16138,10 +16138,10 @@ function buildTransCandidates(q) {
             const expected = {
                 left: stage === 'expansion' ? answerData.expLeftList :
                     stage === 'transposition' ? [...(answerData.transLeftList || q.transLeftList), ...transCand.left] :
-                    [answerData.arrLeftAns || q.arrLeftAns],
+                    (Array.isArray(answerData.arrLeftAns || q.arrLeftAns) ? (answerData.arrLeftAns || q.arrLeftAns) : [answerData.arrLeftAns || q.arrLeftAns]),
                 right: stage === 'expansion' ? answerData.expRightList :
                     stage === 'transposition' ? [...(answerData.transRightList || q.transRightList), ...transCand.right] :
-                    [answerData.arrRightAns || q.arrRightAns]
+                    (Array.isArray(answerData.arrRightAns || q.arrRightAns) ? (answerData.arrRightAns || q.arrRightAns) : [answerData.arrRightAns || q.arrRightAns])
             };
 
             let hasError = false;
