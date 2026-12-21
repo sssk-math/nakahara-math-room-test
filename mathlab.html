@@ -1342,8 +1342,7 @@ height: 46px;
 }
 
 /* 先生用リセット機能 */
-.app-info-creator{border:0;padding:0;background:transparent;color:inherit;font:inherit;font-weight:800;cursor:default}
-.app-info-creator.is-teacher{color:#1767a8;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.app-info-creator{border:0;padding:0;background:transparent;color:inherit;font:inherit;font-weight:inherit;cursor:default;text-decoration:none}
 .reset-overlay{position:absolute;inset:0;z-index:25;display:none;place-items:center;padding:20px;background:#102f4f99}
 .reset-overlay.open{display:grid}
 .reset-panel{width:520px;max-width:100%;padding:26px 30px;background:#fffdf7;border:3px solid #fff;border-radius:20px;box-shadow:0 14px 45px #12395c66;color:#214c70}
@@ -1505,7 +1504,7 @@ height: 46px;
 <div class="app-info-row"><strong>教材番号</strong><span id="appMaterialId"></span></div>
 <div class="app-info-row"><strong>教材名</strong><span id="appMaterialName"></span></div>
 <div class="app-info-row"><strong>バージョン</strong><span id="appVersion"></span></div>
-<div class="app-info-row"><strong>制作者</strong><span><button type="button" class="app-info-creator" id="appInfoCreator">中原先生</button></span></div>
+<div class="app-info-row"><strong>制作者</strong><span><span class="app-info-creator" id="appInfoCreator">中原先生</span></span></div>
 <div class="app-info-row"><strong>著作権</strong><span>©中原先生の数学部屋</span></div>
 </section>
 </div>
@@ -1553,7 +1552,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.41'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.42'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -1612,7 +1611,7 @@ function openSettings(){
 function closeSettings(){$('settingsScreen').style.display='none';displayStudent()}
 $('settings').addEventListener('click',openSettings);
 function closeAppInfo(){$('appInfoOverlay').classList.remove('open');$('appInfoOverlay').setAttribute('aria-hidden','true');$('appInfoToggle').setAttribute('aria-expanded','false');}
-$('appInfoToggle').addEventListener('click',()=>{$('appInfoCreator').classList.toggle('is-teacher',localStorage.getItem(KEY_NO)==='9999');$('appInfoOverlay').classList.add('open');$('appInfoOverlay').setAttribute('aria-hidden','false');$('appInfoToggle').setAttribute('aria-expanded','true');});
+$('appInfoToggle').addEventListener('click',()=>{$('appInfoOverlay').classList.add('open');$('appInfoOverlay').setAttribute('aria-hidden','false');$('appInfoToggle').setAttribute('aria-expanded','true');});
 $('appInfoOverlay').addEventListener('click',e=>{if(e.target===$('appInfoOverlay'))closeAppInfo();});
 $('appInfoPanel').addEventListener('click',e=>e.stopPropagation());
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('appInfoOverlay').classList.contains('open'))closeAppInfo();});
@@ -1722,10 +1721,8 @@ function executeLearningDataReset(){
 }
 $('appInfoCreator').addEventListener('click',()=>{
   if(localStorage.getItem(KEY_NO)!=='9999')return;
-  $('appInfoCreator').classList.add('is-teacher');
   openResetWindow();
 });
-$('appInfoCreator').classList.toggle('is-teacher',localStorage.getItem(KEY_NO)==='9999');
 document.querySelectorAll('[data-reset-scope]').forEach(button=>button.addEventListener('click',()=>askResetConfirmation(button.dataset.resetScope)));
 $('resetClose').addEventListener('click',closeResetWindow);
 $('resetCancel').addEventListener('click',closeResetConfirmation);
