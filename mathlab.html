@@ -1502,7 +1502,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.35'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.36'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2645,7 +2645,7 @@ function renderLearningRecords(){
 }
 
 /* 112101 検定エンジン */
-const examRuntime={active:false,questions:null,index:0,startedAt:0,deadline:0,timerId:null,incorrectCount:0,correctCount:0,hadMistake:false,answers:[],finished:false,saveRetryUsed:false,lastResult:null,lastSummary:null};
+const examRuntime={active:false,questions:null,index:0,startedAt:0,deadline:0,timerId:null,incorrectCount:0,correctCount:0,hadMistake:false,answers:[],finalCorrect:[],finished:false,saveRetryUsed:false,lastResult:null,lastSummary:null};
 function examIsActive(){return IS_112101&&examRuntime.active&&!examRuntime.finished;}
 function examFormatTime(ms){const sec=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');}
 function examSetTimerText(){
@@ -2671,7 +2671,7 @@ function start112101Exam(){
  const data=loadLearningData();let generated;
  try{generated=adapter.generateExam({previousExam:data.exam.history});}catch(error){console.error(error);toast('検定問題を生成できませんでした。');return;}
  if(!generated||!isPlainObject(generated.questions)||!Array.isArray(generated.questionOrder)||generated.questionOrder.length!==10||!generated.questionOrder.every(id=>isPlainObject(generated.questions[id]))){toast('検定問題の構成が正しくありません。');return;}
- Object.assign(examRuntime,{active:true,questions:generated,index:0,startedAt:Date.now(),deadline:Date.now()+300000,incorrectCount:0,correctCount:0,hadMistake:false,answers:[],finished:false,saveRetryUsed:false,lastResult:null,lastSummary:null});
+ Object.assign(examRuntime,{active:true,questions:generated,index:0,startedAt:Date.now(),deadline:Date.now()+300000,incorrectCount:0,correctCount:0,hadMistake:false,answers:[],finalCorrect:[],finished:false,saveRetryUsed:false,lastResult:null,lastSummary:null});
  examLoadQuestion(0);
  examRuntime.timerId=setInterval(()=>{examSetTimerText();if(Date.now()>=examRuntime.deadline)examFinish('timeUp');},250);
 }
@@ -2680,14 +2680,16 @@ save112101Progress=function(correct){if(examIsActive())return true;return origin
 const originalJudge112101Answer=judge112101Answer;
 judge112101Answer=function(){
  if(!examIsActive())return originalJudge112101Answer();
- const isStep=materialStepMode,submitted=getMaterialAnswerText();
+ const isStep=materialStepMode,submitted=isStep?getMaterialStepText():getMaterialAnswerText();
+ if(!submitted)return originalJudge112101Answer();
+ const expectedStep=isStep?window.MathLabMaterial.getIntermediateExpression(materialQuestion).replace(/\s/g,''):'';
+ const correct=isStep?submitted.replace(/\s/g,'')===expectedStep:window.MathLabMaterial.checkAnswer(materialQuestion,submitted);
  originalJudge112101Answer();
- if(isStep||!submitted)return;
- const correct=window.MathLabMaterial.checkAnswer(materialQuestion,submitted);
  const record=examRuntime.answers[examRuntime.index]||(examRuntime.answers[examRuntime.index]=[]);
  record.push({value:submitted,isCorrect:!!correct});
- if(!correct){examRuntime.incorrectCount++;examRuntime.hadMistake=true;return;}
- examRuntime.correctCount++;examRuntime.index++;
+ if(!correct)examRuntime.hadMistake=true;
+ if(isStep||!correct)return;
+ examRuntime.correctCount++;examRuntime.finalCorrect[examRuntime.index]=true;examRuntime.index++;
  if(examRuntime.index>=examRuntime.questions.questionOrder.length){examFinish('clear');return;}
  examLoadQuestion(examRuntime.index);
 };
@@ -2698,29 +2700,29 @@ function examBuildResult(resultType){
   questions.push({question:JSON.parse(JSON.stringify(examRuntime.questions.questions[id])),answers:(examRuntime.answers[i]||[]).map(a=>({value:a.value,isCorrect:a.isCorrect}))});
  }
  const d=new Date(),date=d.getFullYear()+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0');
- return {examDate:date,result:resultType,questions,correctCount:examRuntime.correctCount,elapsedTime:Math.max(0,Date.now()-examRuntime.startedAt)};
+ return {examDate:date,result:resultType,questions};
 }
 function examFinish(resultType){
  if(!examRuntime.active||examRuntime.finished)return;
  examRuntime.finished=true;examRuntime.active=false;examStopTimer();
  const timer=$('examTimerDisplay');if(timer)timer.remove();
- const result=examBuildResult(resultType);examRuntime.lastResult=result;
+ const result=examBuildResult(resultType),elapsedTime=Math.max(0,Date.now()-examRuntime.startedAt);examRuntime.lastResult=result;
  const data=loadLearningData(),old=data.exam.summary||{},examCount=nonNegativeNumber(old.examCount??old.attemptCount)+1;
  const clearCount=nonNegativeNumber(old.clearCount)+(resultType==='clear'?1:0);
  const noMistakeClearCount=nonNegativeNumber(old.noMistakeClearCount??old.noMissClearCount)+(resultType==='clear'&&!examRuntime.hadMistake?1:0);
  const timeUpCount=nonNegativeNumber(old.timeUpCount)+(resultType==='timeUp'?1:0);
- const bestTime=resultType==='clear'?(old.bestTime==null?result.elapsedTime:Math.min(nonNegativeNumber(old.bestTime),result.elapsedTime)):old.bestTime;
+ const bestTime=resultType==='clear'?(old.bestTime==null?elapsedTime:Math.min(nonNegativeNumber(old.bestTime),elapsedTime)):old.bestTime;
  let streak=nonNegativeNumber(old.currentConsecutiveCorrectCount);
- examRuntime.answers.forEach(answers=>{(answers||[]).forEach(answer=>{if(answer.isCorrect)streak++;else streak=0;});});
+ examRuntime.answers.forEach((answers,index)=>{if((answers||[]).some(answer=>!answer.isCorrect))streak=0;if(examRuntime.finalCorrect[index])streak++;});
  const summary={examCount,clearCount,noMistakeClearCount,timeUpCount,bestTime,averageCorrectCount:Number(((nonNegativeNumber(old.averageCorrectCount)*(examCount-1)+examRuntime.correctCount)/examCount).toFixed(8)),consecutiveCorrectRecord:Math.max(nonNegativeNumber(old.consecutiveCorrectRecord),streak),currentConsecutiveCorrectCount:streak};
  examRuntime.lastSummary=summary;
- const saved=saveExamData(summary,result);examShowResult(result,saved);
+ const saved=saveExamData(summary,result);examShowResult(result,saved,{correctCount:examRuntime.correctCount,elapsedTime});
 }
-function examShowResult(result,saved){
+function examShowResult(result,saved,stats={}){
  let dialog=$('examResultDialog');if(dialog)dialog.remove();
  dialog=document.createElement('dialog');dialog.id='examResultDialog';dialog.style.cssText='border:0;border-radius:18px;padding:26px 30px;max-width:520px;width:calc(100% - 36px);color:#173f68;box-shadow:0 14px 45px #12395c55;';
  const title=document.createElement('h2');title.textContent=result.result==='clear'?'検定クリア！':'時間切れ';title.style.cssText='margin:0 0 14px;text-align:center;';
- const summary=document.createElement('p');summary.style.cssText='text-align:center;font-size:17px;line-height:1.8;';summary.textContent='正解 '+result.correctCount+' / 10問　　所要時間 '+examFormatTime(result.elapsedTime);
+ const summary=document.createElement('p');summary.style.cssText='text-align:center;font-size:17px;line-height:1.8;';summary.textContent='正解 '+nonNegativeNumber(stats.correctCount)+' / 10問　　所要時間 '+examFormatTime(nonNegativeNumber(stats.elapsedTime));
  const actions=document.createElement('div');actions.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px;';
  const review=document.createElement('button');review.textContent='結果を振り返る';review.className='action step-action';review.addEventListener('click',()=>{dialog.close();dialog.remove();examShowReview(result);});
  const back=document.createElement('button');back.textContent='戻る';back.className='action';back.addEventListener('click',()=>{dialog.close();dialog.remove();showView('start');});
