@@ -1446,7 +1446,7 @@ height: 46px;
 
     <aside class="right">
       <section class="timer-frame" aria-label="検定時間と1行の解答時間">
-        <div class="timer-block"><span>検定時間</span><span class="timer-value" id="examElapsedDisplay">0:00</span></div>
+        <div class="timer-block"><span>検定時間</span><span class="timer-value" id="examElapsedDisplay">5:00</span></div>
         <div class="timer-divider" aria-hidden="true"></div>
         <div class="timer-block"><span>1行の時間</span><span class="timer-value" id="rowTimerDisplay">30.0</span></div>
       </section>
@@ -1572,7 +1572,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.49'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.50'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2932,7 +2932,9 @@ function examShowAbortConfirmation(){
   examStopTimer();
   examRuntime.active=false;examRuntime.finished=true;
   examRuntime.questions=null;examRuntime.index=0;examRuntime.startedAt=0;
-  examRuntime.deadline=0;examRuntime.rowDeadline=0;examSetTimerText();
+  examRuntime.deadline=0;examRuntime.rowDeadline=0;
+  $('examElapsedDisplay').textContent='5:00';
+  $('rowTimerDisplay').textContent='30.0';
   examRuntime.incorrectCount=0;examRuntime.correctCount=0;examRuntime.hadMistake=false;
   examRuntime.answers=[];examRuntime.finalCorrect=[];
   examRuntime.lastResult=null;examRuntime.lastSummary=null;examRuntime.saveRetryUsed=false;
