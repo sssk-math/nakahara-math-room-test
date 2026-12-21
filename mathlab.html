@@ -1572,7 +1572,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.02'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.03'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2440,9 +2440,13 @@ function ensureMaterialRound(){
   if(!saveLearningData(data))throw new Error('生成した100問を保存できませんでした。');
   selectionRound=roundNumber;selectionIndex=0;return true;
 }
+function is112101LatestNoMissClear(progress){
+  if(!progress?.isCleared)return false;
+  return progress.latestClearNoMiss===undefined?!progress.hasFirstAttemptMistake:!!progress.latestClearNoMiss;
+}
 function getRoundProblemStatus(currentRound,questionId){
   const progress=currentRound?.progress?.[questionId];
-  if(progress?.isCleared)return progress.hasFirstAttemptMistake?PROBLEM_STATUS.CLEAR:PROBLEM_STATUS.NO_MISS_CLEAR;
+  if(progress?.isCleared)return is112101LatestNoMissClear(progress)?PROBLEM_STATUS.NO_MISS_CLEAR:PROBLEM_STATUS.CLEAR;
   if(progress?.hasFirstAttemptMistake)return PROBLEM_STATUS.ATTEMPTED;
   return PROBLEM_STATUS.UNTOUCHED;
 }
@@ -2535,12 +2539,17 @@ function save112101Progress(correct){
   const data=loadLearningData(),round=data.round.currentRound;
   if(!round||!materialQuestionId)return false;
   const old=round.progress[materialQuestionId]||{hasFirstAttemptMistake:false,isCleared:false};
-  const next={hasFirstAttemptMistake:!!old.hasFirstAttemptMistake,isCleared:!!old.isCleared};
+  const next={
+    hasFirstAttemptMistake:!!old.hasFirstAttemptMistake,
+    isCleared:!!old.isCleared,
+    latestClearNoMiss:old.latestClearNoMiss===undefined?(!old.hasFirstAttemptMistake&&!!old.isCleared):!!old.latestClearNoMiss
+  };
   if(!correct){
     next.hasFirstAttemptMistake=true;
     if(!materialRetryingClear)next.isCleared=false;
   }else{
     next.isCleared=true;
+    next.latestClearNoMiss=materialIncorrectCount===0&&(materialRetryingClear||!old.hasFirstAttemptMistake);
     
     if(materialIntermediateExpression){
       next.intermediateExpression=materialIntermediateExpression;
@@ -2610,10 +2619,10 @@ function start112101Question(index){
   }
   materialQuestionIndex=index;materialQuestionId=round.questionOrder[index];materialQuestion=round.questions[materialQuestionId];
   const progress=round.progress?.[materialQuestionId]||{hasFirstAttemptMistake:false,isCleared:false};
-  materialRetryingClear=!!progress.isCleared&&!!progress.hasFirstAttemptMistake;
+  materialRetryingClear=!!progress.isCleared&&!is112101LatestNoMissClear(progress);
   materialIncorrectCount=0;materialInputStarted=false;materialStepControlsActive=false;
   materialIntermediateExpression='';materialIntermediateExpressionTex='';
-  materialQuestionLocked=!!progress.isCleared&&!progress.hasFirstAttemptMistake;
+  materialQuestionLocked=!!progress.isCleared&&is112101LatestNoMissClear(progress);
   materialJudging=false;
   round.currentQuestionIndex=index;data.round.lastUpdated=new Date().toISOString();saveLearningData(data);
   derivationStageIndex=0;derivationCompleted=materialQuestionLocked;derivationNotebookEntries=[];derivationReviewVisible=materialQuestionLocked;
