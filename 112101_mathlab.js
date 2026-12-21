@@ -171,8 +171,26 @@
 
 
 
+  function createExamSeed(){
+    try{
+      if(root.crypto&&typeof root.crypto.getRandomValues==='function'){
+        const values=new Uint32Array(1);
+        root.crypto.getRandomValues(values);
+        return values[0]>>>0;
+      }
+    }catch(error){}
+    const time=Date.now()>>>0;
+    const perf=root.performance&&typeof root.performance.now==='function'
+      ?Math.floor(root.performance.now()*1000)>>>0:0;
+    return fnv1a(JSON.stringify([time,perf,Math.random(),Math.random()]));
+  }
+  function examStreams(){
+    const master=createExamSeed();
+    const make=name=>mulberry32(fnv1a(JSON.stringify([master,name])));
+    return {master,pattern:make('pattern'),candidate:make('candidate'),order:make('order')};
+  }
   function generateExam({previousExam}={}){
-    const rng=streams(700001),r1=buildLegacyRound(1),r2=buildLegacyRound(2);
+    const rng=examStreams(),r1=buildLegacyRound(1),r2=buildLegacyRound(2);
     const previous=new Set((previousExam?.questions||[]).map(x=>x?.question).filter(q=>q&&Number.isInteger(q.left)&&Number.isInteger(q.right)).map(q=>pairKey(q.left,q.right)));
     const choose=(list,ids)=>ids.map(id=>{const a=list.filter(q=>q.patternId===id);if(!a.length)throw Error('検定問題を生成できません: '+id);const fresh=a.filter(q=>!previous.has(pairKey(q.left,q.right)));return clone(pick(fresh.length?fresh:a,rng.candidate));});
     const first=shuffle([1,2,3,4,5,6,7],rng.pattern).slice(0,3);
