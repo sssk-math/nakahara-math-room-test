@@ -162,46 +162,47 @@
       const previousIds = groups.flat().slice(-2);
       groups.push(shufflePatternGroup(ids, previousIds));
     };
+    // 5問を2パターンに分ける場合、どちらを2問・3問にするかを毎回ランダムに決める。
+    const splitFive = (firstId, secondId) => {
+      const firstCount = Math.random() < 0.5 ? 2 : 3;
+      const secondCount = 5 - firstCount;
+      addGroup([...Array(firstCount).fill(firstId), ...Array(secondCount).fill(secondId)]);
+    };
+
     if (roundNumber === 1) {
-      // 1〜24問：正＋正、負＋負、正＋負（答え正・負・0）、負＋正（答え正・負・0）の順。
-      for (const id of [0, 7, 1, 2, 3, 4, 5, 6]) add(id, 3);
-      // 25〜46問：まとまりごとに構成を保ち、まとまり内をランダム化。
-      addGroup([0,0,0,7,7,7]);
-      addGroup([1,1,1,4,4,4]);
-      addGroup([2,2,2,5,5,5]);
-      addGroup([3,3,6,6]);
-      // 47〜60問：答えの符号ごとにまとめ、まとまり内をランダム化。
-      addGroup([1,1,1,4,4,4]);
-      addGroup([2,2,2,5,5,5]);
-      addGroup([3,6]);
-      for (let set = 0; set < 5; set++) addGroup([0,1,2,3,4,5,6,7]);
+      // 第1ブロック（1〜40問）：8パターンを指定順に各5問。
+      for (const id of [0, 7, 1, 2, 3, 4, 5, 6]) add(id, 5);
+      // 第2ブロック（41〜55問）：同符号、異符号・答え正、異符号・答え負。
+      addGroup([0, 0, 7, 7, 7]);
+      addGroup([1, 1, 4, 4, 4]);
+      addGroup([2, 2, 2, 5, 5]);
+      // 第3ブロック（56〜68問）：答え正6問、答え負6問、答え0が1問。
+      addGroup([1, 1, 1, 4, 4, 4]);
+      addGroup([2, 2, 2, 5, 5, 5]);
+      addGroup([Math.random() < 0.5 ? 3 : 6]);
+      // 第4ブロック（69〜100問）：8パターン各1問のセットを4回。
+      for (let set = 0; set < 4; set++) addGroup([0, 1, 2, 3, 4, 5, 6, 7]);
     } else if (roundNumber === 2) {
-      // 1〜21問は指定どおりパターン順（各3問）。
-      for (let id = 8; id <= 14; id++) add(id, 3);
-      // 22〜49問：同符号、答え正、答え負、答え0の順に各まとまりを作る。
-      addGroup([14,14,14,14]);
-      addGroup([8,8,8,8,11,11,11,11]);
-      addGroup([9,9,9,9,12,12,12,12]);
-      addGroup([10,10,10,10,13,13,13,13]);
-      // 50〜60問：答えの符号ごとのまとまり。
-      addGroup([8,8,11,11]);
-      const extraNegative = [9,12,14][Math.floor(Math.random() * 3)];
-      addGroup([9,12,14,extraNegative]);
-      const extraZero = Math.random() < 0.5 ? 10 : 13;
-      addGroup([10,13,extraZero]);
-      // 61〜100問：7パターン各1問＋追加1問を5セット。
-      for (let set = 0; set < 5; set++) {
-        const base = [8,9,10,11,12,13,14,8 + Math.floor(Math.random() * 7)];
-        addGroup(base);
-      }
+      // 第1ブロック（1〜35問）：7パターンを指定順に各5問。
+      for (const id of [8, 9, 10, 14, 11, 12, 13]) add(id, 5);
+      // 第2ブロック（36〜55問）：答え正→答え負→負＋負→答え0。
+      splitFive(8, 11);
+      splitFive(9, 12);
+      add(14, 5);
+      splitFive(10, 13);
+      // 第3ブロック（56〜65問）：答え正5問、答え負5問。答え0は出題しない。
+      splitFive(8, 11);
+      splitFive(9, 12);
+      // 第4ブロック（66〜100問）：7パターン各1問のセットを5回。
+      for (let set = 0; set < 5; set++) addGroup([8, 9, 10, 11, 12, 13, 14]);
     } else if (roundNumber === 3) {
-      // 確定構成：15パターンを各1問含む15問セットを2回繰り返す。
+      // 変更なし：15パターン各1問の15問セットを2回、その後7問セットを10回。
       const mixed15 = [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14];
       addGroup(mixed15);
       addGroup(mixed15);
       for (let set = 0; set < 10; set++) addGroup([8,9,10,11,12,13,14]);
     } else {
-      // 3周目の12セットをセット単位で並べ替え、各セット内もランダム化。
+      // 変更なし：3周目の12セットをセット単位で並べ替え、各セット内もランダム化。
       const sets = [
         [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14],
         [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14],
