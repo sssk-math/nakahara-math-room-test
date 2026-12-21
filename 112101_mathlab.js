@@ -345,6 +345,37 @@
     return '同じ符号なら絶対値をたし、違う符号なら絶対値をひいて、大きい方の符号をつけよう。';
   }
 
+
+  function generateExam({ previousExam } = {}) {
+    const firstRound = generateRound({ roundNumber: 1 });
+    const secondRound = generateRound({ roundNumber: 2, generationHistory: firstRound.generationHistory });
+    const previousPairs = new Set();
+    if (previousExam && Array.isArray(previousExam.questions)) {
+      previousExam.questions.forEach(item => {
+        const q = item && item.question;
+        if (q && Number.isInteger(q.left) && Number.isInteger(q.right)) previousPairs.add(pairKey(q.left, q.right));
+      });
+    }
+    const chooseByPattern = (round, patternIds) => {
+      const pool = round.questionOrder.map(id => round.questions[id]);
+      return patternIds.map(patternId => {
+        const candidates = shuffle(pool.filter(q => q.patternId === patternId));
+        if (!candidates.length) throw new Error('検定問題を生成できませんでした。patternId=' + patternId);
+        return candidates.find(q => !previousPairs.has(pairKey(q.left, q.right))) || candidates[0];
+      });
+    };
+    const firstPatterns = shuffle([1,  2, 3, 4, 5, 6, 7]).slice(0, 3);
+    const ordered = chooseByPattern(firstRound, firstPatterns)
+      .concat(shuffle(chooseByPattern(secondRound, [8, 9, 10, 11, 12, 13, 14])));
+    const questions = {};
+    const questionOrder = ordered.map((question, index) => {
+      const id = 'e' + String(index + 1).padStart(3, '0');
+      questions[id] = clone(question);
+      return id;
+    });
+    return { questions, questionOrder };
+  }
+
   function generateRound({ roundNumber, generationHistory } = {}) {
     if (!Number.isInteger(roundNumber) || roundNumber < 1) throw new Error('roundNumberは1以上の整数で指定してください。');
     return buildRound(roundNumber, generationHistory);
@@ -355,6 +386,7 @@
     materialType: 'calculation',
     materialName: MATERIAL_NAME,
     generateRound,
+    generateExam,
     getQuestionLabel,
     checkAnswer,
     getIntermediateExpression,
