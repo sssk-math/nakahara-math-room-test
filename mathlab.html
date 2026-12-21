@@ -1926,6 +1926,7 @@ function countMathNodes(list){
 }
 function insertMathCharacter(value){
   if(IS_112101&&materialQuestionLocked)return;
+  if(IS_112101&&!materialStepControlsActive){materialInputStarted=true;update112101Controls(false);}
   if(value==='='&&INPUT_MODE==='equation'){
     if(mathInputState.activeSide!=='left'||mathInputSides.left.root.length===0)return;
     mathInputState.activeSide='right';mathInputState.pendingSuperscript=false;
@@ -2339,16 +2340,19 @@ function initMathInput(){
     if($('practiceScreen').dataset.examEntry==='true')return;
     if(IS_112101){
       if(materialQuestionLocked){advance112101Question();return;}
-      if(materialStepMode){activateMathInput();deleteMathAtCursor(true);return;}
-      if(getMaterialAnswerText().length===0)start112101StepMode();
-      else{activateMathInput();deleteMathAtCursor(true);}
+      if(materialStepControlsActive){activateMathInput();deleteMathAtCursor(true);return;}
+      start112101StepMode();
       return;
     }
     activateMathInput();deleteMathAtCursor(true);
   });
   backButton.addEventListener('click',()=>{
     if($('practiceScreen').dataset.examEntry==='true'){showView('start');return;}
-    if(IS_112101){leave112101Question();return;}
+    if(IS_112101){
+      if(materialQuestionLocked){leave112101Question();return;}
+      if(!materialInputStarted&&!materialStepControlsActive){leave112101Question();return;}
+      activateMathInput();clearMathInput();update112101Controls(false);return;
+    }
     activateMathInput();clearMathInput();
   });
   document.addEventListener('keydown',e=>{
@@ -2399,7 +2403,7 @@ const QUESTIONS_PER_ROUND=100;
 let selectionRound=1,selectionIndex=0;
 const IS_112101=APP_CONFIG.materialId==='112101';
 let materialQuestionIndex=-1,materialQuestionId=null,materialQuestion=null;
-let materialIncorrectCount=0,materialQuestionLocked=false,materialJudging=false,materialRetryingClear=false,materialStepMode=false,materialStepCompleted=false,materialIntermediateExpression='',materialIntermediateExpressionTex='';
+let materialIncorrectCount=0,materialQuestionLocked=false,materialJudging=false,materialRetryingClear=false,materialStepMode=false,materialStepCompleted=false,materialInputStarted=false,materialStepControlsActive=false,materialIntermediateExpression='',materialIntermediateExpressionTex='';
 function getMaterialAdapter(){return window.MathLabMaterial&&typeof window.MathLabMaterial.generateRound==='function'&&typeof window.MathLabMaterial.getQuestionLabel==='function'?window.MathLabMaterial:null;}
 function isUsableMaterialRound(currentRound){
   if(!isPlainObject(currentRound)||!isPlainObject(currentRound.questions)||!Array.isArray(currentRound.questionOrder)||currentRound.questionOrder.length!==QUESTIONS_PER_ROUND)return false;
@@ -2439,7 +2443,8 @@ function getMaterialAnswerText(){return mathInputSides.right.root.map(node=>node
 function getMaterialStepText(){return mathInputSides.right.root.map(node=>node.type==='char'?node.value:'').join('').trim();}
 function start112101StepMode(force=false){
   if(!IS_112101||materialQuestionLocked)return;
-  if(!force&&getMaterialAnswerText().length>0){activateMathInput();deleteMathAtCursor(true);return;}
+  materialInputStarted=true;materialStepControlsActive=true;
+  if(!examIsActive())update112101Controls(false);
   materialStepMode=true;materialStepCompleted=false;
   mathInputSides.left.root=[];mathInputSides.left.path=[0];
   mathInputSides.right.root=[];mathInputSides.right.path=[0];
@@ -2490,8 +2495,10 @@ function update112101Controls(cleared){
     back.textContent='戻る';back.className='action';back.setAttribute('aria-disabled','false');
   }else{
     judge.textContent='判定';judge.disabled=false;judge.removeAttribute('aria-disabled');judge.className='action primary-action';
-    step.textContent='途中式';step.className='action step-action';step.setAttribute('aria-disabled','false');
-    back.textContent='戻る';back.className='action';back.setAttribute('aria-disabled','false');
+    step.textContent=materialStepControlsActive?'消す':'途中式';step.className='action step-action';step.setAttribute('aria-disabled','false');
+    back.textContent=materialInputStarted?'全消去':'戻る';back.className='action';back.setAttribute('aria-disabled','false');
+    step.title=materialStepControlsActive?'カーソル直前の1文字を消します。':'途中式を表示・入力します。';
+    back.title=materialInputStarted?'入力欄をすべて消去します。':'問題選択画面に戻ります。';
   }
 }
 function show112101IntermediateExpression(){
@@ -2597,7 +2604,7 @@ function start112101Question(index){
   materialQuestionIndex=index;materialQuestionId=round.questionOrder[index];materialQuestion=round.questions[materialQuestionId];
   const progress=round.progress?.[materialQuestionId]||{hasFirstAttemptMistake:false,isCleared:false};
   materialRetryingClear=!!progress.isCleared&&!!progress.hasFirstAttemptMistake;
-  materialIncorrectCount=0;
+  materialIncorrectCount=0;materialInputStarted=false;materialStepControlsActive=false;
   materialIntermediateExpression='';materialIntermediateExpressionTex='';
   materialQuestionLocked=!!progress.isCleared&&!progress.hasFirstAttemptMistake;
   materialJudging=false;
