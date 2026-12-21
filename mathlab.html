@@ -1294,10 +1294,14 @@ height: 46px;
   color: #fff;
   border-color: #173b65;
 }
+#practiceScreen .action.step-action {
+  background: #f7eee3;
+  border-color: #e5cdb1;
+  color: #8b6741;
+}
 
 #practiceScreen .common-header{position:relative;}
-#practiceScreen .practice-header-right{position:absolute;top:8px;right:24px;height:32px;display:flex;justify-content:flex-end;align-items:center;min-width:0;}
-#practiceScreen .practice-back{height:32px;padding:0 12px;border:1px solid #8fb5d1;border-radius:7px;background:#fff;color:#245a80;font-size:14px;font-weight:800;white-space:nowrap;cursor:pointer;}
+
 #practiceScreen[data-mode="practice"] .timer-frame{filter:grayscale(1);opacity:.55;background:#f1f3f5;}
 #practiceScreen[data-mode="practice"] .right{grid-template-rows:52px 237px 187px 46px;align-content:start;}
 @keyframes blink { to { visibility: hidden; } }
@@ -1344,7 +1348,7 @@ height: 46px;
   <footer class="app-footer">©中原先生の数学部屋</footer>
 </section>
 <section class="common-screen" id="practiceScreen" data-mode="practice" aria-label="問題演習">
-<header class="common-header"><div class="common-student" id="practiceStudent"></div><h1 id="practiceTitle"></h1><div class="practice-header-right"><button type="button" class="practice-back" id="practiceBack">←問題選択へ</button></div></header>
+<header class="common-header"><div class="common-student" id="practiceStudent"></div><h1 id="practiceTitle"></h1><div></div></header>
 <section class="main">
     <div class="left">
       <div class="left-content">
@@ -1460,7 +1464,7 @@ let materialConfig=null;
 if(materialId!=='000000'){
   await new Promise((resolve,reject)=>{
     const script=document.createElement('script');
-    script.src='./'+materialId+'_mathlab.js?v=3.24';
+    script.src='./'+materialId+'_mathlab.js?v=3.25';
     script.onload=resolve;
     script.onerror=()=>reject(new Error('教材JSを読み込めません: '+script.src));
     document.head.appendChild(script);
@@ -1470,7 +1474,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.24'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.25'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function applyAppConfig(){
  document.title=APP_CONFIG.appName+'｜'+APP_CONFIG.materialId;
@@ -2293,7 +2297,7 @@ function update112101Controls(cleared){
     back.textContent='戻る';back.className='action';back.setAttribute('aria-disabled','false');
   }else{
     judge.textContent='判定';judge.disabled=false;judge.removeAttribute('aria-disabled');judge.className='action primary-action';
-    step.textContent='途中式';step.className='action';step.setAttribute('aria-disabled','false');
+    step.textContent='途中式';step.className='action step-action';step.setAttribute('aria-disabled','false');
     back.textContent='戻る';back.className='action';back.setAttribute('aria-disabled','false');
   }
 }
@@ -2536,7 +2540,7 @@ function moveSelectionFocus(dx,dy){
 $('selectionNext').disabled=true;
 $('selectionPrev').disabled=true;
 $('selectionBack').addEventListener('click',()=>showView('start'));
-$('practiceBack').addEventListener('click',()=>{if(IS_112101)leave112101Question();else showView('selection');});
+
 $('recordBack').addEventListener('click',()=>showView('start'));
 function formatRecordDate(value){
   if(!value)return '—';const date=new Date(value);if(Number.isNaN(date.getTime()))return String(value);
