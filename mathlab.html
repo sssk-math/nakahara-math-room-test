@@ -1331,10 +1331,9 @@ height: 46px;
 
 #practiceScreen[data-mode="practice"] .timer-frame{filter:grayscale(1);opacity:.55;background:#f1f3f5;}
 .header-date{text-align:right;}
-#practiceScreen .exam-control-button{display:none;height:46px;border:1px solid #8fb5d1;border-radius:7px;background:#fff;color:#245a80;font:700 17px inherit;cursor:pointer;}
-#practiceScreen .exam-control-back{background:#233f68;border-color:#233f68;color:#fff;}
-#practiceScreen[data-exam-entry="true"] .actions .action{display:none;}
-#practiceScreen[data-exam-entry="true"] .actions .exam-control-button{display:flex;align-items:center;justify-content:center;}
+#practiceScreen .exam-control-button{display:none;}
+#practiceScreen[data-exam-entry="true"] .actions .practice-control-action{display:none;}
+#practiceScreen[data-exam-entry="true"] .actions .exam-control-button{display:flex;}
 #practiceScreen[data-mode="practice"] .right{grid-template-rows:52px 237px 187px 46px;align-content:start;}
 @keyframes blink { to { visibility: hidden; } }
 .right {
@@ -1431,12 +1430,12 @@ height: 46px;
       </section>
 
       <section class="actions">
-        <button type="button" class="action primary-action" id="judgeDerivationButton">判定</button>
-        <div class="action">消す</div>
-        <div class="action">全消去</div>
-        <button type="button" class="exam-control-button" id="examStartButton">開始</button>
-        <button type="button" class="exam-control-button" id="examLatestButton">直近</button>
-        <button type="button" class="exam-control-button exam-control-back" id="examBackButton">戻る</button>
+        <button type="button" class="action primary-action practice-control-action" id="judgeDerivationButton">判定</button>
+        <div class="action practice-control-action">消す</div>
+        <div class="action practice-control-action">全消去</div>
+        <button type="button" class="action exam-control-button" id="examStartButton">開始</button>
+        <button type="button" class="action exam-control-button" id="examLatestButton">直近</button>
+        <button type="button" class="action exam-control-button" id="examBackButton">戻る</button>
       </section>
     </aside>
   </section>
@@ -1509,7 +1508,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.28'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.29'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2179,7 +2178,7 @@ function initMathInput(){
     key.addEventListener('click',switchPad);
     key.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();switchPad();}});
   });
-  const actionButtons=Array.from(document.querySelectorAll('#practiceScreen .actions .action'));
+  const actionButtons=Array.from(document.querySelectorAll('#practiceScreen .actions .practice-control-action'));
   const judgeButton=$('judgeDerivationButton');
   judgeButton.addEventListener('click',()=>{
     judgeCurrentDerivationStage();
