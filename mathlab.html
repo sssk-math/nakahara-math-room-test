@@ -1460,7 +1460,7 @@ let materialConfig=null;
 if(materialId!=='000000'){
   await new Promise((resolve,reject)=>{
     const script=document.createElement('script');
-    script.src='./'+materialId+'_mathlab.js?v=3.16';
+    script.src='./'+materialId+'_mathlab.js?v=3.17';
     script.onload=resolve;
     script.onerror=()=>reject(new Error('教材JSを読み込めません: '+script.src));
     document.head.appendChild(script);
@@ -1470,7 +1470,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.16'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.17'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function applyAppConfig(){
  document.title=APP_CONFIG.appName+'｜'+APP_CONFIG.materialId;
@@ -2136,7 +2136,9 @@ function initMathInput(){
   actionButtons[1].addEventListener('click',()=>{
     if(IS_112101){
       if(materialQuestionLocked){advance112101Question();return;}
-      show112101IntermediateExpression();return;
+      if(getMaterialAnswerText().length===0)show112101IntermediateExpression();
+      else{activateMathInput();deleteMathAtCursor(true);}
+      return;
     }
     activateMathInput();deleteMathAtCursor(true);
   });
