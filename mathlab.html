@@ -1572,7 +1572,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.48'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.49'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2784,9 +2784,10 @@ function renderLearningRecords(){
 const examRuntime={active:false,questions:null,index:0,startedAt:0,deadline:0,rowDeadline:0,timerId:null,timerToken:0,incorrectCount:0,correctCount:0,hadMistake:false,answers:[],finalCorrect:[],finished:false,saveRetryUsed:false,lastResult:null,lastSummary:null};
 function examIsActive(){return IS_112101&&examRuntime.active&&!examRuntime.finished;}
 function examFormatTime(ms){const sec=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');}
+function examFormatTimerDisplay(ms){const sec=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(sec/60))+':'+String(sec%60).padStart(2,'0');}
 function examSetTimerText(){
  const overall=$('examElapsedDisplay'),row=$('rowTimerDisplay');
- if(overall)overall.textContent=examFormatTime(examRuntime.deadline-Date.now());
+ if(overall)overall.textContent=examFormatTimerDisplay(examRuntime.deadline-Date.now());
  if(row)row.textContent=materialIncorrectCount>=2?'じっくりタイム':Math.max(0,(examRuntime.rowDeadline-Date.now())/1000).toFixed(1);
 }
 function examStartRowTimer(){
