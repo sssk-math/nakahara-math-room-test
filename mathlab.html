@@ -1346,6 +1346,11 @@ height: 46px;
   border-color: #e5cdb1;
   color: #8b6741;
 }
+#practiceScreen .action.step-action.delete-action {
+  background: #e7eef7;
+  border-color: #b8c9da;
+  color: #233f68;
+}
 
 #practiceScreen .common-header{position:relative;}
 
@@ -1572,7 +1577,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.04'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.05'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2513,7 +2518,7 @@ function update112101Controls(cleared){
     back.textContent='戻る';back.className='action';back.setAttribute('aria-disabled','false');
   }else{
     judge.textContent='判定';judge.disabled=false;judge.removeAttribute('aria-disabled');judge.className='action primary-action';
-    step.textContent=materialStepControlsActive?'消す':'途中式';step.className='action step-action';step.setAttribute('aria-disabled','false');
+    step.textContent=materialStepControlsActive?'消す':'途中式';step.className='action step-action'+(materialStepControlsActive?' delete-action':'');step.setAttribute('aria-disabled','false');
     back.textContent=materialInputStarted?'全消去':'戻る';back.className='action';back.setAttribute('aria-disabled','false');
     step.title=materialStepControlsActive?'カーソル直前の1文字を消します。':'途中式を表示・入力します。';
     back.title=materialInputStarted?'入力欄をすべて消去します。':'問題選択画面に戻ります。';
