@@ -1577,7 +1577,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.05'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.06'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -1930,7 +1930,7 @@ function countMathNodes(list){
   return list.reduce((total,node)=>total+1+(node.type==='frac'?countMathNodes(node.num)+countMathNodes(node.den):node.type==='sqrt'?countMathNodes(node.body):0),0);
 }
 function mark112101InputStarted(){
-  if(!IS_112101||examIsActive()||materialInputStarted)return;
+  if(!IS_112101||examIsActive()||materialStepModeUsed||materialStepControlsActive)return;
   materialInputStarted=true;
   materialStepControlsActive=true;
   update112101Controls(false);
@@ -2352,7 +2352,15 @@ function initMathInput(){
     if($('practiceScreen').dataset.examEntry==='true')return;
     if(IS_112101){
       if(materialQuestionLocked){advance112101Question();return;}
-      if(materialStepControlsActive){activateMathInput();deleteMathAtCursor(true);return;}
+      if(materialStepControlsActive){
+         activateMathInput();
+         deleteMathAtCursor(true);
+         if(!materialStepModeUsed&&countMathNodes(mathInputSides.right.root)===0){
+           materialStepControlsActive=false;
+           update112101Controls(false);
+         }
+         return;
+       }
       start112101StepMode();
       return;
     }
