@@ -1331,12 +1331,10 @@ height: 46px;
 
 #practiceScreen[data-mode="practice"] .timer-frame{filter:grayscale(1);opacity:.55;background:#f1f3f5;}
 .header-date{text-align:right;}
-.exam-entry-panel{display:none;flex:1;min-height:0;align-items:center;justify-content:center;padding:24px;}
-#practiceScreen[data-exam-entry="true"] .exam-entry-panel{display:flex;}
-#practiceScreen[data-exam-entry="true"] .main{display:none;}
-.exam-entry-controls{width:min(660px,100%);display:grid;grid-template-columns:repeat(3,1fr);gap:18px;}
-.exam-entry-button{height:76px;border:2px solid #8fb5d1;border-radius:14px;background:#fff;color:#245a80;font-size:23px;font-weight:850;cursor:pointer;}
-.exam-entry-back{background:#233f68;border-color:#233f68;color:#fff;}
+#practiceScreen .exam-control-button{display:none;height:46px;border:1px solid #8fb5d1;border-radius:7px;background:#fff;color:#245a80;font:700 17px inherit;cursor:pointer;}
+#practiceScreen .exam-control-back{background:#233f68;border-color:#233f68;color:#fff;}
+#practiceScreen[data-exam-entry="true"] .actions .action{display:none;}
+#practiceScreen[data-exam-entry="true"] .actions .exam-control-button{display:flex;align-items:center;justify-content:center;}
 #practiceScreen[data-mode="practice"] .right{grid-template-rows:52px 237px 187px 46px;align-content:start;}
 @keyframes blink { to { visibility: hidden; } }
 .right {
@@ -1383,13 +1381,6 @@ height: 46px;
 </section>
 <section class="common-screen" id="practiceScreen" data-mode="practice" aria-label="問題演習">
 <header class="common-header"><div class="common-student" id="practiceStudent"></div><h1 id="practiceTitle"></h1><div class="header-date" id="practiceDateDisplay"></div></header>
-<section class="exam-entry-panel" id="examEntryPanel" aria-label="検定メニュー">
-  <div class="exam-entry-controls">
-    <button type="button" class="exam-entry-button" id="examStartButton">開始</button>
-    <button type="button" class="exam-entry-button" id="examLatestButton">直近</button>
-    <button type="button" class="exam-entry-button exam-entry-back" id="examBackButton">戻る</button>
-  </div>
-</section>
 <section class="main">
     <div class="left">
       <div class="left-content">
@@ -1443,6 +1434,9 @@ height: 46px;
         <button type="button" class="action primary-action" id="judgeDerivationButton">判定</button>
         <div class="action">消す</div>
         <div class="action">全消去</div>
+        <button type="button" class="exam-control-button" id="examStartButton">開始</button>
+        <button type="button" class="exam-control-button" id="examLatestButton">直近</button>
+        <button type="button" class="exam-control-button exam-control-back" id="examBackButton">戻る</button>
       </section>
     </aside>
   </section>
@@ -1515,7 +1509,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.27'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.28'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
