@@ -1330,6 +1330,13 @@ height: 46px;
 #practiceScreen .common-header{position:relative;}
 
 #practiceScreen[data-mode="practice"] .timer-frame{filter:grayscale(1);opacity:.55;background:#f1f3f5;}
+.header-date{text-align:right;}
+.exam-entry-panel{display:none;flex:1;min-height:0;align-items:center;justify-content:center;padding:24px;}
+#practiceScreen[data-exam-entry="true"] .exam-entry-panel{display:flex;}
+#practiceScreen[data-exam-entry="true"] .main{display:none;}
+.exam-entry-controls{width:min(660px,100%);display:grid;grid-template-columns:repeat(3,1fr);gap:18px;}
+.exam-entry-button{height:76px;border:2px solid #8fb5d1;border-radius:14px;background:#fff;color:#245a80;font-size:23px;font-weight:850;cursor:pointer;}
+.exam-entry-back{background:#233f68;border-color:#233f68;color:#fff;}
 #practiceScreen[data-mode="practice"] .right{grid-template-rows:52px 237px 187px 46px;align-content:start;}
 @keyframes blink { to { visibility: hidden; } }
 .right {
@@ -1376,6 +1383,13 @@ height: 46px;
 </section>
 <section class="common-screen" id="practiceScreen" data-mode="practice" aria-label="問題演習">
 <header class="common-header"><div class="common-student" id="practiceStudent"></div><h1 id="practiceTitle"></h1><div class="header-date" id="practiceDateDisplay"></div></header>
+<section class="exam-entry-panel" id="examEntryPanel" aria-label="検定メニュー">
+  <div class="exam-entry-controls">
+    <button type="button" class="exam-entry-button" id="examStartButton">開始</button>
+    <button type="button" class="exam-entry-button" id="examLatestButton">直近</button>
+    <button type="button" class="exam-entry-button exam-entry-back" id="examBackButton">戻る</button>
+  </div>
+</section>
 <section class="main">
     <div class="left">
       <div class="left-content">
@@ -1501,7 +1515,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.26'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.3.27'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2211,6 +2225,7 @@ function initMathInput(){
 let currentView='start';
 function showView(view, mode='practice'){
   if(currentView==='practice'&&view!=='practice'){answerEditor.blur();leftAnswerEditor.blur();}
+  if(view!=='practice')delete $('practiceScreen').dataset.examEntry;
   if(view==='practice'){
     $('practiceScreen').dataset.mode=mode;
     if(currentView!=='practice')resetDerivation();
@@ -2230,7 +2245,8 @@ function updateCommonStudent(id){
   el.textContent=no==='9999'?'9999　MathLAB MASTER':no[0]+'年'+no[1]+'組'+no.slice(2)+'番'+(name?'　'+name:'');
 }
 document.querySelector('[data-menu="問題演習"]').addEventListener('click',()=>showView('selection'));
-document.querySelector('[data-menu="検定に挑戦"]').addEventListener('click',()=>showView('practice','exam'));
+document.querySelector('[data-menu="検定に挑戦"]').addEventListener('click',()=>{showView('practice','exam');$('practiceScreen').dataset.examEntry='true';});
+$('examBackButton').addEventListener('click',()=>{delete $('practiceScreen').dataset.examEntry;showView('start');});
 document.querySelector('[data-menu="学習記録"]').addEventListener('click',()=>{renderLearningRecords();showView('records')});
 // 演習問題一覧：教材JSが生成した問題データと出題順を共通HTMLで保存・復元する。
 const QUESTIONS_PER_ROUND=100;
