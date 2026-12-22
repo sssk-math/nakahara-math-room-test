@@ -621,6 +621,131 @@ try {
   }
 
 
+  // MathLAB 112102：減法の100問生成・符号反転の途中式・ヒント・保存
+  {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    const pageErrors = [];
+    page.setDefaultTimeout(20000);
+    page.on("pageerror", error => pageErrors.push(error.message));
+    await page.addInitScript(() => {
+      localStorage.setItem("mathlab_number", "1234");
+      localStorage.setItem("mathlab_nickname", "112102テスト");
+      localStorage.removeItem("mathlab_test_112102");
+    });
+    try {
+      const response = await page.goto(`${baseUrl}/mathlab.html?material=112102`, { waitUntil: "domcontentloaded" });
+      assert.equal(response?.status(), 200, "112102: MathLABページがHTTP 200で開くこと");
+      await page.locator("#appTitle").waitFor({ state: "visible" });
+      await page.waitForFunction(() =>
+        window.MathLabMaterial?.materialId === "112102" &&
+        window.MathLabMaterial?.generationVersion === 2
+      );
+
+      const generated = await page.evaluate(() => {
+        const material = window.MathLabMaterial;
+        const round1 = material.generateRound({ roundNumber: 1 });
+        const round2a = material.generateRound({ roundNumber: 2 });
+        const round2b = material.generateRound({ roundNumber: 2 });
+        const round4 = material.generateRound({ roundNumber: 4 });
+        const counts = round1.questionOrder.reduce((result, id) => {
+          const pattern = round1.questions[id].patternId;
+          result[pattern] = (result[pattern] || 0) + 1;
+          return result;
+        }, {});
+        const q = { minuend: 3, subtrahend: -4, answer: 7 };
+        return {
+          round1Count: round1.questionOrder.length,
+          round1UniqueIds: new Set(round1.questionOrder).size,
+          round1Patterns: Object.keys(counts).length,
+          patternCounts: counts,
+          round2Count: round2a.questionOrder.length,
+          round2Deterministic: JSON.stringify(round2a) === JSON.stringify(round2b),
+          round4HasExpandedValues: round4.questionOrder.some(id =>
+            Math.abs(round4.questions[id].minuend) > 9 ||
+            Math.abs(round4.questions[id].subtrahend) > 9
+          ),
+          intermediate: material.getIntermediateExpression(q),
+          intermediateAccepted: material.checkIntermediateExpression(q, "3+4"),
+          intermediateRejected: material.checkIntermediateExpression(q, "3-4"),
+          firstHint: material.getQuestionHint(q, 1),
+          laterHint: material.getQuestionHint(q, 2),
+          answerAccepted: material.checkAnswer(q, "7")
+        };
+      });
+      assert.equal(generated.round1Count, 100, "112102: 1周目が100問であること");
+      assert.equal(generated.round1UniqueIds, 100, "112102: 問題IDが100個すべて異なること");
+      assert.equal(generated.round1Patterns, 16, "112102: 1周目に16パターンが含まれること");
+      assert.equal(generated.round2Count, 100, "112102: 2周目も100問であること");
+      assert.equal(generated.round2Deterministic, true, "112102: 同じ条件で問題順が再現されること");
+      assert.equal(generated.round4HasExpandedValues, true, "112102: 4周目から数値範囲が1～20に拡大すること");
+      assert.equal(generated.intermediate, "3+4", "112102: (+3)-(-4) の途中式が 3+4 になること");
+      assert.equal(generated.intermediateAccepted, true, "112102: 正しい符号反転の途中式を受理すること");
+      assert.equal(generated.intermediateRejected, false, "112102: 符号反転していない途中式を拒否すること");
+      assert.equal(generated.firstHint, "ひく数の符号に注目しよう。", "112102: 1回目の誤答ヒントが正しいこと");
+      assert.equal(generated.laterHint, "ひく数の符号を反対にして、かっこを外そう。", "112102: 2回目以降の誤答ヒントが正しいこと");
+      assert.equal(generated.answerAccepted, true, "112102: 正しい最終解答を受理すること");
+
+      await page.locator('[data-menu="問題演習"]').click();
+      await page.locator("#selectionScreen").waitFor({ state: "visible" });
+      await page.locator("#selectionGrid .selection-item").first().click();
+      const firstQuestion = await page.evaluate(() => {
+        const data = JSON.parse(localStorage.getItem("mathlab_test_112102"));
+        const round = data.round.currentRound;
+        const id = round.questionOrder[0];
+        const question = round.questions[id];
+        return {
+          answer: String(question.answer),
+          intermediate: window.MathLabMaterial.getIntermediateExpression(question),
+          expression: window.MathLabMaterial.getQuestionLabel(question)
+        };
+      });
+      assert.ok(firstQuestion.expression, "112102: 問題式が表示用データから生成されること");
+      assert.ok(firstQuestion.intermediate, "112102: 途中式が生成されること");
+
+      await page.locator("#stepControlButton").click();
+      await typeMathLabText(page, firstQuestion.intermediate);
+      await page.locator("#judgeDerivationButton").click();
+      await page.waitForFunction(() =>
+        document.getElementById("derivationHintHeading")?.textContent.includes("途中式は正解")
+      );
+      await typeMathLabText(page, firstQuestion.answer);
+      await page.locator("#judgeDerivationButton").click();
+      await page.waitForFunction(() =>
+        document.getElementById("derivationHintHeading")?.textContent === "正解！"
+      );
+
+      const saved = await page.evaluate(() => {
+        const data = JSON.parse(localStorage.getItem("mathlab_test_112102"));
+        const round = data.round.currentRound;
+        return {
+          progress: round.progress[round.questionOrder[0]],
+          totalCorrect: data.practice.totalCorrect,
+          generationVersion: round.generationVersion,
+          problemSetId: round.problemSetId
+        };
+      });
+      assert.equal(saved.progress?.isCleared, true, "112102: 正答した問題がクリアとして保存されること");
+      assert.equal(saved.totalCorrect, 1, "112102: 正答数が保存されること");
+      assert.equal(saved.generationVersion, 2, "112102: 保存データの生成バージョンが2であること");
+      assert.equal(saved.problemSetId, "112102-main", "112102: 保存データの問題セットIDが一致すること");
+
+      await page.locator("#backControlButton").click();
+      await page.locator("#selectionScreen").waitFor({ state: "visible" });
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await page.locator('[data-menu="問題演習"]').click();
+      await page.locator("#selectionGrid .selection-item.status-clear, #selectionGrid .selection-item.status-perfect").first().waitFor({ state: "visible" });
+      assert.deepEqual(pageErrors, [], "112102: 起動・演習中にJavaScript実行時エラーがないこと");
+      console.log("PASS MathLAB 112102: 100問生成 → 減法の途中式・ヒント → 正答保存 → 再読み込み");
+    } catch (error) {
+      failures.push({ id: "MathLAB 112102 演習・保存", message: error.stack || String(error) });
+      console.error(`FAIL MathLAB 112102 演習・保存: ${error.message}`);
+    } finally {
+      await context.close();
+    }
+  }
+
+
 } finally {
   await browser.close();
 }
