@@ -457,14 +457,18 @@ try {
           );
         }
 
-        await page.locator("#answerEditor").focus();
-        await page.keyboard.press("Control+A");
-        await page.keyboard.press("Backspace");
-        await page.keyboard.type(examQuestions[index].intermediate);
-        await page.locator("#judgeDerivationButton").click();
-        await page.waitForFunction(() =>
-          document.getElementById("derivationHintHeading")?.textContent.includes("途中式は正解")
-        );
+        // 2回誤答して途中式モードに入った第1問だけ途中式を入力する。
+        // 第2問以降は途中式モードではないため、最終解答を直接入力する。
+        if (index === 0) {
+          await page.locator("#answerEditor").focus();
+          await page.keyboard.press("Control+A");
+          await page.keyboard.press("Backspace");
+          await page.keyboard.type(examQuestions[index].intermediate);
+          await page.locator("#judgeDerivationButton").click();
+          await page.waitForFunction(() =>
+            document.getElementById("derivationHintHeading")?.textContent.includes("途中式は正解")
+          );
+        }
 
         await page.locator("#answerEditor").focus();
         await page.keyboard.press("Control+A");
