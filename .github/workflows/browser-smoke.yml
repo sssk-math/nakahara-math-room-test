@@ -36,3 +36,31 @@ jobs:
       - name: Run browser tests
         run: node tests/browser-smoke.mjs
 
+  n-key-122108:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Playwright
+        run: npm install --no-save playwright
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Build learning pages
+        run: node scripts/build-pages.mjs
+
+      - name: Start local web server
+        run: |
+          python3 -m http.server 4173 > /tmp/math-room-server.log 2>&1 &
+          echo $! > /tmp/math-room-server.pid
+
+      - name: Run 122108 N-key diagnostic test
+        run: node tests/122108-n-key.mjs
