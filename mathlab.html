@@ -1644,7 +1644,7 @@ let materialConfig=null;
 if(materialId!=='000000'){
   await new Promise((resolve,reject)=>{
     const script=document.createElement('script');
-    script.src='./'+materialId+'_mathlab.js?v=3.35';
+    script.src='./'+materialId+'_mathlab.js?v=3.36';
     script.onload=resolve;
     script.onerror=()=>reject(new Error('教材JSを読み込めません: '+script.src));
     document.head.appendChild(script);
@@ -1654,7 +1654,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.49'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.50'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2714,7 +2714,7 @@ function judge112101Answer(){
     if(!correct){
       materialIncorrectCount++;save112101Progress(false);
       $('derivationHintHeading').textContent='途中式を確認しよう';
-      $('derivationHintBody').textContent='符号やかっこの位置を確認しよう。';
+      $('derivationHintBody').textContent=window.MathLabMaterial.getIntermediateExpressionHint(materialQuestion)||'符号やかっこの位置を確認しよう。';
       const formula=window.MathLabMaterial.getIntermediateExpression(materialQuestion);
       $('derivationHintFormula').textContent='途中式：\\('+formula+'\\)';
       typesetMathIn([$ ('derivationHintBody'),$('derivationHintFormula')]);
