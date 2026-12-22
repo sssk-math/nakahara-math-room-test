@@ -1644,7 +1644,7 @@ let materialConfig=null;
 if(materialId!=='000000'){
   await new Promise((resolve,reject)=>{
     const script=document.createElement('script');
-    script.src='./'+materialId+'_mathlab.js?v=3.36';
+    script.src='./'+materialId+'_mathlab.js?v=3.37';
     script.onload=resolve;
     script.onerror=()=>reject(new Error('教材JSを読み込めません: '+script.src));
     document.head.appendChild(script);
@@ -1654,7 +1654,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.50'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.51'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2541,7 +2541,8 @@ let materialIncorrectCount=0,materialQuestionLocked=false,materialJudging=false,
 function getMaterialAdapter(){return window.MathLabMaterial&&typeof window.MathLabMaterial.generateRound==='function'&&typeof window.MathLabMaterial.getQuestionLabel==='function'?window.MathLabMaterial:null;}
 function isUsableMaterialRound(currentRound){
   if(!isPlainObject(currentRound)||!isPlainObject(currentRound.questions)||!Array.isArray(currentRound.questionOrder)||currentRound.questionOrder.length!==QUESTIONS_PER_ROUND)return false;
-  if(IS_112101){const adapter=getMaterialAdapter();if(!adapter||currentRound.generationVersion!==adapter.generationVersion||currentRound.problemSetId!==adapter.problemSetId)return false;}
+  const adapter=getMaterialAdapter();
+  if(!adapter||typeof adapter.isCompatibleRound!=='function'||!adapter.isCompatibleRound(currentRound))return false;
   return currentRound.questionOrder.every(id=>typeof id==='string'&&isPlainObject(currentRound.questions[id]));
 }
 function ensureMaterialRound(){
@@ -2562,7 +2563,7 @@ function ensureMaterialRound(){
   if(!generated||!isPlainObject(generated.questions)||!Array.isArray(generated.questionOrder)||generated.questionOrder.length!==QUESTIONS_PER_ROUND||!generated.questionOrder.every(id=>isPlainObject(generated.questions[id]))){
     throw new Error('教材JSが100問分の問題データを正しく返しませんでした。');
   }
-  data.round.currentRound={roundNumber,questions:generated.questions,questionOrder:generated.questionOrder,progress:{},currentQuestionIndex:0,noMissClearCount:0,clearCount:0,...(IS_112101?{generationVersion:generated.generationVersion,problemSetId:generated.problemSetId}:{})};
+  data.round.currentRound={roundNumber,questions:generated.questions,questionOrder:generated.questionOrder,progress:{},currentQuestionIndex:0,noMissClearCount:0,clearCount:0,generationVersion:generated.generationVersion,problemSetId:generated.problemSetId};
   if(IS_112101)delete data.round.generationHistory;data.round.pendingRoundNumber=null;data.round.lastUpdated=new Date().toISOString();
   if(!saveLearningData(data))throw new Error('生成した100問を保存できませんでした。');
   selectionRound=roundNumber;selectionIndex=0;return true;
