@@ -320,7 +320,10 @@ try {
         "100問すべてに途中式と最終解答が用意されていること");
 
       for (let index = 0; index < questions.length; index++) {
-        await page.locator(`#selectionGrid .selection-item[data-index="${index}"]`).click();
+        // 一覧から選ぶのは最初の問題だけ。以降は「次へ」で連続して進む。
+        if (index === 0) {
+          await page.locator(`#selectionGrid .selection-item[data-index="${index}"]`).click();
+        }
 
         // 各問題で途中式を正解させてから、最終解答を判定する。
         await page.locator("#stepControlButton").click();
