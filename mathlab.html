@@ -1656,7 +1656,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.39'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.40'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -3267,6 +3267,17 @@ function handleExamReviewArrowKey(event){
  if(next>=0&&next<examReviewState.result.questions.length){examReviewState.index=next;renderExamReviewQuestion();}
  return true;
 }
+// 検定開始画面の「直近」は、検定履歴だけを開く。問題演習の状態には遷移させない。
+$('stepControlButton').addEventListener('click',e=>{
+ if(examReviewState||$('practiceScreen').dataset.examEntry!=='true')return;
+ e.preventDefault();e.stopImmediatePropagation();
+ const latest=loadLearningData().exam?.history;
+ if(latest&&Array.isArray(latest.questions)&&latest.questions.length){
+  examShowReview(latest,{type:'exam'});
+ }else{
+  toast('直近の検定結果はありません。');
+ }
+},true);
 $('judgeDerivationButton').addEventListener('click',e=>handleExamReviewControl(e,'prev'),true);
 $('stepControlButton').addEventListener('click',e=>handleExamReviewControl(e,'next'),true);
 $('backControlButton').addEventListener('click',e=>handleExamReviewControl(e,'back'),true);
