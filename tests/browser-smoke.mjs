@@ -337,7 +337,7 @@ try {
           return button?.textContent.trim() === "終了" && button.disabled;
         });
         await page.locator("#stepControlButton").click();
-        if (index < answers.length - 1) {
+        if (index < questions.length - 1) {
           await page.locator("#practiceScreen").waitFor({ state: "visible" });
           await page.waitForFunction(() =>
             document.getElementById("judgeDerivationButton")?.textContent.trim() === "判定"
