@@ -75,9 +75,27 @@ function getQuestionLabel(q){
  default:return '';
  }
 }
-// 途中式と検定の出題構成は未確定。112101の仕様は流用しない。
-function getIntermediateExpression(){return '';}
-function getQuestionHint(){return '';}
+// 減法の途中式：ひく数の符号を反対にして、括弧を外す。
+function getIntermediateExpression(q){
+ if(!q||!Number.isInteger(q.minuend)||!Number.isInteger(q.subtrahend))return '';
+ const first=q.minuend<0?String(q.minuend):String(q.minuend);
+ const second=q.subtrahend<0?'+'+Math.abs(q.subtrahend):'-'+Math.abs(q.subtrahend);
+ return first+second;
+}
+function checkIntermediateExpression(q,input){
+ if(typeof input!=='string')return false;
+ const expected=getIntermediateExpression(q);
+ return !!expected&&input.replace(/\\s/g,'')===expected;
+}
+function getQuestionHint(q,incorrectCount){
+ if(!q||!Number.isFinite(incorrectCount)||incorrectCount<=0)return '';
+ return incorrectCount===1
+  ?'ひく数の符号に注目しよう。'
+  :'ひく数の符号を反対にして、かっこを外そう。';
+}
+function getIntermediateExpressionHint(){
+ return 'ひく数の符号を反対にして、かっこを外そう。';
+}
 function checkAnswer(q,answer){
  if(!q||typeof answer!=='string')return false;
  const value=answer.trim();if(!/^[+-]?\d+$/.test(value))return false;
@@ -89,6 +107,6 @@ root.MathLabMaterial={
  materialId:MATERIAL_ID,materialType:'calculation',materialName:MATERIAL_NAME,
  generationVersion:GENERATION_VERSION,problemSetId:PROBLEM_SET_ID,
  allowedInputKeys:['0','1','2','3','4','5','6','7','8','9','+','-','(',')','left','right'],
- generateRound,generateExam,isCompatibleRound,getQuestionLabel,checkAnswer,getIntermediateExpression,getQuestionHint
+ generateRound,generateExam,isCompatibleRound,getQuestionLabel,checkAnswer,getIntermediateExpression,checkIntermediateExpression,getQuestionHint,getIntermediateExpressionHint
 };
 })(window);
