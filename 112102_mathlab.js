@@ -9,12 +9,12 @@ const FIRST_ROUND_SEQUENCE=[
 const LATER_ROUND_COUNTS={8:10,9:12,10:11,11:20,12:12,13:12,14:11,15:12};
 function fnv1a(text){let h=0x811c9dc5;for(let i=0;i<text.length;i++){h^=text.charCodeAt(i);h=Math.imul(h,0x01000193);}return h>>>0;}
 function mulberry32(seed){let a=seed>>>0;return function(){a=(a+0x6D2B79F5)|0;let t=Math.imul(a^(a>>>15),1|a);t^=t+Math.imul(t^(t>>>7),61|t);return ((t^(t>>>14))>>>0)/4294967296;};}
-function createRandom(round){return mulberry32(fnv1a(JSON.stringify([MATERIAL_ID,PROBLEM_SET_ID,GENERATION_VERSION,round])));}
+function createRandom(round,purpose){return mulberry32(fnv1a(JSON.stringify([MATERIAL_ID,PROBLEM_SET_ID,GENERATION_VERSION,round,purpose])));}
 function shuffle(items,rng){const a=items.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function makeSequence(round){
  if(round===1)return FIRST_ROUND_SEQUENCE.slice();
  const a=[];Object.keys(LATER_ROUND_COUNTS).map(Number).sort((x,y)=>x-y).forEach(id=>{for(let i=0;i<LATER_ROUND_COUNTS[id];i++)a.push(id);});
- return shuffle(a,createRandom(round));
+ return shuffle(a,createRandom(round,'question-order'));
 }
 function valid(id,a,b){
  switch(id){
@@ -41,7 +41,7 @@ function candidate(id,max,rng){
 function generateRound({roundNumber}={}){
  if(!Number.isInteger(roundNumber)||roundNumber<1)throw Error('roundNumberは1以上の整数で指定してください。');
  const sequence=makeSequence(roundNumber);if(sequence.length!==100)throw Error('出題数が100問ではありません。');
- const max=roundNumber<=3?9:20,rng=createRandom(roundNumber),questions={},questionOrder=[];
+ const max=roundNumber<=3?9:20,rng=createRandom(roundNumber,'number-selection'),questions={},questionOrder=[];
  sequence.forEach((id,i)=>{const qid='q'+String(i+1).padStart(3,'0');questions[qid]=candidate(id,max,rng);questionOrder.push(qid);});
  return {generationVersion:GENERATION_VERSION,problemSetId:PROBLEM_SET_ID,roundNumber,questions,questionOrder};
 }
