@@ -1654,7 +1654,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.55'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.56'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2533,7 +2533,10 @@ document.querySelector('[data-menu="問題演習"]').addEventListener('click',()
 document.querySelector('[data-menu="検定に挑戦"]').addEventListener('click',()=>showView('practice','exam'));
 document.querySelector('[data-menu="学習記録"]').addEventListener('click',()=>{renderLearningRecords();showView('records')});
 // 演習問題一覧：教材JSが生成した問題データと出題順を共通HTMLで保存・復元する。
-const QUESTIONS_PER_ROUND=100;
+const ROUND_LIMITS=Object.freeze({questionsPerRound:100,maxRounds:5});
+const QUESTIONS_PER_ROUND=ROUND_LIMITS.questionsPerRound;
+const MAX_ROUNDS=ROUND_LIMITS.maxRounds;
+const MAX_TOTAL_QUESTIONS=QUESTIONS_PER_ROUND*MAX_ROUNDS;
 let selectionRound=1,selectionIndex=0,viewingPastRoundNumber=null;
 const IS_112101=APP_CONFIG.materialId==='112101';
 const SUPPORTS_MATERIAL_EXAM=!!(materialConfig&&materialConfig.supportsExam===true);
@@ -2562,6 +2565,7 @@ function ensureMaterialRound(){
     throw new Error('保存済みの周回データが不完全なため、問題を再生成せず停止しました。');
   }
   const roundNumber=pending||(current&&Number.isInteger(current.roundNumber)&&current.roundNumber>0?current.roundNumber:1);
+  if(roundNumber>MAX_ROUNDS)throw new Error('周回上限（'+MAX_ROUNDS+'周・'+MAX_TOTAL_QUESTIONS+'問）に達しているため、新しい問題は生成しません。');
   const generated=adapter.generateRound({roundNumber});
   if(!generated||!isPlainObject(generated.questions)||!Array.isArray(generated.questionOrder)||generated.questionOrder.length!==QUESTIONS_PER_ROUND||!generated.questionOrder.every(id=>isPlainObject(generated.questions[id]))){
     throw new Error('教材JSが100問分の問題データを正しく返しませんでした。');
@@ -2799,7 +2803,7 @@ function updateSelectionStageNavigation(activeRound){
   const activeNumber=Number(activeRound?.roundNumber)||1;
   const shownNumber=viewingPastRoundNumber===null?activeNumber:viewingPastRoundNumber;
   const isPastView=viewingPastRoundNumber!==null&&shownNumber<activeNumber;
-  const canGoNext=SUPPORTS_STAGE_NAVIGATION&&(isPastView?shownNumber<activeNumber:is112101RoundAllPerfect(activeRound));
+  const canGoNext=SUPPORTS_STAGE_NAVIGATION&&(isPastView?shownNumber<activeNumber:(shownNumber<MAX_ROUNDS&&is112101RoundAllPerfect(activeRound)));
   const canGoPrevious=SUPPORTS_STAGE_NAVIGATION&&shownNumber>1;
   const next=$('selectionNext'),previous=$('selectionPrev');
   next.textContent='←ステージ'+(shownNumber+1);
@@ -2869,8 +2873,10 @@ function ensure112101PastStageRecords(data){
 function show112101StageAdvanceConfirmation(){
   const data=loadLearningData(),round=data.round.currentRound;
   if(!is112101RoundAllPerfect(round))return false;
+  const currentStage=Number(round.roundNumber)||1;
+  if(currentStage>=MAX_ROUNDS)return false;
   if(document.getElementById('stageAdvanceDialog'))return true;
-  const currentStage=Number(round.roundNumber)||1,nextStage=currentStage+1;
+  const nextStage=currentStage+1;
   const dialog=document.createElement('dialog');dialog.id='stageAdvanceDialog';
   dialog.style.cssText='border:4px solid #fff;border-radius:24px;padding:30px 38px 28px;max-width:510px;width:calc(100% - 36px);background:#fffdf7;text-align:center;color:#214c70;box-shadow:0 14px 45px #12395c55;';
   const heading=document.createElement('h2');heading.textContent='おめでとう！';heading.style.cssText='margin:0 0 18px;font-size:26px;color:#164f88;';
