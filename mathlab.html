@@ -1654,7 +1654,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.54'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.55'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2558,7 +2558,7 @@ function ensureMaterialRound(){
     selectionIndex=Math.max(0,Math.min(QUESTIONS_PER_ROUND-1,Number(current.currentQuestionIndex)||0));
     return true;
   }
-  if(!pending&&current&&(current.questionOrder?.length||Object.keys(current.questions||{}).length)&&!IS_112101){
+  if(!pending&&current&&(current.questionOrder?.length||Object.keys(current.questions||{}).length)){
     throw new Error('保存済みの周回データが不完全なため、問題を再生成せず停止しました。');
   }
   const roundNumber=pending||(current&&Number.isInteger(current.roundNumber)&&current.roundNumber>0?current.roundNumber:1);
@@ -2567,7 +2567,7 @@ function ensureMaterialRound(){
     throw new Error('教材JSが100問分の問題データを正しく返しませんでした。');
   }
   data.round.currentRound={roundNumber,questions:generated.questions,questionOrder:generated.questionOrder,progress:{},currentQuestionIndex:0,noMissClearCount:0,clearCount:0,generationVersion:generated.generationVersion,problemSetId:generated.problemSetId};
-  if(IS_112101)delete data.round.generationHistory;data.round.pendingRoundNumber=null;data.round.lastUpdated=new Date().toISOString();
+  data.round.pendingRoundNumber=null;data.round.lastUpdated=new Date().toISOString();
   if(!saveLearningData(data))throw new Error('生成した100問を保存できませんでした。');
   selectionRound=roundNumber;selectionIndex=0;return true;
 }
