@@ -1617,7 +1617,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.29'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.30'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2492,12 +2492,12 @@ function updateCommonStudent(id){
   if(!no){el.textContent='';return}
   el.textContent=no==='9999'?'9999　MathLAB MASTER':no[0]+'年'+no[1]+'組'+no.slice(2)+'番'+(name?'　'+name:'');
 }
-document.querySelector('[data-menu="問題演習"]').addEventListener('click',()=>showView('selection'));
+document.querySelector('[data-menu="問題演習"]').addEventListener('click',()=>{viewingPastRoundNumber=null;showView('selection')});
 document.querySelector('[data-menu="検定に挑戦"]').addEventListener('click',()=>showView('practice','exam'));
 document.querySelector('[data-menu="学習記録"]').addEventListener('click',()=>{renderLearningRecords();showView('records')});
 // 演習問題一覧：教材JSが生成した問題データと出題順を共通HTMLで保存・復元する。
 const QUESTIONS_PER_ROUND=100;
-let selectionRound=1,selectionIndex=0;
+let selectionRound=1,selectionIndex=0,viewingPastRoundNumber=null;
 const IS_112101=APP_CONFIG.materialId==='112101';
 let materialQuestionIndex=-1,materialQuestionId=null,materialQuestion=null;
 let materialIncorrectCount=0,materialQuestionLocked=false,materialJudging=false,materialRetryingClear=false,materialStepMode=false,materialStepCompleted=false,materialInputStarted=false,materialStepControlsActive=false,materialStepModeUsed=false,materialIntermediateExpression='',materialIntermediateExpressionTex='';
@@ -2742,6 +2742,29 @@ function start112101Question(index){
 function is112101RoundAllPerfect(round){
   return !!round&&Array.isArray(round.questionOrder)&&round.questionOrder.length===QUESTIONS_PER_ROUND&&round.questionOrder.every(id=>round.progress?.[id]?.isCleared===true&&!round.progress?.[id]?.hasFirstAttemptMistake);
 }
+function create112101PastStageRound(roundNumber){
+  const adapter=getMaterialAdapter();
+  if(!IS_112101||!adapter||!Number.isInteger(roundNumber)||roundNumber<1)return null;
+  const generated=adapter.generateRound({roundNumber});
+  if(!generated||!isPlainObject(generated.questions)||!Array.isArray(generated.questionOrder)||generated.questionOrder.length!==QUESTIONS_PER_ROUND||!generated.questionOrder.every(id=>isPlainObject(generated.questions[id]))){
+    throw new Error('過去ステージの問題一覧を再構成できませんでした。');
+  }
+  const progress={};
+  generated.questionOrder.forEach(id=>{progress[id]={isCleared:true,hasFirstAttemptMistake:false,latestClearNoMiss:true};});
+  return {...generated,roundNumber,progress,currentQuestionIndex:0,noMissClearCount:QUESTIONS_PER_ROUND,clearCount:0};
+}
+function updateSelectionStageNavigation(activeRound){
+  const activeNumber=Number(activeRound?.roundNumber)||1;
+  const shownNumber=viewingPastRoundNumber===null?activeNumber:viewingPastRoundNumber;
+  const isPastView=viewingPastRoundNumber!==null&&shownNumber<activeNumber;
+  const canGoNext=isPastView?shownNumber<activeNumber:is112101RoundAllPerfect(activeRound);
+  const canGoPrevious=shownNumber>1;
+  const next=$('selectionNext'),previous=$('selectionPrev');
+  next.textContent='←ステージ'+(shownNumber+1);
+  next.hidden=!canGoNext;next.disabled=!canGoNext;
+  previous.textContent='ステージ'+(shownNumber-1)+'→';
+  previous.hidden=!canGoPrevious;previous.disabled=!canGoPrevious;
+}
 function addCompletedRoundRecord(data,round){
   if(!is112101RoundAllPerfect(round))return false;
   const roundNumber=Number(round.roundNumber)||1;
@@ -2749,32 +2772,33 @@ function addCompletedRoundRecord(data,round){
   const record={roundNumber,noMissClearCount:round.noMissClearCount,clearCount:round.clearCount,completedAt:new Date().toISOString()};
   data.round.roundRecords.push(record);round.completedAt=record.completedAt;return true;
 }
-function show112101RoundCompletion(){
+function show112101StageAdvanceConfirmation(){
   const data=loadLearningData(),round=data.round.currentRound;
   if(!is112101RoundAllPerfect(round))return false;
-  if(document.getElementById('roundCompletionDialog'))return true;
-  const dialog=document.createElement('dialog');dialog.id='roundCompletionDialog';
+  if(document.getElementById('stageAdvanceDialog'))return true;
+  const currentStage=Number(round.roundNumber)||1,nextStage=currentStage+1;
+  const dialog=document.createElement('dialog');dialog.id='stageAdvanceDialog';
   dialog.style.cssText='border:4px solid #fff;border-radius:24px;padding:30px 38px 28px;max-width:510px;width:calc(100% - 36px);background:#fffdf7;text-align:center;color:#214c70;box-shadow:0 14px 45px #12395c55;';
-  const heading=document.createElement('h2');heading.textContent='第'+round.roundNumber+'周 オールクリア！';heading.style.cssText='margin:0 0 22px;font-size:26px;color:#164f88;';
-  const message=document.createElement('p');message.textContent='100問すべてをノーミスでクリアしました。次の周回へ進みますか？';message.style.cssText='font-size:17px;line-height:1.7;margin:0 0 22px;color:#214c70;';
-  const next=document.createElement('button');next.type='button';next.textContent='次の周回へ進む';next.style.cssText='width:100%;height:52px;border:0;border-radius:12px;background:linear-gradient(135deg,#278fd0,#1767a8);color:#fff;font-size:18px;font-weight:800;cursor:pointer;box-shadow:0 4px 0 #124e7d;';
+  const heading=document.createElement('h2');heading.textContent='おめでとう！';heading.style.cssText='margin:0 0 18px;font-size:26px;color:#164f88;';
+  const message=document.createElement('p');message.textContent='「ステージ'+currentStage+'」をすべてクリアしたよ！\\n次のステージへ進もう';message.style.cssText='font-size:17px;line-height:1.8;white-space:pre-line;margin:0 0 22px;color:#214c70;';
+  const next=document.createElement('button');next.type='button';next.textContent='「ステージ'+nextStage+'」へ';next.style.cssText='width:100%;height:52px;border:0;border-radius:12px;background:linear-gradient(135deg,#278fd0,#1767a8);color:#fff;font-size:18px;font-weight:800;cursor:pointer;box-shadow:0 4px 0 #124e7d;';
   next.addEventListener('click',()=>{
-    next.disabled=true;const latest=loadLearningData(),latestRound=latest.round.currentRound;
-    if(!is112101RoundAllPerfect(latestRound)){dialog.close();dialog.remove();return;}
-    latest.round.pendingRoundNumber=(Number(latestRound.roundNumber)||1)+1;latest.round.lastUpdated=new Date().toISOString();
-    if(!saveLearningData(latest))throw new Error('次の周回への移行状態を保存できませんでした。');
+    next.disabled=true;
+    const latest=loadLearningData(),latestRound=latest.round.currentRound;
+    if(Number(latestRound?.roundNumber)!==currentStage||!is112101RoundAllPerfect(latestRound)){dialog.close();dialog.remove();return;}
+    latest.round.pendingRoundNumber=nextStage;latest.round.lastUpdated=new Date().toISOString();
+    if(!saveLearningData(latest)){next.disabled=false;throw new Error('次のステージへの移行状態を保存できませんでした。');}
+    viewingPastRoundNumber=null;
     dialog.close();dialog.remove();ensureMaterialRound();selectionIndex=0;showView('selection');updateSelectionFocus();
   });
   dialog.append(heading,message,next);document.body.append(dialog);
   dialog.addEventListener('cancel',event=>event.preventDefault());dialog.showModal();return true;
 }
 function advance112101Question(){
-  if(show112101RoundCompletion())return;
   if(materialQuestionIndex+1>=QUESTIONS_PER_ROUND){showView('selection');selectionIndex=0;updateSelectionFocus();return;}
   start112101Question(materialQuestionIndex+1);
 }
 function leave112101Question(){
-  if(show112101RoundCompletion())return;
   const data=loadLearningData();selectionIndex=materialQuestionIndex;
   if(data.round.currentRound){data.round.currentRound.currentQuestionIndex=materialQuestionIndex;saveLearningData(data);}
   showView('selection');updateSelectionFocus();
@@ -2794,9 +2818,12 @@ function getProblemSelectionFocusIndex(currentRound){
   return focusIndex;
 }
 function renderProblemSelection(){
-  const grid=$('selectionGrid'),adapter=getMaterialAdapter(),data=loadLearningData(),currentRound=data.round.currentRound;
+  const grid=$('selectionGrid'),adapter=getMaterialAdapter(),data=loadLearningData(),activeRound=data.round.currentRound;
+  const isPastView=viewingPastRoundNumber!==null&&viewingPastRoundNumber<(Number(activeRound?.roundNumber)||1);
+  const currentRound=isPastView?create112101PastStageRound(viewingPastRoundNumber):activeRound;
   const usable=!!adapter&&isUsableMaterialRound(currentRound);
-  selectionIndex=usable?getProblemSelectionFocusIndex(currentRound):0;
+  selectionRound=usable?Number(currentRound.roundNumber)||1:1;
+  selectionIndex=usable?(isPastView?0:getProblemSelectionFocusIndex(currentRound)):0;
   let perfectCount=0,clearCount=0;
   if(usable)currentRound.questionOrder.forEach(questionId=>{
     const status=getRoundProblemStatus(currentRound,questionId);
@@ -2806,7 +2833,7 @@ function renderProblemSelection(){
   $('selectionCount').innerHTML='<span class="perfect">★ '+perfectCount+'問</span>　<span class="mistake">☆ '+clearCount+'問</span>　／ 全'+QUESTIONS_PER_ROUND+'問';
   if(window.MathJax?.typesetClear)window.MathJax.typesetClear([grid]);
   grid.replaceChildren();grid.classList.toggle('has-data',usable);
-  $('selectionPage').textContent=usable?String(currentRound.roundNumber)+'周目':'—';
+  $('selectionPage').textContent=usable?'ステージ'+currentRound.roundNumber:'—';
   $('selectionEmpty').textContent=usable?'':'教材データが接続されていません。問題データを確認してください。';
   for(let i=0;i<QUESTIONS_PER_ROUND;i++){
     const questionId=usable?currentRound.questionOrder[i]:null,question=questionId?currentRound.questions[questionId]:null,number=i+1;
@@ -2824,14 +2851,13 @@ function renderProblemSelection(){
     if(status===PROBLEM_STATUS.CLEAR||status===PROBLEM_STATUS.NO_MISS_CLEAR){
       const star=document.createElement('span');star.className='selection-item-star';star.textContent=status===PROBLEM_STATUS.NO_MISS_CLEAR?'★':'☆';button.append(numberLine,star,formulaLine);
     }else button.append(numberLine,formulaLine);
-    button.disabled=!usable||!unlocked;
+    button.disabled=!usable||!unlocked||isPastView;
     const statusLabel=status===PROBLEM_STATUS.NO_MISS_CLEAR?'、ノーミスクリア':status===PROBLEM_STATUS.CLEAR?'、クリア済み':status===PROBLEM_STATUS.ATTEMPTED?'、挑戦中':'';
     button.setAttribute('aria-label',number+'番'+statusLabel+' '+(label||'問題データ未接続'));
-    if(usable&&unlocked&&IS_112101)button.addEventListener('click',()=>start112101Question(i));
+    if(usable&&unlocked&&!isPastView&&IS_112101)button.addEventListener('click',()=>start112101Question(i));
     grid.append(button);
   }
-  $('selectionNext').disabled=true;
-  $('selectionPrev').disabled=true;
+  updateSelectionStageNavigation(activeRound);
   $('selectionBack').textContent='戻る';
   typesetMathIn([grid]);
   updateSelectionFocus();
@@ -2843,15 +2869,30 @@ function updateSelectionFocus(){
   if(selected&&currentView==='selection')selected.scrollIntoView({block:'nearest',inline:'nearest'});
 }
 function moveSelectionFocus(dx,dy){
+  if(viewingPastRoundNumber!==null)return;
   const step=dx+dy*5;
   let next=selectionIndex+step;
   while(next>=0&&next<QUESTIONS_PER_ROUND&&$('selectionGrid').children[next]?.disabled)next+=step;
   if(next<0||next>=QUESTIONS_PER_ROUND)return;
   selectionIndex=next;updateSelectionFocus();
 }
-$('selectionNext').disabled=true;
-$('selectionPrev').disabled=true;
-$('selectionBack').addEventListener('click',()=>showView('start'));
+$('selectionNext').addEventListener('click',()=>{
+  const activeRound=loadLearningData().round.currentRound;
+  const activeNumber=Number(activeRound?.roundNumber)||1;
+  if(viewingPastRoundNumber!==null&&viewingPastRoundNumber<activeNumber){
+    const target=viewingPastRoundNumber+1;
+    viewingPastRoundNumber=target<activeNumber?target:null;
+    selectionIndex=0;renderProblemSelection();return;
+  }
+  if(IS_112101)show112101StageAdvanceConfirmation();
+});
+$('selectionPrev').addEventListener('click',()=>{
+  const activeNumber=Number(loadLearningData().round.currentRound?.roundNumber)||1;
+  const shownNumber=viewingPastRoundNumber===null?activeNumber:viewingPastRoundNumber;
+  if(shownNumber<=1)return;
+  viewingPastRoundNumber=shownNumber-1;selectionIndex=0;renderProblemSelection();
+});
+$('selectionBack').addEventListener('click',()=>{viewingPastRoundNumber=null;showView('start')});
 
 $('recordBack').addEventListener('click',()=>showView('start'));
 function formatRecordDate(value){
