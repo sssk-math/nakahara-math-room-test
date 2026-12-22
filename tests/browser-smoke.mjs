@@ -330,6 +330,172 @@ try {
   }
 
 
+  // MathLAB 112101：教材ロード・生成バージョン・演習保存・ステージ移行
+  {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    const pageErrors = [];
+    page.setDefaultTimeout(20000);
+    page.on("pageerror", error => pageErrors.push(error.message));
+    await context.addInitScript(() => {
+      localStorage.setItem("mathlab_number", "1234");
+      localStorage.setItem("mathlab_nickname", "テストメンバー");
+    });
+    try {
+      const response = await page.goto(`${baseUrl}/mathlab.html?material=112101`, { waitUntil: "domcontentloaded" });
+      assert.equal(response?.status(), 200, "112101: MathLABページがHTTP 200で開くこと");
+      await page.locator("#appTitle").waitFor({ state: "visible" });
+      await page.waitForFunction(() =>
+        window.MathLabMaterial?.materialId === "112101" &&
+        window.MathLabMaterial?.generationVersion === 3
+      );
+
+      const startup = await page.evaluate(() => {
+        const saved = JSON.parse(localStorage.getItem("mathlab_test_112101"));
+        const generatedA = window.MathLabMaterial.generateRound({ roundNumber: 3 });
+        const generatedB = window.MathLabMaterial.generateRound({ roundNumber: 3 });
+        return {
+          materialId: window.MathLabMaterial.materialId,
+          generationVersion: window.MathLabMaterial.generationVersion,
+          savedRound: saved?.round?.currentRound,
+          generatedCount: generatedA.questionOrder.length,
+          deterministic: JSON.stringify(generatedA) === JSON.stringify(generatedB),
+          generatedUniqueIds: new Set(generatedA.questionOrder).size
+        };
+      });
+      assert.equal(startup.materialId, "112101", "教材番号が112101であること");
+      assert.equal(startup.generationVersion, 3, "教材JSの生成バージョンが3であること");
+      assert.equal(startup.savedRound?.generationVersion, 3, "保存された周回データが生成バージョン3であること");
+      assert.equal(startup.savedRound?.problemSetId, "112101-main", "保存データの問題セットIDが一致すること");
+      assert.equal(startup.savedRound?.questionOrder?.length, 100, "初期ステージが100問であること");
+      assert.equal(startup.generatedCount, 100, "3周目の生成問題数が100問であること");
+      assert.equal(startup.generatedUniqueIds, 100, "3周目の問題IDが重複しないこと");
+      assert.equal(startup.deterministic, true, "同じ条件で生成した問題順が一致すること");
+
+      // 途中式を使った正答が保存され、再読み込み後も一覧に反映されること
+      await page.locator('[data-menu="問題演習"]').click();
+      await page.locator("#selectionScreen").waitFor({ state: "visible" });
+      await page.locator("#selectionGrid .selection-item").first().click();
+      const firstQuestion = await page.evaluate(() => {
+        const data = JSON.parse(localStorage.getItem("mathlab_test_112101"));
+        const round = data.round.currentRound;
+        const id = round.questionOrder[0];
+        const question = round.questions[id];
+        return {
+          answer: String(question.answer),
+          intermediate: window.MathLabMaterial.getIntermediateExpression(question)
+        };
+      });
+      await page.locator("#stepControlButton").click();
+      await page.evaluate(value => { for (const character of value) pressKey(character); }, firstQuestion.intermediate);
+      await page.locator("#judgeDerivationButton").click();
+      await page.waitForFunction(() => document.getElementById("derivationHintHeading")?.textContent.includes("途中式は正解"));
+      await page.evaluate(value => { for (const character of value) pressKey(character); }, firstQuestion.answer);
+      await page.locator("#judgeDerivationButton").click();
+      await page.waitForFunction(() => document.getElementById("derivationHintHeading")?.textContent === "正解！");
+      const savedAfterAnswer = await page.evaluate(() => {
+        const data = JSON.parse(localStorage.getItem("mathlab_test_112101"));
+        const round = data.round.currentRound;
+        return {
+          progress: round.progress[round.questionOrder[0]],
+          totalCorrect: data.practice.totalCorrect,
+          generationVersion: round.generationVersion
+        };
+      });
+      assert.equal(savedAfterAnswer.progress?.isCleared, true, "正答した問題がクリアとして保存されること");
+      assert.equal(savedAfterAnswer.totalCorrect, 1, "正答数が保存されること");
+      assert.equal(savedAfterAnswer.generationVersion, 3, "演習保存後も生成バージョン3が維持されること");
+      await page.locator("#backControlButton").click();
+      await page.locator("#selectionScreen").waitFor({ state: "visible" });
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await page.locator('[data-menu="問題演習"]').click();
+      await page.locator("#selectionGrid .selection-item.status-clear, #selectionGrid .selection-item.status-perfect").first().waitFor({ state: "visible" });
+      assert.deepEqual(pageErrors, [], "112101: 起動・演習中にJavaScript実行時エラーがないこと");
+      console.log("PASS MathLAB 112101: 教材ロード → 生成バージョン3 → 途中式・正答 → 保存・再読み込み");
+
+    } catch (error) {
+      failures.push({ id: "MathLAB 112101 演習・保存", message: error.stack || String(error) });
+      console.error(`FAIL MathLAB 112101 演習・保存: ${error.message}`);
+    } finally {
+      await context.close();
+    }
+  }
+
+  // MathLAB 112101：100問をノーミスクリアした後、次ステージへ移行できること
+  {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    const pageErrors = [];
+    page.setDefaultTimeout(60000);
+    page.on("pageerror", error => pageErrors.push(error.message));
+    await context.addInitScript(() => {
+      localStorage.setItem("mathlab_number", "1234");
+      localStorage.setItem("mathlab_nickname", "テストメンバー");
+    });
+    try {
+      const response = await page.goto(`${baseUrl}/mathlab.html?material=112101`, { waitUntil: "domcontentloaded" });
+      assert.equal(response?.status(), 200, "112101: ステージ移行テストのページがHTTP 200で開くこと");
+      await page.locator("#appTitle").waitFor({ state: "visible" });
+      await page.locator('[data-menu="問題演習"]').click();
+      await page.locator("#selectionGrid .selection-item").first().waitFor({ state: "visible" });
+
+      const answers = await page.evaluate(() => {
+        const data = JSON.parse(localStorage.getItem("mathlab_test_112101"));
+        const round = data.round.currentRound;
+        return round.questionOrder.map(id => String(round.questions[id].answer));
+      });
+      assert.equal(answers.length, 100, "ステージ1の解答データが100問分あること");
+
+      for (let index = 0; index < answers.length; index++) {
+        await page.locator(`#selectionGrid .selection-item[data-index="${index}"]`).click();
+        await page.evaluate(value => { for (const character of value) pressKey(character); }, answers[index]);
+        await page.locator("#judgeDerivationButton").click();
+        await page.waitForFunction(() => {
+          const button = document.getElementById("judgeDerivationButton");
+          return button?.textContent.trim() === "終了" && button.disabled;
+        });
+        await page.locator("#stepControlButton").click();
+        if (index < answers.length - 1) {
+          await page.locator("#practiceScreen").waitFor({ state: "visible" });
+          await page.waitForFunction(() =>
+            document.getElementById("judgeDerivationButton")?.textContent.trim() === "判定"
+          );
+        }
+      }
+
+      await page.locator("#selectionScreen").waitFor({ state: "visible" });
+      await page.locator("#selectionNext").click();
+      await page.locator("#stageAdvanceDialog").waitFor({ state: "visible" });
+      await page.locator("#stageAdvanceDialog button").click();
+      await page.waitForFunction(() => {
+        const data = JSON.parse(localStorage.getItem("mathlab_test_112101"));
+        return data?.round?.currentRound?.roundNumber === 2;
+      });
+      const nextStage = await page.evaluate(() => {
+        const data = JSON.parse(localStorage.getItem("mathlab_test_112101"));
+        return {
+          roundNumber: data.round.currentRound.roundNumber,
+          questionCount: data.round.currentRound.questionOrder.length,
+          generationVersion: data.round.currentRound.generationVersion,
+          completedRecord: data.round.roundRecords.find(record => record.roundNumber === 1)
+        };
+      });
+      assert.equal(nextStage.roundNumber, 2, "100問クリア後にステージ2へ移行すること");
+      assert.equal(nextStage.questionCount, 100, "ステージ2も100問生成されること");
+      assert.equal(nextStage.generationVersion, 3, "ステージ2も生成バージョン3であること");
+      assert.equal(nextStage.completedRecord?.noMissClearCount, 100, "ステージ1のノーミスクリア記録が100問で保存されること");
+      assert.equal(nextStage.completedRecord?.clearCount, 0, "ステージ1のミスありクリア記録が0問であること");
+      assert.deepEqual(pageErrors, [], "112101: 100問演習・ステージ移行中にJavaScript実行時エラーがないこと");
+      console.log("PASS MathLAB 112101: ステージ1を100問ノーミスクリア → 記録保存 → ステージ2へ移行");
+    } catch (error) {
+      failures.push({ id: "MathLAB 112101 ステージ移行", message: error.stack || String(error) });
+      console.error(`FAIL MathLAB 112101 ステージ移行: ${error.message}`);
+    } finally {
+      await context.close();
+    }
+  }
+
+
 } finally {
   await browser.close();
 }
