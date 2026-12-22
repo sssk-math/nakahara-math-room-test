@@ -105,6 +105,7 @@ function generateExam(){throw new Error('112102の検定出題仕様は未確定
 function isCompatibleRound(round){return !!round&&round.generationVersion===GENERATION_VERSION&&round.problemSetId===PROBLEM_SET_ID;}
 root.MathLabMaterial={
  materialId:MATERIAL_ID,materialType:'calculation',materialName:MATERIAL_NAME,
+ intermediateExpressionPrompt:'ひく数の符号を反対にして、かっこを外そう。',
  supportsExam:false,supportsStageNavigation:false,
  generationVersion:GENERATION_VERSION,problemSetId:PROBLEM_SET_ID,
  allowedInputKeys:['0','1','2','3','4','5','6','7','8','9','+','-','(',')','left','right'],
