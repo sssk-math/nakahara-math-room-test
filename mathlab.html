@@ -1654,7 +1654,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.53'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.54'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2596,7 +2596,7 @@ function start112101StepMode(force=false){
   mathInputState.activeSide='right';
   renderMathInput();
   $('derivationHintHeading').textContent='途中式を入力しよう';
-  $('derivationHintBody').textContent=IS_112101?'符号に注意して、途中式を入力しよう。正解すると答えの入力に進みます。':(window.MathLabMaterial.getIntermediateExpressionHint(materialQuestion)+' 正解すると答えの入力に進みます。');
+  $('derivationHintBody').textContent=(materialConfig.intermediateExpressionPrompt||window.MathLabMaterial.getIntermediateExpressionHint(materialQuestion))+' 正解すると答えの入力に進みます。';
   $('derivationHintFormula').textContent='';
   activateMathInput();
 }
