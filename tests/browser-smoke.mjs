@@ -330,7 +330,13 @@ try {
   }
 
 
-  // MathLAB 112101：教材ロード・生成バージョン・演習保存・ステージ移行
+  async function typeMathLabText(page, value) {
+  const editor = page.locator("#answerEditor");
+  await editor.focus();
+  await page.keyboard.type(String(value));
+}
+
+// MathLAB 112101：教材ロード・生成バージョン・演習保存・ステージ移行
   {
     const context = await browser.newContext();
     const page = await context.newPage();
@@ -387,10 +393,10 @@ try {
         };
       });
       await page.locator("#stepControlButton").click();
-      await page.evaluate(value => { for (const character of value) pressKey(character); }, firstQuestion.intermediate);
+      await typeMathLabText(page, firstQuestion.intermediate);
       await page.locator("#judgeDerivationButton").click();
       await page.waitForFunction(() => document.getElementById("derivationHintHeading")?.textContent.includes("途中式は正解"));
-      await page.evaluate(value => { for (const character of value) pressKey(character); }, firstQuestion.answer);
+      await typeMathLabText(page, firstQuestion.answer);
       await page.locator("#judgeDerivationButton").click();
       await page.waitForFunction(() => document.getElementById("derivationHintHeading")?.textContent === "正解！");
       const savedAfterAnswer = await page.evaluate(() => {
@@ -448,7 +454,7 @@ try {
 
       for (let index = 0; index < answers.length; index++) {
         await page.locator(`#selectionGrid .selection-item[data-index="${index}"]`).click();
-        await page.evaluate(value => { for (const character of value) pressKey(character); }, answers[index]);
+        await typeMathLabText(page, answers[index]);
         await page.locator("#judgeDerivationButton").click();
         await page.waitForFunction(() => {
           const button = document.getElementById("judgeDerivationButton");
