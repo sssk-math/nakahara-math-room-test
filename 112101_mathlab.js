@@ -245,5 +245,5 @@
     return {questions,questionOrder};
   }
 function isCompatibleRound(round){return !!round&&round.generationVersion===GENERATION_VERSION&&round.problemSetId===PROBLEM_SET_ID;}
-  root.MathLabMaterial={materialId:MATERIAL_ID,materialType:'calculation',materialName:MATERIAL_NAME,supportsExam:true,supportsStageNavigation:true,generationVersion:GENERATION_VERSION,problemSetId:PROBLEM_SET_ID,allowedInputKeys:['0','1','2','3','4','5','6','7','8','9','+','-','(',')','left','right'],generateRound,generateExam,isCompatibleRound,getQuestionLabel,checkAnswer,getIntermediateExpression,checkIntermediateExpression,getQuestionHint,getIntermediateExpressionHint};
+  root.MathLabMaterial={materialId:MATERIAL_ID,materialType:'calculation',materialName:MATERIAL_NAME,intermediateExpressionPrompt:'符号に注意して、途中式を入力しよう。',supportsExam:true,supportsStageNavigation:true,generationVersion:GENERATION_VERSION,problemSetId:PROBLEM_SET_ID,allowedInputKeys:['0','1','2','3','4','5','6','7','8','9','+','-','(',')','left','right'],generateRound,generateExam,isCompatibleRound,getQuestionLabel,checkAnswer,getIntermediateExpression,checkIntermediateExpression,getQuestionHint,getIntermediateExpressionHint};
 })(window);
