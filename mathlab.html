@@ -1617,7 +1617,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.20'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.21'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -3090,6 +3090,14 @@ function handleExamReviewControl(event,action){
  const next=examReviewState.index+(action==='next'?1:-1);
  if(next>=0&&next<examReviewState.result.questions.length){examReviewState.index=next;renderExamReviewQuestion();}
 }
+function handleExamReviewArrowKey(event){
+ if(!examReviewState||currentView!=='practice')return false;
+ if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return false;
+ event.preventDefault();event.stopImmediatePropagation();
+ const next=examReviewState.index+(event.key==='ArrowRight'?1:-1);
+ if(next>=0&&next<examReviewState.result.questions.length){examReviewState.index=next;renderExamReviewQuestion();}
+ return true;
+}
 $('judgeDerivationButton').addEventListener('click',e=>handleExamReviewControl(e,'prev'),true);
 $('stepControlButton').addEventListener('click',e=>handleExamReviewControl(e,'next'),true);
 $('backControlButton').addEventListener('click',e=>handleExamReviewControl(e,'back'),true);
@@ -3151,6 +3159,7 @@ const menuButtons=Array.from(document.querySelectorAll('.menu button'));
 function focusMenu(index){focusedMenuIndex=Math.max(0,Math.min(menuButtons.length-1,index));menuButtons[focusedMenuIndex].focus()}
 menuButtons.forEach((button,index)=>button.addEventListener('focus',()=>{focusedMenuIndex=index;}));
 document.addEventListener('keydown',e=>{
+  if(handleExamReviewArrowKey(e))return;
   const tag=(e.target&&e.target.tagName||'').toLowerCase();
   const editingField=tag==='input'||tag==='textarea'||e.target?.isContentEditable;
   if(editingField)return;
