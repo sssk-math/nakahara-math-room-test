@@ -1654,7 +1654,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.51'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.52'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2007,13 +2007,13 @@ function countMathNodes(list){
   return list.reduce((total,node)=>total+1+(node.type==='frac'?countMathNodes(node.num)+countMathNodes(node.den):node.type==='sqrt'?countMathNodes(node.body):0),0);
 }
 function mark112101InputStarted(){
-  if(!IS_112101||examIsActive()||materialStepModeUsed||materialStepControlsActive)return;
+  if(!HAS_MATERIAL_PRACTICE||examIsActive()||materialStepModeUsed||materialStepControlsActive)return;
   materialInputStarted=true;
   materialStepControlsActive=true;
   update112101Controls(false);
 }
 function insertMathCharacter(value){
-  if(IS_112101&&materialQuestionLocked)return;
+  if(HAS_MATERIAL_PRACTICE&&materialQuestionLocked)return;
   mark112101InputStarted();
   if(value==='='&&INPUT_MODE==='equation'){
     if(mathInputState.activeSide!=='left'||mathInputSides.left.root.length===0)return;
@@ -2367,7 +2367,7 @@ function activateMathInput(){
 function initMathInput(){
   [leftAnswerEditor,answerEditor].forEach(editor=>{
     editor.addEventListener('pointerdown',()=>{
-      if(IS_112101&&materialStepMode&&editor===answerEditor)return;
+      if(HAS_MATERIAL_PRACTICE&&materialStepMode&&editor===answerEditor)return;
       if(INPUT_MODE!=='legacy')mathInputState.activeSide=editor===leftAnswerEditor?'left':'right';
       activateMathInput();
     });
@@ -2427,7 +2427,7 @@ function initMathInput(){
     const activateKey=()=>{
       if(!isMathInputKeyAllowed(action))return;
       if($('practiceScreen').dataset.examEntry==='true')return;
-      if(IS_112101&&action==='='){judge112101Answer();return;}
+      if(HAS_MATERIAL_PRACTICE&&action==='='){judge112101Answer();return;}
       activateMathInput();handleMathInputKey(action);
     };
     key.addEventListener('click',activateKey);
@@ -2446,7 +2446,7 @@ function initMathInput(){
   judgeButton.addEventListener('click',()=>{
     if($('practiceScreen').dataset.examEntry==='true')return;
     judgeCurrentDerivationStage();
-    if(currentView==='practice'&&!(IS_112101&&materialQuestionLocked))activateMathInput();
+    if(currentView==='practice'&&!(HAS_MATERIAL_PRACTICE&&materialQuestionLocked))activateMathInput();
   });
   stepButton.addEventListener('click',()=>{
     if($('practiceScreen').dataset.examEntry==='true')return;
@@ -2488,10 +2488,10 @@ function initMathInput(){
     if(IS_112101&&$('practiceScreen').dataset.examEntry==='true'&&!examIsActive()&&!examReviewState){
       e.preventDefault();e.stopImmediatePropagation();start112101Exam();return;
     }
-    if(IS_112101&&materialQuestionLocked&&!examRuntime.active){
+    if(HAS_MATERIAL_PRACTICE&&materialQuestionLocked&&!examRuntime.active){
       e.preventDefault();e.stopImmediatePropagation();advance112101Question();return;
     }
-    if(IS_112101&&materialQuestionLocked){
+    if(HAS_MATERIAL_PRACTICE&&materialQuestionLocked){
       const action=e.target?.closest?.('#practiceScreen .actions .action');
       if(action===stepButton||action===backButton){e.preventDefault();e.stopImmediatePropagation();action.click();}
       return;
@@ -2536,6 +2536,7 @@ document.querySelector('[data-menu="学習記録"]').addEventListener('click',()
 const QUESTIONS_PER_ROUND=100;
 let selectionRound=1,selectionIndex=0,viewingPastRoundNumber=null;
 const IS_112101=APP_CONFIG.materialId==='112101';
+const HAS_MATERIAL_PRACTICE=!!(materialConfig&&typeof materialConfig.checkAnswer==='function'&&typeof materialConfig.getIntermediateExpression==='function'&&typeof materialConfig.checkIntermediateExpression==='function');
 let materialQuestionIndex=-1,materialQuestionId=null,materialQuestion=null;
 let materialIncorrectCount=0,materialQuestionLocked=false,materialJudging=false,materialRetryingClear=false,materialStepMode=false,materialStepCompleted=false,materialInputStarted=false,materialStepControlsActive=false,materialStepModeUsed=false,materialIntermediateExpression='',materialIntermediateExpressionTex='';
 function getMaterialAdapter(){return window.MathLabMaterial&&typeof window.MathLabMaterial.generateRound==='function'&&typeof window.MathLabMaterial.getQuestionLabel==='function'?window.MathLabMaterial:null;}
@@ -2581,7 +2582,7 @@ function getRoundProblemStatus(currentRound,questionId){
 function getMaterialAnswerText(){return mathInputSides.right.root.map(node=>node.type==='char'?node.value:'').join('').trim();}
 function getMaterialStepText(){return mathInputSides.right.root.map(node=>node.type==='char'?node.value:'').join('').trim();}
 function start112101StepMode(force=false){
-  if(!IS_112101||materialQuestionLocked)return;
+  if(!HAS_MATERIAL_PRACTICE||materialQuestionLocked)return;
   materialInputStarted=true;materialStepControlsActive=true;materialStepModeUsed=true;
   if(!examIsActive())update112101Controls(false);
   materialStepMode=true;materialStepCompleted=false;
@@ -2647,20 +2648,20 @@ function update112101Controls(cleared){
   }
 }
 function show112101IntermediateExpression(){
-  if(!IS_112101||materialQuestionLocked||!materialQuestion)return;
+  if(!HAS_MATERIAL_PRACTICE||materialQuestionLocked||!materialQuestion)return;
   const expression=window.MathLabMaterial.getIntermediateExpression(materialQuestion);
   $('derivationHintHeading').textContent='途中式を確認しよう';
-  $('derivationHintBody').textContent=window.MathLabMaterial.getQuestionHint(materialQuestion,2)||'符号に注意して計算しよう。';
+  $('derivationHintBody').textContent=window.MathLabMaterial.getIntermediateExpressionHint(materialQuestion)||'符号に注意して計算しよう。';
   $('derivationHintFormula').textContent=expression?'途中式：\\('+expression+'\\)':'';
   typesetMathIn([$ ('derivationHintBody'),$('derivationHintFormula')]);
 }
 function render112101Question(){
-  if(!IS_112101||!materialQuestion)return;
+  if(!HAS_MATERIAL_PRACTICE||!materialQuestion)return;
   $('practiceScreen').querySelector('.question-label').textContent=examRuntime.active?'第 '+(materialQuestionIndex+1)+' 問／全 10 問':'問題 '+String((Number(loadLearningData().round.currentRound?.roundNumber||1)-1)*QUESTIONS_PER_ROUND+materialQuestionIndex+1).padStart(3,'0');
   const questionFormula=$('practiceScreen').querySelector('.question-formula');
   questionFormula.textContent='\\('+window.MathLabMaterial.getQuestionLabel(materialQuestion)+'\\)';
   typesetMathIn([questionFormula]);
-  $('derivationHintHeading').textContent='正の数・負の数の加法';
+  $('derivationHintHeading').textContent=materialConfig.materialName;
   $('derivationHintBody').textContent='答えを入力しよう。';
   $('derivationHintFormula').textContent='';
   answerEditor.style.color='#222';answerEditor.style.pointerEvents='auto';answerEditor.style.opacity='1';
@@ -2703,7 +2704,7 @@ function save112101Progress(correct){
   return saveLearningData(data);
 }
 function judge112101Answer(){
-  if(!IS_112101||materialQuestionLocked||materialJudging||!materialQuestion)return;
+  if(!HAS_MATERIAL_PRACTICE||materialQuestionLocked||materialJudging||!materialQuestion)return;
   materialJudging=true;
   if(materialStepMode){
     const expression=getMaterialStepText();
@@ -2945,7 +2946,7 @@ function renderProblemSelection(){
     button.disabled=!usable||!unlocked||isPastView;
     const statusLabel=status===PROBLEM_STATUS.NO_MISS_CLEAR?'、ノーミスクリア':status===PROBLEM_STATUS.CLEAR?'、クリア済み':status===PROBLEM_STATUS.ATTEMPTED?'、挑戦中':'';
     button.setAttribute('aria-label',number+'番'+statusLabel+' '+(label||'問題データ未接続'));
-    if(usable&&unlocked&&!isPastView&&IS_112101)button.addEventListener('click',()=>start112101Question(i));
+    if(usable&&unlocked&&!isPastView&&HAS_MATERIAL_PRACTICE)button.addEventListener('click',()=>start112101Question(i));
     grid.append(button);
   }
   updateSelectionStageNavigation(activeRound);
