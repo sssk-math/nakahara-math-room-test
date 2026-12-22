@@ -1617,7 +1617,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.23'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.24'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -3164,6 +3164,10 @@ document.addEventListener('keydown',e=>{
   const tag=(e.target&&e.target.tagName||'').toLowerCase();
   const editingField=tag==='input'||tag==='textarea'||e.target?.isContentEditable;
   if(editingField)return;
+  // 検定開始前の案内画面ではEnterキーで検定を開始する。
+  if(currentView==='practice'&&$('practiceScreen').dataset.examEntry==='true'&&!examIsActive()&&!examReviewState&&e.key==='Enter'){
+    e.preventDefault();e.stopImmediatePropagation();start112101Exam();return;
+  }
   // 演習画面ではフォーカス位置にかかわらずBackspaceを画面遷移に使わない。
   // 解答入力欄にフォーカス中は、入力欄側のキー処理による数式削除を許可する。
   if(currentView==='practice'&&e.key==='Backspace'){
