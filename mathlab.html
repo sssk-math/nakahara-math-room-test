@@ -2450,7 +2450,7 @@ function initMathInput(){
   });
   stepButton.addEventListener('click',()=>{
     if($('practiceScreen').dataset.examEntry==='true')return;
-    if(IS_112101){
+    if(HAS_MATERIAL_PRACTICE){
       if(materialQuestionLocked){advance112101Question();return;}
       if(materialStepControlsActive){
          activateMathInput();
@@ -2468,7 +2468,7 @@ function initMathInput(){
   });
   backButton.addEventListener('click',()=>{
     if($('practiceScreen').dataset.examEntry==='true'){showView('start');return;}
-    if(IS_112101){
+    if(HAS_MATERIAL_PRACTICE){
       if(materialQuestionLocked){leave112101Question();return;}
       if(!materialInputStarted&&!materialStepControlsActive){leave112101Question();return;}
       // 全消去後も、全消去前の操作モードに応じた2番目のボタンを維持する。
