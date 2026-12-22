@@ -442,7 +442,7 @@ try {
           await page.keyboard.type("999999");
           await page.locator("#judgeDerivationButton").click();
           await page.waitForFunction(() =>
-            document.getElementById("derivationHintHeading")?.textContent.includes("符号に注目")
+            document.getElementById("derivationHintHeading")?.textContent.includes("もう一度考えよう")
           );
           await page.locator("#answerEditor").focus();
           await page.keyboard.press("Control+A");
