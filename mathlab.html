@@ -931,6 +931,11 @@ html,body{
 }
 .record-round-item{
   flex:0 0 auto;
+  width:100%;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
   font:inherit;
   text-align:left;
   cursor:pointer;
@@ -941,6 +946,25 @@ html,body{
   padding:9px 10px;
   font-size:13px;
   font-weight:700;
+}
+.record-round-item-date{
+  margin-left:auto;
+  text-align:right;
+  white-space:nowrap;
+  color:#52657d;
+}
+.record-detail-heading{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+.record-detail-heading h3{min-width:0;}
+.record-detail-heading p{
+  margin:0;
+  text-align:right;
+  white-space:nowrap;
+  color:#52657d;
 }
 .record-round-item:hover,.record-round-item:focus-visible{
   background:#edf5fc;
@@ -1539,7 +1563,7 @@ height: 46px;
         <div class="record-total"><div class="record-total-label">クリア問題数</div><div class="record-total-value" id="recordPracticeTotal">★ —問　☆ —問</div></div>
         <div class="record-round-current"><div class="record-round-heading" id="recordCurrentRoundTitle">ステージ</div><div class="record-round-counts"><span>ノーミスクリア回数</span><span id="recordCurrentPerfect">—回</span></div><div class="record-round-counts"><span>クリア回数</span><span id="recordCurrentClear">—回</span></div></div>
         <div class="record-round-heading">完了したステージ</div><div class="record-round-history" id="recordRoundHistory"><div class="record-round-empty">ステージ記録は、教材データ接続後に表示されます。</div></div>
-        <div class="record-detail" id="recordRoundDetail"><h3 id="recordDetailTitle">ステージの記録</h3><p id="recordDetailDate"></p><p>ノーミスクリア回数　<span id="recordDetailPerfect">—</span>回</p><p>クリア回数　<span id="recordDetailClear">—</span>回</p></div>
+        <div class="record-detail" id="recordRoundDetail"><div class="record-detail-heading"><h3 id="recordDetailTitle">ステージの記録</h3><p id="recordDetailDate"></p></div><p>ノーミスクリア回数　<span id="recordDetailPerfect">—</span>回</p><p>クリア回数　<span id="recordDetailClear">—</span>回</p></div>
       </div></section>
     <section class="record-panel" aria-labelledby="recordExamTitle"><h2 class="record-panel-title" id="recordExamTitle"><span class="record-panel-title-text">検定の記録</span><span class="record-last-date" id="recordLastDate">最新受験日：—</span></h2><div class="record-right-inner">
       <div class="record-stat"><span class="record-stat-label">受検回数</span><span class="record-stat-value" id="recordAttempts">—</span></div>
@@ -1622,7 +1646,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.36'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.37'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2959,11 +2983,19 @@ function formatRecordDate(value){
 }
 function problemStatus(value){return typeof value==='string'?value:(isPlainObject(value)?value.status:null);}
 function showRoundDetail(record){
-  $('recordDetailTitle').textContent='ステージ'+(record.roundNumber||'—')+'の記録';
-  $('recordDetailDate').textContent=formatRecordDate(record.completedAt||record.completedDate)+' 完了';
+  const detail=$('recordRoundDetail');
+  const stageNumber=String(record.roundNumber||'—');
+  if(detail.classList.contains('is-visible')&&detail.dataset.roundNumber===stageNumber){
+    detail.classList.remove('is-visible');
+    delete detail.dataset.roundNumber;
+    return;
+  }
+  $('recordDetailTitle').textContent='ステージ'+stageNumber+'の記録';
+  $('recordDetailDate').textContent='完了日　'+formatRecordDate(record.completedAt||record.completedDate);
   $('recordDetailPerfect').textContent=String(nonNegativeNumber(record.noMissClearCount));
   $('recordDetailClear').textContent=String(nonNegativeNumber(record.clearCount));
-  $('recordRoundDetail').classList.add('is-visible');
+  detail.dataset.roundNumber=stageNumber;
+  detail.classList.add('is-visible');
 }
 function showLatestExamResult(result){
   const detail=$('recordExamDetail');if(!result){detail.classList.remove('is-visible');return;}
@@ -2987,7 +3019,7 @@ function renderLearningRecords(){
   const history=round.roundRecords.slice().sort((a,b)=>nonNegativeNumber(b.roundNumber)-nonNegativeNumber(a.roundNumber));
   const historyBox=$('recordRoundHistory');historyBox.replaceChildren();
   if(!history.length){const empty=document.createElement('div');empty.className='record-round-empty';empty.textContent='完了したステージの記録はありません。';historyBox.append(empty);}
-  else history.forEach(record=>{const button=document.createElement('button');button.type='button';button.className='record-round-item';button.textContent='ステージ'+(record.roundNumber||'—')+'の記録　'+formatRecordDate(record.completedAt||record.completedDate)+' 完了';button.addEventListener('click',()=>showRoundDetail(record));historyBox.append(button);});
+  else history.forEach(record=>{const button=document.createElement('button');button.type='button';button.className='record-round-item';const title=document.createElement('span');title.textContent='ステージ'+(record.roundNumber||'—')+'の記録';const date=document.createElement('span');date.className='record-round-item-date';date.textContent='完了日　'+formatRecordDate(record.completedAt||record.completedDate);button.append(title,date);button.addEventListener('click',()=>showRoundDetail(record));historyBox.append(button);});
   $('recordRoundDetail').classList.remove('is-visible');
   $('recordLastDate').textContent='最新受験日：'+formatRecordDate(exam.lastUpdated);
   const hasExam=nonNegativeNumber(summary.examCount??summary.attemptCount)>0;
