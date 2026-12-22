@@ -1,0 +1,86 @@
+(function (root) {
+'use strict';
+const MATERIAL_ID='112102', MATERIAL_NAME='正の数・負の数の減法';
+const GENERATION_VERSION=1, PROBLEM_SET_ID='112102-main', QUESTIONS_PER_ROUND=100;
+const FIRST_ROUND_SEQUENCE=[
+ ...Array.from({length:16},(_,id)=>Array(5).fill(id)).flat(),
+ 5,15, 6,7,8,9,10,11, 11,11, 0,1,2,12, 14,14, 3,4,13,14
+];
+const LATER_ROUND_COUNTS={8:10,9:12,10:11,11:20,12:12,13:12,14:11,15:12};
+function fnv1a(text){let h=0x811c9dc5;for(let i=0;i<text.length;i++){h^=text.charCodeAt(i);h=Math.imul(h,0x01000193);}return h>>>0;}
+function mulberry32(seed){let a=seed>>>0;return function(){a=(a+0x6D2B79F5)|0;let t=Math.imul(a^(a>>>15),1|a);t^=t+Math.imul(t^(t>>>7),61|t);return ((t^(t>>>14))>>>0)/4294967296;};}
+function createRandom(round){return mulberry32(fnv1a(JSON.stringify([MATERIAL_ID,PROBLEM_SET_ID,GENERATION_VERSION,round])));}
+function shuffle(items,rng){const a=items.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function makeSequence(round){
+ if(round===1)return FIRST_ROUND_SEQUENCE.slice();
+ const a=[];Object.keys(LATER_ROUND_COUNTS).map(Number).sort((x,y)=>x-y).forEach(id=>{for(let i=0;i<LATER_ROUND_COUNTS[id];i++)a.push(id);});
+ return shuffle(a,createRandom(round));
+}
+function valid(id,a,b){
+ switch(id){
+ case 0:return a>b; case 1:return true; case 2:return b>a;
+ case 3:case 4:case 10:return a===b; case 5:return b>a;
+ case 6:return true; case 7:return a>b; case 8:return true;
+ case 9:return b>a; case 11:return b>a;
+ case 12:case 13:case 14:return true; case 15:return a>b;
+ default:return false;
+ }
+}
+function signs(id){
+ return {0:['p','p'],1:['p','n'],2:['n','n'],3:['p','p'],4:['n','n'],5:['p','p'],6:['n','p'],7:['n','n'],8:['p','n'],9:['n','n'],10:['n','n'],11:['p','p'],12:['n','p'],13:['n','p'],14:['n','p'],15:['n','n']}[id];
+}
+function makeQuestion(id,a,b){
+ const s=signs(id),minuend=s[0]==='n'?-a:a,subtrahend=s[1]==='n'?-b:b;
+ return {patternId:id,minuend,subtrahend,left:minuend,right:subtrahend,answer:minuend-subtrahend};
+}
+function candidate(id,max,rng){
+ const pool=[];for(let a=1;a<=max;a++)for(let b=1;b<=max;b++)if(valid(id,a,b))pool.push(makeQuestion(id,a,b));
+ if(!pool.length)throw Error('問題候補を生成できません。patternId='+id);
+ return pool[Math.floor(rng()*pool.length)];
+}
+function generateRound({roundNumber}={}){
+ if(!Number.isInteger(roundNumber)||roundNumber<1)throw Error('roundNumberは1以上の整数で指定してください。');
+ const sequence=makeSequence(roundNumber);if(sequence.length!==100)throw Error('出題数が100問ではありません。');
+ const max=roundNumber<=3?9:20,rng=createRandom(roundNumber),questions={},questionOrder=[];
+ sequence.forEach((id,i)=>{const qid='q'+String(i+1).padStart(3,'0');questions[qid]=candidate(id,max,rng);questionOrder.push(qid);});
+ return {generationVersion:GENERATION_VERSION,problemSetId:PROBLEM_SET_ID,roundNumber,questions,questionOrder};
+}
+function getQuestionLabel(q){
+ if(!q||!Number.isInteger(q.patternId)||!Number.isInteger(q.minuend)||!Number.isInteger(q.subtrahend))return '';
+ const id=q.patternId,a=Math.abs(q.minuend),b=Math.abs(q.subtrahend);
+ switch(id){
+ case 0:return '(+'+a+')-(+'+b+')';
+ case 1:return '(+'+a+')-(-'+b+')';
+ case 2:return '(-'+a+')-(-'+b+')';
+ case 3:return '(+'+a+')-(+'+b+')';
+ case 4:return '(-'+a+')-(-'+b+')';
+ case 5:return '(+'+a+')-(+'+b+')';
+ case 6:return '(-'+a+')-(+'+b+')';
+ case 7:return '(-'+a+')-(-'+b+')';
+ case 8:return a+'-(-'+b+')';
+ case 9:return '-'+a+'-(-'+b+')';
+ case 10:return '-'+a+'-(-'+b+')';
+ case 11:return a+'-'+b;
+ case 12:return '-'+a+'-(+'+b+')';
+ case 13:return '(-'+a+')-'+b;
+ case 14:return '-'+a+'-'+b;
+ case 15:return '-'+a+'-(-'+b+')';
+ default:return '';
+ }
+}
+// 途中式と検定の出題構成は未確定。112101の仕様は流用しない。
+function getIntermediateExpression(){return '';}
+function getQuestionHint(){return '';}
+function checkAnswer(q,answer){
+ if(!q||typeof answer!=='string')return false;
+ const value=answer.trim();if(!/^[+-]?\d+$/.test(value))return false;
+ return Number(value)===q.answer;
+}
+function generateExam(){throw new Error('112102の検定出題仕様は未確定です。');}
+root.MathLabMaterial={
+ materialId:MATERIAL_ID,materialType:'calculation',materialName:MATERIAL_NAME,
+ generationVersion:GENERATION_VERSION,problemSetId:PROBLEM_SET_ID,
+ allowedInputKeys:['0','1','2','3','4','5','6','7','8','9','+','-','(',')','left','right'],
+ generateRound,generateExam,getQuestionLabel,checkAnswer,getIntermediateExpression,getQuestionHint
+};
+})(window);
