@@ -319,21 +319,23 @@ html,body{
   font-weight:850;
 }
 .settings-id-display{
-  width:100%;
-  min-height:46px;
-  padding:0 13px;
-  border:2px solid #d6e2ed;
-  border-radius:10px;
-  background:#f4f8fb;
+  display:block;
+  width:auto;
+  min-height:0;
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:transparent;
   color:#214c70;
   text-align:left;
   font-size:19px;
   font-weight:800;
-  cursor:pointer;
+  cursor:default;
+  appearance:none;
 }
+.settings-id-display:focus,
 .settings-id-display:focus-visible{
-  outline:3px solid #e58a32;
-  outline-offset:2px;
+  outline:none;
 }
 .settings-row input{
   width:100%;
@@ -1656,7 +1658,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.40'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.41'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
