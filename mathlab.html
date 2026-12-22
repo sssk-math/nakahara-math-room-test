@@ -1644,7 +1644,7 @@ let materialConfig=null;
 if(materialId!=='000000'){
   await new Promise((resolve,reject)=>{
     const script=document.createElement('script');
-    script.src='./'+materialId+'_mathlab.js?v=3.34';
+    script.src='./'+materialId+'_mathlab.js?v=3.35';
     script.onload=resolve;
     script.onerror=()=>reject(new Error('教材JSを読み込めません: '+script.src));
     document.head.appendChild(script);
@@ -1654,7 +1654,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.48'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.49'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2708,7 +2708,7 @@ function judge112101Answer(){
     const expression=getMaterialStepText();
     if(!expression){materialJudging=false;showDerivationFeedback('途中式を入力してから判定しよう。');return;}
     const expected=window.MathLabMaterial.getIntermediateExpression(materialQuestion).replace(/\s/g,'');
-    const correct=expression.replace(/\s/g,'')===expected;
+    const correct=window.MathLabMaterial.checkIntermediateExpression(materialQuestion,expression);
     derivationNotebookEntries.push({leftTex:'',rightTex:mathListToTex(mathInputSides.right.root),hasEquals:false,hasFraction:false,correct,stageIndex:0,mode:'calculation'});
     renderDerivationNotebook();
     if(!correct){
@@ -3096,7 +3096,7 @@ judge112101Answer=function(){
  const isStep=materialStepMode,submitted=isStep?getMaterialStepText():getMaterialAnswerText();
  if(!submitted)return originalJudge112101Answer();
  const expectedStep=isStep?window.MathLabMaterial.getIntermediateExpression(materialQuestion).replace(/\s/g,''):'';
- const correct=isStep?submitted.replace(/\s/g,'')===expectedStep:window.MathLabMaterial.checkAnswer(materialQuestion,submitted,2);
+ const correct=isStep?window.MathLabMaterial.checkIntermediateExpression(materialQuestion,submitted):window.MathLabMaterial.checkAnswer(materialQuestion,submitted,2);
  originalJudge112101Answer();
  const record=examRuntime.answers[examRuntime.index]||(examRuntime.answers[examRuntime.index]=[]);
  record.push({value:submitted,isCorrect:!!correct});
