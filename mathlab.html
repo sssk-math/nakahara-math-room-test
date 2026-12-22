@@ -1617,7 +1617,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.21'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.22'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -3002,7 +3002,17 @@ function examShowResult(result,saved,stats={}){
  const summary=document.createElement('p');summary.style.cssText='text-align:center;font-size:17px;line-height:1.8;margin:0 0 22px;color:#214c70;';summary.textContent='正解 '+nonNegativeNumber(stats.correctCount)+' / 10問　　所要時間 '+examFormatTime(nonNegativeNumber(stats.elapsedTime));
  const actions=document.createElement('div');actions.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px;';
  const review=document.createElement('button');review.textContent='結果を振り返る';review.style.cssText='width:100%;height:52px;border:0;border-radius:12px;background:linear-gradient(135deg,#278fd0,#1767a8);color:#fff;font-size:18px;font-weight:800;cursor:pointer;box-shadow:0 4px 0 #124e7d;';review.addEventListener('click',()=>{dialog.close();dialog.remove();examShowReview(result,{type:'result',saved,stats});});
- const back=document.createElement('button');back.textContent='戻る';back.style.cssText='width:100%;height:52px;border:2px solid #a9cbe2;border-radius:12px;background:#eaf3fa;color:#214c70;font-size:18px;font-weight:800;cursor:pointer;';back.addEventListener('click',()=>{dialog.close();dialog.remove();showView('start');});
+ const back=document.createElement('button');back.textContent='戻る';back.style.cssText='width:100%;height:52px;border:2px solid #a9cbe2;border-radius:12px;background:#eaf3fa;color:#214c70;font-size:18px;font-weight:800;cursor:pointer;';back.addEventListener('click',()=>{
+  dialog.close();dialog.remove();
+  showView('practice','exam');
+  const screen=$('practiceScreen');
+  screen.querySelector('.question-label').textContent='第 - 問／全 10 問';
+  screen.querySelector('.question-formula').textContent='';
+  $('derivationHintHeading').textContent='検定に挑戦';
+  $('derivationHintBody').textContent='全10問に挑戦しよう。制限時間は5分です。「開始」を押すと検定が始まります。';
+  $('derivationHintFormula').textContent='';
+  typesetMathIn([$('derivationHintBody'),$('derivationHintFormula')]);
+});
  actions.append(review,back);dialog.append(title,summary);
  if(!saved){const warning=document.createElement('p');warning.style.cssText='color:#b42318;font-weight:700;text-align:center;';warning.textContent='記録を保存できませんでした。再保存できます。';const retry=document.createElement('button');retry.textContent='再保存';retry.className='action primary-action';retry.addEventListener('click',()=>{if(examRuntime.saveRetryUsed)return;examRuntime.saveRetryUsed=true;const ok=saveExamData(examRuntime.lastSummary,examRuntime.lastResult);warning.textContent=ok?'保存しました。':'再保存に失敗しました。';retry.disabled=true;});dialog.append(warning,retry);}
  dialog.append(actions);document.body.append(dialog);dialog.addEventListener('cancel',e=>e.preventDefault());dialog.showModal();
