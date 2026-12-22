@@ -1257,6 +1257,7 @@ font-size: 22px; min-height: 28px; display: flex; align-items: center; justify-c
 }
 /* 入力欄フォーカス時の外側アウトラインは表示しない */
 #practiceScreen .key { cursor: pointer; }
+#practiceScreen .key.is-unavailable { opacity: .38; cursor: not-allowed; pointer-events: none; }
 #practiceScreen .key:focus-visible { outline: 2px solid #2563eb; outline-offset: -2px; }
 #practiceScreen .caret {
 display: inline-block;
@@ -1616,7 +1617,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.17'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.18'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2297,7 +2298,17 @@ function showExamDerivationReview(){
 window.MathLabReview=window.MathLabReview||{};
 window.MathLabReview.showExamDerivationReview=showExamDerivationReview;
 
+function isMathInputKeyAllowed(key){
+  const allowed=materialConfig?.allowedInputKeys;
+  if(!Array.isArray(allowed))return true;
+  const normalized=key==='ArrowLeft'?'left':key==='ArrowRight'?'right':key;
+  return allowed.includes(normalized);
+}
+function isMathCharacterKey(key){
+  return /^[0-9]$/.test(key)||/^[a-z]$/i.test(key)||['+','-','*','=','(',')','<=','>='].includes(key);
+}
 function handleMathInputKey(key){
+  if(!isMathInputKeyAllowed(key))return false;
   if(/^[0-9]$/.test(key)||/^[a-z]$/i.test(key)||['+','-','*','x','x2','=','(',')','<=','>='].includes(key)){
     const normalized=/^[a-z]$/i.test(key)?key.toLowerCase():key;
     insertMathCharacter(normalized==='*'?'×':normalized==='x2'?'²':normalized);return true;
@@ -2345,6 +2356,10 @@ function initMathInput(){
       }
       return;
     }
+    if(isMathCharacterKey(e.key)&&!isMathInputKeyAllowed(e.key)){
+      e.preventDefault();
+      return;
+    }
     if(e.key==='Enter'){
       e.preventDefault();
       judgeCurrentDerivationStage();
@@ -2367,9 +2382,13 @@ function initMathInput(){
   if(INPUT_MODE==='calculation')$('practiceScreen').classList.add('has-equals');
   document.querySelectorAll('#practiceScreen .key[data-math-key]').forEach(key=>{
     const action=key.dataset.mathKey;
-    key.setAttribute('role','button');key.setAttribute('tabindex','0');
+    const inputAllowed=isMathInputKeyAllowed(action);
+    key.setAttribute('role','button');
+    key.setAttribute('tabindex',inputAllowed?'0':'-1');
+    if(!inputAllowed){key.classList.add('is-unavailable');key.setAttribute('aria-disabled','true');}
     key.addEventListener('pointerdown',e=>e.preventDefault());
     const activateKey=()=>{
+      if(!isMathInputKeyAllowed(action))return;
       if($('practiceScreen').dataset.examEntry==='true')return;
       if(IS_112101&&action==='='){judge112101Answer();return;}
       activateMathInput();handleMathInputKey(action);
