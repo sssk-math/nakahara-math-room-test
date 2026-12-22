@@ -1598,7 +1598,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.11'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.12'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2699,10 +2699,10 @@ function show112101RoundCompletion(){
   if(!is112101RoundAllPerfect(round))return false;
   if(document.getElementById('roundCompletionDialog'))return true;
   const dialog=document.createElement('dialog');dialog.id='roundCompletionDialog';
-  dialog.style.cssText='border:0;border-radius:18px;padding:30px 34px;max-width:480px;width:calc(100% - 40px);text-align:center;color:#233f68;box-shadow:0 14px 45px #12395c55;';
-  const heading=document.createElement('h2');heading.textContent='第'+round.roundNumber+'周 オールクリア！';heading.style.cssText='margin:0 0 14px;font-size:25px;';
-  const message=document.createElement('p');message.textContent='100問すべてをノーミスでクリアしました。次の周回へ進みますか？';message.style.cssText='font-size:17px;line-height:1.7;margin:0 0 22px;';
-  const next=document.createElement('button');next.type='button';next.textContent='次の周回へ進む';next.style.cssText='width:100%;height:52px;border:0;border-radius:10px;background:#173b65;color:#fff;font-size:18px;font-weight:800;cursor:pointer;';
+  dialog.style.cssText='border:4px solid #fff;border-radius:24px;padding:30px 38px 28px;max-width:510px;width:calc(100% - 36px);background:#fffdf7;text-align:center;color:#214c70;box-shadow:0 14px 45px #12395c55;';
+  const heading=document.createElement('h2');heading.textContent='第'+round.roundNumber+'周 オールクリア！';heading.style.cssText='margin:0 0 22px;font-size:26px;color:#164f88;';
+  const message=document.createElement('p');message.textContent='100問すべてをノーミスでクリアしました。次の周回へ進みますか？';message.style.cssText='font-size:17px;line-height:1.7;margin:0 0 22px;color:#214c70;';
+  const next=document.createElement('button');next.type='button';next.textContent='次の周回へ進む';next.style.cssText='width:100%;height:52px;border:0;border-radius:12px;background:linear-gradient(135deg,#278fd0,#1767a8);color:#fff;font-size:18px;font-weight:800;cursor:pointer;box-shadow:0 4px 0 #124e7d;';
   next.addEventListener('click',()=>{
     next.disabled=true;const latest=loadLearningData(),latestRound=latest.round.currentRound;
     if(!is112101RoundAllPerfect(latestRound)){dialog.close();dialog.remove();return;}
@@ -2958,15 +2958,15 @@ function examShowResult(result,saved,stats={}){
 }
 function examShowReview(result){
  let dialog=$('examReviewDialog');if(dialog)dialog.remove();
- dialog=document.createElement('dialog');dialog.id='examReviewDialog';dialog.style.cssText='border:0;border-radius:16px;padding:22px 24px;width:min(760px,calc(100% - 28px));max-height:90vh;color:#173f68;box-shadow:0 14px 45px #12395c55;';
+ dialog=document.createElement('dialog');dialog.id='examReviewDialog';dialog.style.cssText='border:4px solid #fff;border-radius:24px;padding:30px 38px 28px;width:min(760px,calc(100% - 28px));max-height:90vh;background:#fffdf7;color:#214c70;box-shadow:0 14px 45px #12395c55;';
  let index=0;
- const heading=document.createElement('h2');heading.textContent='検定結果の振り返り';heading.style.cssText='margin:0 0 14px;text-align:center;';
+ const heading=document.createElement('h2');heading.textContent='検定結果の振り返り';heading.style.cssText='margin:0 0 22px;text-align:center;font-size:26px;color:#164f88;';
  const count=document.createElement('div');count.style.cssText='text-align:center;font-weight:800;margin-bottom:10px;';
- const formula=document.createElement('div');formula.style.cssText='font-size:26px;text-align:center;padding:14px;background:#f3f8fc;border-radius:10px;margin-bottom:12px;';
- const answers=document.createElement('div');answers.style.cssText='min-height:100px;max-height:42vh;overflow:auto;font-size:17px;line-height:1.8;';
- const nav=document.createElement('div');nav.style.cssText='display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:16px;';
- const prev=document.createElement('button');prev.textContent='前へ';prev.className='action';const next=document.createElement('button');next.textContent='次へ';next.className='action primary-action';const close=document.createElement('button');close.textContent='戻る';close.className='action';
- function render(){const item=result.questions[index];count.textContent='第'+(index+1)+'問／全'+result.questions.length+'問';formula.textContent='\\('+window.MathLabMaterial.getQuestionLabel(item.question)+'\\)';answers.replaceChildren();if(!item.answers.length){const p=document.createElement('p');p.textContent='未解答';answers.append(p);}item.answers.forEach((a,i)=>{const p=document.createElement('p');p.textContent=(i+1)+'回目：'+a.value;p.style.color=a.isCorrect?'#222':'#c62828';p.style.fontWeight='700';answers.append(p);});prev.disabled=index===0;next.disabled=index===result.questions.length-1;typesetMathIn([formula]);}
+ const formula=document.createElement('div');formula.style.cssText='font-size:26px;text-align:center;padding:14px;background:#eaf3fa;border:1px solid #d4e4f0;border-radius:12px;margin-bottom::12px;color:#214c70;';
+ const answers=document.createElement('div');answers.style.cssText='min-height:100px;max-height:42vh;overflow:auto;font-size:17px;line-height:1.8;color:#214c70;';
+ const nav=document.createElement('div');nav.style.cssText='display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:20px;';
+ const prev=document.createElement('button');prev.textContent='前へ';prev.style.cssText='width:100%;height:52px;border:2px solid #a9cbe2;border-radius:12px;background:#eaf3fa;color:#214c70;font-size:18px;font-weight:800;cursor:pointer;';const next=document.createElement('button');next.textContent='次へ';next.style.cssText='width:100%;height:52px;border:0;border-radius:12px;background:linear-gradient(135deg,#278fd0,#1767a8);color:#fff;font-size:18px;font-weight:800;cursor:pointer;box-shadow:0 4px 0 #124e7d;';const close=document.createElement('button');close.textContent='戻る';close.style.cssText='width:100%;height:52px;border:2px solid #a9cbe2;border-radius:12px;background:#eaf3fa;color:#214c70;font-size:18px;font-weight:800;cursor:pointer;';
+ function render(){const item=result.questions[index];count.textContent='第'+(index+1)+'問／全'+result.questions.length+'問';formula.textContent='\\('+window.MathLabMaterial.getQuestionLabel(item.question)+'\\)';answers.replaceChildren();if(!item.answers.length){const p=document.createElement('p');p.textContent='未解答';answers.append(p);}item.answers.forEach((a,i)=>{const p=document.createElement('p');p.textContent=(i+1)+'回目：'+a.value;p.style.color=a.isCorrect?'#214c70':'#8b6741';p.style.fontWeight='700';answers.append(p);});prev.disabled=index===0;next.disabled=index===result.questions.length-1;typesetMathIn([formula]);}
  prev.addEventListener('click',()=>{if(index>0){index--;render();}});next.addEventListener('click',()=>{if(index<result.questions.length-1){index++;render();}});close.addEventListener('click',()=>{dialog.close();dialog.remove();if(currentView==='practice')showView('start');});
  nav.append(prev,next,close);dialog.append(heading,count,formula,answers,nav);document.body.append(dialog);dialog.addEventListener('cancel',e=>e.preventDefault());dialog.showModal();render();
 }
