@@ -1612,7 +1612,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.15'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.16'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -3042,7 +3042,15 @@ function exitExamReview(){
  $('practiceTitle').textContent='';
  if(state.returnInfo.type==='result')examShowResult(state.result,state.returnInfo.saved,state.returnInfo.stats||{});
  else if(state.returnInfo.type==='records')showView('records');
- else showView('start');
+ else if(state.returnInfo.type==='exam'){
+  showView('practice','exam');
+  screen.querySelector('.question-label').textContent='第 - 問／全 10 問';
+  screen.querySelector('.question-formula').textContent='';
+  $('derivationHintHeading').textContent='検定に挑戦';
+  $('derivationHintBody').textContent='全10問に挑戦しよう。制限時間は5分です。「開始」を押すと検定が始まります。';
+  $('derivationHintFormula').textContent='';
+  typesetMathIn([$('derivationHintBody'),$('derivationHintFormula')]);
+ }else showView('start');
 }
 function handleExamReviewControl(event,action){
  if(!examReviewState)return;
@@ -3055,7 +3063,7 @@ $('judgeDerivationButton').addEventListener('click',e=>handleExamReviewControl(e
 $('stepControlButton').addEventListener('click',e=>handleExamReviewControl(e,'next'),true);
 $('backControlButton').addEventListener('click',e=>handleExamReviewControl(e,'back'),true);
 const originalShowLatestExamResult=showLatestExamResult;
-showLatestExamResult=function(result){if(result&&Array.isArray(result.questions)){examShowReview(result,{type:currentView==='records'?'records':'start'});return;}return originalShowLatestExamResult(result);};
+showLatestExamResult=function(result){if(result&&Array.isArray(result.questions)){const returnType=currentView==='records'?'records':(currentView==='practice'&&$('practiceScreen').dataset.examEntry==='true'?'exam':'start');examShowReview(result,{type:returnType});return;}return originalShowLatestExamResult(result);};
 $('judgeDerivationButton').addEventListener('click',()=>{if($('practiceScreen').dataset.examEntry==='true')start112101Exam();});
 document.querySelector('[data-menu="検定に挑戦"]').addEventListener('click',()=>{
  if(!IS_112101)return;
@@ -3066,7 +3074,7 @@ document.querySelector('[data-menu="検定に挑戦"]').addEventListener('click'
  $('derivationHintFormula').textContent='';
  typesetMathIn([$('derivationHintBody'),$('derivationHintFormula')]);
 });
-$('stepControlButton').addEventListener('click',()=>{if($('practiceScreen').dataset.examEntry==='true'){const result=loadLearningData().exam.history;if(result)examShowReview(result,{type:'start'});else toast('直近の検定結果はありません。');}});
+$('stepControlButton').addEventListener('click',()=>{if($('practiceScreen').dataset.examEntry==='true'){const result=loadLearningData().exam.history;if(result)examShowReview(result,{type:'exam'});else toast('直近の検定結果はありません。');}});
 function examShowAbortConfirmation(){
  if(!examIsActive())return;
  let dialog=$('examAbortDialog');if(dialog)dialog.remove();
