@@ -662,14 +662,18 @@ html,body{
   color:#233f68;
   padding:0;
 }
-/* 検定結果の振り返り：通常の問題演習画面を閲覧専用で使用 */
-#practiceScreen.review-mode .notebook,#practiceScreen.review-mode #answerInput,#practiceScreen.review-mode .keypad,#practiceScreen.review-mode .timer-frame{display:none!important;}
-#practiceScreen.review-mode .hint{min-height:0;}
-#practiceScreen.review-mode .review-answer-list{font-size:16px;line-height:1.7;overflow:auto;max-height:310px;}
-#practiceScreen.review-mode .review-answer-item{margin:8px 0;padding:8px 10px;border-radius:8px;background:#fff;border:1px solid #d6e2ed;}
-#practiceScreen.review-mode .review-answer-item.is-correct{border-color:#9fc9b3;background:#f2faf5;}
-#practiceScreen.review-mode .review-answer-item.is-incorrect{border-color:#d8c3a8;background:#fffaf3;}
-#practiceScreen.review-mode .review-answer-status{font-weight:800;margin-left:8px;}
+/* 検定結果の振り返り：通常の問題演習画面と同じ配置で閲覧専用表示 */
+#practiceScreen.review-mode .notebook{pointer-events:none;}
+#practiceScreen.review-mode #answerInput,
+#practiceScreen.review-mode .keypad{pointer-events:none;}
+#practiceScreen.review-mode .answer-input{background:#fff;}
+#practiceScreen.review-mode #answerEditor,
+#practiceScreen.review-mode #leftAnswerEditor{user-select:none;-webkit-user-select:none;}
+#practiceScreen.review-mode .review-answer-list{font-size:18px;line-height:1.5;width:100%;}
+#practiceScreen.review-mode .review-answer-item{height:27px;display:flex;align-items:center;justify-content:flex-start;gap:14px;padding:0 6px;white-space:nowrap;}
+#practiceScreen.review-mode .review-answer-item.is-correct{color:#222;}
+#practiceScreen.review-mode .review-answer-item.is-incorrect{color:#dc2626;}
+#practiceScreen.review-mode .review-answer-status{font-size:15px;font-weight:800;}
 #practiceScreen.review-mode .actions button:disabled{opacity:.45;cursor:not-allowed;}
 
 .stage[data-view="selection"] #selectionScreen,.stage[data-view="practice"] #practiceScreen,.stage[data-view="records"] #recordScreen{
@@ -1608,7 +1612,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.13'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.14'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2975,19 +2979,28 @@ function renderExamReviewQuestion(){
  const qf=screen.querySelector('.question-formula');
  qf.textContent='\\('+window.MathLabMaterial.getQuestionLabel(item.question)+'\\)';
  typesetMathIn([qf]);
+ $('examElapsedDisplay').textContent='5:00';
+ $('rowTimerDisplay').textContent='30.0';
  $('derivationHintHeading').textContent='解答結果';
- const body=$('derivationHintBody');body.replaceChildren();
+ $('derivationHintBody').textContent='本人の解答と正解を確認しよう。';
+ $('derivationHintFormula').textContent='';
+ const notebook=$('derivationNotebook');notebook.replaceChildren();
  const list=document.createElement('div');list.className='review-answer-list';
- if(!item.answers.length){const p=document.createElement('p');p.textContent='本人の解答：未解答';list.append(p);}
- else item.answers.forEach((a,i)=>{
+ if(!item.answers.length){
+  const row=document.createElement('div');row.className='review-answer-item';
+  row.textContent='本人の解答：未解答';list.append(row);
+ }else item.answers.forEach((a,i)=>{
   const row=document.createElement('div');row.className='review-answer-item '+(a.isCorrect?'is-correct':'is-incorrect');
-  const t=document.createElement('span');t.textContent=(i+1)+'回目：'+a.value;
-  const st=document.createElement('span');st.className='review-answer-status';st.textContent=a.isCorrect?'正解':'不正解';
-  row.append(t,st);list.append(row);
+  const value=document.createElement('span');value.textContent=(i+1)+'回目：'+String(a.value);
+  const status=document.createElement('span');status.className='review-answer-status';status.textContent=a.isCorrect?'正解':'不正解';
+  row.append(value,status);list.append(row);
  });
- const answer=document.createElement('p');answer.style.cssText='margin:12px 0 4px;font-size:18px;font-weight:800;color:#164f88;';
- answer.textContent='正解：'+String(item.question.answer);
- body.append(list,answer);$('derivationHintFormula').textContent='';
+ notebook.append(list);
+ screen.dataset.inputMode='calculation';
+ screen.classList.add('has-equals');
+ $('leftAnswerEditor').textContent='';
+ $('answerEditor').textContent='\\('+String(item.question.answer??'')+'\\)';
+ typesetMathIn([notebook,$('answerEditor')]);
  $('judgeDerivationButton').disabled=index===0;
  $('stepControlButton').disabled=index===total-1;
 }
@@ -2995,12 +3008,10 @@ function examShowReview(result,returnInfo={type:'start'}){
  if(!result||!Array.isArray(result.questions)||!result.questions.length)return;
  examReviewState={result,index:0,returnInfo};
  const screen=$('practiceScreen');
- screen.classList.add('review-mode');
  showView('practice','practice');
  screen.classList.add('review-mode');screen.dataset.reviewMode='true';
- $('practiceTitle').textContent='検定結果の振り返り';
  const prompt=screen.querySelector('.question-prompt');
- if(prompt)prompt.textContent='検定の問題を振り返ろう。';
+ if(prompt)prompt.textContent='次の計算を振り返ろう。';
  $('judgeDerivationButton').textContent='前へ';
  $('stepControlButton').textContent='次へ';
  $('backControlButton').textContent='戻る';
@@ -3008,6 +3019,7 @@ function examShowReview(result,returnInfo={type:'start'}){
  $('judgeDerivationButton').className='action';
  $('stepControlButton').className='action primary-action';
  $('backControlButton').className='action';
+ $('answerEditor').blur();$('leftAnswerEditor').blur();
  renderExamReviewQuestion();
 }
 function exitExamReview(){
@@ -3017,6 +3029,7 @@ function exitExamReview(){
  screen.classList.remove('review-mode');delete screen.dataset.reviewMode;
  const prompt=screen.querySelector('.question-prompt');
  if(prompt)prompt.textContent='次の計算をしよう。';
+ $('derivationNotebook').replaceChildren();$('answerEditor').textContent='';$('leftAnswerEditor').textContent='';screen.classList.remove('has-equals');
  $('practiceTitle').textContent='';
  if(state.returnInfo.type==='result')examShowResult(state.result,state.returnInfo.saved,state.returnInfo.stats||{});
  else if(state.returnInfo.type==='records')showView('records');
