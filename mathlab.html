@@ -2080,7 +2080,7 @@ function isInsideMathSqrt(){
   return false;
 }
 function insertMathStructure(type){
-  if(IS_112101&&materialQuestionLocked)return;
+  if(HAS_MATERIAL_PRACTICE&&materialQuestionLocked)return;
   if(type==='frac'){
     if(insertMathFractionFromPrevious())mark112101InputStarted();
     return;
@@ -2141,7 +2141,7 @@ function moveMathCursor(direction){
   }
 }
 function deleteMathAtCursor(backward){
-  if(IS_112101&&materialQuestionLocked)return;
+  if(HAS_MATERIAL_PRACTICE&&materialQuestionLocked)return;
   const list=currentMathList(),i=mathInputState.path[mathInputState.path.length-1]||0;
   const target=backward?i-1:i;
   if(target<0||target>=list.length)return;
@@ -2150,7 +2150,7 @@ function deleteMathAtCursor(backward){
   renderMathInput();
 }
 function clearMathInput(force=false){
-  if(IS_112101&&materialQuestionLocked&&!force)return;
+  if(HAS_MATERIAL_PRACTICE&&materialQuestionLocked&&!force)return;
   if(INPUT_MODE==='legacy'){mathInputSides.right.root=[];mathInputSides.right.path=[0];}
   else{mathInputSides.left.root=[];mathInputSides.left.path=[0];mathInputSides.right.root=[];mathInputSides.right.path=[0];mathInputState.activeSide=INPUT_MODE==='equation'?'left':'right';$('practiceScreen').classList.remove('has-equals');}
   mathInputState.pendingSuperscript=false;renderMathInput();
@@ -2291,7 +2291,7 @@ function matchesExpectedDerivation(input,stage){
   );
 }
 function judgeCurrentDerivationStage(){
-  if(IS_112101){judge112101Answer();return;}
+  if(HAS_MATERIAL_PRACTICE){judge112101Answer();return;}
   if(derivationCompleted)return;
   const stage=getCurrentDerivationStage();
   if(!stage)return;
@@ -3354,7 +3354,7 @@ document.addEventListener('keydown',e=>{
   // 演習画面ではフォーカス位置にかかわらずBackspaceを画面遷移に使わない。
   // 解答入力欄にフォーカス中は、入力欄側のキー処理による数式削除を許可する。
   if(currentView==='practice'&&e.key==='Backspace'){
-    if(IS_112101&&materialQuestionLocked&&!examRuntime.active){
+    if(HAS_MATERIAL_PRACTICE&&materialQuestionLocked&&!examRuntime.active){
       e.preventDefault();e.stopImmediatePropagation();leave112101Question();return;
     }
     if(e.target!==answerEditor&&e.target!==leftAnswerEditor)e.preventDefault();
