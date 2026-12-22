@@ -1617,7 +1617,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.28'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.29'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -3145,7 +3145,7 @@ function examShowAbortConfirmation(){
  let dialog=$('examAbortDialog');if(dialog)dialog.remove();
  dialog=document.createElement('dialog');dialog.id='examAbortDialog';dialog.className='reset-confirm-panel';
  const heading=document.createElement('h2');heading.textContent='検定を中断しますか？';
- const message=document.createElement('p');message.textContent='検定を中断すると、今回の結果は記録されません。';
+ const message=document.createElement('p');message.textContent='今回の結果は記録されず、連続正解記録も途切れます。';
  const actions=document.createElement('div');actions.className='reset-confirm-actions';
  const cancel=document.createElement('button');cancel.type='button';cancel.textContent='キャンセル';cancel.className='reset-cancel';
  const abort=document.createElement('button');abort.type='button';abort.textContent='中断する';abort.className='reset-confirm-execute';
@@ -3153,6 +3153,8 @@ function examShowAbortConfirmation(){
  abort.addEventListener('click',()=>{
   dialog.close();dialog.remove();
   if(!examIsActive())return;
+  const learningData=loadLearningData();
+  saveExamData({...learningData.exam.summary,currentConsecutiveCorrectCount:0});
   examStopTimer();
   examRuntime.active=false;examRuntime.finished=true;
   examRuntime.questions=null;examRuntime.index=0;examRuntime.startedAt=0;
