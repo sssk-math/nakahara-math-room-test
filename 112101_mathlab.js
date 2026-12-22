@@ -143,7 +143,7 @@
     if (!question) return '';
     const { patternId, left, right, answer } = question;
     if (patternId <= 7) {
-      if (answer === 0) return '0';
+      if (answer === 0) return `(${Math.abs(left)}-${Math.abs(right)})`;
       const sign = answer > 0 ? '+' : '-';
       const a = Math.abs(left), b = Math.abs(right);
       const sameSign = Math.sign(left) === Math.sign(right);
