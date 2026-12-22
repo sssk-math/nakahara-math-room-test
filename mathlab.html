@@ -966,6 +966,16 @@ html,body{
   white-space:nowrap;
   color:#52657d;
 }
+.record-detail-stat{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+.record-detail-stat>span:last-child{
+  text-align:right;
+  white-space:nowrap;
+}
 .record-round-item:hover,.record-round-item:focus-visible{
   background:#edf5fc;
   outline:2px solid #7e9fbe;
@@ -1563,7 +1573,7 @@ height: 46px;
         <div class="record-total"><div class="record-total-label">クリア問題数</div><div class="record-total-value" id="recordPracticeTotal">★ —問　☆ —問</div></div>
         <div class="record-round-current"><div class="record-round-heading" id="recordCurrentRoundTitle">ステージ</div><div class="record-round-counts"><span>ノーミスクリア回数</span><span id="recordCurrentPerfect">—回</span></div><div class="record-round-counts"><span>クリア回数</span><span id="recordCurrentClear">—回</span></div></div>
         <div class="record-round-heading">完了したステージ</div><div class="record-round-history" id="recordRoundHistory"><div class="record-round-empty">ステージ記録は、教材データ接続後に表示されます。</div></div>
-        <div class="record-detail" id="recordRoundDetail"><div class="record-detail-heading"><h3 id="recordDetailTitle">ステージの記録</h3><p id="recordDetailDate"></p></div><p>ノーミスクリア回数　<span id="recordDetailPerfect">—</span>回</p><p>クリア回数　<span id="recordDetailClear">—</span>回</p></div>
+        <div class="record-detail" id="recordRoundDetail"><div class="record-detail-heading"><h3 id="recordDetailTitle">ステージの記録</h3><p id="recordDetailDate"></p></div><div class="record-detail-stat"><span>ノーミスクリア回数</span><span><span id="recordDetailPerfect">—</span>回</span></div><div class="record-detail-stat"><span>クリア回数</span><span><span id="recordDetailClear">—</span>回</span></div></div>
       </div></section>
     <section class="record-panel" aria-labelledby="recordExamTitle"><h2 class="record-panel-title" id="recordExamTitle"><span class="record-panel-title-text">検定の記録</span><span class="record-last-date" id="recordLastDate">最新受験日：—</span></h2><div class="record-right-inner">
       <div class="record-stat"><span class="record-stat-label">受検回数</span><span class="record-stat-value" id="recordAttempts">—</span></div>
@@ -1646,7 +1656,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.37'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.38'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
