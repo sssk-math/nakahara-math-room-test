@@ -85,7 +85,7 @@ function getIntermediateExpression(q){
 function checkIntermediateExpression(q,input){
  if(typeof input!=='string')return false;
  const expected=getIntermediateExpression(q);
- return !!expected&&input.replace(/\\s/g,'')===expected;
+ return !!expected&&input.replace(/\s/g,'')===expected;
 }
 function getQuestionHint(q,incorrectCount){
  if(!q||!Number.isFinite(incorrectCount)||incorrectCount<=0)return '';
