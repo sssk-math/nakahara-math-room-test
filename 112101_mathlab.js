@@ -196,6 +196,13 @@
     return /^-[1-9]\d*$/.test(value) && Number(value) === question.answer;
   }
 
+  // 途中式の数学的な正誤判定は教材JSに集約し、入力UIや記録処理から分離する。
+  function checkIntermediateExpression(question, expression) {
+    if (!question || typeof expression !== 'string') return false;
+    const expected=getIntermediateExpression(question);
+    return expression.replace(/\s/g,'')===expected.replace(/\s/g,'');
+  }
+
   function getQuestionHint(question, incorrectCount) {
     if (!question) return '';
     if (incorrectCount <= 0) return '';
@@ -232,5 +239,5 @@
     const questions={},questionOrder=ordered.map((q,i)=>{const id='e'+String(i+1).padStart(3,'0');questions[id]=q;return id;});
     return {questions,questionOrder};
   }
-  root.MathLabMaterial={materialId:MATERIAL_ID,materialType:'calculation',materialName:MATERIAL_NAME,generationVersion:GENERATION_VERSION,problemSetId:PROBLEM_SET_ID,allowedInputKeys:['0','1','2','3','4','5','6','7','8','9','+','-','(',')','left','right'],generateRound,generateExam,getQuestionLabel,checkAnswer,getIntermediateExpression,getQuestionHint};
+  root.MathLabMaterial={materialId:MATERIAL_ID,materialType:'calculation',materialName:MATERIAL_NAME,generationVersion:GENERATION_VERSION,problemSetId:PROBLEM_SET_ID,allowedInputKeys:['0','1','2','3','4','5','6','7','8','9','+','-','(',')','left','right'],generateRound,generateExam,getQuestionLabel,checkAnswer,getIntermediateExpression,checkIntermediateExpression,getQuestionHint};
 })(window);
