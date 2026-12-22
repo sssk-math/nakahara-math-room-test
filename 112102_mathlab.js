@@ -78,7 +78,7 @@ function getQuestionLabel(q){
 // 減法の途中式：ひく数の符号を反対にして、括弧を外す。
 function getIntermediateExpression(q){
  if(!q||!Number.isInteger(q.minuend)||!Number.isInteger(q.subtrahend))return '';
- const first=q.minuend<0?String(q.minuend):String(q.minuend);
+ const first=String(q.minuend);
  const second=q.subtrahend<0?'+'+Math.abs(q.subtrahend):'-'+Math.abs(q.subtrahend);
  return first+second;
 }
