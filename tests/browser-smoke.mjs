@@ -603,7 +603,10 @@ try {
     await page.addInitScript(() => {
       localStorage.setItem("mathlab_number", "1234");
       localStorage.setItem("mathlab_nickname", "112102テスト");
-      localStorage.removeItem("mathlab_test_112102");
+      if (sessionStorage.getItem("__mathlab_112102_test_initialized") !== "1") {
+        localStorage.removeItem("mathlab_test_112102");
+        sessionStorage.setItem("__mathlab_112102_test_initialized", "1");
+      }
     });
     try {
       const response = await page.goto(`${baseUrl}/mathlab.html?material=112102`, { waitUntil: "domcontentloaded" });
