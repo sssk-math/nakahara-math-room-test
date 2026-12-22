@@ -1617,7 +1617,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.26'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.27'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2447,6 +2447,10 @@ function initMathInput(){
   });
   document.addEventListener('keydown',e=>{
     if(e.key!=='Enter'||currentView!=='practice'||e.isComposing)return;
+    // 検定開始前の案内画面では、この先の問題ロック処理より先に検定を開始する。
+    if(IS_112101&&$('practiceScreen').dataset.examEntry==='true'&&!examIsActive()&&!examReviewState){
+      e.preventDefault();e.stopImmediatePropagation();start112101Exam();return;
+    }
     if(IS_112101&&materialQuestionLocked&&!examRuntime.active){
       e.preventDefault();e.stopImmediatePropagation();advance112101Question();return;
     }
