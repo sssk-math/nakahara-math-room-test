@@ -1654,7 +1654,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.52'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.53'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2485,7 +2485,7 @@ function initMathInput(){
   document.addEventListener('keydown',e=>{
     if(e.key!=='Enter'||currentView!=='practice'||e.isComposing)return;
     // 検定開始前の案内画面では、この先の問題ロック処理より先に検定を開始する。
-    if(IS_112101&&$('practiceScreen').dataset.examEntry==='true'&&!examIsActive()&&!examReviewState){
+    if(SUPPORTS_MATERIAL_EXAM&&$('practiceScreen').dataset.examEntry==='true'&&!examIsActive()&&!examReviewState){
       e.preventDefault();e.stopImmediatePropagation();start112101Exam();return;
     }
     if(HAS_MATERIAL_PRACTICE&&materialQuestionLocked&&!examRuntime.active){
@@ -2536,6 +2536,8 @@ document.querySelector('[data-menu="学習記録"]').addEventListener('click',()
 const QUESTIONS_PER_ROUND=100;
 let selectionRound=1,selectionIndex=0,viewingPastRoundNumber=null;
 const IS_112101=APP_CONFIG.materialId==='112101';
+const SUPPORTS_MATERIAL_EXAM=!!(materialConfig&&materialConfig.supportsExam===true);
+const SUPPORTS_STAGE_NAVIGATION=!!(materialConfig&&materialConfig.supportsStageNavigation===true);
 const HAS_MATERIAL_PRACTICE=!!(materialConfig&&typeof materialConfig.checkAnswer==='function'&&typeof materialConfig.getIntermediateExpression==='function'&&typeof materialConfig.checkIntermediateExpression==='function');
 let materialQuestionIndex=-1,materialQuestionId=null,materialQuestion=null;
 let materialIncorrectCount=0,materialQuestionLocked=false,materialJudging=false,materialRetryingClear=false,materialStepMode=false,materialStepCompleted=false,materialInputStarted=false,materialStepControlsActive=false,materialStepModeUsed=false,materialIntermediateExpression='',materialIntermediateExpressionTex='';
@@ -2784,7 +2786,7 @@ function is112101RoundAllPerfect(round){
 }
 function create112101PastStageRound(roundNumber){
   const adapter=getMaterialAdapter();
-  if(!IS_112101||!adapter||!Number.isInteger(roundNumber)||roundNumber<1)return null;
+  if(!SUPPORTS_STAGE_NAVIGATION||!adapter||!Number.isInteger(roundNumber)||roundNumber<1)return null;
   const generated=adapter.generateRound({roundNumber});
   if(!generated||!isPlainObject(generated.questions)||!Array.isArray(generated.questionOrder)||generated.questionOrder.length!==QUESTIONS_PER_ROUND||!generated.questionOrder.every(id=>isPlainObject(generated.questions[id]))){
     throw new Error('過去ステージの問題一覧を再構成できませんでした。');
@@ -2797,8 +2799,8 @@ function updateSelectionStageNavigation(activeRound){
   const activeNumber=Number(activeRound?.roundNumber)||1;
   const shownNumber=viewingPastRoundNumber===null?activeNumber:viewingPastRoundNumber;
   const isPastView=viewingPastRoundNumber!==null&&shownNumber<activeNumber;
-  const canGoNext=IS_112101&&(isPastView?shownNumber<activeNumber:is112101RoundAllPerfect(activeRound));
-  const canGoPrevious=IS_112101&&shownNumber>1;
+  const canGoNext=SUPPORTS_STAGE_NAVIGATION&&(isPastView?shownNumber<activeNumber:is112101RoundAllPerfect(activeRound));
+  const canGoPrevious=SUPPORTS_STAGE_NAVIGATION&&shownNumber>1;
   const next=$('selectionNext'),previous=$('selectionPrev');
   next.textContent='←ステージ'+(shownNumber+1);
   next.hidden=!canGoNext;next.disabled=!canGoNext;
@@ -2843,7 +2845,7 @@ function get112101StoredStageCounts(data,roundNumber){
   return {noMissClearCount,clearCount};
 }
 function ensure112101PastStageRecords(data){
-  if(!IS_112101)return false;
+  if(!SUPPORTS_STAGE_NAVIGATION)return false;
   const currentNumber=Number(data.round.currentRound?.roundNumber)||1;
   let changed=false;
   for(let n=1;n<currentNumber;n++){
@@ -2976,7 +2978,7 @@ $('selectionNext').addEventListener('click',()=>{
     viewingPastRoundNumber=target<activeNumber?target:null;
     selectionIndex=0;renderProblemSelection();return;
   }
-  if(IS_112101)show112101StageAdvanceConfirmation();
+  if(SUPPORTS_STAGE_NAVIGATION)show112101StageAdvanceConfirmation();
 });
 $('selectionPrev').addEventListener('click',()=>{
   const activeNumber=Number(loadLearningData().round.currentRound?.roundNumber)||1;
@@ -3049,7 +3051,7 @@ function renderLearningRecords(){
 
 /* 112101 検定エンジン */
 const examRuntime={active:false,questions:null,index:0,startedAt:0,deadline:0,rowDeadline:0,timerId:null,timerToken:0,incorrectCount:0,correctCount:0,hadMistake:false,answers:[],finalCorrect:[],finished:false,saveRetryUsed:false,lastResult:null,lastSummary:null};
-function examIsActive(){return IS_112101&&examRuntime.active&&!examRuntime.finished;}
+function examIsActive(){return SUPPORTS_MATERIAL_EXAM&&examRuntime.active&&!examRuntime.finished;}
 function examFormatTime(ms){const sec=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');}
 function examFormatTimerDisplay(ms){const sec=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(sec/60))+':'+String(sec%60).padStart(2,'0');}
 function examSetTimerText(){
@@ -3075,7 +3077,7 @@ function examLoadQuestion(index){
  setExamEntryControls(false);examStartRowTimer();examSetTimerText();
 }
 function start112101Exam(){
- if(!IS_112101||examRuntime.active)return;
+ if(!SUPPORTS_MATERIAL_EXAM||examRuntime.active)return;
  // 前回の検定で残ったタイマーを破棄し、古いコールバックも無効化する。
  examStopTimer();
  const adapter=getMaterialAdapter();if(!adapter||typeof adapter.generateExam!=='function'){toast('この教材の検定問題を生成できません。');return;}
@@ -3287,7 +3289,7 @@ const originalShowLatestExamResult=showLatestExamResult;
 showLatestExamResult=function(result){if(result&&Array.isArray(result.questions)){const returnType=currentView==='records'?'records':(currentView==='practice'&&$('practiceScreen').dataset.examEntry==='true'?'exam':'start');examShowReview(result,{type:returnType});return;}return originalShowLatestExamResult(result);};
 $('judgeDerivationButton').addEventListener('click',()=>{if($('practiceScreen').dataset.examEntry==='true')start112101Exam();});
 document.querySelector('[data-menu="検定に挑戦"]').addEventListener('click',()=>{
- if(!IS_112101)return;
+ if(!SUPPORTS_MATERIAL_EXAM)return;
  $('practiceScreen').querySelector('.question-label').textContent='第 - 問／全 10 問';
  $('practiceScreen').querySelector('.question-formula').textContent='';
  $('derivationHintHeading').textContent='検定に挑戦';
