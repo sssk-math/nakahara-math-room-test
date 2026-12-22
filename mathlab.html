@@ -675,6 +675,10 @@ html,body{
 #practiceScreen.review-mode .review-answer-item.is-incorrect{color:#dc2626;}
 #practiceScreen.review-mode .review-answer-status{font-size:15px;font-weight:800;}
 #practiceScreen.review-mode .actions button:disabled{opacity:.45;cursor:not-allowed;}
+/* 検定開始前は解答欄・テンキーを操作できない */
+#practiceScreen[data-exam-entry="true"] .answer-input,
+#practiceScreen[data-exam-entry="true"] .keypad{pointer-events:none;opacity:.55;}
+
 
 .stage[data-view="selection"] #selectionScreen,.stage[data-view="practice"] #practiceScreen,.stage[data-view="records"] #recordScreen{
   display:flex;
@@ -1612,7 +1616,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.16'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.17'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2307,6 +2311,9 @@ function handleMathInputKey(key){
   return false;
 }
 function activateMathInput(){
+  if($('practiceScreen').dataset.examEntry==='true'){
+    mathInputState.active=false;answerEditor.blur();leftAnswerEditor.blur();return;
+  }
   mathInputState.active=true;const editor=getActiveMathEditor();editor.setAttribute('tabindex','0');editor.focus({preventScroll:true});
 }
 function initMathInput(){
@@ -2317,6 +2324,7 @@ function initMathInput(){
       activateMathInput();
     });
     editor.addEventListener('keydown',e=>{
+    if($('practiceScreen').dataset.examEntry==='true'){e.preventDefault();return;}
     if(mathInputState.pendingSuperscript){
       mathInputState.pendingSuperscript=false;
       if(e.key==='2'){
@@ -2362,6 +2370,7 @@ function initMathInput(){
     key.setAttribute('role','button');key.setAttribute('tabindex','0');
     key.addEventListener('pointerdown',e=>e.preventDefault());
     const activateKey=()=>{
+      if($('practiceScreen').dataset.examEntry==='true')return;
       if(IS_112101&&action==='='){judge112101Answer();return;}
       activateMathInput();handleMathInputKey(action);
     };
