@@ -98,8 +98,11 @@ function getIntermediateExpressionHint(){
 }
 function checkAnswer(q,answer){
  if(!q||typeof answer!=='string')return false;
- const value=answer.trim();if(!/^[+-]?\d+$/.test(value))return false;
- return Number(value)===q.answer;
+ const value=answer.trim();
+ if(q.answer===0)return value==='0';
+ if(q.answer>0)return /^[1-9]\d*$/.test(value)&&Number(value)===q.answer;
+ if(q.answer<0)return /^-[1-9]\d*$/.test(value)&&Number(value)===q.answer;
+ return false;
 }
 function generateExam(){throw new Error('112102の検定出題仕様は未確定です。');}
 function isCompatibleRound(round){return !!round&&round.generationVersion===GENERATION_VERSION&&round.problemSetId===PROBLEM_SET_ID;}
