@@ -109,7 +109,7 @@ function isCompatibleRound(round){return !!round&&round.generationVersion===GENE
 root.MathLabMaterial={
  materialId:MATERIAL_ID,materialType:'calculation',materialName:MATERIAL_NAME,
  intermediateExpressionPrompt:'ひく数の符号を反対にして、かっこを外そう。',
- supportsExam:false,supportsStageNavigation:false,
+ supportsExam:false,supportsStageNavigation:true,
  generationVersion:GENERATION_VERSION,problemSetId:PROBLEM_SET_ID,
  allowedInputKeys:['0','1','2','3','4','5','6','7','8','9','+','-','(',')','left','right'],
  generateRound,generateExam,isCompatibleRound,getQuestionLabel,checkAnswer,getIntermediateExpression,checkIntermediateExpression,getQuestionHint,getIntermediateExpressionHint
