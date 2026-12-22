@@ -104,12 +104,29 @@ function checkAnswer(q,answer){
  if(q.answer<0)return /^-[1-9]\d*$/.test(value)&&Number(value)===q.answer;
  return false;
 }
-function generateExam(){throw new Error('112102の検定出題仕様は未確定です。');}
+function generateExam({previousExam}={}){
+ const rng=Math.random;
+ const groups=[[1],[0,3,5],[2,4,7],[6]];
+ const first=shuffle(groups,rng).slice(0,2).map(group=>group[Math.floor(rng()*group.length)]);
+ const sequence=first.concat(shuffle([8,9,10,11,12,13,14,15],rng));
+ const previous=new Set((Array.isArray(previousExam?.questions)?previousExam.questions:[]).map(x=>x?.question).filter(q=>q&&Number.isInteger(q.minuend)&&Number.isInteger(q.subtrahend)).map(problemKey));
+ const used=new Set(),questions={},questionOrder=[];
+ sequence.forEach((id,i)=>{
+  const pool=candidatePool(id,9);
+  const unused=pool.filter(q=>!used.has(problemKey(q)));
+  const fresh=unused.filter(q=>!previous.has(problemKey(q)));
+  const selectable=fresh.length?fresh:unused.length?unused:pool;
+  if(!selectable.length)throw Error('検定問題を生成できません。patternId='+id);
+  const q=selectable[Math.floor(rng()*selectable.length)],qid='e'+String(i+1).padStart(3,'0');
+  used.add(problemKey(q));questions[qid]=q;questionOrder.push(qid);
+ });
+ return {questions,questionOrder};
+}
 function isCompatibleRound(round){return !!round&&round.generationVersion===GENERATION_VERSION&&round.problemSetId===PROBLEM_SET_ID;}
 root.MathLabMaterial={
  materialId:MATERIAL_ID,materialType:'calculation',materialName:MATERIAL_NAME,
  intermediateExpressionPrompt:'ひく数の符号を反対にして、かっこを外そう。',
- supportsExam:false,supportsStageNavigation:true,
+ supportsExam:true,supportsStageNavigation:true,
  generationVersion:GENERATION_VERSION,problemSetId:PROBLEM_SET_ID,
  allowedInputKeys:['0','1','2','3','4','5','6','7','8','9','+','-','(',')','left','right'],
  generateRound,generateExam,isCompatibleRound,getQuestionLabel,checkAnswer,getIntermediateExpression,checkIntermediateExpression,getQuestionHint,getIntermediateExpressionHint
