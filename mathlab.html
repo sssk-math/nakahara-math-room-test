@@ -662,6 +662,16 @@ html,body{
   color:#233f68;
   padding:0;
 }
+/* 検定結果の振り返り：通常の問題演習画面を閲覧専用で使用 */
+#practiceScreen.review-mode .notebook,#practiceScreen.review-mode #answerInput,#practiceScreen.review-mode .keypad,#practiceScreen.review-mode .timer-frame{display:none!important;}
+#practiceScreen.review-mode .hint{min-height:0;}
+#practiceScreen.review-mode .review-answer-list{font-size:16px;line-height:1.7;overflow:auto;max-height:310px;}
+#practiceScreen.review-mode .review-answer-item{margin:8px 0;padding:8px 10px;border-radius:8px;background:#fff;border:1px solid #d6e2ed;}
+#practiceScreen.review-mode .review-answer-item.is-correct{border-color:#9fc9b3;background:#f2faf5;}
+#practiceScreen.review-mode .review-answer-item.is-incorrect{border-color:#d8c3a8;background:#fffaf3;}
+#practiceScreen.review-mode .review-answer-status{font-weight:800;margin-left:8px;}
+#practiceScreen.review-mode .actions button:disabled{opacity:.45;cursor:not-allowed;}
+
 .stage[data-view="selection"] #selectionScreen,.stage[data-view="practice"] #practiceScreen,.stage[data-view="records"] #recordScreen{
   display:flex;
 }
@@ -1598,7 +1608,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.12'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.13'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2950,28 +2960,62 @@ function examShowResult(result,saved,stats={}){
  const title=document.createElement('h2');title.textContent=result.result==='clear'?'検定クリア！':'時間切れ';title.style.cssText='margin:0 0 22px;text-align:center;font-size:26px;color:#164f88;';
  const summary=document.createElement('p');summary.style.cssText='text-align:center;font-size:17px;line-height:1.8;margin:0 0 22px;color:#214c70;';summary.textContent='正解 '+nonNegativeNumber(stats.correctCount)+' / 10問　　所要時間 '+examFormatTime(nonNegativeNumber(stats.elapsedTime));
  const actions=document.createElement('div');actions.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px;';
- const review=document.createElement('button');review.textContent='結果を振り返る';review.style.cssText='width:100%;height:52px;border:0;border-radius:12px;background:linear-gradient(135deg,#278fd0,#1767a8);color:#fff;font-size:18px;font-weight:800;cursor:pointer;box-shadow:0 4px 0 #124e7d;';review.addEventListener('click',()=>{dialog.close();dialog.remove();examShowReview(result);});
- const back=document.createElement('button');back.textContent='戻る';back.style.cssText='width:100%;height:52px;border:2px solid #a9cbe2;border-radius:12px;background:#eaf3fa;color:#214c70;font-size:18px;font-weight:800;cursor:pointer;';back.addEventListener('click',()=>{dialog.close();dialog.remove();showView('start');});
- actions.append(review,back);dialog.append(title,summary);
- if(!saved){const warning=document.createElement('p');warning.style.cssText='color:#b42318;font-weight:700;text-align:center;';warning.textContent='記録を保存できませんでした。再保存できます。';const retry=document.createElement('button');retry.textContent='再保存';retry.className='action primary-action';retry.addEventListener('click',()=>{if(examRuntime.saveRetryUsed)return;examRuntime.saveRetryUsed=true;const ok=saveExamData(examRuntime.lastSummary,examRuntime.lastResult);warning.textContent=ok?'保存しました。':'再保存に失敗しました。';retry.disabled=true;});dialog.append(warning,retry);}
- dialog.append(actions);document.body.append(dialog);dialog.addEventListener('cancel',e=>e.preventDefault());dialog.showModal();
+ const review=document.createElement('button');review.textContent='結果を振り返る';review.style.cssText='width:100%;height:52px;border:0;border-radius:12px;background:linear-gradient(135deg,#278fd0,#1767a8);color:#fff;font-size:18px;font-weight:800;cursor:pointer;box-shadow:0 4px 0 #124e7d;';review.addEventListener('click',()=>{dialog.close();dialog.remove();examShowReview(result,{type:'result',saved,stats});});
+ const back=document.createElement('button');back.textContent='戻る';back.style.cssText='width:100%;height:52px;border:2px solid #a9cbe2;border-radius:12px;background:#eaf3fa;colorlet examReviewState=null;
+function renderExamReviewQuestion(){
+ if(!examReviewState)return;
+ const item=examReviewState.result.questions[examReviewState.index],total=examReviewState.result.questions.length,index=examReviewState.index;
+ const screen=$('practiceScreen');
+ screen.querySelector('.question-label').textContent='第 '+(index+1)+' 問／全 '+total+' 問';
+ const qf=screen.querySelector('.question-formula');qf.textContent='\\('+window.MathLabMaterial.getQuestionLabel(item.question)+'\\)';typesetMathIn([qf]);
+ $('derivationHintHeading').textContent='解答結果';
+ const body=$('derivationHintBody');body.replaceChildren();
+ const list=document.createElement('div');list.className='review-answer-list';
+ if(!item.answers.length){const p=document.createElement('p');p.textContent='本人の解答：未解答';list.append(p);}
+ else item.answers.forEach((a,i)=>{const row=document.createElement('div');row.className='review-answer-item '+(a.isCorrect?'is-correct':'is-incorrect');const t=document.createElement('span');t.textContent=(i+1)+'回目：'+a.value;const st=document.createElement('span');st.className='review-answer-status';st.textContent=a.isCorrect?'正解':'不正解';row.append(t,st);list.append(row);});
+ const answer=document.createElement('p');answer.style.cssText='margin:12px 0 4px;font-size:18px;font-weight:800;color:#164f88;';answer.textContent='正解：'+String(item.question.answer);
+ body.append(list,answer);
+ $('derivationHintFormula').textContent='';
+ $('judgeDerivationButton').disabled=index===0;$('stepControlButton').disabled=index===total-1;
 }
-function examShowReview(result){
- let dialog=$('examReviewDialog');if(dialog)dialog.remove();
- dialog=document.createElement('dialog');dialog.id='examReviewDialog';dialog.style.cssText='border:4px solid #fff;border-radius:24px;padding:30px 38px 28px;width:min(760px,calc(100% - 28px));max-height:90vh;background:#fffdf7;color:#214c70;box-shadow:0 14px 45px #12395c55;';
- let index=0;
- const heading=document.createElement('h2');heading.textContent='検定結果の振り返り';heading.style.cssText='margin:0 0 22px;text-align:center;font-size:26px;color:#164f88;';
- const count=document.createElement('div');count.style.cssText='text-align:center;font-weight:800;margin-bottom:10px;';
- const formula=document.createElement('div');formula.style.cssText='font-size:26px;text-align:center;padding:14px;background:#eaf3fa;border:1px solid #d4e4f0;border-radius:12px;margin-bottom:12px;color:#214c70;';
- const answers=document.createElement('div');answers.style.cssText='min-height:100px;max-height:42vh;overflow:auto;font-size:17px;line-height:1.8;color:#214c70;';
- const nav=document.createElement('div');nav.style.cssText='display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:20px;';
- const prev=document.createElement('button');prev.textContent='前へ';prev.style.cssText='width:100%;height:52px;border:2px solid #a9cbe2;border-radius:12px;background:#eaf3fa;color:#214c70;font-size:18px;font-weight:800;cursor:pointer;';const next=document.createElement('button');next.textContent='次へ';next.style.cssText='width:100%;height:52px;border:0;border-radius:12px;background:linear-gradient(135deg,#278fd0,#1767a8);color:#fff;font-size:18px;font-weight:800;cursor:pointer;box-shadow:0 4px 0 #124e7d;';const close=document.createElement('button');close.textContent='戻る';close.style.cssText='width:100%;height:52px;border:2px solid #a9cbe2;border-radius:12px;background:#eaf3fa;color:#214c70;font-size:18px;font-weight:800;cursor:pointer;';
- function render(){const item=result.questions[index];count.textContent='第'+(index+1)+'問／全'+result.questions.length+'問';formula.textContent='\\('+window.MathLabMaterial.getQuestionLabel(item.question)+'\\)';answers.replaceChildren();if(!item.answers.length){const p=document.createElement('p');p.textContent='未解答';answers.append(p);}item.answers.forEach((a,i)=>{const p=document.createElement('p');p.textContent=(i+1)+'回目：'+a.value;p.style.color=a.isCorrect?'#214c70':'#8b6741';p.style.fontWeight='700';answers.append(p);});prev.disabled=index===0;next.disabled=index===result.questions.length-1;typesetMathIn([formula]);}
+function examShowReview(result,returnInfo={type:'start'}){
+ if(!result||!Array.isArray(result.questions)||!result.questions.length)return;
+ examReviewState={result,index:0,returnInfo};
+ const screen=$('practiceScreen');screen.classList.add('review-mode');
+ showView('practice','practice');screen.classList.add('review-mode');screen.dataset.reviewMode='true';
+ $('practiceTitle').textContent='検定結果の振り返り';
+ const prompt=screen.querySelector('.question-prompt');if(prompt)prompt.textContent='検定の問題を振り返ろう。';
+ $('judgeDerivationButton').textContent='前へ';$('stepControlButton').textContent='次へ';$('backControlButton').textContent='戻る';
+ $('judgeDerivationButton').disabled=false;$('stepControlButton').disabled=false;$('backControlButton').disabled=false;
+ $('judgeDerivationButton').className='action';$('stepControlButton').className='action primary-action';$('backControlButton').className='action';
+ renderExamReviewQuestion();
+}
+function exitExamReview(){
+ if(!examReviewState)return;
+ const state=examReviewState;examReviewState=null;
+ const screen=$('practiceScreen');screen.classList.remove('review-mode');delete screen.dataset.reviewMode;
+ const prompt=screen.querySelector('.question-prompt');if(prompt)prompt.textContent='次の計算をしよう。';
+ $('practiceTitle').textContent='';
+ if(state.returnInfo?.type==='result')examShowResult(state.result,state.returnInfo.saved,state.returnInfo.stats||{});
+ else if(state.returnInfo?.type==='records')showView('records');
+ else showView('start');
+}
+function handleExamReviewControl(event,action){
+ if(!examReviewState)return;
+ event.preventDefault();event.stopImmediatePropagation();
+ if(action==='back'){exitExamReview();return;}
+ const next=examReviewState.index+(action==='next'?1:-1);
+ if(next>=0&&next<examReviewState.result.questions.length){examReviewState.index=next;renderExamReviewQuestion();}
+}
+$('judgeDerivationButton').addEventListener('click',e=>handleExamReviewControl(e,'prev'),true);
+$('stepControlButton').addEventListener('click',e=>handleExamReviewControl(e,'next'),true);
+$('backControlButton').addEventListener('click',e=>handleExamReviewControl(e,'back'),true);
+';answers.replaceChildren();if(!item.answers.length){const p=document.createElement('p');p.textContent='未解答';answers.append(p);}item.answers.forEach((a,i)=>{const p=document.createElement('p');p.textContent=(i+1)+'回目：'+a.value;p.style.color=a.isCorrect?'#214c70':'#8b6741';p.style.fontWeight='700';answers.append(p);});prev.disabled=index===0;next.disabled=index===result.questions.length-1;typesetMathIn([formula]);}
  prev.addEventListener('click',()=>{if(index>0){index--;render();}});next.addEventListener('click',()=>{if(index<result.questions.length-1){index++;render();}});close.addEventListener('click',()=>{dialog.close();dialog.remove();if(currentView==='practice')showView('start');});
  nav.append(prev,next,close);dialog.append(heading,count,formula,answers,nav);document.body.append(dialog);dialog.addEventListener('cancel',e=>e.preventDefault());dialog.showModal();render();
 }
 const originalShowLatestExamResult=showLatestExamResult;
-showLatestExamResult=function(result){if(result&&Array.isArray(result.questions)){examShowReview(result);return;}return originalShowLatestExamResult(result);};
+showLatestExamResult=function(result){if(result&&Array.isArray(result.questions)){examShowReview(result,{type:currentView==='records'?'records':'start'});return;}return originalShowLatestExamResult(result);};
 $('judgeDerivationButton').addEventListener('click',()=>{if($('practiceScreen').dataset.examEntry==='true')start112101Exam();});
 document.querySelector('[data-menu="検定に挑戦"]').addEventListener('click',()=>{
  if(!IS_112101)return;
@@ -2982,7 +3026,7 @@ document.querySelector('[data-menu="検定に挑戦"]').addEventListener('click'
  $('derivationHintFormula').textContent='';
  typesetMathIn([$('derivationHintBody'),$('derivationHintFormula')]);
 });
-$('stepControlButton').addEventListener('click',()=>{if($('practiceScreen').dataset.examEntry==='true'){const result=loadLearningData().exam.history;if(result)examShowReview(result);else toast('直近の検定結果はありません。');}});
+$('stepControlButton').addEventListener('click',()=>{if($('practiceScreen').dataset.examEntry==='true'){const result=loadLearningData().exam.history;if(result)examShowReview(result,{type:'start'});else toast('直近の検定結果はありません。');}});
 function examShowAbortConfirmation(){
  if(!examIsActive())return;
  let dialog=$('examAbortDialog');if(dialog)dialog.remove();
