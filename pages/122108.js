@@ -173,7 +173,12 @@ function loadQuestion(){
   progressEl.textContent=practiceMode?`問題 ${practiceCurrentIndex+1} / 全 320 問`:`第 ${currentQuestionIndex+1} 問 / 全 6 問`;
   formulaBox.innerHTML=q.html;updateMathJax([formulaBox]);setHintText(HINT_MASTER.status.initial);
   updateControlKeysState("playing");
-  setTimeout(()=>{focusDefaultNode("math-editor-formulation");refreshMathJaxPreview()},40);
+  const questionIndex=currentQuestionIndex;
+  setTimeout(()=>{
+    if(!gameStarted||isCompleted||currentQuestionIndex!==questionIndex||activeEditorId!=="math-editor-formulation")return;
+    focusDefaultNode("math-editor-formulation");
+    refreshMathJaxPreview();
+  },40);
   startQuestionTimer();
 }
 
