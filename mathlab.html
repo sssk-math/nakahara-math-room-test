@@ -959,7 +959,7 @@ html,body{
 .record-round-entry{flex:0 0 auto;display:flex;flex-direction:column;gap:4px;}
 .record-round-item:hover{background:#edf5fc;}
 .record-round-item:focus-visible{outline:none;}
-.record-round-detail.is-visible{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center;}
+.record-detail.record-round-detail.is-visible{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center;}
 .record-round-detail .record-detail-stat{min-width:0;display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px;font-weight:700;white-space:nowrap;}
 .record-round-detail .record-detail-stat+.record-detail-stat{border-left:1px solid #d6e2ed;padding-left:10px;}
 .record-round-detail .record-detail-stat>span:last-child{text-align:right;font-size:15px;color:#233f68;}
@@ -1637,7 +1637,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.42'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.43'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
