@@ -1511,7 +1511,7 @@ height: 46px;
         </div>
         <div class="keypad-page" id="keypadBPage" hidden>
           <div class="key variable" data-math-key="a">\(a\)</div><div class="key variable" data-math-key="b">\(b\)</div><div class="key variable" data-math-key="c">\(c\)</div>
-          <div class="keypad-spacer" aria-hidden="true"></div><div class="keypad-spacer" aria-hidden="true"></div><div class="keypad-spacer" aria-hidden="true"></div><div class="keypad-spacer" aria-hidden="true"></div><div class="keypad-spacer" aria-hidden="true"></div><div class="keypad-spacer" aria-hidden="true"></div><div class="keypad-spacer" aria-hidden="true"></div><div class="keypad-spacer" aria-hidden="true"></div><div class="keypad-spacer" aria-hidden="true"></div><div class="keypad-spacer" aria-hidden="true"></div><div class="keypad-spacer" aria-hidden="true"></div><div class="keypad-spacer" aria-hidden="true"></div><div class="keypad-spacer" aria-hidden="true"></div><div class="keypad-spacer" aria-hidden="true"></div><div class="keypad-spacer" aria-hidden="true"></div><div class="keypad-spacer" aria-hidden="true"></div><div class="keypad-spacer" aria-hidden="true"></div><div class="keypad-spacer" aria-hidden="true"></div><div class="keypad-spacer" aria-hidden="true"></div><div class="keypad-spacer" aria-hidden="true"></div>
+          <div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div>
           <div class="key switch" data-pad-switch="A">切り替え</div>
         </div>
       </section>
@@ -1617,7 +1617,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.19'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.20'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
