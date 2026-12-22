@@ -1,7 +1,7 @@
 (function (root) {
   'use strict';
   const MATERIAL_ID='112101', MATERIAL_NAME='正の数・負の数の加法';
-  const GENERATION_VERSION=2, PROBLEM_SET_ID='112101-main';
+  const GENERATION_VERSION=3, PROBLEM_SET_ID='112101-main';
   const PATTERN_IDS=Array.from({length:15},(_,i)=>i);
   const PATTERN_ANSWER_SIGNS={0:1,1:1,2:-1,3:0,4:1,5:-1,6:0,7:-1,8:1,9:-1,10:0,11:1,12:-1,13:0,14:-1};
   const QUOTAS={0:10,1:2,2:1,3:1,4:2,5:1,6:1,7:2,8:9,9:10,10:2,11:9,12:10,13:2,14:38};
@@ -87,7 +87,7 @@
       if(Math.sign(prev.answer)===Math.sign(cur.answer))s++;
       if(prev.patternId===cur.patternId)p++;
     }return [equalSame,zero,n,s,p];};
-    const less=(a,b)=>a[0]!==b[0]?a[0]<b[0]:a[1]!==b[1]?a[1]<b[1]:a[2]<b[2];
+    const less=(a,b)=>{for(let i=0;i<5;i++){if(a[i]!==b[i])return a[i]<b[i];}return false;};
     let best=base.slice(),bestScore=score(best);
     for(let attempt=0;attempt<10000;attempt++){
       const candidate=base.slice();
