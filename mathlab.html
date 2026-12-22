@@ -2714,7 +2714,7 @@ function judge112101Answer(){
     if(!correct){
       materialIncorrectCount++;save112101Progress(false);
       $('derivationHintHeading').textContent='途中式を確認しよう';
-      $('derivationHintBody').textContent=window.MathLabMaterial.getIntermediateExpressionHint(materialQuestion)||'符号やかっこの位置を確認しよう。';
+      $('derivationHintBody').textContent=window.MathLabMaterial.getIntermediateExpressionHint(materialQuestion);
       const formula=window.MathLabMaterial.getIntermediateExpression(materialQuestion);
       $('derivationHintFormula').textContent='途中式：\\('+formula+'\\)';
       typesetMathIn([$ ('derivationHintBody'),$('derivationHintFormula')]);
