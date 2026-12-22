@@ -1644,7 +1644,7 @@ let materialConfig=null;
 if(materialId!=='000000'){
   await new Promise((resolve,reject)=>{
     const script=document.createElement('script');
-    script.src='./'+materialId+'_mathlab.js?v=3.37';
+    script.src='./'+materialId+'_mathlab.js?v=3.38';
     script.onload=resolve;
     script.onerror=()=>reject(new Error('教材JSを読み込めません: '+script.src));
     document.head.appendChild(script);
@@ -2594,7 +2594,7 @@ function start112101StepMode(force=false){
   mathInputState.activeSide='right';
   renderMathInput();
   $('derivationHintHeading').textContent='途中式を入力しよう';
-  $('derivationHintBody').textContent='符号に注意して、途中式を入力しよう。正解すると答えの入力に進みます。';
+  $('derivationHintBody').textContent=IS_112101?'符号に注意して、途中式を入力しよう。正解すると答えの入力に進みます。':(window.MathLabMaterial.getIntermediateExpressionHint(materialQuestion)+' 正解すると答えの入力に進みます。');
   $('derivationHintFormula').textContent='';
   activateMathInput();
 }
