@@ -62,5 +62,8 @@ jobs:
           python3 -m http.server 4173 > /tmp/math-room-server.log 2>&1 &
           echo $! > /tmp/math-room-server.pid
 
+      - name: Run 122108 focus-race regression test
+        run: node tests/122108-focus-race.mjs
+
       - name: Run 122108 N-key diagnostic test
         run: node tests/122108-n-key.mjs
