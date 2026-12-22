@@ -1,7 +1,7 @@
 (function (root) {
 'use strict';
 const MATERIAL_ID='112102', MATERIAL_NAME='正の数・負の数の減法';
-const GENERATION_VERSION=1, PROBLEM_SET_ID='112102-main', QUESTIONS_PER_ROUND=100;
+const GENERATION_VERSION=2, PROBLEM_SET_ID='112102-main', QUESTIONS_PER_ROUND=100;
 const FIRST_ROUND_SEQUENCE=[
  ...Array.from({length:16},(_,id)=>Array(5).fill(id)).flat(),
  5,15, 6,7,8,9,10,11, 11,11, 0,1,2,12, 14,14, 3,4,13,14
@@ -33,16 +33,23 @@ function makeQuestion(id,a,b){
  const s=signs(id),minuend=s[0]==='n'?-a:a,subtrahend=s[1]==='n'?-b:b;
  return {patternId:id,minuend,subtrahend,left:minuend,right:subtrahend,answer:minuend-subtrahend};
 }
-function candidate(id,max,rng){
+function candidatePool(id,max){
  const pool=[];for(let a=1;a<=max;a++)for(let b=1;b<=max;b++)if(valid(id,a,b))pool.push(makeQuestion(id,a,b));
+ return pool;
+}
+function problemKey(q){return String(q.minuend)+','+String(q.subtrahend);}
+function candidate(id,max,rng,used){
+ const pool=candidatePool(id,max);
  if(!pool.length)throw Error('問題候補を生成できません。patternId='+id);
- return pool[Math.floor(rng()*pool.length)];
+ const unused=pool.filter(q=>!used.has(problemKey(q)));
+ const selectable=unused.length?unused:pool;
+ return selectable[Math.floor(rng()*selectable.length)];
 }
 function generateRound({roundNumber}={}){
  if(!Number.isInteger(roundNumber)||roundNumber<1)throw Error('roundNumberは1以上の整数で指定してください。');
  const sequence=makeSequence(roundNumber);if(sequence.length!==100)throw Error('出題数が100問ではありません。');
- const max=roundNumber<=3?9:20,rng=createRandom(roundNumber,'number-selection'),questions={},questionOrder=[];
- sequence.forEach((id,i)=>{const qid='q'+String(i+1).padStart(3,'0');questions[qid]=candidate(id,max,rng);questionOrder.push(qid);});
+ const max=roundNumber<=3?9:20,rng=createRandom(roundNumber,'number-selection'),questions={},questionOrder=[],used=new Set();
+ sequence.forEach((id,i)=>{const qid='q'+String(i+1).padStart(3,'0'),q=candidate(id,max,rng,used);questions[qid]=q;used.add(problemKey(q));questionOrder.push(qid);});
  return {generationVersion:GENERATION_VERSION,problemSetId:PROBLEM_SET_ID,roundNumber,questions,questionOrder};
 }
 function getQuestionLabel(q){
