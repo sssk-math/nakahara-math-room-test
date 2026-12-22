@@ -156,10 +156,16 @@
     return `${leftText}${rightText}`;
   }
 
-  function checkAnswer(question, answer) {
+  function checkAnswer(question, answer, roundNumber=2) {
     if (!question || typeof answer !== 'string') return false;
-    if (!/^[+-]?\d+$/.test(answer.trim())) return false;
-    return Number(answer.trim()) === question.answer;
+    const value=answer.trim();
+    if (!/^[+-]?\d+$/.test(value)) return false;
+    if (question.answer === 0) return value === '0';
+    if (question.answer > 0) {
+      const pattern=roundNumber===1 ? /^\+?[1-9]\d*$/ : /^[1-9]\d*$/;
+      return pattern.test(value) && Number(value) === question.answer;
+    }
+    return /^-[1-9]\d*$/.test(value) && Number(value) === question.answer;
   }
 
   function getQuestionHint(question, incorrectCount) {
