@@ -1654,7 +1654,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.47'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.48'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -1696,7 +1696,7 @@ function displayStudent(){const no=localStorage.getItem(KEY_NO);const box=$('stu
 function openReg(isEdit=false){editing=isEdit;$('registration').style.display='grid';$('regTitle').textContent=isEdit?'メンバー情報を変更':'数学LABのメンバーになろう！';$('studentNo').value=localStorage.getItem(KEY_NO)||'';$('nickname').value=localStorage.getItem(KEY_NAME)||'';$('error').textContent='';updateNicknameField();$('studentNo').focus()}
 function closeReg(){$('registration').style.display='none';displayStudent()}
 $('studentNo').addEventListener('input',updateNicknameField);
-$('regForm').addEventListener('submit',e=>{e.preventDefault();const no=$('studentNo').value.trim(),name=$('nickname').value.trim();if(!isValidStudentNo(no)){$('error').textContent='メンバーIDを確認してください。学年は1～3、組は1～5、番号は01～35です。';return}localStorage.setItem(KEY_NO,no);localStorage.setItem(KEY_NAME,no==='9999'?'MathLAB MASTER':name);closeReg();toast(editing?'生徒情報を更新しました':'登録しました。数学LABへようこそ！')});
+$('regForm').addEventListener('submit',e=>{e.preventDefault();const no=$('studentNo').value.trim(),name=$('nickname').value.trim();if(!isValidStudentNo(no)){$('error').textContent='メンバーIDを確認してください。学年は1～3、組は1～5、番号は01～35です。';return}localStorage.setItem(KEY_NO,no);localStorage.setItem(KEY_NAME,no==='9999'?'MathLAB MASTER':name);closeReg();toast(editing?'メンバー情報を更新しました':'登録しました。数学LABへようこそ！')});
 let selectedHand='right';
 function setHand(hand){selectedHand=hand;$('leftHand').classList.toggle('selected',hand==='left');$('rightHand').classList.toggle('selected',hand==='right')}
 function applyHandedness(){
