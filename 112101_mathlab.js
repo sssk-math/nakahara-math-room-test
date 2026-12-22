@@ -1,7 +1,7 @@
 (function (root) {
   'use strict';
   const MATERIAL_ID='112101', MATERIAL_NAME='正の数・負の数の加法';
-  const GENERATION_VERSION=1, PROBLEM_SET_ID='112101-main';
+  const GENERATION_VERSION=2, PROBLEM_SET_ID='112101-main';
   const PATTERN_IDS=Array.from({length:15},(_,i)=>i);
   const PATTERN_ANSWER_SIGNS={0:1,1:1,2:-1,3:0,4:1,5:-1,6:0,7:-1,8:1,9:-1,10:0,11:1,12:-1,13:0,14:-1};
   const QUOTAS={0:10,1:2,2:1,3:1,4:2,5:1,6:1,7:2,8:9,9:10,10:2,11:9,12:10,13:2,14:38};
@@ -44,7 +44,20 @@
   }
   function makeLegacyQueue(round,rng){
     const groups=[],add=(id,n)=>{for(let i=0;i<n;i++)groups.push(id);};
-    const group=ids=>groups.push(...shuffle(ids,rng));
+    const group=ids=>{
+      let ordered=shuffle(ids,rng);
+      const zeroIds=ids.filter(id=>[3,6,10,13].includes(id));
+      if(ids.length>=7&&zeroIds.length>=2){
+        const zeroAdjacent=seq=>seq.reduce((n,id,i)=>n+(i>0&&zeroIds.includes(seq[i-1])&&zeroIds.includes(id)?1:0),0);
+        let best=ordered,bestScore=zeroAdjacent(ordered);
+        for(let attempt=0;attempt<100&&bestScore>0;attempt++){
+          const candidate=shuffle(ids,rng),score=zeroAdjacent(candidate);
+          if(score<bestScore){best=candidate;bestScore=score;}
+        }
+        ordered=best;
+      }
+      groups.push(...ordered);
+    };
     const split=(a,b)=>{const n=rng()<.5?2:3;group([...Array(n).fill(a),...Array(5-n).fill(b)]);};
     if(round===1){for(const id of [0,7,1,2,3,4,5,6])add(id,5);group([0,0,7,7,7]);group([1,1,4,4,4]);group([2,2,2,5,5]);group([1,1,1,4,4,4]);group([2,2,2,5,5,5]);add(rng()<.5?3:6,1);for(let i=0;i<4;i++)group([0,1,2,3,4,5,6,7]);}
     else{for(const id of [8,9,10,14,11,12,13])add(id,5);split(8,11);split(9,12);add(14,5);split(10,13);split(8,11);split(9,12);for(let i=0;i<5;i++)group([8,9,10,11,12,13,14]);}
@@ -115,9 +128,17 @@
     const legacyKey=(a,b)=>`${a},${b}`;
     for(const id of queue){
       const all=legacyCandidates(id,9),fresh=all.filter(q=>!used.has(legacyKey(q.left,q.right)));
-      const pool=fresh.length?fresh:all;
+      const pool=fresh.length?fresh:all,previous=questions[questions.length-1]||null;
+      const isSameSignEqual=q=>Math.sign(q.left)===Math.sign(q.right)&&Math.abs(q.left)===Math.abs(q.right);
       let best=null,ties=[];
-      for(const q of pool){const a=counts[Math.abs(q.left)]||0,b=counts[Math.abs(q.right)]||0;const score=[Math.max(a,b),a+b,Math.abs(a-b)];const less=!best||score.some((v,i)=>v!==best[i]&&score.slice(0,i).every((x,j)=>x===best[j])&&v<best[i]);const equal=best&&score.every((v,i)=>v===best[i]);if(less){best=score;ties=[q];}else if(equal)ties.push(q);}
+      for(const q of pool){
+        const a=counts[Math.abs(q.left)]||0,b=counts[Math.abs(q.right)]||0;
+        const consecutiveEqualPair=previous&&isSameSignEqual(previous)&&isSameSignEqual(q)?1:0;
+        const score=[consecutiveEqualPair,Math.max(a,b),a+b,Math.abs(a-b)];
+        const less=!best||score.some((v,i)=>v!==best[i]&&score.slice(0,i).every((x,j)=>x===best[j])&&v<best[i]);
+        const equal=best&&score.every((v,i)=>v===best[i]);
+        if(less){best=score;ties=[q];}else if(equal)ties.push(q);
+      }
       const q=clone(pick(ties,rng.candidate));used.add(legacyKey(q.left,q.right));counts[Math.abs(q.left)]=(counts[Math.abs(q.left)]||0)+1;counts[Math.abs(q.right)]=(counts[Math.abs(q.right)]||0)+1;questions.push(q);
     }
     return questions;
