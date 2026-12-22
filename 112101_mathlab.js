@@ -210,6 +210,11 @@
     return '同じ符号なら絶対値をたし、違う符号なら絶対値をひいて、大きい方の符号をつけよう。';
   }
 
+  function getIntermediateExpressionHint(question) {
+    if (!question) return '';
+    return '符号やかっこの位置を確認しよう。';
+  }
+
 
 
   function createExamSeed(){
@@ -239,5 +244,5 @@
     const questions={},questionOrder=ordered.map((q,i)=>{const id='e'+String(i+1).padStart(3,'0');questions[id]=q;return id;});
     return {questions,questionOrder};
   }
-  root.MathLabMaterial={materialId:MATERIAL_ID,materialType:'calculation',materialName:MATERIAL_NAME,generationVersion:GENERATION_VERSION,problemSetId:PROBLEM_SET_ID,allowedInputKeys:['0','1','2','3','4','5','6','7','8','9','+','-','(',')','left','right'],generateRound,generateExam,getQuestionLabel,checkAnswer,getIntermediateExpression,checkIntermediateExpression,getQuestionHint};
+  root.MathLabMaterial={materialId:MATERIAL_ID,materialType:'calculation',materialName:MATERIAL_NAME,generationVersion:GENERATION_VERSION,problemSetId:PROBLEM_SET_ID,allowedInputKeys:['0','1','2','3','4','5','6','7','8','9','+','-','(',')','left','right'],generateRound,generateExam,getQuestionLabel,checkAnswer,getIntermediateExpression,checkIntermediateExpression,getQuestionHint,getIntermediateExpressionHint};
 })(window);
