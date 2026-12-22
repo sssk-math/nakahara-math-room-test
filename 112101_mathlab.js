@@ -48,7 +48,8 @@
       let ordered=shuffle(ids,rng);
       const zeroIds=ids.filter(id=>[3,6,10,13].includes(id));
       if(ids.length>=7&&zeroIds.length>=2){
-        const zeroAdjacent=seq=>seq.reduce((n,id,i)=>n+(i>0&&zeroIds.includes(seq[i-1])&&zeroIds.includes(id)?1:0),0);
+        const zeroAdjacent=seq=>seq.reduce((n,id,i)=>n+(i>0&&zeroIds.includes(seq[i-1])&&zeroIds.includes(id)?1:0),0)
+          +(groups.length&&zeroIds.includes(groups[groups.length-1])&&zeroIds.includes(seq[0])?1:0);
         let best=ordered,bestScore=zeroAdjacent(ordered);
         for(let attempt=0;attempt<100&&bestScore>0;attempt++){
           const candidate=shuffle(ids,rng),score=zeroAdjacent(candidate);
@@ -74,12 +75,18 @@
     return out;
   }
   function optimizeOrder(base,rng){
-    const score=seq=>{let n=0,s=0,p=0;for(let i=1;i<seq.length;i++){
+    const score=seq=>{let equalSame=0,zero=0,n=0,s=0,p=0;for(let i=1;i<seq.length;i++){
       const prev=seq[i-1],cur=seq[i],a=Math.abs(prev.left),b=Math.abs(prev.right),c=Math.abs(cur.left),d=Math.abs(cur.right);
+      const prevSame=Math.sign(prev.left)===Math.sign(prev.right)&&a===b;
+      const curSame=Math.sign(cur.left)===Math.sign(cur.right)&&c===d;
+      const prevZero=Math.sign(prev.left)!==Math.sign(prev.right)&&a===b;
+      const curZero=Math.sign(cur.left)!==Math.sign(cur.right)&&c===d;
+      if(prevSame&&curSame)equalSame++;
+      if(prevZero&&curZero)zero++;
       if(a===c||a===d||b===c||b===d)n++;
       if(Math.sign(prev.answer)===Math.sign(cur.answer))s++;
       if(prev.patternId===cur.patternId)p++;
-    }return [n,s,p];};
+    }return [equalSame,zero,n,s,p];};
     const less=(a,b)=>a[0]!==b[0]?a[0]<b[0]:a[1]!==b[1]?a[1]<b[1]:a[2]<b[2];
     let best=base.slice(),bestScore=score(best);
     for(let attempt=0;attempt<10000;attempt++){
