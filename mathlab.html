@@ -1622,7 +1622,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.35'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.36'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2774,27 +2774,59 @@ function updateSelectionStageNavigation(activeRound){
 function addCompletedRoundRecord(data,round){
   if(!is112101RoundAllPerfect(round))return false;
   const roundNumber=Number(round.roundNumber)||1;
+  const noMissClearCount=nonNegativeNumber(round.noMissClearCount);
+  const clearCount=nonNegativeNumber(round.clearCount);
+  if(noMissClearCount+clearCount!==QUESTIONS_PER_ROUND)return false;
   const existing=data.round.roundRecords.find(record=>Number(record.roundNumber)===roundNumber);
   if(existing){
+    let changed=false;
+    if(nonNegativeNumber(existing.noMissClearCount)!==noMissClearCount){existing.noMissClearCount=noMissClearCount;changed=true;}
+    if(nonNegativeNumber(existing.clearCount)!==clearCount){existing.clearCount=clearCount;changed=true;}
     if(!existing.completedAt&&!existing.completedDate){
       existing.completedAt=round.completedAt||new Date().toISOString();
-      round.completedAt=existing.completedAt;
-      return true;
+      changed=true;
     }
-    return false;
+    round.completedAt=existing.completedAt||existing.completedDate||round.completedAt||null;
+    return changed;
   }
   const completedAt=round.completedAt||new Date().toISOString();
-  const record={roundNumber,noMissClearCount:QUESTIONS_PER_ROUND,clearCount:0,completedAt};
-  data.round.roundRecords.push(record);round.completedAt=completedAt;return true;
+  data.round.roundRecords.push({roundNumber,noMissClearCount,clearCount,completedAt});
+  round.completedAt=completedAt;
+  return true;
+}
+function get112101StoredStageCounts(data,roundNumber){
+  const prefix=String(roundNumber)+':';
+  const entries=Object.entries(data.practice.problems||{}).filter(([key])=>key.startsWith(prefix));
+  if(entries.length!==QUESTIONS_PER_ROUND)return null;
+  let noMissClearCount=0,clearCount=0;
+  for(const [,value] of entries){
+    const status=problemStatus(value);
+    if(status===PROBLEM_STATUS.NO_MISS_CLEAR)noMissClearCount++;
+    else if(status===PROBLEM_STATUS.CLEAR)clearCount++;
+    else return null;
+  }
+  if(noMissClearCount+clearCount!==QUESTIONS_PER_ROUND)return null;
+  return {noMissClearCount,clearCount};
 }
 function ensure112101PastStageRecords(data){
   if(!IS_112101)return false;
   const currentNumber=Number(data.round.currentRound?.roundNumber)||1;
   let changed=false;
   for(let n=1;n<currentNumber;n++){
-    if(data.round.roundRecords.some(record=>Number(record.roundNumber)===n))continue;
-    data.round.roundRecords.push({roundNumber:n,noMissClearCount:QUESTIONS_PER_ROUND,clearCount:0,completedAt:null});
-    changed=true;
+    const counts=get112101StoredStageCounts(data,n);
+    if(!counts)continue;
+    const existing=data.round.roundRecords.find(record=>Number(record.roundNumber)===n);
+    if(!existing){
+      data.round.roundRecords.push({roundNumber:n,...counts,completedAt:null});
+      changed=true;
+      continue;
+    }
+    if(nonNegativeNumber(existing.noMissClearCount)!==counts.noMissClearCount){
+      existing.noMissClearCount=counts.noMissClearCount;changed=true;
+    }
+    if(nonNegativeNumber(existing.clearCount)!==counts.clearCount){
+      existing.clearCount=counts.clearCount;changed=true;
+    }
   }
   return changed;
 }
