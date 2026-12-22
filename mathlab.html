@@ -1622,7 +1622,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.33'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.34'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2623,7 +2623,7 @@ function show112101IntermediateExpression(){
 }
 function render112101Question(){
   if(!IS_112101||!materialQuestion)return;
-  $('practiceScreen').querySelector('.question-label').textContent=examRuntime.active?'第 '+(materialQuestionIndex+1)+' 問／全 10 問':'問題 '+String(materialQuestionIndex+1).padStart(3,'0');
+  $('practiceScreen').querySelector('.question-label').textContent=examRuntime.active?'第 '+(materialQuestionIndex+1)+' 問／全 10 問':'問題 '+String((Number(loadLearningData().round.currentRound?.roundNumber||1)-1)*QUESTIONS_PER_ROUND+materialQuestionIndex+1).padStart(3,'0');
   const questionFormula=$('practiceScreen').querySelector('.question-formula');
   questionFormula.textContent='\\('+window.MathLabMaterial.getQuestionLabel(materialQuestion)+'\\)';
   typesetMathIn([questionFormula]);
@@ -2849,7 +2849,7 @@ function renderProblemSelection(){
     if(status===PROBLEM_STATUS.CLEAR)button.classList.add('status-clear');
     if(status===PROBLEM_STATUS.NO_MISS_CLEAR)button.classList.add('status-perfect');
     const unlocked=i===0||getRoundProblemStatus(currentRound,currentRound.questionOrder[i-1])===PROBLEM_STATUS.CLEAR||getRoundProblemStatus(currentRound,currentRound.questionOrder[i-1])===PROBLEM_STATUS.NO_MISS_CLEAR;
-    const numberLine=document.createElement('span');numberLine.className='selection-item-number';numberLine.textContent=String(number).padStart(3,'0');
+    const numberLine=document.createElement('span');numberLine.className='selection-item-number';numberLine.textContent=String((Number(currentRound.roundNumber)-1)*QUESTIONS_PER_ROUND+number).padStart(3,'0');
     const formulaLine=document.createElement('span');formulaLine.className='selection-item-formula';
     let label='';
     if(usable){try{const value=adapter.getQuestionLabel(question);label=typeof value==='string'?value:'';}catch(error){label='';}}
