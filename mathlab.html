@@ -1617,7 +1617,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.18'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.19'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2308,7 +2308,7 @@ function isMathCharacterKey(key){
   return /^[0-9]$/.test(key)||/^[a-z]$/i.test(key)||['+','-','*','=','(',')','<=','>='].includes(key);
 }
 function handleMathInputKey(key){
-  if(!isMathInputKeyAllowed(key))return false;
+  if(key!=='Backspace'&&key!=='Delete'&&!isMathInputKeyAllowed(key))return false;
   if(/^[0-9]$/.test(key)||/^[a-z]$/i.test(key)||['+','-','*','x','x2','=','(',')','<=','>='].includes(key)){
     const normalized=/^[a-z]$/i.test(key)?key.toLowerCase():key;
     insertMathCharacter(normalized==='*'?'×':normalized==='x2'?'²':normalized);return true;
@@ -2447,6 +2447,9 @@ function initMathInput(){
   });
   document.addEventListener('keydown',e=>{
     if(e.key!=='Enter'||currentView!=='practice'||e.isComposing)return;
+    if(IS_112101&&materialQuestionLocked&&!examRuntime.active){
+      e.preventDefault();e.stopImmediatePropagation();advance112101Question();return;
+    }
     if(IS_112101&&materialQuestionLocked){
       const action=e.target?.closest?.('#practiceScreen .actions .action');
       if(action===stepButton||action===backButton){e.preventDefault();e.stopImmediatePropagation();action.click();}
@@ -3154,6 +3157,9 @@ document.addEventListener('keydown',e=>{
   // 演習画面ではフォーカス位置にかかわらずBackspaceを画面遷移に使わない。
   // 解答入力欄にフォーカス中は、入力欄側のキー処理による数式削除を許可する。
   if(currentView==='practice'&&e.key==='Backspace'){
+    if(IS_112101&&materialQuestionLocked&&!examRuntime.active){
+      e.preventDefault();e.stopImmediatePropagation();leave112101Question();return;
+    }
     if(e.target!==answerEditor&&e.target!==leftAnswerEditor)e.preventDefault();
     return;
   }
