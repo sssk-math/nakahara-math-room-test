@@ -1617,7 +1617,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.31'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.32'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2740,7 +2740,8 @@ function start112101Question(index){
   }
 }
 function is112101RoundAllPerfect(round){
-  return !!round&&Array.isArray(round.questionOrder)&&round.questionOrder.length===QUESTIONS_PER_ROUND&&round.questionOrder.every(id=>round.progress?.[id]?.isCleared===true&&!round.progress?.[id]?.hasFirstAttemptMistake);
+  // 一覧に表示する★と同じ判定を使い、ボタン表示条件との不一致を防ぐ。
+  return !!round&&Array.isArray(round.questionOrder)&&round.questionOrder.length===QUESTIONS_PER_ROUND&&round.questionOrder.every(id=>getRoundProblemStatus(round,id)===PROBLEM_STATUS.NO_MISS_CLEAR);
 }
 function create112101PastStageRound(roundNumber){
   const adapter=getMaterialAdapter();
