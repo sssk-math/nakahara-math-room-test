@@ -381,6 +381,242 @@ try {
   }
 
 
+  // MathLAB 112101：検定の完了・集計・履歴・直近レビュー
+  {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    const pageErrors = [];
+    page.setDefaultTimeout(20000);
+    page.on("pageerror", error => pageErrors.push(error.message));
+    await context.addInitScript(() => {
+      localStorage.setItem("mathlab_number", "1234");
+      localStorage.setItem("mathlab_nickname", "検定テスト");
+    });
+    try {
+      await page.goto(`${baseUrl}/mathlab.html?material=112101`, { waitUntil: "domcontentloaded" });
+      await page.locator("#appTitle").waitFor({ state: "visible" });
+      await page.waitForFunction(() => window.MathLabMaterial?.materialId === "112101");
+      await page.evaluate(() => {
+        const generate = window.MathLabMaterial.generateExam.bind(window.MathLabMaterial);
+        window.__capturedExam = null;
+        window.MathLabMaterial.generateExam = options => {
+          const result = generate(options);
+          window.__capturedExam = JSON.parse(JSON.stringify(result));
+          return result;
+        };
+      });
+
+      await page.locator('[data-menu="検定に挑戦"]').click();
+      await page.locator("#practiceScreen").waitFor({ state: "visible" });
+      assert.equal(await page.locator("#judgeDerivationButton").innerText(), "開始",
+        "検定開始画面に「開始」が表示されること");
+      assert.equal(await page.locator("#stepControlButton").innerText(), "直近",
+        "検定開始画面に「直近」が表示されること");
+      await page.locator("#judgeDerivationButton").click();
+      await page.waitForFunction(() => window.__capturedExam?.questionOrder?.length === 10);
+      await page.waitForFunction(() =>
+        document.querySelector("#practiceScreen .question-label")?.textContent.includes("第 1 問")
+      );
+      const examQuestions = await page.evaluate(() => {
+        const exam = window.__capturedExam;
+        return exam.questionOrder.map(id => {
+          const question = exam.questions[id];
+          return {
+            answer: String(question.answer),
+            intermediate: window.MathLabMaterial.getIntermediateExpression(question)
+          };
+        });
+      });
+      assert.equal(examQuestions.length, 10, "検定問題が10問生成されること");
+      assert.ok(examQuestions.every(q => q.answer && q.intermediate),
+        "10問すべてに最終解答と途中式があること");
+      assert.equal(await page.locator("#examElapsedDisplay").innerText(), "5:00",
+        "検定開始時に制限時間が5:00であること");
+      assert.equal(await page.locator("#rowTimerDisplay").innerText(), "30.0",
+        "各問題の制限時間が30秒であること");
+
+      for (let index = 0; index < examQuestions.length; index++) {
+        if (index === 0) {
+          // 最初の問題で2回誤答し、じっくりタイムへ移行することを確認する。
+          await page.locator("#answerEditor").focus();
+          await page.keyboard.type("999999");
+          await page.locator("#judgeDerivationButton").click();
+          await page.waitForFunction(() =>
+            document.getElementById("derivationHintHeading")?.textContent.includes("符号に注目")
+          );
+          await page.locator("#answerEditor").focus();
+          await page.keyboard.press("Control+A");
+          await page.keyboard.press("Backspace");
+          await page.keyboard.type("888888");
+          await page.locator("#judgeDerivationButton").click();
+          await page.waitForFunction(() =>
+            document.getElementById("derivationHintHeading")?.textContent.includes("途中式を入力")
+          );
+          await page.waitForFunction(() =>
+            document.getElementById("rowTimerDisplay")?.textContent.includes("じっくりタイム")
+          );
+        }
+
+        await page.locator("#answerEditor").focus();
+        await page.keyboard.press("Control+A");
+        await page.keyboard.press("Backspace");
+        await page.keyboard.type(examQuestions[index].intermediate);
+        await page.locator("#judgeDerivationButton").click();
+        await page.waitForFunction(() =>
+          document.getElementById("derivationHintHeading")?.textContent.includes("途中式は正解")
+        );
+
+        await page.locator("#answerEditor").focus();
+        await page.keyboard.press("Control+A");
+        await page.keyboard.press("Backspace");
+        await page.keyboard.type(examQuestions[index].answer);
+        await page.locator("#judgeDerivationButton").click();
+
+        if (index < examQuestions.length - 1) {
+          const nextLabel = `第 ${index + 2} 問`;
+          await page.waitForFunction(label =>
+            document.querySelector("#practiceScreen .question-label")?.textContent.includes(label),
+            nextLabel
+          );
+        }
+      }
+
+      await page.locator("#examResultDialog").waitFor({ state: "visible" });
+      assert.equal(await page.locator("#examResultDialog h2").innerText(), "検定終了",
+        "10問正解後に検定終了画面が表示されること");
+      const completedExam = await page.evaluate(() => {
+        const data = JSON.parse(localStorage.getItem("mathlab_test_112101"));
+        return { summary: data.exam.summary, history: data.exam.history };
+      });
+      assert.equal(completedExam.summary.examCount, 1, "検定回数が1回として保存されること");
+      assert.equal(completedExam.summary.clearCount, 1, "クリア回数が1回として保存されること");
+      assert.equal(completedExam.summary.noMistakeClearCount, 0,
+        "誤答を含む検定はノーミスクリアに数えないこと");
+      assert.equal(completedExam.summary.averageCorrectCount, 10,
+        "平均正解数が10問として保存されること");
+      assert.equal(completedExam.history.result, "clear", "最新履歴がクリア結果であること");
+      assert.equal(completedExam.history.questions.length, 10, "履歴に10問分の解答が保存されること");
+      assert.equal(completedExam.history.questions[0].answers.filter(a => !a.isCorrect).length, 2,
+        "最初の問題の2回の誤答が履歴に保存されること");
+      assert.ok((await page.locator("#examResultDialog").innerText()).includes("2回"),
+        "結果画面にミス回数2回が表示されること");
+
+      await page.locator("#examResultDialog").getByRole("button", { name: "結果を見る" }).click();
+      await page.waitForFunction(() => document.getElementById("practiceScreen")?.classList.contains("review-mode"));
+      assert.match(await page.locator("#practiceScreen .question-label").innerText(), /第 1 問／全 10 問/,
+        "結果を見るで第1問のレビューが表示されること");
+      await page.locator("#stepControlButton").click();
+      assert.match(await page.locator("#practiceScreen .question-label").innerText(), /第 2 問／全 10 問/,
+        "レビューで次の問題へ進めること");
+      await page.locator("#backControlButton").click();
+      await page.locator("#examResultDialog").waitFor({ state: "visible" });
+      await page.locator("#examResultDialog").getByRole("button", { name: "終了する" }).click();
+
+      await page.locator('[data-menu="検定に挑戦"]').click();
+      await page.locator("#stepControlButton").click();
+      await page.waitForFunction(() => document.getElementById("practiceScreen")?.classList.contains("review-mode"));
+      assert.match(await page.locator("#practiceScreen .question-label").innerText(), /第 1 問／全 10 問/,
+        "検定開始画面の「直近」から最新結果を再表示できること");
+      assert.deepEqual(pageErrors, [], "検定完了・レビュー中にJavaScript実行時エラーがないこと");
+      console.log("PASS MathLAB 112101：検定10問完了 → 集計・履歴保存 → 結果レビュー → 直近");
+    } catch (error) {
+      failures.push({ id: "MathLAB 112101 検定完了・履歴", message: error.stack || String(error) });
+      console.error(`FAIL MathLAB 112101 検定完了・履歴: ${error.message}`);
+    } finally {
+      await context.close();
+    }
+  }
+
+  // MathLAB 112101：検定の中断は受検回数・最新結果に加算されないこと
+  {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    const pageErrors = [];
+    page.setDefaultTimeout(15000);
+    page.on("pageerror", error => pageErrors.push(error.message));
+    await context.addInitScript(() => {
+      localStorage.setItem("mathlab_number", "1234");
+      localStorage.setItem("mathlab_nickname", "中断テスト");
+    });
+    try {
+      await page.goto(`${baseUrl}/mathlab.html?material=112101`, { waitUntil: "domcontentloaded" });
+      await page.locator("#appTitle").waitFor({ state: "visible" });
+      await page.locator('[data-menu="検定に挑戦"]').click();
+      const before = await page.evaluate(() => {
+        const data = JSON.parse(localStorage.getItem("mathlab_test_112101"));
+        return { examCount: data.exam.summary.examCount, history: data.exam.history };
+      });
+      await page.locator("#judgeDerivationButton").click();
+      await page.locator("#practiceScreen .question-label").waitFor({ state: "visible" });
+      await page.locator("#backControlButton").click();
+      await page.locator("#examAbortDialog").waitFor({ state: "visible" });
+      assert.ok((await page.locator("#examAbortDialog").innerText()).includes("検定を中断しますか"),
+        "中断確認ダイアログが表示されること");
+      await page.locator("#examAbortDialog").getByRole("button", { name: "キャンセル" }).click();
+      await page.locator("#examAbortDialog").waitFor({ state: "detached" });
+      await page.locator("#backControlButton").click();
+      await page.locator("#examAbortDialog").getByRole("button", { name: "中断する" }).click();
+      await page.waitForFunction(() => document.getElementById("stage")?.dataset.view === "start");
+      const after = await page.evaluate(() => {
+        const data = JSON.parse(localStorage.getItem("mathlab_test_112101"));
+        return { examCount: data.exam.summary.examCount, history: data.exam.history };
+      });
+      assert.equal(after.examCount, before.examCount, "中断した検定は受検回数に加算されないこと");
+      assert.deepEqual(after.history, before.history, "中断した検定で直近の結果が上書きされないこと");
+      assert.deepEqual(pageErrors, [], "検定中断中にJavaScript実行時エラーがないこと");
+      console.log("PASS MathLAB 112101：検定中断の確認 → キャンセル → 中断、履歴・回数は不変");
+    } catch (error) {
+      failures.push({ id: "MathLAB 112101 検定中断", message: error.stack || String(error) });
+      console.error(`FAIL MathLAB 112101 検定中断: ${error.message}`);
+    } finally {
+      await context.close();
+    }
+  }
+
+  // MathLAB 112101：制限時間5分経過で検定を終了し、タイムアップを保存すること
+  {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    const pageErrors = [];
+    page.setDefaultTimeout(15000);
+    page.on("pageerror", error => pageErrors.push(error.message));
+    await context.addInitScript(() => {
+      localStorage.setItem("mathlab_number", "1234");
+      localStorage.setItem("mathlab_nickname", "時間切れテスト");
+    });
+    try {
+      await page.clock.install();
+      await page.goto(`${baseUrl}/mathlab.html?material=112101`, { waitUntil: "domcontentloaded" });
+      await page.locator("#appTitle").waitFor({ state: "visible" });
+      await page.locator('[data-menu="検定に挑戦"]').click();
+      await page.locator("#judgeDerivationButton").click();
+      await page.waitForFunction(() =>
+        document.querySelector("#practiceScreen .question-label")?.textContent.includes("第 1 問")
+      );
+      await page.clock.fastForward(300100);
+      await page.locator("#examResultDialog").waitFor({ state: "visible" });
+      assert.equal(await page.locator("#examResultDialog h2").innerText(), "時間切れ",
+        "5分経過で時間切れ画面が表示されること");
+      const timeUp = await page.evaluate(() => {
+        const data = JSON.parse(localStorage.getItem("mathlab_test_112101"));
+        return { summary: data.exam.summary, history: data.exam.history };
+      });
+      assert.equal(timeUp.summary.examCount, 1, "タイムアップも受検回数に加算されること");
+      assert.equal(timeUp.summary.timeUpCount, 1, "タイムアップ回数が1回として保存されること");
+      assert.equal(timeUp.summary.clearCount, 0, "タイムアップはクリア回数に加算されないこと");
+      assert.equal(timeUp.history.result, "timeUp", "最新履歴にタイムアップ結果が保存されること");
+      assert.equal(timeUp.history.questions.length, 1, "未解答の最初の問題が振り返り履歴に残ること");
+      assert.deepEqual(pageErrors, [], "タイムアップ処理中にJavaScript実行時エラーがないこと");
+      console.log("PASS MathLAB 112101：5分経過 → 時間切れ → 受検回数・履歴保存");
+    } catch (error) {
+      failures.push({ id: "MathLAB 112101 検定タイムアップ", message: error.stack || String(error) });
+      console.error(`FAIL MathLAB 112101 検定タイムアップ: ${error.message}`);
+    } finally {
+      await context.close();
+    }
+  }
+
+
 } finally {
   await browser.close();
 }
