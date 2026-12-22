@@ -1536,14 +1536,14 @@ height: 46px;
         <div class="record-round-heading">完了した周回</div><div class="record-round-history" id="recordRoundHistory"><div class="record-round-empty">周回記録は、教材データ接続後に表示されます。</div></div>
         <div class="record-detail" id="recordRoundDetail"><h3 id="recordDetailTitle">周回の記録</h3><p id="recordDetailDate"></p><p>ノーミスクリア回数　<span id="recordDetailPerfect">—</span>回</p><p>クリア回数　<span id="recordDetailClear">—</span>回</p></div>
       </div></section>
-    <section class="record-panel" aria-labelledby="recordExamTitle"><h2 class="record-panel-title" id="recordExamTitle"><span class="record-panel-title-text">検定記録</span><span class="record-last-date" id="recordLastDate">最新受験日：—</span></h2><div class="record-right-inner">
+    <section class="record-panel" aria-labelledby="recordExamTitle"><h2 class="record-panel-title" id="recordExamTitle"><span class="record-panel-title-text">検定の記録</span><span class="record-last-date" id="recordLastDate">最新受験日：—</span></h2><div class="record-right-inner">
       <div class="record-stat"><span class="record-stat-label">受検回数</span><span class="record-stat-value" id="recordAttempts">—</span></div>
       <div class="record-stat"><span class="record-stat-label">クリア回数</span><span class="record-stat-value" id="recordClears">—</span></div>
       <div class="record-stat"><span class="record-stat-label">ノーミスクリア回数</span><span class="record-stat-value" id="recordPerfects">—</span></div>
       <div class="record-stat"><span class="record-stat-label">タイムアップ回数</span><span class="record-stat-value" id="recordTimeouts">—</span></div>
        <div class="record-stat"><span class="record-stat-label">最短クリア時間</span><span class="record-stat-value" id="recordBestTime">—</span></div>
       <div class="record-stat"><span class="record-stat-label">平均正解数</span><span class="record-stat-value" id="recordAverage">—</span></div>
-      <div class="record-stat"><span class="record-stat-label">連続正解記録</span><span class="record-stat-value" id="recordStreak">—</span></div>
+      <div class="record-stat"><span class="record-stat-label">最高連続正解記録</span><span class="record-stat-value" id="recordStreak">—</span></div>
     </div><div class="record-detail" id="recordExamDetail"></div></section></div>
     <div class="record-note" id="recordDataNote">— は、まだ教材データが接続されていない項目です。</div>
     <div class="record-actions"><button class="record-result-button" id="recordLatestResult" type="button" disabled>直近の検定結果を見る</button><button class="record-back-button" id="recordBack" type="button">戻る</button></div>
@@ -1617,7 +1617,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.27'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.4.28'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2896,7 +2896,7 @@ function renderLearningRecords(){
   $('recordTimeouts').textContent=nonNegativeNumber(summary.timeUpCount)+'回';
   $('recordBestTime').textContent=summary.bestTime==null?'—':examFormatTime(summary.bestTime);
   $('recordAverage').textContent=summary.averageCorrectCount==null?'—':nonNegativeNumber(summary.averageCorrectCount).toFixed(1)+'問';
-  $('recordStreak').textContent=nonNegativeNumber(summary.consecutiveCorrectRecord)+'回';
+  $('recordStreak').textContent=nonNegativeNumber(summary.consecutiveCorrectRecord)+'問';
   const latest=exam.history;$('recordLatestResult').disabled=!latest;$('recordLatestResult').onclick=()=>showLatestExamResult(latest);
   showLatestExamResult(null);
   $('recordDataNote').textContent='保存された学習データを表示しています。記録がない項目は「—」または「0回」と表示します。';
