@@ -1644,7 +1644,7 @@ let materialConfig=null;
 if(materialId!=='000000'){
   await new Promise((resolve,reject)=>{
     const script=document.createElement('script');
-    script.src='./'+materialId+'_mathlab.js?v=3.38';
+    script.src='./'+materialId+'_mathlab.js?v=5.02';
     script.onload=resolve;
     script.onerror=()=>reject(new Error('教材JSを読み込めません: '+script.src));
     document.head.appendChild(script);
@@ -1654,7 +1654,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.5.01'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.5.02'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2002,12 +2002,12 @@ function renderMathInput(){
   }).catch(()=>{});
 }
 function setMathCursor(list,index,path){mathInputState.path=path.concat(index);renderMathInput();}
-const MAX_ANSWER_LENGTH=30;
+const MAX_ANSWER_LENGTH=35;
 function countMathNodes(list){
   return list.reduce((total,node)=>total+1+(node.type==='frac'?countMathNodes(node.num)+countMathNodes(node.den):node.type==='sqrt'?countMathNodes(node.body):0),0);
 }
 function markMaterialInputStarted(){
-  if(!HAS_MATERIAL_PRACTICE||examIsActive()||materialStepModeUsed||materialStepControlsActive)return;
+  if(!HAS_MATERIAL_PRACTICE||materialInputStarted)return;
   materialInputStarted=true;
   materialStepControlsActive=true;
   updateMaterialControls(false);
@@ -2452,16 +2452,7 @@ function initMathInput(){
     if($('practiceScreen').dataset.examEntry==='true')return;
     if(HAS_MATERIAL_PRACTICE){
       if(materialQuestionLocked){advanceMaterialQuestion();return;}
-      if(materialStepControlsActive){
-         activateMathInput();
-         deleteMathAtCursor(true);
-         if(!materialStepModeUsed&&countMathNodes(mathInputSides.right.root)===0){
-           materialStepControlsActive=false;
-           updateMaterialControls(false);
-         }
-         return;
-       }
-      startMaterialStepMode();
+      activateMathInput();deleteMathAtCursor(true);
       return;
     }
     activateMathInput();deleteMathAtCursor(true);
@@ -2540,8 +2531,9 @@ const MAX_TOTAL_QUESTIONS=QUESTIONS_PER_ROUND*MAX_ROUNDS;
 let selectionRound=1,selectionIndex=0,viewingPastRoundNumber=null;
 const SUPPORTS_MATERIAL_EXAM=!!(materialConfig&&materialConfig.supportsExam===true);
 const SUPPORTS_STAGE_NAVIGATION=!!(materialConfig&&materialConfig.supportsStageNavigation===true);
-const HAS_MATERIAL_PRACTICE=!!(materialConfig&&typeof materialConfig.checkAnswer==='function'&&typeof materialConfig.getIntermediateExpression==='function'&&typeof materialConfig.checkIntermediateExpression==='function');
+const HAS_MATERIAL_PRACTICE=!!(materialConfig&&typeof materialConfig.judgeInput==='function');
 let materialQuestionIndex=-1,materialQuestionId=null,materialQuestion=null;
+let acceptedSteps=[],answerHistory=[],stageIncorrectCount=0,forceIntermediate=false;
 let materialIncorrectCount=0,materialQuestionLocked=false,materialJudging=false,materialRetryingClear=false,materialStepMode=false,materialStepCompleted=false,materialInputStarted=false,materialStepControlsActive=false,materialStepModeUsed=false,materialIntermediateExpression='',materialIntermediateExpressionTex='';
 function getMaterialAdapter(){return window.MathLabMaterial&&typeof window.MathLabMaterial.generateRound==='function'&&typeof window.MathLabMaterial.getQuestionLabel==='function'?window.MathLabMaterial:null;}
 function isUsableMaterialRound(currentRound){
@@ -2630,7 +2622,7 @@ function setExamEntryControls(isExam){
   }else{
     judge.textContent='判定';judge.className='action primary-action';
     judge.title='入力した答えを判定します。';
-    step.textContent='途中式';step.className='action step-action';
+    step.textContent='消す';step.className='action step-action delete-action';
     step.title='途中式を表示・入力します。';
     back.textContent='戻る';back.className='action';
   }
@@ -2646,9 +2638,9 @@ function updateMaterialControls(cleared){
     back.textContent='戻る';back.className='action';back.setAttribute('aria-disabled','false');
   }else{
     judge.textContent='判定';judge.disabled=false;judge.removeAttribute('aria-disabled');judge.className='action primary-action';
-    step.textContent=materialStepControlsActive?'消す':'途中式';step.className='action step-action'+(materialStepControlsActive?' delete-action':'');step.setAttribute('aria-disabled','false');
+    step.textContent='消す';step.className='action step-action delete-action';step.setAttribute('aria-disabled','false');
     back.textContent=materialInputStarted?'全消去':'戻る';back.className='action';back.setAttribute('aria-disabled','false');
-    step.title=materialStepControlsActive?'カーソル直前の1文字を消します。':'途中式を表示・入力します。';
+    step.title='カーソル直前の1文字を消します。';
     back.title=materialInputStarted?'入力欄をすべて消去します。':'問題選択画面に戻ります。';
   }
 }
@@ -2708,48 +2700,51 @@ function saveMaterialProgress(correct){
   if(round.questionOrder.every(id=>round.progress[id]?.isCleared===true&&!round.progress[id]?.hasFirstAttemptMistake))addCompletedRoundRecord(data,round);
   return saveLearningData(data);
 }
+function materialJudgeContext(input){return {question:materialQuestion,input,acceptedSteps,roundNumber:examIsActive()?2:selectionRound,mode:examIsActive()?'exam':'practice'};}
+function classifyMaterialInput(input){
+ const result=materialConfig.judgeInput(materialJudgeContext(input));
+ return forceIntermediate&&result==='correct'?'incorrect':result;
+}
+function requireMaterialIntermediate(){
+ forceIntermediate=stageIncorrectCount>=2&&!!materialConfig.hasRemainingIntermediate?.(materialJudgeContext(''));
+ if(forceIntermediate&&!examIsActive()){
+  $('derivationHintHeading').textContent='途中式を入力しよう';
+  $('derivationHintBody').textContent=materialConfig.getIntermediateExpressionHint?.(materialQuestion,acceptedSteps)||'途中式を入力しよう。';
+ }
+}
+function resetMaterialJudgment(){acceptedSteps=[];answerHistory=[];stageIncorrectCount=0;forceIntermediate=false;}
 function judgeMaterialAnswer(){
   if(!HAS_MATERIAL_PRACTICE||materialQuestionLocked||materialJudging||!materialQuestion)return;
+  const input=getMaterialAnswerText();
+  if(!input){showDerivationFeedback('式または答えを入力してから判定しよう。');return;}
   materialJudging=true;
-  if(materialStepMode){
-    const expression=getMaterialStepText();
-    if(!expression){materialJudging=false;showDerivationFeedback('途中式を入力してから判定しよう。');return;}
-    const expected=window.MathLabMaterial.getIntermediateExpression(materialQuestion).replace(/\s/g,'');
-    const correct=window.MathLabMaterial.checkIntermediateExpression(materialQuestion,expression);
-    derivationNotebookEntries.push({leftTex:'',rightTex:mathListToTex(mathInputSides.right.root),hasEquals:false,hasFraction:false,correct,stageIndex:0,mode:'calculation'});
-    renderDerivationNotebook();
-    if(!correct){
-      materialIncorrectCount++;saveMaterialProgress(false);
-      $('derivationHintHeading').textContent='途中式を確認しよう';
-      $('derivationHintBody').textContent=window.MathLabMaterial.getIntermediateExpressionHint(materialQuestion);
-      const formula=window.MathLabMaterial.getIntermediateExpression(materialQuestion);
-      $('derivationHintFormula').textContent='途中式：\\('+formula+'\\)';
-      typesetMathIn([$ ('derivationHintBody'),$('derivationHintFormula')]);
-      materialJudging=false;return;
-    }
-    materialIntermediateExpression=expression;
-    materialIntermediateExpressionTex=mathListToTex(mathInputSides.right.root);
-    finishMaterialStepMode();materialJudging=false;return;
-  }
-  const answer=getMaterialAnswerText();
-  if(!answer){materialJudging=false;showDerivationFeedback('答えを入力してから判定しよう。');return;}
-  const correct=window.MathLabMaterial.checkAnswer(materialQuestion,answer,selectionRound);
-  derivationNotebookEntries.push({leftTex:'',rightTex:mathListToTex(mathInputSides.right.root),hasEquals:false,hasFraction:false,correct,stageIndex:0,mode:'calculation'});
-  renderDerivationNotebook();
-  if(correct){
-    materialQuestionLocked=true;derivationCompleted=true;derivationReviewVisible=true;saveMaterialProgress(true);
+  const result=classifyMaterialInput(input),correct=result!=='incorrect';
+  answerHistory.push({input,result});
+  derivationNotebookEntries.push({leftTex:'',rightTex:mathListToTex(mathInputSides.right.root),hasEquals:false,hasFraction:false,correct,stageIndex:derivationStageIndex,mode:'calculation'});
+  if(result==='intermediate'){
+    acceptedSteps.push(input);stageIncorrectCount=0;forceIntermediate=false;derivationStageIndex++;
+    materialInputStarted=true;materialStepModeUsed=true;
+    clearMathInput();mathInputState.activeSide='right';updateMaterialControls(false);
+    $('derivationHintHeading').textContent='途中式は正解！';
+    $('derivationHintBody').textContent='次の式または答えを入力しよう。';
+    $('derivationHintFormula').textContent='';
+    activateMathInput();
+  }else if(result==='correct'){
+    materialQuestionLocked=true;derivationCompleted=true;derivationReviewVisible=!examIsActive();saveMaterialProgress(true);
     $('derivationHintHeading').textContent='正解！';
-    $('derivationHintBody').textContent=materialIncorrectCount===0?'ノーミス正解！':'正解！もう一度取り組んでノーミスクリアを目指そう。';
+    $('derivationHintBody').textContent=materialIncorrectCount===0?'ノーミス正解！':'正解！';
     $('derivationHintFormula').textContent='';updateMaterialControls(true);
     answerEditor.blur();leftAnswerEditor.blur();
   }else{
-    materialIncorrectCount++;saveMaterialProgress(false);
-    $('derivationHintHeading').textContent=materialIncorrectCount===1?'もう一度考えよう':'途中式を確認しよう';
-    $('derivationHintBody').textContent=window.MathLabMaterial.getQuestionHint(materialQuestion,materialIncorrectCount)||'符号に注意して計算しよう。';
-    if(materialIncorrectCount>=2)startMaterialStepMode(true);
+    materialIncorrectCount++;stageIncorrectCount++;saveMaterialProgress(false);
+    $('derivationHintHeading').textContent='もう一度考えよう';
+    $('derivationHintBody').textContent=examIsActive()?'':materialConfig.getQuestionHint?.(materialQuestion,stageIncorrectCount,acceptedSteps,'practice')||'符号に注意して計算しよう。';
+    $('derivationHintFormula').textContent='';
+    requireMaterialIntermediate();
   }
-  materialJudging=false;
+  renderDerivationNotebook();materialJudging=false;
 }
+
 function startMaterialQuestion(index){
   const data=loadLearningData(),round=data.round.currentRound,adapter=getMaterialAdapter();
   if(!adapter||!isUsableMaterialRound(round)||index<0||index>=round.questionOrder.length)return;
@@ -2760,7 +2755,7 @@ function startMaterialQuestion(index){
   materialQuestionIndex=index;materialQuestionId=round.questionOrder[index];materialQuestion=round.questions[materialQuestionId];
   const progress=round.progress?.[materialQuestionId]||{hasFirstAttemptMistake:false,isCleared:false};
   materialRetryingClear=!!progress.isCleared&&!isMaterialLatestNoMissClear(progress);
-  materialIncorrectCount=0;materialInputStarted=false;materialStepControlsActive=false;materialStepModeUsed=false;
+  resetMaterialJudgment();materialIncorrectCount=0;materialInputStarted=false;materialStepControlsActive=false;materialStepModeUsed=false;
   materialIntermediateExpression='';materialIntermediateExpressionTex='';
   materialQuestionLocked=!!progress.isCleared&&isMaterialLatestNoMissClear(progress);
   materialJudging=false;
@@ -3062,11 +3057,11 @@ function examFormatTimerDisplay(ms){const sec=Math.max(0,Math.ceil(ms/1000));ret
 function examSetTimerText(){
  const overall=$('examElapsedDisplay'),row=$('rowTimerDisplay');
  if(overall)overall.textContent=examFormatTimerDisplay(examRuntime.deadline-Date.now());
- if(row)row.textContent=materialIncorrectCount>=2?'じっくりタイム':Math.max(0,(examRuntime.rowDeadline-Date.now())/1000).toFixed(1);
+ if(row)row.textContent=forceIntermediate?'じっくりタイム':Math.max(0,(examRuntime.rowDeadline-Date.now())/1000).toFixed(1);
 }
 function examStartRowTimer(){
  if(!examIsActive())return;
- if(materialStepMode){examRuntime.rowDeadline=0;if($('rowTimerDisplay'))$('rowTimerDisplay').textContent='じっくりタイム';return;}
+ if(forceIntermediate){examRuntime.rowDeadline=0;if($('rowTimerDisplay'))$('rowTimerDisplay').textContent='じっくりタイム';return;}
  examRuntime.rowDeadline=Date.now()+30000;examSetTimerText();
 }
 function examStopTimer(){if(examRuntime.timerId!==null){clearInterval(examRuntime.timerId);examRuntime.timerId=null;}examRuntime.timerToken++;examRuntime.rowDeadline=0;}
@@ -3074,7 +3069,7 @@ function examLoadQuestion(index){
  const id=examRuntime.questions.questionOrder[index];
  if(!id){examFinish('clear');return;}
  materialQuestionIndex=index;materialQuestionId=id;materialQuestion=examRuntime.questions.questions[id];
- materialIncorrectCount=0;materialQuestionLocked=false;materialJudging=false;materialRetryingClear=false;
+ resetMaterialJudgment();materialInputStarted=false;materialStepControlsActive=false;materialStepModeUsed=false;materialIncorrectCount=0;materialQuestionLocked=false;materialJudging=false;materialRetryingClear=false;
  materialStepMode=false;materialStepCompleted=false;materialIntermediateExpression='';materialIntermediateExpressionTex='';
  derivationStageIndex=0;derivationCompleted=false;derivationNotebookEntries=[];derivationReviewVisible=false;
  clearMathInput();mathInputState.activeSide='right';renderDerivationNotebook();
@@ -3087,7 +3082,7 @@ function startMaterialExam(){
  examStopTimer();
  const adapter=getMaterialAdapter();if(!adapter||typeof adapter.generateExam!=='function'){toast('この教材の検定問題を生成できません。');return;}
  const data=loadLearningData();let generated;
- try{generated=adapter.generateExam({previousExam:data.exam.history});}catch(error){console.error(error);toast('検定問題を生成できませんでした。');return;}
+ try{generated=adapter.generateExam({previousExam:data.exam.history,roundNumber:Number(data.round.currentRound?.roundNumber)||1});}catch(error){console.error(error);toast('検定問題を生成できませんでした。');return;}
  if(!generated||!isPlainObject(generated.questions)||!Array.isArray(generated.questionOrder)||generated.questionOrder.length!==10||!generated.questionOrder.every(id=>isPlainObject(generated.questions[id]))){toast('検定問題の構成が正しくありません。');return;}
  const startedAt=Date.now();
  Object.assign(examRuntime,{active:true,questions:generated,index:0,startedAt,deadline:startedAt+300000,rowDeadline:startedAt+30000,incorrectCount:0,correctCount:0,hadMistake:false,answers:[],finalCorrect:[],finished:false,saveRetryUsed:false,lastResult:null,lastSummary:null});
@@ -3102,35 +3097,34 @@ saveMaterialProgress=function(correct){if(examIsActive())return true;return orig
 const originalJudgeMaterialAnswer=judgeMaterialAnswer;
 judgeMaterialAnswer=function(){
  if(!examIsActive())return originalJudgeMaterialAnswer();
- const isStep=materialStepMode,submitted=isStep?getMaterialStepText():getMaterialAnswerText();
+ const submitted=getMaterialAnswerText();
  if(!submitted)return originalJudgeMaterialAnswer();
- const expectedStep=isStep?window.MathLabMaterial.getIntermediateExpression(materialQuestion).replace(/\s/g,''):'';
- const correct=isStep?window.MathLabMaterial.checkIntermediateExpression(materialQuestion,submitted):window.MathLabMaterial.checkAnswer(materialQuestion,submitted,2);
+ const result=classifyMaterialInput(submitted);
  originalJudgeMaterialAnswer();
  const record=examRuntime.answers[examRuntime.index]||(examRuntime.answers[examRuntime.index]=[]);
- record.push({value:submitted,isCorrect:!!correct});
- if(!correct){examRuntime.hadMistake=true;if(materialStepMode){examRuntime.rowDeadline=0;examSetTimerText();}else examStartRowTimer();return;}
- if(isStep){examRuntime.rowDeadline=0;examSetTimerText();return;}
+ record.push({value:submitted,isCorrect:result!=='incorrect',result});
+ if(result==='incorrect'){examRuntime.hadMistake=true;if(forceIntermediate){examRuntime.rowDeadline=0;examSetTimerText();}else examStartRowTimer();return;}
+ if(result==='intermediate'){examStartRowTimer();return;}
  examRuntime.correctCount++;examRuntime.finalCorrect[examRuntime.index]=true;examRuntime.index++;
  if(examRuntime.index>=examRuntime.questions.questionOrder.length){examFinish('clear');return;}
  examLoadQuestion(examRuntime.index);
 };
 function examHandleRowTimeout(){
- if(!examIsActive()||materialStepMode||materialQuestionLocked)return;
+ if(!examIsActive()||forceIntermediate||materialQuestionLocked)return;
  examRuntime.rowDeadline=0;materialIncorrectCount++;examRuntime.hadMistake=true;
  const record=examRuntime.answers[examRuntime.index]||(examRuntime.answers[examRuntime.index]=[]);
  record.push({value:'時間切れ',isCorrect:false});
  $('derivationHintHeading').textContent=materialIncorrectCount===1?'時間切れ！もう一度考えよう':'途中式を確認しよう';
  $('derivationHintBody').textContent=window.MathLabMaterial.getQuestionHint(materialQuestion,materialIncorrectCount)||'時間内に答えられませんでした。符号に注意して計算しよう。';
  $('derivationHintFormula').textContent='';
- if(materialIncorrectCount>=2)startMaterialStepMode(true);else examStartRowTimer();
+ stageIncorrectCount++;requireMaterialIntermediate();if(forceIntermediate)examRuntime.rowDeadline=0;else examStartRowTimer();
  examSetTimerText();
 }
 function examBuildResult(resultType){
  const questions=[],endIndex=resultType==='clear'?examRuntime.questions.questionOrder.length-1:examRuntime.index;
  for(let i=0;i<=endIndex;i++){
   const id=examRuntime.questions.questionOrder[i];
-  questions.push({question:JSON.parse(JSON.stringify(examRuntime.questions.questions[id])),answers:(examRuntime.answers[i]||[]).map(a=>({value:a.value,isCorrect:a.isCorrect}))});
+  questions.push({question:JSON.parse(JSON.stringify(examRuntime.questions.questions[id])),answers:(examRuntime.answers[i]||[]).map(a=>({value:a.value,isCorrect:a.isCorrect,result:a.result}))});
  }
  const d=new Date(),date=d.getFullYear()+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0');
  return {examDate:date,result:resultType,questions};
@@ -3341,6 +3335,7 @@ function examShowAbortConfirmation(){
 }
 $('backControlButton').addEventListener('click',event=>{
  if(!examIsActive())return;
+ if(materialInputStarted||acceptedSteps.length){event.preventDefault();event.stopImmediatePropagation();clearMathInput();activateMathInput();return;}
  event.preventDefault();event.stopImmediatePropagation();
  examShowAbortConfirmation();
 },true);
