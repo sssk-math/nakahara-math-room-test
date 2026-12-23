@@ -1658,7 +1658,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.5.08'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.5.09'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2208,9 +2208,9 @@ function createDerivationNotebookEntry(list,correct,stageIndex=derivationStageIn
   };
 }
 function isDerivationNotebookEntryVisible(entry){
-  // 誤答は該当段階の解答中だけ表示し、段階正解後はいったん隠す。
-  // 問題演習の1問クリア後・検定の振り返り時には履歴を再表示する。
-  return entry.correct || derivationReviewVisible || entry.stageIndex===derivationStageIndex;
+  // 問題演習では正誤を問わず判定済みの全行を常時表示する。
+  // 検定では従来の段階別非表示・振り返り時の再表示を維持する。
+  return !examIsActive() || entry.correct || derivationReviewVisible || entry.stageIndex===derivationStageIndex;
 }
 function renderDerivationNotebook(){
   const notebook=$('derivationNotebook');
