@@ -115,7 +115,7 @@ html,body{
 }
 .app-title{
   position:absolute;
-  top:218px;
+  top:210px;
   left:50%;
   transform:translateX(-50%);
   width:720px;
@@ -128,10 +128,12 @@ html,body{
   white-space:nowrap;
   z-index:2;
 }
+.app-title{display:flex;flex-direction:column;align-items:center;gap:6px;line-height:1.2;}
+.app-title .material-number{font-size:26px;}
 .menu{
   position:absolute;
   left:50%;
-  top:278px;
+  top:314px;
   width:550px;
   transform:translateX(-50%);
   display:grid;
@@ -1467,7 +1469,7 @@ height: 46px;
 
 </style></head><body>
 <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script><div class="stage-wrap"><main class="stage" id="stage" aria-label="数学LAB開始画面">
-<div class="version" id="versionDisplay"><span class="version-date" id="startDateDisplay"></span><span class="version-label" id="versionLabel"></span></div><div class="student" id="studentDisplay"></div><div class="app-title" id="appTitle"></div>
+<div class="version" id="versionDisplay"><span class="version-date" id="startDateDisplay"></span><span class="version-label" id="versionLabel"></span></div><div class="student" id="studentDisplay"></div><div class="app-title" id="appTitle"><span class="material-number" id="startMaterialNumber"></span><span id="startMaterialName"></span></div>
 <section class="menu" aria-label="メインメニュー">
 <button type="button" data-menu="問題演習"><span class="ico">✏️</span>問題演習</button>
 <button type="button" data-menu="検定に挑戦"><span class="ico">🏅</span>検定に挑戦</button>
@@ -1654,7 +1656,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.5.02'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.5.03'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -1667,7 +1669,8 @@ function updateHeaderDates(){
 }
 function applyAppConfig(){
  document.title=APP_CONFIG.appName+'｜'+APP_CONFIG.materialId;
- $('appTitle').textContent=APP_CONFIG.materialId+'　'+APP_CONFIG.materialName;
+ $('startMaterialNumber').textContent=APP_CONFIG.materialId;
+ $('startMaterialName').textContent=APP_CONFIG.materialName;
  $('practiceTitle').textContent=APP_CONFIG.materialId+'　'+APP_CONFIG.materialName;
  $('versionLabel').textContent=APP_CONFIG.version;
  updateHeaderDates();
