@@ -1663,7 +1663,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.5.11'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.5.12'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2772,13 +2772,16 @@ function startMaterialQuestion(index,retryNow=false){
   materialStepMode=false;materialStepCompleted=false;
   clearMathInput(true);mathInputState.activeSide='right';renderDerivationNotebook();showView('practice','practice');renderMaterialQuestion();
   if(materialQuestionLocked){
-    mathInputSides.right.root=String(materialQuestion.answer).split('').map(value=>({type:'char',value}));
+    if(!materialRetryingClear)mathInputSides.right.root=String(materialQuestion.answer).split('').map(value=>({type:'char',value}));
     mathInputState.activeSide='left';
     answerEditor.style.color='#222';
     renderMathInput();updateMaterialControls(true);
     if(Array.isArray(progress.notebookEntries)&&progress.notebookEntries.length){
-      derivationNotebookEntries=progress.notebookEntries.map(entry=>({...entry}));
-    }else{
+      const entries=progress.notebookEntries;
+      const firstIncorrect=entries.findIndex(entry=>entry.correct===false);
+      // ☆の再挑戦前は最初の誤答まで。保存済み履歴自体は変更しない。
+      derivationNotebookEntries=(materialRetryingClear?(firstIncorrect>=0?entries.slice(0,firstIncorrect+1):[]):entries).map(entry=>({...entry}));
+    }else if(!materialRetryingClear){
       if(progress.intermediateExpressionTex){
         derivationNotebookEntries.push({leftTex:'',rightTex:progress.intermediateExpressionTex,hasEquals:false,hasFraction:false,correct:true,stageIndex:0,mode:'calculation'});
       }
@@ -2793,7 +2796,7 @@ function startMaterialQuestion(index,retryNow=false){
       answerEditor.blur();leftAnswerEditor.blur();
     }
     $('derivationHintHeading').textContent=materialRetryingClear?'前回の解答を振り返ろう':'ノーミスクリア！';
-    $('derivationHintBody').textContent=derivationNotebookEntries.length>1?'入力した途中式と答えをノートに記録しています。':'正解した答えをノートに記録しています。';
+    $('derivationHintBody').textContent=materialRetryingClear?(derivationNotebookEntries.length?'ここから先は自分で考えよう。':'前回の誤答記録がありません。自分で考えて再挑戦しよう。'):(derivationNotebookEntries.length>1?'入力した途中式と答えをノートに記録しています。':'正解した答えをノートに記録しています。');
     $('derivationHintFormula').textContent='';
   }
 }
