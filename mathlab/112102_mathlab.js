@@ -123,7 +123,12 @@ function generateExam({previousExam}={}){
  return {questions,questionOrder};
 }
 function isCompatibleRound(round){return !!round&&round.generationVersion===GENERATION_VERSION&&round.problemSetId===PROBLEM_SET_ID;}
-root.MathLabMaterial={
+function judgeInput({question,input,acceptedSteps=[],roundNumber}={}) {
+  if (checkAnswer(question,input,roundNumber)) return 'correct';
+  if (acceptedSteps.length===0 && checkIntermediateExpression(question,input)) return 'intermediate';
+  return 'incorrect';
+}
+root.MathLabMaterial={judgeInput,
  materialId:MATERIAL_ID,materialType:'calculation',materialName:MATERIAL_NAME,
  intermediateExpressionPrompt:'ひく数の符号を反対にして、かっこを外そう。',
  supportsExam:true,supportsStageNavigation:true,
