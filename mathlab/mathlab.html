@@ -190,7 +190,7 @@ html,body{
   position:absolute;
   left:50%;
   right:auto;
-  bottom:86px;
+  bottom:46px;
   transform:translateX(-50%);
   z-index:3;
   border:0;
@@ -1656,7 +1656,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.5.03'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.5.04'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -1699,7 +1699,7 @@ function displayStudent(){const no=localStorage.getItem(KEY_NO);const box=$('stu
 function openReg(isEdit=false){editing=isEdit;$('registration').style.display='grid';$('regTitle').textContent=isEdit?'メンバー情報を変更':'数学LABのメンバーになろう！';$('studentNo').value=localStorage.getItem(KEY_NO)||'';$('nickname').value=localStorage.getItem(KEY_NAME)||'';$('error').textContent='';updateNicknameField();$('studentNo').focus()}
 function closeReg(){$('registration').style.display='none';displayStudent()}
 $('studentNo').addEventListener('input',updateNicknameField);
-$('regForm').addEventListener('submit',e=>{e.preventDefault();const no=$('studentNo').value.trim(),name=$('nickname').value.trim();if(!isValidStudentNo(no)){$('error').textContent='メンバーIDを確認してください。学年は1～3、組は1～5、番号は01～35です。';return}localStorage.setItem(KEY_NO,no);localStorage.setItem(KEY_NAME,no==='9999'?'MathLAB MASTER':name);closeReg();toast(editing?'メンバー情報を更新しました':'登録しました。数学LABへようこそ！')});
+$('regForm').addEventListener('submit',e=>{e.preventDefault();const no=$('studentNo').value.trim(),name=$('nickname').value.trim();if(!isValidStudentNo(no)){$('error').textContent='メンバーIDを確認してください。学年は1～3、組は1～5、番号は01～35です。';return}localStorage.setItem(KEY_NO,no);localStorage.setItem(KEY_NAME,no==='9999'?'MathLAB MASTER':name);closeReg();});
 let selectedHand='right';
 function setHand(hand){selectedHand=hand;$('leftHand').classList.toggle('selected',hand==='left');$('rightHand').classList.toggle('selected',hand==='right')}
 function applyHandedness(){
@@ -1738,7 +1738,7 @@ $('rightHand').addEventListener('click',()=>setHand('right'));
 $('settingsCancel').addEventListener('click',closeSettings);
 $('settingsStudentNoDisplay').addEventListener('click',()=>{if(window.confirm('メンバーIDを変更しますか？'))showMemberIdEditor(true);});
 $('settingsStudentNo').addEventListener('input',()=>{const teacher=$('settingsStudentNo').value.trim()==='9999';$('settingsNickname').disabled=teacher;if(teacher)$('settingsNickname').value='MathLAB MASTER';else if($('settingsNickname').value==='MathLAB MASTER')$('settingsNickname').value='';});
-$('settingsForm').addEventListener('submit',e=>{e.preventDefault();const editingId=!$('settingsStudentNo').disabled;const no=editingId?$('settingsStudentNo').value.trim():(localStorage.getItem(KEY_NO)||'');if(!isValidStudentNo(no)){$('settingsError').textContent='メンバーIDを確認してください。学年は1～3、組は1～5、番号は01～35です。先生用は9999を入力してください。';return;}const name=no==='9999'?'MathLAB MASTER':$('settingsNickname').value.trim();localStorage.setItem(KEY_NO,no);localStorage.setItem(KEY_NAME,name);localStorage.setItem('mathlab_handedness',selectedHand);applyHandedness();closeSettings();toast('設定を保存しました。');});
+$('settingsForm').addEventListener('submit',e=>{e.preventDefault();const editingId=!$('settingsStudentNo').disabled;const no=editingId?$('settingsStudentNo').value.trim():(localStorage.getItem(KEY_NO)||'');if(!isValidStudentNo(no)){$('settingsError').textContent='メンバーIDを確認してください。学年は1～3、組は1～5、番号は01～35です。先生用は9999を入力してください。';return;}const name=no==='9999'?'MathLAB MASTER':$('settingsNickname').value.trim();localStorage.setItem(KEY_NO,no);localStorage.setItem(KEY_NAME,name);localStorage.setItem('mathlab_handedness',selectedHand);applyHandedness();closeSettings();});
 $('settingsStudentNo').dispatchEvent(new Event('input'));
 
 const MATERIAL_DATA_KEY=APP_CONFIG.materialId==='000000'?'mathlab_test_template_data':'mathlab_test_'+APP_CONFIG.materialId;
@@ -3083,10 +3083,10 @@ function startMaterialExam(){
  if(!SUPPORTS_MATERIAL_EXAM||examRuntime.active)return;
  // 前回の検定で残ったタイマーを破棄し、古いコールバックも無効化する。
  examStopTimer();
- const adapter=getMaterialAdapter();if(!adapter||typeof adapter.generateExam!=='function'){toast('この教材の検定問題を生成できません。');return;}
+ const adapter=getMaterialAdapter();if(!adapter||typeof adapter.generateExam!=='function'){return;}
  const data=loadLearningData();let generated;
- try{generated=adapter.generateExam({previousExam:data.exam.history,roundNumber:Number(data.round.currentRound?.roundNumber)||1});}catch(error){console.error(error);toast('検定問題を生成できませんでした。');return;}
- if(!generated||!isPlainObject(generated.questions)||!Array.isArray(generated.questionOrder)||generated.questionOrder.length!==10||!generated.questionOrder.every(id=>isPlainObject(generated.questions[id]))){toast('検定問題の構成が正しくありません。');return;}
+ try{generated=adapter.generateExam({previousExam:data.exam.history,roundNumber:Number(data.round.currentRound?.roundNumber)||1});}catch(error){console.error(error);return;}
+ if(!generated||!isPlainObject(generated.questions)||!Array.isArray(generated.questionOrder)||generated.questionOrder.length!==10||!generated.questionOrder.every(id=>isPlainObject(generated.questions[id]))){return;}
  const startedAt=Date.now();
  Object.assign(examRuntime,{active:true,questions:generated,index:0,startedAt,deadline:startedAt+300000,rowDeadline:startedAt+30000,incorrectCount:0,correctCount:0,hadMistake:false,answers:[],finalCorrect:[],finished:false,saveRetryUsed:false,lastResult:null,lastSummary:null});
  // 新しい検定の初期表示を必ず05:00に更新してから問題・タイマーを開始する。
@@ -3280,8 +3280,6 @@ $('stepControlButton').addEventListener('click',e=>{
  const latest=loadLearningData().exam?.history;
  if(latest&&Array.isArray(latest.questions)&&latest.questions.length){
   examShowReview(latest,{type:'exam'});
- }else{
-  toast('直近の検定結果はありません。');
  }
 },true);
 $('judgeDerivationButton').addEventListener('click',e=>handleExamReviewControl(e,'prev'),true);
@@ -3299,7 +3297,7 @@ document.querySelector('[data-menu="検定に挑戦"]').addEventListener('click'
  $('derivationHintFormula').textContent='';
  typesetMathIn([$('derivationHintBody'),$('derivationHintFormula')]);
 });
-$('stepControlButton').addEventListener('click',()=>{if($('practiceScreen').dataset.examEntry==='true'){const result=loadLearningData().exam.history;if(result)examShowReview(result,{type:'exam'});else toast('直近の検定結果はありません。');}});
+$('stepControlButton').addEventListener('click',()=>{if($('practiceScreen').dataset.examEntry==='true'){const result=loadLearningData().exam.history;if(result)examShowReview(result,{type:'exam'});}});
 function examShowAbortConfirmation(){
  if(!examIsActive())return;
  let dialog=$('examAbortDialog');if(dialog)dialog.remove();
