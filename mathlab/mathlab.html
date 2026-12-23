@@ -1415,6 +1415,11 @@ height: 46px;
   color: #fff;
   border-color: #173b65;
 }
+#practiceScreen .action.retry-next-action {
+  background: #7f95ae;
+  border-color: #7f95ae;
+  color: #fff;
+}
 #practiceScreen .action.step-action {
   background: #f7eee3;
   border-color: #e5cdb1;
@@ -1658,7 +1663,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.5.10'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.5.11'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2783,6 +2788,7 @@ function startMaterialQuestion(index,retryNow=false){
     if(materialRetryingClear){
       const judge=$('judgeDerivationButton'),step=$('stepControlButton');
       judge.textContent='再挑戦';judge.disabled=false;judge.removeAttribute('aria-disabled');judge.className='action primary-action';judge.title='同じ問題に再挑戦します。';
+      step.className='action retry-next-action';
       step.disabled=index===QUESTIONS_PER_ROUND-1;step.setAttribute('aria-disabled',String(step.disabled));
       answerEditor.blur();leftAnswerEditor.blur();
     }
