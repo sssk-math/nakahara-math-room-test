@@ -1143,11 +1143,11 @@ html,body{
   white-space: nowrap;
 }
 #practiceScreen[data-mode="exam"] .timer-frame {gap:6px;padding:5px 8px;}
-#practiceScreen[data-mode="exam"] .timer-block {flex-direction:column;justify-content:center;gap:0;line-height:1.15;}
+#practiceScreen[data-mode="exam"] .timer-block {flex:3 1 0;flex-direction:column;justify-content:center;gap:0;line-height:1.15;}
 #practiceScreen .timer-points, #practiceScreen .timer-points-divider {display:none;}
 #practiceScreen[data-mode="exam"] .timer-points-divider {display:block;}
-#practiceScreen[data-mode="exam"] .timer-points {display:flex;flex:1 1 0;min-width:0;flex-direction:column;justify-content:center;gap:3px;}
-#practiceScreen .point-row {display:flex;align-items:center;gap:3px;height:17px;color:#173b65;}
+#practiceScreen[data-mode="exam"] .timer-points {display:flex;flex:4 1 0;min-width:0;flex-direction:column;justify-content:center;align-items:center;gap:3px;}
+#practiceScreen .point-row {display:flex;align-items:center;gap:3px;width:113px;height:17px;color:#173b65;}
 #practiceScreen .point-label {flex:0 0 18px;}
 #practiceScreen .point-icon {width:16px;height:16px;flex:0 0 16px;}
 #practiceScreen .point-icon.is-spent {visibility:hidden;}
@@ -1676,7 +1676,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.5.15'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.5.16'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
