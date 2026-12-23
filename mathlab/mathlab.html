@@ -1658,7 +1658,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.5.07'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.5.08'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2684,17 +2684,13 @@ function saveMaterialProgress(correct){
   if(!correct){
     next.hasFirstAttemptMistake=true;
     if(!materialRetryingClear)next.isCleared=false;
+    if(Array.isArray(old.notebookEntries))next.notebookEntries=old.notebookEntries;
+    if(old.intermediateExpressionTex){next.intermediateExpressionTex=old.intermediateExpressionTex;next.intermediateExpression=old.intermediateExpression;}
   }else{
     next.isCleared=true;
     next.latestClearNoMiss=materialIncorrectCount===0&&(materialRetryingClear||!old.hasFirstAttemptMistake);
     
-    if(materialIntermediateExpression){
-      next.intermediateExpression=materialIntermediateExpression;
-      next.intermediateExpressionTex=materialIntermediateExpressionTex;
-    }else{
-      delete next.intermediateExpression;
-      delete next.intermediateExpressionTex;
-    }
+    next.notebookEntries=derivationNotebookEntries.map(entry=>({...entry}));
   }
   round.progress[materialQuestionId]=next;round.noMissClearCount=0;round.clearCount=0;
   round.questionOrder.forEach(id=>{const p=round.progress[id];if(p?.isCleared){if(p.hasFirstAttemptMistake)round.clearCount++;else round.noMissClearCount++;}});
@@ -2773,13 +2769,17 @@ function startMaterialQuestion(index){
     mathInputState.activeSide='left';
     answerEditor.style.color='#222';
     renderMathInput();updateMaterialControls(true);
-    if(progress.intermediateExpressionTex){
-      derivationNotebookEntries.push({leftTex:'',rightTex:progress.intermediateExpressionTex,hasEquals:false,hasFraction:false,correct:true,stageIndex:0,mode:'calculation'});
+    if(Array.isArray(progress.notebookEntries)&&progress.notebookEntries.length){
+      derivationNotebookEntries=progress.notebookEntries.map(entry=>({...entry}));
+    }else{
+      if(progress.intermediateExpressionTex){
+        derivationNotebookEntries.push({leftTex:'',rightTex:progress.intermediateExpressionTex,hasEquals:false,hasFraction:false,correct:true,stageIndex:0,mode:'calculation'});
+      }
+      derivationNotebookEntries.push({leftTex:'',rightTex:mathListToTex(mathInputSides.right.root),hasEquals:false,hasFraction:false,correct:true,stageIndex:progress.intermediateExpressionTex?1:0,mode:'calculation'});
     }
-    derivationNotebookEntries.push({leftTex:'',rightTex:mathListToTex(mathInputSides.right.root),hasEquals:false,hasFraction:false,correct:true,stageIndex:progress.intermediateExpressionTex?1:0,mode:'calculation'});
     renderDerivationNotebook();
     $('derivationHintHeading').textContent='ノーミスクリア！';
-    $('derivationHintBody').textContent=progress.intermediateExpressionTex?'入力した途中式と答えをノートに記録しています。':'正解した答えをノートに記録しています。';
+    $('derivationHintBody').textContent=derivationNotebookEntries.length>1?'入力した途中式と答えをノートに記録しています。':'正解した答えをノートに記録しています。';
     $('derivationHintFormula').textContent='';
   }
 }
