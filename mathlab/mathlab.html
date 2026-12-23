@@ -1663,7 +1663,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.5.12'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.5.13'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2740,7 +2740,7 @@ function judgeMaterialAnswer(){
   }else if(result==='correct'){
     materialQuestionLocked=true;derivationCompleted=true;derivationReviewVisible=!examIsActive();saveMaterialProgress(true);materialRetryingClear=false;
     $('derivationHintHeading').textContent='正解！';
-    $('derivationHintBody').textContent=materialIncorrectCount===0?'ノーミス正解！':'正解！';
+    $('derivationHintBody').textContent=materialIncorrectCount===0?'ノーミス正解！':(examIsActive()?'正解！':'再挑戦して、ノーミスクリアを目指そう！');
     $('derivationHintFormula').textContent='';updateMaterialControls(true);
     answerEditor.blur();leftAnswerEditor.blur();
   }else{
