@@ -1142,6 +1142,17 @@ html,body{
   gap: 8px;
   white-space: nowrap;
 }
+#practiceScreen[data-mode="exam"] .timer-frame {gap:6px;padding:5px 8px;}
+#practiceScreen[data-mode="exam"] .timer-block {flex-direction:column;justify-content:center;gap:0;line-height:1.15;}
+#practiceScreen .timer-points, #practiceScreen .timer-points-divider {display:none;}
+#practiceScreen[data-mode="exam"] .timer-points-divider {display:block;}
+#practiceScreen[data-mode="exam"] .timer-points {display:flex;flex:1 1 0;min-width:0;flex-direction:column;justify-content:center;gap:3px;}
+#practiceScreen .point-row {display:flex;align-items:center;gap:3px;height:17px;color:#173b65;}
+#practiceScreen .point-label {flex:0 0 18px;}
+#practiceScreen .point-icon {width:16px;height:16px;flex:0 0 16px;}
+#practiceScreen .point-icon.is-spent {visibility:hidden;}
+#practiceScreen .lp-icon {color:#cf626c;}
+#practiceScreen .tp-icon {color:#487eaf;}
 #practiceScreen .timer-divider {
   flex: 0 0 2px;
   align-self: stretch;
@@ -1541,6 +1552,8 @@ height: 46px;
         <div class="timer-block"><span>検定時間</span><span class="timer-value" id="examElapsedDisplay">5:00</span></div>
         <div class="timer-divider" aria-hidden="true"></div>
         <div class="timer-block"><span>1行の時間</span><span class="timer-value" id="rowTimerDisplay">30.0</span></div>
+        <div class="timer-divider timer-points-divider" aria-hidden="true"></div>
+        <div class="timer-points"><div class="point-row" id="examLP" role="img" aria-label="LP 残り5"><span class="point-label">LP</span><svg class="point-icon lp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg><svg class="point-icon lp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg><svg class="point-icon lp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg><svg class="point-icon lp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg><svg class="point-icon lp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg></div><div class="point-row" id="examTP" role="img" aria-label="TP 残り2"><span class="point-label">TP</span><svg class="point-icon tp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4M12 6V2M19 6l2-2M12 10v4l3-2"/><circle cx="12" cy="14" r="8"/></svg><svg class="point-icon tp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4M12 6V2M19 6l2-2M12 10v4l3-2"/><circle cx="12" cy="14" r="8"/></svg></div></div>
       </section>
       <section class="hint">
         <div class="hint-title">💡 ステップアップノート</div>
@@ -1663,7 +1676,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.5.14'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.5.15'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2625,6 +2638,7 @@ function setExamEntryControls(isExam){
     judge.textContent='前へ';step.textContent='次へ';back.textContent='戻る';return;
   }
   if(isExam){
+    renderExamPoints();
     judge.textContent='開始';judge.className='action primary-action';
     judge.disabled=false;judge.removeAttribute('aria-disabled');judge.title='検定を開始します。';
     step.textContent='直近';step.className='action step-action';
@@ -3096,6 +3110,13 @@ const examRuntime={active:false,questions:null,index:0,startedAt:0,deadline:0,ro
 function examIsActive(){return SUPPORTS_MATERIAL_EXAM&&examRuntime.active&&!examRuntime.finished;}
 function examFormatTime(ms){const sec=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');}
 function examFormatTimerDisplay(ms){const sec=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(sec/60))+':'+String(sec%60).padStart(2,'0');}
+function renderExamPoints(incorrectCount=0,rowTimeoutCount=0){
+ for(const [id,label,remaining] of [['examLP','LP',Math.max(0,5-incorrectCount)],['examTP','TP',Math.max(0,2-rowTimeoutCount)]]){
+  const row=$(id);if(!row)continue;
+  row.setAttribute('aria-label',label+' 残り'+remaining);
+  row.querySelectorAll('.point-icon').forEach((icon,index)=>icon.classList.toggle('is-spent',index>=remaining));
+ }
+}
 function examSetTimerText(){
  const overall=$('examElapsedDisplay'),row=$('rowTimerDisplay');
  if(overall)overall.textContent=examFormatTimerDisplay(examRuntime.deadline-Date.now());
@@ -3127,6 +3148,7 @@ function startMaterialExam(){
  if(!generated||!isPlainObject(generated.questions)||!Array.isArray(generated.questionOrder)||generated.questionOrder.length!==10||!generated.questionOrder.every(id=>isPlainObject(generated.questions[id]))){return;}
  const startedAt=Date.now();
  Object.assign(examRuntime,{active:true,questions:generated,index:0,startedAt,deadline:startedAt+300000,rowDeadline:startedAt+30000,incorrectCount:0,rowTimeoutCount:0,correctCount:0,hadMistake:false,answers:[],finalCorrect:[],finished:false,saveRetryUsed:false,lastResult:null,lastSummary:null});
+ renderExamPoints();
  // 新しい検定の初期表示を必ず05:00に更新してから問題・タイマーを開始する。
  examSetTimerText();
  examLoadQuestion(0);
@@ -3147,7 +3169,7 @@ judgeMaterialAnswer=function(){
  originalJudgeMaterialAnswer();
  const record=examRuntime.answers[examRuntime.index]||(examRuntime.answers[examRuntime.index]=[]);
  record.push({value:submitted,isCorrect:result!=='incorrect',result});
- if(result==='incorrect'){examRuntime.hadMistake=true;examRuntime.incorrectCount++;if(examRuntime.incorrectCount>=5){examFinish('mistakeLimit');return;}if(examRuntime.incorrectCount===4)$('derivationHintBody').textContent='あと1回のミスで検定終了だよ。';examSetTimerText();return;}
+ if(result==='incorrect'){examRuntime.hadMistake=true;examRuntime.incorrectCount++;renderExamPoints(examRuntime.incorrectCount,examRuntime.rowTimeoutCount);if(examRuntime.incorrectCount>=5){examFinish('mistakeLimit');return;}if(examRuntime.incorrectCount===4)$('derivationHintBody').textContent='あと1回のミスで検定終了だよ。';examSetTimerText();return;}
  if(result==='intermediate'){examStartRowTimer();return;}
  examRuntime.correctCount++;examRuntime.finalCorrect[examRuntime.index]=true;examRuntime.index++;
  if(examRuntime.index>=examRuntime.questions.questionOrder.length){examFinish('clear');return;}
@@ -3155,7 +3177,7 @@ judgeMaterialAnswer=function(){
 };
 function examHandleRowTimeout(){
  if(!examIsActive()||materialQuestionLocked)return;
- examRuntime.rowDeadline=0;examRuntime.rowTimeoutCount++;materialIncorrectCount++;examRuntime.hadMistake=true;
+ examRuntime.rowDeadline=0;examRuntime.rowTimeoutCount++;renderExamPoints(examRuntime.incorrectCount,examRuntime.rowTimeoutCount);materialIncorrectCount++;examRuntime.hadMistake=true;
  const record=examRuntime.answers[examRuntime.index]||(examRuntime.answers[examRuntime.index]=[]);
  record.push({value:'時間切れ',isCorrect:false,result:'rowTimeout'});
  if(examRuntime.rowTimeoutCount>=2){examFinish('rowTimeoutLimit');return;}
