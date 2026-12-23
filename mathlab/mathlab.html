@@ -76,7 +76,7 @@ html,body{
 }
 .student{
   position:absolute;
-  top:137px;
+  top:145px;
   left:50%;
   transform:translateX(-50%);
   min-width:320px;
@@ -115,7 +115,7 @@ html,body{
 }
 .app-title{
   position:absolute;
-  top:210px;
+  top:218px;
   left:50%;
   transform:translateX(-50%);
   width:720px;
@@ -1656,7 +1656,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.5.04'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.5.05'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
