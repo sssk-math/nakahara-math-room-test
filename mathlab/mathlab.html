@@ -1668,7 +1668,7 @@ let materialConfig=null;
 if(materialId!=='000000'){
   await new Promise((resolve,reject)=>{
     const script=document.createElement('script');
-    script.src='./'+materialId+'_mathlab.js?v=5.02';
+    script.src='./'+materialId+'_mathlab.js?v=5.25';
     script.onload=resolve;
     script.onerror=()=>reject(new Error('教材JSを読み込めません: '+script.src));
     document.head.appendChild(script);
@@ -1678,7 +1678,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.5.24'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.5.25'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2752,7 +2752,7 @@ function judgeMaterialAnswer(){
   materialJudging=true;
   const result=classifyMaterialInput(input),correct=result!=='incorrect';
   answerHistory.push({input,result});
-  derivationNotebookEntries.push({leftTex:'',rightTex:mathListToTex(mathInputSides.right.root),hasEquals:false,hasFraction:false,correct,stageIndex:derivationStageIndex,mode:'calculation'});
+  derivationNotebookEntries.push({leftTex:'',rightTex:mathListToTex(mathInputSides.right.root),hasEquals:false,hasFraction:notebookHasFraction(mathInputSides.right.root),correct,stageIndex:derivationStageIndex,mode:'calculation'});
   if(result==='intermediate'){
     acceptedSteps.push(input);stageIncorrectCount=0;forceIntermediate=false;derivationStageIndex++;
     materialInputStarted=true;materialStepModeUsed=true;
@@ -2807,9 +2807,9 @@ function startMaterialQuestion(index,retryNow=false){
       derivationNotebookEntries=(materialRetryingClear?(firstIncorrect>=0?entries.slice(0,firstIncorrect+1):[]):entries).map(entry=>({...entry}));
     }else if(!materialRetryingClear){
       if(progress.intermediateExpressionTex){
-        derivationNotebookEntries.push({leftTex:'',rightTex:progress.intermediateExpressionTex,hasEquals:false,hasFraction:false,correct:true,stageIndex:0,mode:'calculation'});
+        derivationNotebookEntries.push({leftTex:'',rightTex:progress.intermediateExpressionTex,hasEquals:false,hasFraction:/\\(?:d?frac|tfrac)\b/.test(progress.intermediateExpressionTex),correct:true,stageIndex:0,mode:'calculation'});
       }
-      derivationNotebookEntries.push({leftTex:'',rightTex:mathListToTex(mathInputSides.right.root),hasEquals:false,hasFraction:false,correct:true,stageIndex:progress.intermediateExpressionTex?1:0,mode:'calculation'});
+      derivationNotebookEntries.push({leftTex:'',rightTex:mathListToTex(mathInputSides.right.root),hasEquals:false,hasFraction:notebookHasFraction(mathInputSides.right.root),correct:true,stageIndex:progress.intermediateExpressionTex?1:0,mode:'calculation'});
     }
     renderDerivationNotebook();
     if(materialRetryingClear){
