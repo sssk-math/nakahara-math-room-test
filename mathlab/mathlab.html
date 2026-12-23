@@ -1678,7 +1678,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.5.18'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.5.19'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2721,7 +2721,7 @@ function saveMaterialProgress(correct){
   data.practice.problems[String(round.roundNumber)+':'+materialQuestionId]={status};
   if(correct)data.practice.totalCorrect++;else data.practice.totalIncorrect++;
   data.practice.lastUpdated=new Date().toISOString();data.round.lastUpdated=data.practice.lastUpdated;
-  if(round.questionOrder.every(id=>round.progress[id]?.isCleared===true&&!round.progress[id]?.hasFirstAttemptMistake))addCompletedRoundRecord(data,round);
+  if(isMaterialRoundAllPerfect(round))addCompletedRoundRecord(data,round);
   return saveLearningData(data);
 }
 function materialJudgeContext(input){return {question:materialQuestion,input,acceptedSteps,roundNumber:examIsActive()?2:selectionRound,mode:examIsActive()?'exam':'practice'};}
@@ -2919,6 +2919,7 @@ function showMaterialStageAdvanceConfirmation(){
     next.disabled=true;
     const latest=loadLearningData(),latestRound=latest.round.currentRound;
     if(Number(latestRound?.roundNumber)!==currentStage||!isMaterialRoundAllPerfect(latestRound)){dialog.close();dialog.remove();return;}
+    addCompletedRoundRecord(latest,latestRound);
     latest.round.pendingRoundNumber=nextStage;latest.round.lastUpdated=new Date().toISOString();
     if(!saveLearningData(latest)){next.disabled=false;throw new Error('次のステージへの移行状態を保存できませんでした。');}
     viewingPastRoundNumber=null;
