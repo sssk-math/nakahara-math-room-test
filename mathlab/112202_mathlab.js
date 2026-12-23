@@ -1,6 +1,6 @@
 (function(root){
 'use strict';
-const materialId='112202',materialName='正の数・負の数の除法',generationVersion=1,problemSetId='112202-main';
+const materialId='112202',materialName='正の数・負の数の除法',generationVersion=2,problemSetId='112202-main';
 const ids=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
 const A=ids(0,5),B=ids(6,8),C=ids(9,12),D=ids(13,16),E=ids(17,19),F=ids(20,22),AB=[...A,...B],DEF=[...D,...E,...F];
 const counts=[
@@ -22,7 +22,7 @@ const tex=(n,d=1)=>d===1?String(n):(n<0?'-':'')+'\\dfrac{'+Math.abs(n)+'}{'+d+'}
 const wrap=(s)=>'('+s+')';
 function candidate(id,round,r,exam){let m=exam||round<=3?9:20,a,b,signs;
 if(id<=8){signs=[[1,-1],[-1,1],[-1,-1],[0,1],[0,-1],[0,1],[1,-1],[-1,1],[-1,-1]][id];let d=id>=6?2+Math.floor(r()*8):int(r,9);if(d===1&&(signs[1]>0||exam||r()>=.1))return null;let n=id>=6?int(r,m):d*int(r,m);if(id>=6&&n%d===0)return null;a=[signs[0]*n,1];b=[signs[1]*d,1];}
-else if(id<=12){a=id<=10?[int(r,m),1]:fraction(r,m);if(id===10||id===12)a[0]*=-1;const ans=reduced(a[1],a[0]);return {patternId:id,expression:'逆数：'+tex(...a),answer:plain(...ans),steps:[],numbers:a.map(Math.abs),unit:false};}
+else if(id<=12){a=id<=10?[int(r,m),1]:fraction(r,m);if(id===10||id===12)a[0]*=-1;const ans=reduced(a[1],a[0]);return {patternId:id,expression:'\\text{逆数を答えなさい。}\\quad '+tex(...a),answer:plain(...ans),steps:[],numbers:a.map(Math.abs),unit:false};}
 else{const group=id<=16?D:id<=19?E:F;signs=(group===D?[[1,1],[1,-1],[-1,1],[-1,-1]]:[[1,-1],[-1,1],[-1,-1]])[group.indexOf(id)];a=group===D?[int(r,m),1]:fraction(r,m);b=group===E?[int(r,9),1]:fraction(r,m);a[0]*=signs[0];b[0]*=signs[1];if(b[0]===1&&b[1]===1)return null;if(b[0]===-1&&b[1]===1&&(exam||r()>=.1))return null;}
 const [an,ad]=a,[bn,bd]=b,ans=reduced(an*bd,ad*bn),negative=ans[0]<0,sign=negative?'-':'+';
 const bt=id===3?'(+ '+Math.abs(bn)+')':bn<0?wrap(tex(bn,bd)):tex(bn,bd);
@@ -30,10 +30,10 @@ const expression=tex(an,ad)+'\\div '+bt.replace(' ','');
 const steps=[];
 if(id>=6&&id<=8){const raw=(negative?'-':'')+'('+Math.abs(an)+')/('+Math.abs(bn)+')';if(raw!==plain(...ans))steps.push([raw]);}
 if(id>=13){const inv=plain(Math.sign(bn)*bd,Math.abs(bn));steps.push([plain(an,ad)+'*'+(bn<0?wrap(inv):inv)]);const num=Math.abs(an)+'*'+bd,den=ad===1?String(Math.abs(bn)):ad+'*'+Math.abs(bn);const product='('+num+')/('+den+')';steps.push(negative?['-'+product]:['+'+product,product]);}
-return {patternId:id,expression,answer:plain(...ans),steps,numbers:[Math.abs(an),ad,Math.abs(bn),bd],unit:bn===-1&&bd===1};}
+return {patternId:id,expression,answer:plain(...ans),steps,numbers:[Math.abs(an),ad,Math.abs(bn),bd],unit:bn===-1&&bd===1,cancel:id>=13?Number(gcd(an,bn)>1)+Number(gcd(bd,ad)>1):0};}
 function state(){return {used:new Set(),current:new Set(),freq:new Map(),unit:0};}
-function choose(id,round,r,s,exam){let best=null,cost=Infinity;for(let i=0;i<800;i++){const q=candidate(id,round,r,exam);if(!q||q.unit&&s.unit)continue;const score=(s.current.has(q.expression)?1e9:0)+(s.used.has(q.expression)?1e6:0)+q.numbers.reduce((n,v)=>n+(s.freq.get(v)||0),0);if(score<cost){best=q;cost=score;}}if(!best)throw Error('候補なし:'+id);s.current.add(best.expression);s.used.add(best.expression);if(best.unit)s.unit++;for(const v of best.numbers)s.freq.set(v,(s.freq.get(v)||0)+1);return best;}
-function build(seq,n,r,s,exam=false){s.current=new Set();s.unit=0;const questions={},questionOrder=[];seq.forEach((id,i)=>{const key=(exam?'e':'q')+String(i+1).padStart(3,'0');questions[key]=choose(id,n,r,s,exam);questionOrder.push(key);});return {questions,questionOrder};}
+function choose(id,round,r,s,exam,target){let best=null,cost=Infinity;for(let i=0;i<800;i++){const q=candidate(id,round,r,exam);if(!q||q.unit&&s.unit)continue;const score=(s.current.has(q.expression)?1e9:0)+(target!==undefined&&q.cancel!==target?1e8:0)+(s.used.has(q.expression)?1e6:0)+(q.unit?100:0)+q.numbers.reduce((n,v)=>n+(s.freq.get(v)||0),0);if(score<cost){best=q;cost=score;}}if(!best)throw Error('候補なし:'+id);s.current.add(best.expression);s.used.add(best.expression);if(best.unit)s.unit++;for(const v of best.numbers)s.freq.set(v,(s.freq.get(v)||0)+1);return best;}
+function build(seq,n,r,s,exam=false){s.current=new Set();s.unit=0;const questions={},questionOrder=[];const targets=new Map();if(!exam&&[2,4,5].includes(n)){const eligible=seq.map((id,i)=>({id,i})).filter(x=>x.id>=13);const total=eligible.length;const ratios=n===2?[.4,.2]:n===4?[.2,.3]:[.1,.4];const two=shuffle(eligible.filter(x=>x.id>=20),r).slice(0,Math.min(Math.round(total*ratios[1]),eligible.filter(x=>x.id>=20).length));two.forEach(x=>targets.set(x.i,2));const rest=shuffle(eligible.filter(x=>!targets.has(x.i)),r);rest.forEach((x,i)=>targets.set(x.i,i<Math.round(total*ratios[0])?0:1));}seq.forEach((id,i)=>{const key=(exam?'e':'q')+String(i+1).padStart(3,'0');questions[key]=choose(id,n,r,s,exam,targets.get(i));questionOrder.push(key);});return {questions,questionOrder};}
 function generateRound({roundNumber}={}){if(!Number.isInteger(roundNumber)||roundNumber<1||roundNumber>5)throw Error('roundNumber');let s=state(),result;for(let n=1;n<=roundNumber;n++)result=build(sequence(n,rngFor(n,'order')),n,rngFor(n,'numbers'),s);return {generationVersion,problemSetId,roundNumber,...result};}
 function generateExam(){const r=Math.random,pick=g=>g[Math.floor(r()*g.length)];return build([...shuffle([pick(ids(0,2)),pick(B)],r),pick([9,10]),pick([11,12]),...shuffle([pick(D),pick(D),pick(E),pick(E),pick(F),pick(F)],r)],1,r,state(),true);}
 function normalize(s){return String(s??'').replace(/[０-９＋－（）]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[×]/g,'*').replace(/\s/g,'');}
