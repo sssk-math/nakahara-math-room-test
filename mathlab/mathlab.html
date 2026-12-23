@@ -561,7 +561,7 @@ html,body{
   flex-direction:column;
   align-items:center;
   justify-content:center;
-  gap:3px;
+  gap:5px;
   font:inherit;
   cursor:pointer;
   padding:4px;
@@ -600,7 +600,9 @@ html,body{
   line-height:1;
 }
 .selection-item-formula{
-  font-size:14px;
+  font-size:16px;
+  width:100%;
+  text-align:center;
   line-height:1.15;
   white-space:nowrap;
   max-width:100%;
@@ -1656,7 +1658,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.5.06'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.5.07'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -1679,14 +1681,14 @@ function applyAppConfig(){
  $('appVersion').textContent=APP_CONFIG.version;
 }
 const KEY_NO='mathlab_number',KEY_NAME='mathlab_nickname';const $=id=>document.getElementById(id);
-function typesetMathIn(elements){
+function typesetMathIn(elements,onComplete){
  const targets=Array.from(elements||[]).filter(Boolean);
  if(!targets.length)return;
  const mj=window.MathJax;
  if(!mj)return;
  const run=()=>{
   if(mj.typesetClear)mj.typesetClear(targets);
-  if(mj.typesetPromise)mj.typesetPromise(targets).catch(error=>console.warn('MathJaxの描画に失敗しました。',error));
+  if(mj.typesetPromise)mj.typesetPromise(targets).then(()=>{if(onComplete)onComplete();}).catch(error=>console.warn('MathJaxの描画に失敗しました。',error));
  };
  if(mj.startup?.promise)mj.startup.promise.then(run).catch(()=>{});else run();
 }
@@ -2956,8 +2958,27 @@ function renderProblemSelection(){
   }
   updateSelectionStageNavigation(activeRound);
   $('selectionBack').textContent='戻る';
-  typesetMathIn([grid]);
+  typesetMathIn([grid],()=>{
+    fitSelectionFormulas(grid);
+    if(document.fonts?.ready)document.fonts.ready.then(()=>fitSelectionFormulas(grid));
+  });
   updateSelectionFocus();
+}
+function fitSelectionFormulas(grid){
+  grid.querySelectorAll('.selection-item-formula').forEach(line=>{
+    const math=line.querySelector('mjx-container');
+    if(!math||!line.clientWidth)return;
+    line.style.fontSize='16px';
+    const available=line.getBoundingClientRect().width;
+    let size=16;
+    for(let attempt=0;attempt<5;attempt++){
+      const width=math.getBoundingClientRect().width;
+      if(!width||width<=available-2)break;
+      size=Math.floor(size*(available-2)/width*10)/10;
+      if(size<=0)break;
+      line.style.fontSize=size+'px';
+    }
+  });
 }
 function updateSelectionFocus(){
   const buttons=Array.from($('selectionGrid').children);
