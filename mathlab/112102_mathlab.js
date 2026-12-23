@@ -123,12 +123,17 @@ function generateExam({previousExam}={}){
  return {questions,questionOrder};
 }
 function isCompatibleRound(round){return !!round&&round.generationVersion===GENERATION_VERSION&&round.problemSetId===PROBLEM_SET_ID;}
+function hasRemainingIntermediate({question,acceptedSteps=[]}={}) {
+  return !!question && acceptedSteps.length===0 &&
+    !!getIntermediateExpression(question) &&
+    getIntermediateExpression(question).replace(/\s/g,'')!==getQuestionLabel(question).replace(/\s/g,'');
+}
 function judgeInput({question,input,acceptedSteps=[],roundNumber}={}) {
   if (checkAnswer(question,input,roundNumber)) return 'correct';
   if (acceptedSteps.length===0 && checkIntermediateExpression(question,input)) return 'intermediate';
   return 'incorrect';
 }
-root.MathLabMaterial={judgeInput,
+root.MathLabMaterial={judgeInput,hasRemainingIntermediate,
  materialId:MATERIAL_ID,materialType:'calculation',materialName:MATERIAL_NAME,
  intermediateExpressionPrompt:'ひく数の符号を反対にして、かっこを外そう。',
  supportsExam:true,supportsStageNavigation:true,
