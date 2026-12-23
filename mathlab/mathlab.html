@@ -50,6 +50,8 @@ html,body{
   overflow:hidden;
   box-shadow:0 12px 38px #315a7930;
 }
+.exit-room{position:absolute;left:24px;top:15px;z-index:4;display:inline-flex;align-items:center;justify-content:center;min-width:100px;min-height:44px;padding:8px 18px;border-radius:999px;background:#1d4e7d;color:#fff;font-size:18px;font-weight:800;text-decoration:none;box-shadow:0 4px 10px #1d4e7d33;touch-action:manipulation}
+.exit-room:focus-visible{outline:3px solid #247fc4;outline-offset:3px}
 .version{
   position:absolute;
   right:24px;
@@ -1487,7 +1489,7 @@ height: 46px;
 
 </style></head><body>
 <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script><div class="stage-wrap"><main class="stage" id="stage" aria-label="数学LAB開始画面">
-<div class="version" id="versionDisplay"><span class="version-date" id="startDateDisplay"></span><span class="version-label" id="versionLabel"></span></div><div class="student" id="studentDisplay"></div><div class="app-title" id="appTitle"><span class="material-number" id="startMaterialNumber"></span><span id="startMaterialName"></span></div>
+<a class="exit-room" id="exitRoom" href="index.html">退室</a><div class="version" id="versionDisplay"><span class="version-date" id="startDateDisplay"></span><span class="version-label" id="versionLabel"></span></div><div class="student" id="studentDisplay"></div><div class="app-title" id="appTitle"><span class="material-number" id="startMaterialNumber"></span><span id="startMaterialName"></span></div>
 <section class="menu" aria-label="メインメニュー">
 <button type="button" data-menu="問題演習"><span class="ico">✏️</span>問題演習</button>
 <button type="button" data-menu="検定に挑戦"><span class="ico">🏅</span>検定に挑戦</button>
@@ -1676,7 +1678,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.5.17'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.5.18'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -3443,7 +3445,7 @@ document.addEventListener('keydown',e=>{
     if(e.key==='ArrowLeft'){e.preventDefault();if(focusedMenuIndex%2===1)focusMenu(focusedMenuIndex-1);}
     if(e.key==='ArrowDown'){e.preventDefault();if(focusedMenuIndex<2)focusMenu(focusedMenuIndex+2);}
     if(e.key==='ArrowUp'){e.preventDefault();if(focusedMenuIndex>=2)focusMenu(focusedMenuIndex-2);}
-    if(e.key==='Enter'&&document.activeElement!==menuButtons[focusedMenuIndex]){e.preventDefault();menuButtons[focusedMenuIndex].click()}
+    if(e.key==='Enter'&&document.activeElement!==$('exitRoom')&&document.activeElement!==menuButtons[focusedMenuIndex]){e.preventDefault();menuButtons[focusedMenuIndex].click()}
   }
 });
 document.querySelectorAll('[data-menu="数学の小部屋"]').forEach(b=>b.addEventListener('click',()=>{}));
