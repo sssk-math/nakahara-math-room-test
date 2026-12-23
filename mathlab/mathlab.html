@@ -600,7 +600,7 @@ html,body{
   line-height:1;
 }
 .selection-item-formula{
-  font-size:20px;
+  font-size:14px;
   line-height:1.15;
   white-space:nowrap;
   max-width:100%;
@@ -1656,7 +1656,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.5.05'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.5.06'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
