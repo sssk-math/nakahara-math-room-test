@@ -1678,7 +1678,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.5.20'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.5.21'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2602,8 +2602,15 @@ function getRoundProblemStatus(currentRound,questionId){
   if(progress?.hasFirstAttemptMistake)return PROBLEM_STATUS.ATTEMPTED;
   return PROBLEM_STATUS.UNTOUCHED;
 }
-function getMaterialAnswerText(){return mathInputSides.right.root.map(node=>node.type==='char'?node.value:'').join('').trim();}
-function getMaterialStepText(){return mathInputSides.right.root.map(node=>node.type==='char'?node.value:'').join('').trim();}
+function mathListToMaterialText(list){
+  return list.map(node=>{
+    if(node.type==='char')return node.value;
+    if(node.type==='frac')return '('+mathListToMaterialText(node.num)+')/('+mathListToMaterialText(node.den)+')';
+    return '';
+  }).join('');
+}
+function getMaterialAnswerText(){return mathListToMaterialText(mathInputSides.right.root).trim();}
+function getMaterialStepText(){return getMaterialAnswerText();}
 function startMaterialStepMode(force=false){
   if(!HAS_MATERIAL_PRACTICE||materialQuestionLocked)return;
   materialInputStarted=true;materialStepControlsActive=true;materialStepModeUsed=true;
