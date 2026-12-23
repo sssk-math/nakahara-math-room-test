@@ -1545,7 +1545,7 @@ height: 46px;
       <section class="hint">
         <div class="hint-title">💡 ステップアップノート</div>
         <div class="hint-heading" id="derivationHintHeading">教材のヒント</div>
-        <div class="hint-body" id="derivationHintBody">教材のヒントはここに表示されます。</div>
+        <div class="hint-body" id="derivationHintBody" style="white-space:pre-line;">教材のヒントはここに表示されます。</div>
         <div class="hint-formula" id="derivationHintFormula"></div>
       </section>
 
@@ -1663,7 +1663,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.5.13'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.5.14'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -2670,8 +2670,8 @@ function renderMaterialQuestion(){
   const questionFormula=$('practiceScreen').querySelector('.question-formula');
   questionFormula.textContent='\\('+window.MathLabMaterial.getQuestionLabel(materialQuestion)+'\\)';
   typesetMathIn([questionFormula]);
-  $('derivationHintHeading').textContent=materialConfig.materialName;
-  $('derivationHintBody').textContent='答えを入力しよう。';
+  $('derivationHintHeading').textContent=examIsActive()?'検定に挑戦！':'ノーミスクリアに挑戦！';
+  $('derivationHintBody').textContent='途中式または答えを入力しよう。';
   $('derivationHintFormula').textContent='';
   answerEditor.style.color='#222';answerEditor.style.pointerEvents='auto';answerEditor.style.opacity='1';
   $('practiceScreen').dataset.inputMode='calculation';$('practiceScreen').classList.remove('has-equals');
@@ -2714,9 +2714,10 @@ function classifyMaterialInput(input){
  return forceIntermediate&&result==='correct'?'incorrect':result;
 }
 function requireMaterialIntermediate(){
+ if(examIsActive()){forceIntermediate=false;return;}
  forceIntermediate=stageIncorrectCount>=2&&!!materialConfig.hasRemainingIntermediate?.(materialJudgeContext(''));
  if(forceIntermediate&&!examIsActive()){
-  $('derivationHintHeading').textContent='途中式を入力しよう';
+  $('derivationHintHeading').textContent='途中式を使って考えよう';
   $('derivationHintBody').textContent=materialConfig.getIntermediateExpressionHint?.(materialQuestion,acceptedSteps)||'途中式を入力しよう。';
  }
 }
@@ -2733,19 +2734,19 @@ function judgeMaterialAnswer(){
     acceptedSteps.push(input);stageIncorrectCount=0;forceIntermediate=false;derivationStageIndex++;
     materialInputStarted=true;materialStepModeUsed=true;
     clearMathInput();mathInputState.activeSide='right';updateMaterialControls(false);
-    $('derivationHintHeading').textContent='途中式は正解！';
-    $('derivationHintBody').textContent='次の式または答えを入力しよう。';
+    $('derivationHintHeading').textContent='いいね！';
+    $('derivationHintBody').textContent='次の途中式または答えを入力しよう。';
     $('derivationHintFormula').textContent='';
     activateMathInput();
   }else if(result==='correct'){
     materialQuestionLocked=true;derivationCompleted=true;derivationReviewVisible=!examIsActive();saveMaterialProgress(true);materialRetryingClear=false;
-    $('derivationHintHeading').textContent='正解！';
-    $('derivationHintBody').textContent=materialIncorrectCount===0?'ノーミス正解！':(examIsActive()?'正解！':'再挑戦して、ノーミスクリアを目指そう！');
+    $('derivationHintHeading').textContent=examIsActive()?(materialIncorrectCount===0?'ノーミス正解！':'ナイス正解！'):(materialIncorrectCount===0?'ノーミスクリア！★を獲得！':'正解！');
+    $('derivationHintBody').textContent=examIsActive()?'次の問題に進もう。':(materialIncorrectCount===0?'次の問題に挑戦しよう。':'再挑戦して、ノーミスクリアを目指そう！');
     $('derivationHintFormula').textContent='';updateMaterialControls(true);
     answerEditor.blur();leftAnswerEditor.blur();
   }else{
     materialIncorrectCount++;stageIncorrectCount++;saveMaterialProgress(false);
-    $('derivationHintHeading').textContent='もう一度考えよう';
+    $('derivationHintHeading').textContent=examIsActive()?'違うみたいだよ。よく考えて。':'もう一度考えよう';
     $('derivationHintBody').textContent=examIsActive()?'':materialConfig.getQuestionHint?.(materialQuestion,stageIncorrectCount,acceptedSteps,'practice')||'符号に注意して計算しよう。';
     $('derivationHintFormula').textContent='';
     requireMaterialIntermediate();
@@ -2795,8 +2796,8 @@ function startMaterialQuestion(index,retryNow=false){
       step.disabled=index===QUESTIONS_PER_ROUND-1;step.setAttribute('aria-disabled',String(step.disabled));
       answerEditor.blur();leftAnswerEditor.blur();
     }
-    $('derivationHintHeading').textContent=materialRetryingClear?'前回の解答を振り返ろう':'ノーミスクリア！';
-    $('derivationHintBody').textContent=materialRetryingClear?(derivationNotebookEntries.length?'ここから先は自分で考えよう。':'前回の誤答記録がありません。自分で考えて再挑戦しよう。'):(derivationNotebookEntries.length>1?'入力した途中式と答えをノートに記録しています。':'正解した答えをノートに記録しています。');
+    $('derivationHintHeading').textContent=materialRetryingClear?'前回の解答を振り返ろう。':'ノーミスクリア！★獲得済み';
+    $('derivationHintBody').textContent=materialRetryingClear?(derivationNotebookEntries.length?'間違いから先は自分で考えよう。\n再挑戦して、ノーミスクリアを目指そう。':'もう一度、自分で考えよう。\n再挑戦して、ノーミスクリアを目指そう。'):(derivationNotebookEntries.some(entry=>entry.correct&&entry.stageIndex<derivationNotebookEntries[derivationNotebookEntries.length-1].stageIndex)?'自分の解き方を振り返ろう。':'自分の解答を振り返ろう。');
     $('derivationHintFormula').textContent='';
   }
 }
@@ -3091,18 +3092,17 @@ function renderLearningRecords(){
 }
 
 /* 共通検定エンジン */
-const examRuntime={active:false,questions:null,index:0,startedAt:0,deadline:0,rowDeadline:0,timerId:null,timerToken:0,incorrectCount:0,correctCount:0,hadMistake:false,answers:[],finalCorrect:[],finished:false,saveRetryUsed:false,lastResult:null,lastSummary:null};
+const examRuntime={active:false,questions:null,index:0,startedAt:0,deadline:0,rowDeadline:0,timerId:null,timerToken:0,incorrectCount:0,rowTimeoutCount:0,correctCount:0,hadMistake:false,answers:[],finalCorrect:[],finished:false,saveRetryUsed:false,lastResult:null,lastSummary:null};
 function examIsActive(){return SUPPORTS_MATERIAL_EXAM&&examRuntime.active&&!examRuntime.finished;}
 function examFormatTime(ms){const sec=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');}
 function examFormatTimerDisplay(ms){const sec=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(sec/60))+':'+String(sec%60).padStart(2,'0');}
 function examSetTimerText(){
  const overall=$('examElapsedDisplay'),row=$('rowTimerDisplay');
  if(overall)overall.textContent=examFormatTimerDisplay(examRuntime.deadline-Date.now());
- if(row)row.textContent=forceIntermediate?'じっくりタイム':Math.max(0,(examRuntime.rowDeadline-Date.now())/1000).toFixed(1);
+ if(row)row.textContent=Math.max(0,(examRuntime.rowDeadline-Date.now())/1000).toFixed(1);
 }
 function examStartRowTimer(){
  if(!examIsActive())return;
- if(forceIntermediate){examRuntime.rowDeadline=0;if($('rowTimerDisplay'))$('rowTimerDisplay').textContent='じっくりタイム';return;}
  examRuntime.rowDeadline=Date.now()+30000;examSetTimerText();
 }
 function examStopTimer(){if(examRuntime.timerId!==null){clearInterval(examRuntime.timerId);examRuntime.timerId=null;}examRuntime.timerToken++;examRuntime.rowDeadline=0;}
@@ -3126,40 +3126,43 @@ function startMaterialExam(){
  try{generated=adapter.generateExam({previousExam:data.exam.history,roundNumber:Number(data.round.currentRound?.roundNumber)||1});}catch(error){console.error(error);return;}
  if(!generated||!isPlainObject(generated.questions)||!Array.isArray(generated.questionOrder)||generated.questionOrder.length!==10||!generated.questionOrder.every(id=>isPlainObject(generated.questions[id]))){return;}
  const startedAt=Date.now();
- Object.assign(examRuntime,{active:true,questions:generated,index:0,startedAt,deadline:startedAt+300000,rowDeadline:startedAt+30000,incorrectCount:0,correctCount:0,hadMistake:false,answers:[],finalCorrect:[],finished:false,saveRetryUsed:false,lastResult:null,lastSummary:null});
+ Object.assign(examRuntime,{active:true,questions:generated,index:0,startedAt,deadline:startedAt+300000,rowDeadline:startedAt+30000,incorrectCount:0,rowTimeoutCount:0,correctCount:0,hadMistake:false,answers:[],finalCorrect:[],finished:false,saveRetryUsed:false,lastResult:null,lastSummary:null});
  // 新しい検定の初期表示を必ず05:00に更新してから問題・タイマーを開始する。
  examSetTimerText();
  examLoadQuestion(0);
  const timerToken=++examRuntime.timerToken;
- examRuntime.timerId=setInterval(()=>{if(timerToken!==examRuntime.timerToken||!examIsActive())return;const now=Date.now();examSetTimerText();if(now>=examRuntime.deadline){examFinish('timeUp');return;}if(!materialStepMode&&examRuntime.rowDeadline&&now>=examRuntime.rowDeadline)examHandleRowTimeout();},100);
+ examRuntime.timerId=setInterval(()=>{if(timerToken!==examRuntime.timerToken||!examIsActive())return;const now=Date.now();examSetTimerText();if(now>=examRuntime.deadline){examFinish('timeUp');return;}if(examRuntime.rowDeadline&&now>=examRuntime.rowDeadline)examHandleRowTimeout();},100);
 }
 const originalSaveMaterialProgress=saveMaterialProgress;
 saveMaterialProgress=function(correct){if(examIsActive())return true;return originalSaveMaterialProgress(correct);};
 const originalJudgeMaterialAnswer=judgeMaterialAnswer;
 judgeMaterialAnswer=function(){
  if(!examIsActive())return originalJudgeMaterialAnswer();
+ if(Date.now()>=examRuntime.deadline){examFinish('timeUp');return;}
+ if(examRuntime.rowDeadline&&Date.now()>=examRuntime.rowDeadline){examHandleRowTimeout();return;}
+ if(materialJudging||materialQuestionLocked)return;
  const submitted=getMaterialAnswerText();
  if(!submitted)return originalJudgeMaterialAnswer();
  const result=classifyMaterialInput(submitted);
  originalJudgeMaterialAnswer();
  const record=examRuntime.answers[examRuntime.index]||(examRuntime.answers[examRuntime.index]=[]);
  record.push({value:submitted,isCorrect:result!=='incorrect',result});
- if(result==='incorrect'){examRuntime.hadMistake=true;if(forceIntermediate){examRuntime.rowDeadline=0;examSetTimerText();}else examStartRowTimer();return;}
+ if(result==='incorrect'){examRuntime.hadMistake=true;examRuntime.incorrectCount++;if(examRuntime.incorrectCount>=5){examFinish('mistakeLimit');return;}if(examRuntime.incorrectCount===4)$('derivationHintBody').textContent='あと1回のミスで検定終了だよ。';examSetTimerText();return;}
  if(result==='intermediate'){examStartRowTimer();return;}
  examRuntime.correctCount++;examRuntime.finalCorrect[examRuntime.index]=true;examRuntime.index++;
  if(examRuntime.index>=examRuntime.questions.questionOrder.length){examFinish('clear');return;}
  examLoadQuestion(examRuntime.index);
 };
 function examHandleRowTimeout(){
- if(!examIsActive()||forceIntermediate||materialQuestionLocked)return;
- examRuntime.rowDeadline=0;materialIncorrectCount++;examRuntime.hadMistake=true;
+ if(!examIsActive()||materialQuestionLocked)return;
+ examRuntime.rowDeadline=0;examRuntime.rowTimeoutCount++;materialIncorrectCount++;examRuntime.hadMistake=true;
  const record=examRuntime.answers[examRuntime.index]||(examRuntime.answers[examRuntime.index]=[]);
- record.push({value:'時間切れ',isCorrect:false});
- $('derivationHintHeading').textContent=materialIncorrectCount===1?'時間切れ！もう一度考えよう':'途中式を確認しよう';
- $('derivationHintBody').textContent=window.MathLabMaterial.getQuestionHint(materialQuestion,materialIncorrectCount)||'時間内に答えられませんでした。符号に注意して計算しよう。';
+ record.push({value:'時間切れ',isCorrect:false,result:'rowTimeout'});
+ if(examRuntime.rowTimeoutCount>=2){examFinish('rowTimeoutLimit');return;}
+ $('derivationHintHeading').textContent='時間切れ！';
+ $('derivationHintBody').textContent='決断も必要だよ！\nあと1回の時間切れで検定終了だよ。';
  $('derivationHintFormula').textContent='';
- stageIncorrectCount++;requireMaterialIntermediate();if(forceIntermediate)examRuntime.rowDeadline=0;else examStartRowTimer();
- examSetTimerText();
+ examStartRowTimer();
 }
 function examBuildResult(resultType){
  const questions=[],endIndex=resultType==='clear'?examRuntime.questions.questionOrder.length-1:examRuntime.index;
@@ -3168,7 +3171,7 @@ function examBuildResult(resultType){
   questions.push({question:JSON.parse(JSON.stringify(examRuntime.questions.questions[id])),answers:(examRuntime.answers[i]||[]).map(a=>({value:a.value,isCorrect:a.isCorrect,result:a.result}))});
  }
  const d=new Date(),date=d.getFullYear()+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0');
- return {examDate:date,result:resultType,questions};
+ return {examDate:date,result:resultType,questions,incorrectCount:examRuntime.incorrectCount,rowTimeoutCount:examRuntime.rowTimeoutCount};
 }
 function examFinish(resultType){
  if(!examRuntime.active||examRuntime.finished)return;
@@ -3191,7 +3194,7 @@ function examFinish(resultType){
 function examShowResult(result,saved,stats={}){
  let dialog=$('examResultDialog');if(dialog)dialog.remove();
  dialog=document.createElement('dialog');dialog.id='examResultDialog';dialog.style.cssText='border:4px solid #fff;border-radius:24px;padding:26px 30px 24px;max-width:590px;width:calc(100% - 36px);background:#fffdf7;text-align:center;color:#214c70;box-shadow:0 14px 45px #12395c55;';
- const title=document.createElement('h2');title.textContent=result.result==='clear'?'検定終了':'時間切れ';title.style.cssText='margin:0 0 20px;text-align:center;font-size:26px;color:#164f88;';
+ const title=document.createElement('h2');title.textContent=result.result==='clear'?'検定終了':result.result==='timeUp'?'時間切れ':'チャレンジ終了！';title.style.cssText='margin:0 0 20px;text-align:center;font-size:26px;color:#164f88;';
  const isClear=result.result==='clear';
  const elapsed=nonNegativeNumber(stats.elapsedTime);
  const elapsedTenths=Math.floor(elapsed/100);
@@ -3216,7 +3219,7 @@ function examShowResult(result,saved,stats={}){
  const review=document.createElement('button');review.textContent='結果を見る';review.style.cssText='width:100%;height:52px;border:0;border-radius:12px;background:linear-gradient(135deg,#278fd0,#1767a8);color:#fff;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 4px 0 #124e7d;';review.addEventListener('click',()=>{dialog.close();dialog.remove();examShowReview(result,{type:'result',saved,stats});});
  const retryExam=document.createElement('button');retryExam.textContent='再挑戦する';retryExam.style.cssText='width:100%;height:52px;border:0;border-radius:12px;background:linear-gradient(135deg,#f5b84e,#e58c27);color:#fff;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 4px 0 #b66b20;';retryExam.addEventListener('click',()=>{dialog.close();dialog.remove();startMaterialExam();});
  const finish=document.createElement('button');finish.textContent='終了する';finish.style.cssText='width:100%;height:52px;border:2px solid #a9cbe2;border-radius:12px;background:#eaf3fa;color:#214c70;font-size:16px;font-weight:800;cursor:pointer;';finish.addEventListener('click',()=>{dialog.close();dialog.remove();showView('start');});
- actions.append(review,retryExam,finish);dialog.append(title,summary);
+ actions.append(review,retryExam,finish);dialog.append(title);if(['rowTimeoutLimit','mistakeLimit'].includes(result.result)){const message=document.createElement('p');message.style.whiteSpace='pre-line';message.textContent=(result.result==='rowTimeoutLimit'?'30秒の時間切れが2回になったよ。':'ミスが5回になったよ。')+'\nさらに力をつけて、また挑戦しよう！';dialog.append(message);}dialog.append(summary);
  if(!saved){const warning=document.createElement('p');warning.style.cssText='color:#b42318;font-weight:700;text-align:center;';warning.textContent='記録を保存できませんでした。再保存できます。';const retry=document.createElement('button');retry.textContent='再保存';retry.className='action primary-action';retry.addEventListener('click',()=>{if(examRuntime.saveRetryUsed)return;examRuntime.saveRetryUsed=true;const ok=saveExamData(examRuntime.lastSummary,examRuntime.lastResult);warning.textContent=ok?'保存しました。':'再保存に失敗しました。';retry.disabled=true;});dialog.append(warning,retry);}
  dialog.append(actions);document.body.append(dialog);dialog.addEventListener('cancel',e=>e.preventDefault());dialog.showModal();
 }
@@ -3234,8 +3237,8 @@ function renderExamReviewQuestion(){
  typesetMathIn([qf]);
  $('examElapsedDisplay').textContent='5:00';
  $('rowTimerDisplay').textContent='30.0';
- $('derivationHintHeading').textContent='解答結果';
- $('derivationHintBody').textContent='本人の解答と正解を確認しよう。';
+ $('derivationHintHeading').textContent='検定の振り返り';
+ $('derivationHintBody').textContent='自分の解き方を振り返ろう。';
  $('derivationHintFormula').textContent='';
  const notebook=$('derivationNotebook');notebook.replaceChildren();
  const list=document.createElement('div');list.className='review-answer-list';
@@ -3290,8 +3293,8 @@ function exitExamReview(){
   showView('practice','exam');
   screen.querySelector('.question-label').textContent='第 - 問／全 10 問';
   screen.querySelector('.question-formula').textContent='';
-  $('derivationHintHeading').textContent='検定に挑戦';
-  $('derivationHintBody').textContent='全10問に挑戦しよう。制限時間は5分です。「開始」を押すと検定が始まります。';
+  $('derivationHintHeading').textContent='今のキミの実力は？';
+  $('derivationHintBody').textContent='5分間のチャレンジ！\n今のキミの力を試してみよう。';
   $('derivationHintFormula').textContent='';
   typesetMathIn([$('derivationHintBody'),$('derivationHintFormula')]);
  }else showView('start');
@@ -3330,8 +3333,8 @@ document.querySelector('[data-menu="検定に挑戦"]').addEventListener('click'
  if(!SUPPORTS_MATERIAL_EXAM)return;
  $('practiceScreen').querySelector('.question-label').textContent='第 - 問／全 10 問';
  $('practiceScreen').querySelector('.question-formula').textContent='';
- $('derivationHintHeading').textContent='検定に挑戦';
- $('derivationHintBody').textContent='全10問に挑戦しよう。制限時間は5分です。「開始」を押すと検定が始まります。';
+ $('derivationHintHeading').textContent='今のキミの実力は？';
+ $('derivationHintBody').textContent='5分間のチャレンジ！\n今のキミの力を試してみよう。';
  $('derivationHintFormula').textContent='';
  typesetMathIn([$('derivationHintBody'),$('derivationHintFormula')]);
 });
