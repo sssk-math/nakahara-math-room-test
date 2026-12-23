@@ -1610,7 +1610,7 @@ height: 46px;
     <div class="record-actions"><button class="record-result-button" id="recordLatestResult" type="button" disabled>直近の検定結果を見る</button><button class="record-back-button" id="recordBack" type="button">戻る</button></div>
   </section><footer class="app-footer">©中原先生の数学部屋</footer>
 </section>
-<div class="shade" id="registration"><section class="panel" role="dialog" aria-modal="true" aria-labelledby="regTitle"><h1 id="regTitle">数学LABのメンバーになろう！</h1><p class="hint" id="regDescription">数学LABに君の情報を登録しよう！</p>
+<div class="shade" id="registration" style="display:none"><section class="panel" role="dialog" aria-modal="true" aria-labelledby="regTitle"><h1 id="regTitle">数学LABのメンバーになろう！</h1><p class="hint" id="regDescription">数学LABに君の情報を登録しよう！</p>
 <form id="regForm"><div class="field"><label for="studentNo">メンバーID（必須）</label><input id="studentNo" inputmode="numeric" maxlength="4" pattern="(?:[1-3][1-5](?:0[1-9]|[12][0-9]|3[0-5])|9999)" placeholder="例：1年2組34番→「1234」と入力" required><p class="hint">学年：1～3、組：1～5、番号：01～35。</p></div>
 <div class="field"><label for="nickname">メンバー名（任意）</label><input id="nickname" maxlength="20" placeholder="例：ピタゴラ"><p class="hint" id="nicknameHint"></p></div><button class="primary" type="submit">登録して始める</button><div class="error" id="error"></div><p class="hint"></p></form></section></div>
 <div class="shade" id="settingsScreen" style="display:none"><section class="settings-panel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
@@ -1678,7 +1678,7 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.5.19'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.5.20'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
