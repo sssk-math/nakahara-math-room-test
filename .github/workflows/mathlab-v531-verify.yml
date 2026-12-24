@@ -1,0 +1,138 @@
+name: MathLAB ver.5.31 browser verification
+
+# Temporary verification branch only; no main/PR or manual dispatch trigger.
+on:
+  push:
+    branches:
+      - 'verify/mathlab-common-v531'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: ${{ matrix.suite }}
+    if: github.ref == 'refs/heads/verify/mathlab-common-v531'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        suite:
+          - T08-input-notebook
+          - T14-access
+          - regression
+    env:
+      BASE_URL: http://127.0.0.1:4173
+      MATHLAB_BASE_URL: http://127.0.0.1:4173
+      MATHLAB_ARTIFACT_DIR: artifacts/mathlab-v531
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out verification branch commit
+        uses: actions/checkout@v4
+
+      - name: Prepare diagnostic artifacts
+        run: |
+          mkdir -p "$MATHLAB_ARTIFACT_DIR"
+          {
+            echo "suite=${{ matrix.suite }}"
+            echo "ref=$GITHUB_REF"
+            echo "sha=$(git rev-parse HEAD)"
+            echo "runner=$RUNNER_OS"
+          } > "$MATHLAB_ARTIFACT_DIR/metadata.txt"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install Playwright and Chromium
+        run: |
+          node --version | tee "$MATHLAB_ARTIFACT_DIR/node-version.txt"
+          npm install --no-save --package-lock=false playwright 2>&1 | tee "$MATHLAB_ARTIFACT_DIR/npm-install.log"
+          npx playwright --version | tee "$MATHLAB_ARTIFACT_DIR/playwright-version.txt"
+          npx playwright install --with-deps chromium 2>&1 | tee "$MATHLAB_ARTIFACT_DIR/chromium-install.log"
+
+      - name: Build learning pages for old regression tests
+        if: matrix.suite == 'regression'
+        run: node scripts/build-pages.mjs 2>&1 | tee "$MATHLAB_ARTIFACT_DIR/build-pages.log"
+
+      - name: Start and verify local static server
+        id: server
+        run: |
+          python3 -u -m http.server 4173 --bind 127.0.0.1 > "$MATHLAB_ARTIFACT_DIR/server.log" 2>&1 &
+          echo $! > "$MATHLAB_ARTIFACT_DIR/server.pid"
+          ready=0
+          for i in $(seq 1 20); do
+            if curl -fsS "$BASE_URL/mathlab/index.html" >/dev/null &&
+               curl -fsS "$BASE_URL/mathlab/mathlab.html" >/dev/null; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [[ "$ready" -ne 1 ]]; then
+            echo "Static server did not become ready"
+            cat "$MATHLAB_ARTIFACT_DIR/server.log"
+            exit 1
+          fi
+
+      - name: Run all selected verification cases
+        env:
+          TEST_SUITE: ${{ matrix.suite }}
+        run: |
+          failed=0
+          run_case() {
+            local test_path="$1"
+            local test_name
+            test_name="$(basename "$test_path" .mjs)"
+            echo "::group::$test_name"
+            if node "$test_path" 2>&1 | tee "$MATHLAB_ARTIFACT_DIR/$test_name.log"; then
+              printf 'PASS %s\n' "$test_path" | tee -a "$MATHLAB_ARTIFACT_DIR/results.txt"
+            else
+              local statuses=("${PIPESTATUS[@]}")
+              printf 'FAIL %s node_exit=%s tee_exit=%s\n' "$test_path" "${statuses[0]:-unknown}" "${statuses[1]:-unknown}" | tee -a "$MATHLAB_ARTIFACT_DIR/results.txt"
+              failed=1
+            fi
+            echo "::endgroup::"
+          }
+          case "$TEST_SUITE" in
+            T08-input-notebook)
+              run_case tests/mathlab-v531-t08.mjs
+              ;;
+            T14-access)
+              run_case tests/mathlab-access-unit.mjs
+              run_case tests/mathlab-access-browser.mjs
+              run_case tests/mathlab-v531-t14-extra.mjs
+              ;;
+            regression)
+              run_case tests/browser-smoke.mjs
+              run_case tests/mathlab-v531-regression.mjs
+              ;;
+            *)
+              echo "Unexpected suite: $TEST_SUITE" >&2
+              exit 1
+              ;;
+          esac
+          exit "$failed"
+
+      - name: Stop local server
+        if: always()
+        run: |
+          if [[ -f "$MATHLAB_ARTIFACT_DIR/server.pid" ]]; then
+            kill "$(cat "$MATHLAB_ARTIFACT_DIR/server.pid")" 2>/dev/null || true
+          fi
+
+      - name: Upload verification diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mathlab-v531-${{ matrix.suite }}-${{ github.run_attempt }}
+          path: |
+            artifacts/mathlab-v531/
+            test-results/
+            playwright-report/
+          if-no-files-found: warn
+          retention-days: 14
