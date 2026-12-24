@@ -223,13 +223,12 @@ try {
           intermediate: window.MathLabMaterial.getIntermediateExpression(question)
         };
       });
-      await page.locator("#stepControlButton").click();
       await typeMathLabText(page, firstQuestion.intermediate);
       await page.locator("#judgeDerivationButton").click();
-      await page.waitForFunction(() => document.getElementById("derivationHintHeading")?.textContent.includes("途中式は正解"));
+      await page.waitForFunction(() => document.getElementById("derivationHintHeading")?.textContent === "いいね！");
       await typeMathLabText(page, firstQuestion.answer);
       await page.locator("#judgeDerivationButton").click();
-      await page.waitForFunction(() => document.getElementById("derivationHintHeading")?.textContent === "正解！");
+      await page.waitForFunction(() => document.getElementById("derivationHintHeading")?.textContent === "ノーミスクリア！★を獲得！");
       const savedAfterAnswer = await page.evaluate(() => {
         const data = JSON.parse(localStorage.getItem("mathlab_test_112101"));
         const round = data.round.currentRound;
@@ -298,11 +297,10 @@ try {
         }
 
         // 各問題で途中式を正解させてから、最終解答を判定する。
-        await page.locator("#stepControlButton").click();
         await typeMathLabText(page, questions[index].intermediate);
         await page.locator("#judgeDerivationButton").click();
         await page.waitForFunction(() =>
-          document.getElementById("derivationHintHeading")?.textContent.includes("途中式は正解")
+          document.getElementById("derivationHintHeading")?.textContent === "いいね！"
         );
 
         await typeMathLabText(page, questions[index].answer);
@@ -409,43 +407,30 @@ try {
 
       for (let index = 0; index < examQuestions.length; index++) {
         if (index === 0) {
-          // 最初の問題で2回誤答し、じっくりタイムへ移行することを確認する。
-          await page.locator("#answerEditor").focus();
-          await page.keyboard.type("999999");
+          // 新仕様ではミスごとにLPを1つ消費し、検定中の途中式は強制しない。
+          for (const [wrong, remaining] of [["999999", 4], ["888888", 3]]) {
+            await typeMathLabText(page, wrong);
+            await page.locator("#judgeDerivationButton").click();
+            await page.waitForFunction(() =>
+              document.getElementById("derivationHintHeading")?.textContent === "違うみたいだよ。よく考えて。"
+            );
+            assert.equal(await page.locator("#examLP").getAttribute("aria-label"), `LP 残り${remaining}`,
+              "誤答1回ごとにLPが1つ減ること");
+            assert.equal(await page.locator("#examTP").getAttribute("aria-label"), "TP 残り2",
+              "誤答だけではTPが減らないこと");
+            await page.locator("#backControlButton").click();
+          }
+        }
+        // 誤答後も最終解答を直接入力可能。第2問で自発的な途中式の判定も確認する。
+        if (index === 1) {
+          await typeMathLabText(page, examQuestions[index].intermediate);
           await page.locator("#judgeDerivationButton").click();
           await page.waitForFunction(() =>
-            document.getElementById("derivationHintHeading")?.textContent.includes("もう一度考えよう")
-          );
-          await page.locator("#answerEditor").focus();
-          await page.keyboard.press("Control+A");
-          await page.keyboard.press("Backspace");
-          await page.keyboard.type("888888");
-          await page.locator("#judgeDerivationButton").click();
-          await page.waitForFunction(() =>
-            document.getElementById("derivationHintHeading")?.textContent.includes("途中式を入力")
-          );
-          await page.waitForFunction(() =>
-            document.getElementById("rowTimerDisplay")?.textContent.includes("じっくりタイム")
+            document.getElementById("derivationHintHeading")?.textContent === "いいね！"
           );
         }
 
-        // 2回誤答して途中式モードに入った第1問だけ途中式を入力する。
-        // 第2問以降は途中式モードではないため、最終解答を直接入力する。
-        if (index === 0) {
-          await page.locator("#answerEditor").focus();
-          await page.keyboard.press("Control+A");
-          await page.keyboard.press("Backspace");
-          await page.keyboard.type(examQuestions[index].intermediate);
-          await page.locator("#judgeDerivationButton").click();
-          await page.waitForFunction(() =>
-            document.getElementById("derivationHintHeading")?.textContent.includes("途中式は正解")
-          );
-        }
-
-        await page.locator("#answerEditor").focus();
-        await page.keyboard.press("Control+A");
-        await page.keyboard.press("Backspace");
-        await page.keyboard.type(examQuestions[index].answer);
+        await typeMathLabText(page, examQuestions[index].answer);
         await page.locator("#judgeDerivationButton").click();
 
         if (index < examQuestions.length - 1) {
@@ -678,16 +663,15 @@ try {
       assert.ok(firstQuestion.expression, "112102: 問題式が表示用データから生成されること");
       assert.ok(firstQuestion.intermediate, "112102: 途中式が生成されること");
 
-      await page.locator("#stepControlButton").click();
       await typeMathLabText(page, firstQuestion.intermediate);
       await page.locator("#judgeDerivationButton").click();
       await page.waitForFunction(() =>
-        document.getElementById("derivationHintHeading")?.textContent.includes("途中式は正解")
+        document.getElementById("derivationHintHeading")?.textContent === "いいね！"
       );
       await typeMathLabText(page, firstQuestion.answer);
       await page.locator("#judgeDerivationButton").click();
       await page.waitForFunction(() =>
-        document.getElementById("derivationHintHeading")?.textContent === "正解！"
+        document.getElementById("derivationHintHeading")?.textContent === "ノーミスクリア！★を獲得！"
       );
 
       const saved = await page.evaluate(() => {
