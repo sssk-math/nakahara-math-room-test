@@ -179,7 +179,7 @@ try {
       localStorage.setItem("mathlab_nickname", "テストメンバー");
     });
     try {
-      const response = await page.goto(`${baseUrl}/mathlab.html?material=112101`, { waitUntil: "domcontentloaded" });
+      const response = await page.goto(`${baseUrl}/mathlab/mathlab.html?material=112101`, { waitUntil: "domcontentloaded" });
       assert.equal(response?.status(), 200, "112101: MathLABページがHTTP 200で開くこと");
       await page.locator("#appTitle").waitFor({ state: "visible" });
       await page.waitForFunction(() =>
@@ -270,7 +270,7 @@ try {
       localStorage.setItem("mathlab_nickname", "テストメンバー");
     });
     try {
-      const response = await page.goto(`${baseUrl}/mathlab.html?material=112101`, { waitUntil: "domcontentloaded" });
+      const response = await page.goto(`${baseUrl}/mathlab/mathlab.html?material=112101`, { waitUntil: "domcontentloaded" });
       assert.equal(response?.status(), 200, "112101: ステージ移行テストのページがHTTP 200で開くこと");
       await page.locator("#appTitle").waitFor({ state: "visible" });
       await page.locator('[data-menu="問題演習"]').click();
@@ -365,7 +365,7 @@ try {
       localStorage.setItem("mathlab_nickname", "検定テスト");
     });
     try {
-      await page.goto(`${baseUrl}/mathlab.html?material=112101`, { waitUntil: "domcontentloaded" });
+      await page.goto(`${baseUrl}/mathlab/mathlab.html?material=112101`, { waitUntil: "domcontentloaded" });
       await page.locator("#appTitle").waitFor({ state: "visible" });
       await page.waitForFunction(() => window.MathLabMaterial?.materialId === "112101");
       await page.evaluate(() => {
@@ -515,7 +515,7 @@ try {
       localStorage.setItem("mathlab_nickname", "中断テスト");
     });
     try {
-      await page.goto(`${baseUrl}/mathlab.html?material=112101`, { waitUntil: "domcontentloaded" });
+      await page.goto(`${baseUrl}/mathlab/mathlab.html?material=112101`, { waitUntil: "domcontentloaded" });
       await page.locator("#appTitle").waitFor({ state: "visible" });
       await page.locator('[data-menu="検定に挑戦"]').click();
       const before = await page.evaluate(() => {
@@ -562,7 +562,7 @@ try {
     });
     try {
       await page.clock.install();
-      await page.goto(`${baseUrl}/mathlab.html?material=112101`, { waitUntil: "domcontentloaded" });
+      await page.goto(`${baseUrl}/mathlab/mathlab.html?material=112101`, { waitUntil: "domcontentloaded" });
       await page.locator("#appTitle").waitFor({ state: "visible" });
       await page.locator('[data-menu="検定に挑戦"]').click();
       await page.locator("#judgeDerivationButton").click();
@@ -609,7 +609,7 @@ try {
       }
     });
     try {
-      const response = await page.goto(`${baseUrl}/mathlab.html?material=112102`, { waitUntil: "domcontentloaded" });
+      const response = await page.goto(`${baseUrl}/mathlab/mathlab.html?material=112102`, { waitUntil: "domcontentloaded" });
       assert.equal(response?.status(), 200, "112102: MathLABページがHTTP 200で開くこと");
       await page.locator("#appTitle").waitFor({ state: "visible" });
       await page.waitForFunction(() =>
