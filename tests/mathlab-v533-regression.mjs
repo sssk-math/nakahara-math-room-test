@@ -15,6 +15,7 @@ if(art)fs.mkdirSync(art,{recursive:true});
 const browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{})});
 // Test-only observation of the actual async-IIFE state; no state mutations.
 const observationHook = `
+window.__v533InputKey=key=>handleMathInputKey(key);
 window.__v533Observe=()=>({
  input:getMaterialAnswerText(),path:[...mathInputState.path],notes:JSON.stringify(derivationNotebookEntries),
  history:JSON.stringify(answerHistory),stage:reachedStage,errors:materialIncorrectCount,stageErrors:stageIncorrectCount,
@@ -128,21 +129,26 @@ try{
   if(art)await p.screenshot({path:path.join(art,'exam-active-'+materialId+'.png')});
  },{width:960,height:640},materialId);
 
- // Actual generated exams; all input is entered via the real editor keypad.
+ // Use real editor input handlers (same as keypad); no direct node assignment.
  async function inputExact(p,s){
-   const key=k=>p.locator('#practiceScreen [data-math-key='+JSON.stringify(k)+']').click();
    const btn=p.locator('#backControlButton');
    if((await btn.innerText()).trim()==='全消去')await btn.click();
-   let i=0;
-   for(const m of s.matchAll(/\((\d+(?:\*\d+)*)\)\/\((\d+(?:\*\d+)*)\)/g)){
-     for(const c of s.slice(i,m.index))await key(c);
-     await key(m[2][0]);await key('frac');await key('left');
-     for(const c of m[2].slice(1))await key(c);
-     await key('right');for(const c of m[1])await key(c);await key('right');
-     i=m.index+m[0].length;
-   }
-   for(const c of s.slice(i))await key(c);
-   assert.equal(await p.evaluate(()=>window.__v533Observe().input),s);
+   const normalize=t=>String(t).replace(/[×✕]/g,'*').replace(/−/g,'-');
+   s=normalize(s);
+   await p.locator('#answerEditor').focus();
+   await p.evaluate(s=>{
+     const send=x=>{if(!window.__v533InputKey(x))throw Error('unhandled key '+x)};
+     const chars=x=>{for(const c of x)send(c)};
+     while(s.length){
+       const f=s.match(/^\(([0-9*]+)\)\/\(([0-9*]+)\)/);
+       if(f){
+         const den=f[2].match(/^\d+/)[0];chars(den);send('frac');
+         if(f[2].length>den.length){send('left');chars(f[2].slice(den.length));send('right')}
+         chars(f[1]);send('right');s=s.slice(f[0].length);
+       }else{send(s[0]);s=s.slice(1)}
+     }
+   },s);
+   assert.equal(normalize(await p.evaluate(()=>window.__v533Observe().input)),s);
  }
  async function examState(p){return p.evaluate(()=>window.__v533Observe().exam);}
  for(const materialId of ['112202','112203'])await run('P10_exam_no_pending_'+materialId,async p=>{

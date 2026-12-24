@@ -97,7 +97,8 @@ async function open(id,round,selector){
     for(let i=0;i<q.num.length;i++)for(let j=0;j<q.den.length;j++)for(let d=2;d<=Math.min(q.num[i],q.den[j]);d++)if(q.num[i]%d===0&&q.den[j]%d===0){
      const n=q.num.slice(),m=q.den.slice();n[i]/=d;m[j]/=d;
      const s=(q.sign<0?'-':'')+'('+n.join('*')+')/('+m.join('*')+')';
-     if(s!==q.answer&&a.judgeInput({...ctx(q),input:s}).result==='pending')return s;
+     const verdict=a.judgeInput({...ctx(q),input:s});
+     if(s!==q.answer&&(verdict.result==='pending'||verdict.result==='intermediate'&&verdict.stage===4))return s;
     }
     return null;
    }
@@ -108,7 +109,7 @@ async function open(id,round,selector){
    const pick=choices.find(x=>(!['pending1','pending2','cancel'].includes(selector)||x.i>0)&&(selector==='pending1'?x.q.steps?.length===1&&x.normalFinal==='pending':
       selector==='pending2'?x.q.steps?.length===2&&x.normalFinal==='pending':
       selector==='cancel'?x.cancel&&x.normalFinal==='pending':
-      selector==='forced'?Number.isInteger(x.target)&&!!x.forcedStep:
+      selector==='forced'?Number.isInteger(x.target)&&!!x.forcedStep&&(a.materialId!=='112203'||round===1||!!x.cancel)&&(a.materialId!=='112202'||round!==2||x.q.steps.length>=2):
       selector==='direct'?x.normalFinal==='correct':true));
    if(!pick)throw Error('actual generated question unavailable '+selector);
    const data=window.__pendingTest.load(),progress={};
@@ -190,7 +191,28 @@ try{
    z=await submit(p,'888888');assert.equal(z.wrong,2);assert.equal(z.force,f.target);
    const force=z.force;z=await pendingSubmit(p,f.final);assert.equal(z.force,force);assert.equal(z.wrong,2);
    const repeated=await pendingSubmit(p,f.final);assert.equal(repeated.force,force);assert.equal(repeated.wrong,2);
+   // A mathematically valid later intermediate is pending, not merely
+   // a blocked final answer. Verify both adapter-owned and common lock paths.
+   if(id==='112202'&&round===2){
+     assert.equal(force,1);assert.ok(f.q.steps.length>=2);
+     const later=f.q.steps[1][0],verdict=await p.evaluate(s=>window.MathLabMaterial.judgeInput(window.__pendingTest.context(s)),later);
+     assert.deepEqual(verdict,{result:'pending',stage:null});
+     const q=await pendingSubmit(p,later);assert.equal(q.force,1);assert.equal(q.wrong,2);
+   }
+   if(id==='112203'&&round>1){
+     assert.equal(force,3);assert.ok(f.cancel);
+     const verdict=await p.evaluate(s=>window.MathLabMaterial.judgeInput(window.__pendingTest.context(s)),f.cancel);
+     assert.deepEqual(verdict,{result:'intermediate',stage:4});
+     const q=await pendingSubmit(p,f.cancel);assert.equal(q.force,3);assert.equal(q.wrong,2);
+   }
    z=await submit(p,'777777');assert.equal(z.wrong,3);assert.equal(z.force,force);assert.notEqual(z.heading,pendingHeading);
+   if(id==='112203'){
+     for(let i=0;i<2;i++){
+       const earlier=f.q.steps[i][0];z=await submit(p,earlier);
+       assert.equal(z.history.at(-1).result,'intermediate');assert.equal(z.history.at(-1).stage,i+1);
+       assert.equal(z.force,force);assert.equal(z.stage,i+1);assert.equal(z.stageWrong,3);assert.equal(z.wrong,3);
+     }
+   }
    z=await submit(p,f.forcedStep);assert.equal(z.force,null);assert.equal(z.stage,force);
    assert.equal(z.stageWrong,0);assert.equal(z.wrong,3);
    if(id==='112202')for(let i=force;i<f.q.steps.length;i++)await submit(p,f.q.steps[i][0]);
