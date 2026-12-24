@@ -1661,7 +1661,7 @@ height: 46px;
 </div>
 
 </main></div>
-<div id="directAccess" class="shade" style="position:fixed;display:none;z-index:10000"><section class="panel" style="max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);overflow:auto;padding:22px 30px" role="dialog" aria-modal="true" aria-labelledby="directAccessTitle"><h1 id="directAccessTitle">入室条件</h1><p id="directAccessMessage"></p><div id="directAccessDetails"></div><button class="primary" id="directAccessClose" type="button">閉じる</button></section></div>
+<div id="directAccess" class="shade" style="position:fixed;display:none;z-index:10000"><section class="panel" style="box-sizing:border-box;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);overflow:hidden;padding:22px 30px;display:flex;flex-direction:column" role="dialog" aria-modal="true" aria-labelledby="directAccessTitle"><h1 id="directAccessTitle" style="flex:none">入室条件</h1><p id="directAccessMessage" style="flex:none"></p><div id="directAccessDetails" style="min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;flex:0 1 auto"></div><button class="primary" id="directAccessClose" style="flex:none" type="button">閉じる</button></section></div>
 <script src="./mathlab_access.js?v=1.00"></script>
 <script>
 (async()=>{
@@ -1682,7 +1682,7 @@ let materialConfig=null;
 if(materialId!=='000000'){
   await new Promise((resolve,reject)=>{
     const script=document.createElement('script');
-    script.src='./'+materialId+'_mathlab.js?v=5.28';
+    script.src='./'+materialId+'_mathlab.js?v=5.29';
     script.onload=resolve;
     script.onerror=()=>reject(new Error('教材JSを読み込めません: '+script.src));
     document.head.appendChild(script);
@@ -1693,7 +1693,7 @@ if(materialId!=='000000'){
   }
 }
 if(!await verifyDirectAccess())return;
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.5.28'};
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.5.29'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
