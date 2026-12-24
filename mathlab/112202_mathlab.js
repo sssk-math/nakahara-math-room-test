@@ -32,14 +32,38 @@ if(id>=6&&id<=8){const raw=(negative?'-':'')+'('+Math.abs(an)+')/('+Math.abs(bn)
 if(id>=13){const inv=plain(Math.sign(bn)*bd,Math.abs(bn));const first=plain(an,ad)+'*'+(bn<0?wrap(inv):inv);steps.push([first]);const num=Math.abs(an)+'*'+bd,den=ad===1?String(Math.abs(bn)):ad+'*'+Math.abs(bn);const product='('+num+')/('+den+')';steps.push(negative?['-'+product]:['+'+product,product]);}
 return {patternId:id,expression,answer:plain(...ans),steps,numbers:[Math.abs(an),ad,Math.abs(bn),bd],unit:bn===-1&&bd===1,cancel:id>=13?Number(gcd(an,bn)>1)+Number(gcd(bd,ad)>1):0};}
 function state(){return {used:new Set(),current:new Set(),freq:new Map(),unit:0};}
-function choose(id,round,r,s,exam,target){let best=null,cost=Infinity;for(let i=0;i<800;i++){const q=candidate(id,round,r,exam);if(!q||q.unit&&s.unit)continue;const score=(s.current.has(q.expression)?1e9:0)+(target!==undefined&&q.cancel!==target?1e8:0)+(s.used.has(q.expression)?1e6:0)+(q.unit?10:0)+q.numbers.reduce((n,v)=>n+(s.freq.get(v)||0),0);if(score<cost){best=q;cost=score;}}if(!best)throw Error('候補なし:'+id);s.current.add(best.expression);s.used.add(best.expression);if(best.unit)s.unit++;for(const v of best.numbers)s.freq.set(v,(s.freq.get(v)||0)+1);return best;}
+function choose(id,round,r,s,exam,target){let best=null,cost=Infinity;for(let i=0;i<800;i++){const q=candidate(id,round,r,exam);if(!q||q.unit&&s.unit||exam&&s.current.has(q.expression))continue;const score=(s.current.has(q.expression)?1e9:0)+(target!==undefined&&q.cancel!==target?1e8:0)+(s.used.has(q.expression)?1e6:0)+(q.unit?10:0)+q.numbers.reduce((n,v)=>n+(s.freq.get(v)||0),0);if(score<cost){best=q;cost=score;}}if(!best)throw Error('候補なし:'+id);s.current.add(best.expression);s.used.add(best.expression);if(best.unit)s.unit++;for(const v of best.numbers)s.freq.set(v,(s.freq.get(v)||0)+1);return best;}
 function build(seq,n,r,s,exam=false){s.current=new Set();s.unit=0;const questions={},questionOrder=[];const targets=new Map();if(!exam&&[2,4,5].includes(n)){const eligible=seq.map((id,i)=>({id,i})).filter(x=>x.id>=13);const total=eligible.length;const ratios=n===2?[.4,.2]:n===4?[.2,.3]:[.1,.4];const two=shuffle(eligible.filter(x=>x.id>=20),r).slice(0,Math.min(Math.round(total*ratios[1]),eligible.filter(x=>x.id>=20).length));two.forEach(x=>targets.set(x.i,2));const rest=shuffle(eligible.filter(x=>!targets.has(x.i)),r);rest.forEach((x,i)=>targets.set(x.i,i<Math.round(total*ratios[0])?0:1));}seq.forEach((id,i)=>{const key=(exam?'e':'q')+String(i+1).padStart(3,'0');questions[key]=choose(id,n,r,s,exam,targets.get(i));questionOrder.push(key);});return {questions,questionOrder};}
 function generateRound({roundNumber}={}){if(!Number.isInteger(roundNumber)||roundNumber<1||roundNumber>5)throw Error('roundNumber');let s=state(),result;for(let n=1;n<=roundNumber;n++)result=build(sequence(n,rngFor(n,'order')),n,rngFor(n,'numbers'),s);return {generationVersion,problemSetId,roundNumber,...result};}
-function generateExam(){const r=Math.random,pick=g=>g[Math.floor(r()*g.length)];return build([...shuffle([pick(ids(0,2)),pick(B)],r),pick([9,10]),pick([11,12]),...shuffle([pick(D),pick(D),pick(E),pick(E),pick(F),pick(F)],r)],1,r,state(),true);}
+function generateExam({previousExam,previousQuestionIds,roundNumber}={}){const r=Math.random,pick=g=>g[Math.floor(r()*g.length)];return build([...shuffle([pick(ids(0,2)),pick(B)],r),pick([9,10]),pick([11,12]),...shuffle([pick(D),pick(D),pick(E),pick(E),pick(F),pick(F)],r)],1,r,state(),true);}
 function normalize(s){return String(s??'').normalize('NFKC').replace(/[×]/g,'*').replace(/−/g,'-').replace(/\s/g,'');}
-function progress(q,steps){let p=0;for(const s of steps){let i=q.steps.findIndex((v,i)=>i>=p&&v.includes(normalize(s)));if(i<0)return -1;p=i+1;}return p;}
-function judgeInput({question:q,input,acceptedSteps=[],roundNumber,mode}={}){if(!q)return 'incorrect';const s=normalize(input),p=progress(q,acceptedSteps),required=mode!=='exam'&&roundNumber<=2;if(p<0)return 'incorrect';if(s===q.answer&&(!required||p===q.steps.length))return 'correct';const i=q.steps.findIndex((v,i)=>i>=p&&(!required||i===p)&&v.includes(s));return i>=0?'intermediate':'incorrect';}
-function hasRemainingIntermediate({question:q,acceptedSteps=[]}={}){return !!q&&progress(q,acceptedSteps)>=0&&progress(q,acceptedSteps)<q.steps.length;}
-function hint(q,steps=[]){if(!q)return '';if(q.patternId<=5)return '同符号なら正、異符号なら負になるよ。';if(q.patternId<=8)return '割られる数を分子、割る数を分母にしよう。';if(q.patternId<=12)return '分子と分母を入れ替えよう。符号はそのまま。';return progress(q,steps)===0?'割る数を逆数にして、乗法に直そう。':'符号を決めて、分子どうし、分母どうしをかけよう。';}
-root.MathLabMaterial={learningStageEnd:2,learningClearRate:0.8,prerequisiteMaterials:["112201"],materialId,materialName,materialType:'calculation',generationVersion,problemSetId,supportsExam:true,supportsStageNavigation:true,allowedInputKeys:[...'0123456789+-*()','frac','left','right'],generateRound,generateExam,isCompatibleRound:r=>!!r&&r.generationVersion===generationVersion&&r.problemSetId===problemSetId,getQuestionLabel:q=>q?.expression||'',judgeInput,hasRemainingIntermediate,checkAnswer:(q,s)=>!!q&&normalize(s)===q.answer,getIntermediateExpression:q=>q?.steps?.[0]?.[0]||'',checkIntermediateExpression:(q,s)=>judgeInput({question:q,input:s})==='intermediate',getQuestionHint:(q,n,steps=[],mode)=>n>0&&mode!=='exam'?hint(q,steps):'',getIntermediateExpressionHint:hint};
+// Common judgment interface: logical stages are the material's existing ordered step list.
+const verdict=(result,stage=null)=>({result,stage});
+function reached(ctx){
+ if(Number.isInteger(ctx.reachedStage))return ctx.reachedStage;
+ let p=0;
+ for(const x of ctx.acceptedStageSteps||[]){if(Number.isInteger(x.stage))p=Math.max(p,x.stage);}
+ if(!p)for(const x of ctx.acceptedSteps||[]){const i=ctx.question.steps.findIndex(v=>v.includes(normalize(x)));if(i>=0)p=Math.max(p,i+1);}
+ return p;
+}
+function judgeInput(ctx={}){
+ const q=ctx.question;if(!q)return verdict('incorrect');
+ const s=normalize(ctx.input),p=reached(ctx),required=ctx.mode!=='exam'&&ctx.roundNumber<=2;
+ if(s===q.answer&&(!required||p>=q.steps.length))return verdict('correct',q.steps.length+1);
+ for(let i=0;i<q.steps.length;i++){
+  const stage=i+1;
+  if(!q.steps[i].includes(s))continue;
+  // The common engine owns the target lock; a mathematically correct earlier
+  // stage may be recorded during forced transfer, without reducing reachedStage.
+  if(ctx.forceTarget!==null&&ctx.forceTarget!==undefined&&stage<=p)return verdict('intermediate',stage);
+  if(stage>p&&(!required||stage===p+1))return verdict('intermediate',stage);
+ }
+ return verdict('incorrect');
+}
+function getForcedStage(ctx={}){const q=ctx.question;if(!q||ctx.mode==='exam')return 'final';const p=reached(ctx);return p<q.steps.length?p+1:'final';}
+function hint(ctx={}){const q=ctx.question;if(!q)return '';if(q.patternId<=5)return '同符号なら正、異符号なら負になるよ。';if(q.patternId<=8)return '割られる数を分子、割る数を分母にしよう。';if(q.patternId<=12)return '分子と分母を入れ替えよう。符号はそのまま。';return reached(ctx)===0?'割る数を逆数にして、乗法に直そう。':'符号を決めて、分子どうし、分母どうしをかけよう。';}
+function getNormalHint(ctx={}){return ctx.mode!=='exam'&&(ctx.roundNumber||1)<=2?hint(ctx):'';}
+function getForcedHint(ctx={}){if(ctx.mode==='exam')return '';if(ctx.forceTarget==='final'||getForcedStage(ctx)==='final')return '答えをもう一度入力しよう。';return hint(ctx);}
+function getQuestionIdentity(q){return typeof q?.expression==='string'?q.expression:'';}
+root.MathLabMaterial={learningStageEnd:2,learningClearRate:0.8,prerequisiteMaterials:["112201"],materialId,materialName,materialType:'calculation',generationVersion,problemSetId,supportsExam:true,supportsStageNavigation:true,allowedInputKeys:[...'0123456789+-*()','frac','left','right'],generateRound,generateExam,isCompatibleRound:r=>!!r&&r.generationVersion===generationVersion&&r.problemSetId===problemSetId,getQuestionLabel:q=>q?.expression||'',judgeInput,getForcedStage,getNormalHint,getForcedHint,getQuestionIdentity};
 })(window);
