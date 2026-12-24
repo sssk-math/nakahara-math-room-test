@@ -133,7 +133,7 @@ function judgeInput({question,input,acceptedSteps=[],roundNumber}={}) {
   if (acceptedSteps.length===0 && checkIntermediateExpression(question,input)) return 'intermediate';
   return 'incorrect';
 }
-root.MathLabMaterial={judgeInput,hasRemainingIntermediate,
+root.MathLabMaterial={learningStageEnd:1,learningClearRate:0.8,prerequisiteMaterials:["112101"],judgeInput,hasRemainingIntermediate,
  materialId:MATERIAL_ID,materialType:'calculation',materialName:MATERIAL_NAME,
  intermediateExpressionPrompt:'ひく数の符号を反対にして、かっこを外そう。',
  supportsExam:true,supportsStageNavigation:true,
