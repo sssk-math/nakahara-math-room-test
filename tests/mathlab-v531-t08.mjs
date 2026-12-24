@@ -106,10 +106,22 @@ for(const id of ids){
    fixture.c={...fixture.c,acceptedSteps:fixture.opts.slice(0,2),acceptedStageSteps:[{input:fixture.opts[0],stage:1},{input:fixture.opts[1],stage:2}],reachedStage:2,currentStage:3};fixture.target=3;fixture.targetText=fixture.opts[2];
   }
   const earlier=await page.evaluate(f=>{return f.opts.find(input=>{const v=window.__t08Probe({...f.c,input,forceTarget:f.target});return v.result==='intermediate'&&v.stage<f.target;});},fixture);
-  if(!earlier)na(14,'選択した教材の初期強制段階より前に有効な途中式なし');else await test(14,async()=>{const c=await submit(earlier);assert.equal(c.ctx.forceTarget,fixture.target);assert.ok(c.result.stage<fixture.target);await acceptedNote();});
+  if(!earlier&&id!=='112201')na(14,'選択した教材の初期強制段階より前に有効な途中式なし');else if(earlier)await test(14,async()=>{const c=await submit(earlier);assert.equal(c.ctx.forceTarget,fixture.target);assert.ok(c.result.stage<fixture.target);await acceptedNote();});
   // Test final rejection before unlocking (T16 logically precedes T15).
   await test(16,async()=>{const c=await submit(String(fixture.q.answer));assert.equal(c.ctx.forceTarget,fixture.target);await errorNote();});
   await test(15,async()=>{const c=await submit(fixture.targetText);assert.equal(c.ctx.forceTarget,fixture.target);assert.equal(c.result.stage,fixture.target);await acceptedNote();const d=await submit(wrong);assert.equal(d.ctx.forceTarget,null);assert.equal(d.ctx.stageIncorrectCount,0);});
+  if(id==='112201'&&!earlier)await test(14,async()=>{
+   // Independent positive-product case: after stage 1, the final answer is
+   // forced. The alternate valid stage-1 spelling must not unlock final.
+   await prepare();assert.ok(fixture.q.answer>0);
+   const positiveStep=fixture.q.terms.map(Math.abs).join('×'),alternate='+('+positiveStep+')';
+   const c=await submit(positiveStep);assert.equal(c.result.result,'intermediate');assert.equal(c.result.stage,1);await acceptedNote();
+   await submit(wrong);await submit(wrong);
+   const earlierResult=await submit(alternate);assert.equal(earlierResult.ctx.forceTarget,'final');assert.equal(earlierResult.ctx.reachedStage,1);assert.equal(earlierResult.result.result,'intermediate');assert.equal(earlierResult.result.stage,1);await acceptedNote();
+   const finalResult=await submit(String(fixture.q.answer));assert.equal(finalResult.ctx.forceTarget,'final');assert.equal(finalResult.result.result,'correct');await acceptedNote();assert.equal(await btn('step').innerText(),'次へ');
+   await page.screenshot({path:path.join(OUT,id+'-force-final-earlier-cleared.png')});
+   return 'stage 1別表記受理・強制最終維持・最終解答で解除';
+  });
   await test(17,async()=>{await prepare();const normal=await page.evaluate(f=>window.MathLabMaterial.getNormalHint(f.c),fixture);assert.ok(normal);assert.ok((await page.locator('#derivationHintBody').innerText()).includes(normal));await prepare(true);const d=await submit(wrong);const drillNormal=await page.evaluate(c=>window.MathLabMaterial.getNormalHint(c),d.ctx);const before=await page.locator('#derivationHintBody').innerText();if(drillNormal)assert.ok(!before.includes(drillNormal));await submit(wrong);const hint=await page.evaluate(f=>window.MathLabMaterial.getForcedHint({...f.c,forceTarget:f.target,stageIncorrectCount:2}),fixture);assert.ok(hint);assert.ok((await page.locator('#derivationHintBody').innerText()).includes(hint));});
   await test(18,async()=>{await prepare();for(let i=0;i<8;i++){const ctx=i===0?fixture.c:await page.evaluate(f=>{const c=window.__t08Calls.at(-1);return {...c.ctx,acceptedSteps:[...c.ctx.acceptedSteps,c.ctx.input],acceptedStageSteps:[...c.ctx.acceptedStageSteps,{input:c.ctx.input,stage:c.result.stage}],reachedStage:c.result.stage};},fixture);const final=await page.evaluate(c=>window.__t08Probe({...c,input:String(c.question.answer)}),ctx);if(final.result==='correct'){await submit(String(fixture.q.answer));break;}const step=await page.evaluate(({c,opts})=>opts.find(input=>window.__t08Probe({...c,input}).result==='intermediate'),{c:ctx,opts:fixture.opts});assert.ok(step);await submit(step);}
    assert.equal(await btn('step').innerText(),'次へ');await page.screenshot({path:path.join(OUT,id+'-cleared.png')});await page.keyboard.press('Enter');assert.match(await page.locator('.question-label').innerText(),new RegExp(String((fixture.stage-1)*100+fixture.index+2).padStart(3,'0')));});
