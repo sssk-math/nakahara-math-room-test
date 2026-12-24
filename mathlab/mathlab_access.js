@@ -1,0 +1,63 @@
+/* MathLAB common classroom access ver.1.00 */
+(function install(root){
+"use strict";
+const VERSION="1.00", N=100, MAX=5, validId=id=>typeof id==="string"&&/^\d{6}$/.test(id), validMember=id=>typeof id==="string"&&/^(?:[1-3][1-5](?:0[1-9]|[12][0-9]|3[0-5])|9999)$/.test(id);
+const object=v=>!!v&&typeof v==="object"&&!Array.isArray(v);
+const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+const cache=new Map();let queue=Promise.resolve();
+const base=root.document?.currentScript?.src;
+function metadata(id,c){
+ if(!validId(id)||!object(c)||c.materialId!==id||!Number.isInteger(c.learningStageEnd)||c.learningStageEnd<1||c.learningStageEnd>MAX||typeof c.learningClearRate!=="number"||!Number.isFinite(c.learningClearRate)||c.learningClearRate<0||c.learningClearRate>1||!Array.isArray(c.prerequisiteMaterials)||!c.prerequisiteMaterials.every(p=>validId(p)&&p!==id)||new Set(c.prerequisiteMaterials).size!==c.prerequisiteMaterials.length)throw Error("教材設定が不正です: "+id);
+ return Object.freeze({materialId:id,materialName:String(c.materialName||id),learningStageEnd:c.learningStageEnd,learningClearRate:c.learningClearRate,prerequisiteMaterials:Object.freeze([...c.prerequisiteMaterials])});
+}
+function loadMaterial(id){
+ if(!validId(id))return Promise.reject(Error("教材番号が不正です"));
+ if(cache.has(id))return cache.get(id);
+ const task=queue.then(async()=>{
+  if(root.MathLabMaterial?.materialId===id)return metadata(id,root.MathLabMaterial);
+  const previous=root.MathLabMaterial,had=own(root,"MathLabMaterial");
+  const script=root.document.createElement("script");
+  try{
+   root.MathLabMaterial=undefined;
+   script.src=new URL(id+"_mathlab.js?v=access-"+VERSION,base||root.document.baseURI).href;
+   await new Promise((resolve,reject)=>{script.onload=resolve;script.onerror=()=>reject(Error("教材読込失敗: "+id));root.document.head.appendChild(script);});
+   return metadata(id,root.MathLabMaterial);
+  }finally{script.remove();if(had)root.MathLabMaterial=previous;else delete root.MathLabMaterial;}
+ });
+ queue=task.catch(()=>{});cache.set(id,task);task.catch(()=>{if(cache.get(id)===task)cache.delete(id);});return task;
+}
+function stageCounts(data,stage){
+ if(!Number.isInteger(stage)||stage<1||stage>MAX)throw Error("ステージ番号が不正です");
+ const round=data?.round?.currentRound;
+ const result=(star,clear)=>({stage,starCount:star,clearCount:clear,missClearCount:clear-star,total:N});
+ if(round==null)return result(0,0);
+ if(!object(round)||!Number.isInteger(round.roundNumber)||round.roundNumber<1||round.roundNumber>MAX||!Array.isArray(round.questionOrder)||round.questionOrder.length!==N||!round.questionOrder.every(id=>typeof id==="string"&&id.length>0)||new Set(round.questionOrder).size!==N||!object(round.questions)||!round.questionOrder.every(id=>own(round.questions,id)&&object(round.questions[id]))||!object(round.progress))throw Error("学習記録が不正です");
+ if(stage<round.roundNumber)return result(N,N);
+ if(stage>round.roundNumber)return result(0,0);
+ let star=0,clear=0;
+ for(const id of round.questionOrder){const p=own(round.progress,id)?round.progress[id]:null;if(p?.isCleared===true){clear++;if(p.latestClearNoMiss===undefined?!p.hasFirstAttemptMistake:p.latestClearNoMiss===true)star++;}}
+ return result(star,clear);
+}
+function readData(id,storage){
+ const raw=storage.getItem("mathlab_test_"+id);
+ if(raw===null)return null;
+ const data=JSON.parse(raw);if(!object(data)||!object(data.round))throw Error("学習記録が不正です: "+id);return data;
+}
+async function evaluate(id,{storage=root.localStorage,loader=loadMaterial}={}){
+ const response={materialId:id,allowed:false,reason:"error",prerequisites:[]};
+ try{
+  if(!validId(id))throw Error("教材番号が不正です");
+  const member=storage.getItem("mathlab_number");
+  if(!validMember(member))return {...response,reason:"unregistered"};
+  const target=metadata(id,await loader(id));
+  if(member==="9999")return {...response,allowed:true,reason:"teacher"};
+  for(const p of target.prerequisiteMaterials){
+   const config=metadata(p,await loader(p)),data=readData(p,storage),required=Math.ceil(N*config.learningClearRate);
+   const stages=Array.from({length:config.learningStageEnd},(_,i)=>{const counts=stageCounts(data,i+1);return {...counts,requiredStarCount:required,remainingStarCount:Math.max(0,required-counts.starCount),remainingClearCount:N-counts.clearCount,complete:counts.clearCount===N&&counts.starCount>=required};});
+   response.prerequisites.push({materialId:p,materialName:config.materialName,stages,complete:stages.every(s=>s.complete)});
+  }
+  response.allowed=response.prerequisites.every(p=>p.complete);response.reason=response.allowed?"allowed":"locked";return response;
+ }catch(error){return {...response,allowed:false,reason:"error",error:String(error?.message||error)};}
+}
+root.MathLabAccess=Object.freeze({version:VERSION,loadMaterial,stageCounts,evaluate,validMember});
+})(window);
