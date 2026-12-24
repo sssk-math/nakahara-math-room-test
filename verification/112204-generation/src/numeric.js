@@ -119,17 +119,16 @@ export function exactRow(row,allowed,{prior,used,counts,base,ext,tier,rng,budget
   const call=new WorkBudget(tier===2?12_000_000:2_000_000,budget);
   try{return selectExact(row.id,row.types,row.signs,allowed.map(code=>[code&1,code>>1]),prior,used,maps,rng,{base,max:ext,maxTier:tier,budget:call,balance,stage,baseCap:2_000_000,expandedCap:10_000_000});}finally{if(call.truncated&&budget)budget.truncated=true;}
 }
-export function buildNumeric(rows,{stage,seed=1,priorKeys=[],planner=null,rng=null,quotaOverride=null,balance=true,exactSelect=exactRow,budget=null,testFixture=null,immutable=null,blockRetryOverride=null,exactContext=solveExactContext}={}){
+export function buildNumeric(rows,{stage,seed=1,priorKeys=[],planner=null,rng=null,quotaOverride=null,balance=true,exactSelect=exactRow,budget=null,testFixture=null,immutable=null,exactContext=solveExactContext}={}){
   const base=stage>=4?20:9,ext=stage>=4?30:20,prior=new Set([...priorKeys].map(k=>typeof k==='string'?k:JSON.stringify(k)));
   const quotas=quotaOverride??defaultQuotas(stage),global=stage>=3?[10,20,20]:null,draws=stage===1?240:300,r=rng??rngFrom(seed);
   budget=budget??new WorkBudget(50_000_000);const cfg={stage,base,ext,prior,r,draws,quotas,global,balance,exactSelect,budget},trace=[];
-  if(blockRetryOverride!==null&&(!(stage===1||stage===2)||blockRetryOverride!==10))throw Error('only proposed 10-block test override permitted');
   if(immutable!==null){
     return selectProvenContext(rows,{stage,seed,prior,base,ext,quotas,global,balance,budget,exactSelect,exactContext,fixed:immutable});
   }
   const initial=testFixture?{failure:testFixture.failure,events:{draws:0,exact:0}}:selectSample(rows,cfg);let result=initial, certifiedContext=null;
   if(initial.failure){
-    const original=initial.failure,limits=stage===1?[1,blockRetryOverride??500,1,1]:stage===2?[1,blockRetryOverride??50,1,1]:[1,3,3,3];
+    const original=initial.failure,limits=stage<=2?[1,10,1,1]:[1,3,3,3];
     const proven=new Map();
     const blocked=rows.find(x=>x.index===original.index)?.block??rows[0].block;
     const tiers=[0]; // Higher layers require exhaustive actual-scope proof; not inferred from finite placement retries.
