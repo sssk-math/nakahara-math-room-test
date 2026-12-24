@@ -13,7 +13,7 @@ async function fixedClose(p,details,close){const d=p.locator(details),b=p.locato
 const cases=[
  ['registration',null,async p=>{await p.goto(index);await visible(p,'#registration')}],
  ['register',null,async p=>{await p.goto(index);await visible(p,'#registration');await p.locator('#studentNo').fill('1234');await p.locator('#regForm button[type=submit]').click();await visible(p,'main')}],
- ['registered','1234',async p=>{await list(p);assert.equal(await p.locator('#registration').isVisible(),false)}],
+ ['registered','1234',async p=>{await list(p);assert.equal(await p.locator('#registration').isVisible(),false);await p.waitForFunction(()=>/^ver\.\d+\.\d+$/.test(document.getElementById('platformVersion').textContent));const version=await p.locator('#platformVersion').innerText();await p.goto(direct('112101'));await title(p);assert.equal(await p.locator('#versionLabel').innerText(),version)}],
  ['open room','1234',async p=>{await list(p);await room(p,'112101').click();await title(p)}],
  ['locked room','1234',async p=>{await list(p);assert.match(await room(p,'112102').getAttribute('class'),/locked/);assert.match(await room(p,'112102').innerText(),/施錠中/);assert.ok(await room(p,'112102').locator('svg path').count())}],
  ['condition dialog','1234',async p=>{await list(p);await room(p,'112102').click();await visible(p,'#accessDialog')}],
