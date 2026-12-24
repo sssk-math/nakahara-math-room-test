@@ -1491,7 +1491,7 @@ height: 46px;
 @media(max-width:600px){.reset-panel{padding:20px 16px}.reset-action-row{grid-template-columns:1fr 105px;padding:10px}.reset-panel h2{font-size:21px}}
 
 </style></head><body>
-<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script><div class="stage-wrap"><main class="stage" id="stage" aria-label="数学LAB開始画面">
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script><div class="stage-wrap"><main class="stage" id="stage" aria-label="数学LAB開始画面" inert style="visibility:hidden">
 <a class="exit-room" id="exitRoom" href="index.html">退室</a><div class="version" id="versionDisplay"><span class="version-date" id="startDateDisplay"></span><span class="version-label" id="versionLabel"></span></div><div class="student" id="studentDisplay"></div><div class="app-title" id="appTitle"><span class="material-number" id="startMaterialNumber"></span><span id="startMaterialName"></span></div>
 <section class="menu" aria-label="メインメニュー">
 <button type="button" data-menu="問題演習"><span class="ico">✏️</span>問題演習</button>
@@ -1661,16 +1661,28 @@ height: 46px;
 </div>
 
 </main></div>
+<div id="directAccess" class="shade" style="position:fixed;display:none;z-index:10000"><section class="panel" style="max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);overflow:auto;padding:22px 30px" role="dialog" aria-modal="true" aria-labelledby="directAccessTitle"><h1 id="directAccessTitle">入室条件</h1><p id="directAccessMessage"></p><div id="directAccessDetails"></div><button class="primary" id="directAccessClose" type="button">閉じる</button></section></div>
+<script src="./mathlab_access.js?v=1.00"></script>
 <script>
 (async()=>{
 if(!/^(?:[1-3][1-5](?:0[1-9]|[12][0-9]|3[0-5])|9999)$/.test(localStorage.getItem('mathlab_number')||''))return;
 const requestedMaterialId=new URLSearchParams(window.location.search).get('material');
 const materialId=/^\d{6}$/.test(requestedMaterialId||'')?requestedMaterialId:'000000';
+const accessStage=document.getElementById('stage');
+const accessDialog=document.getElementById('directAccess');
+function accessText(parent,tag,value){const el=document.createElement(tag);el.textContent=value;parent.appendChild(el);return el;}
+function accessMetric(parent,label,value,target,star){const line=accessText(parent,'div',label+'　'+value+'／'+target+'問'+(star?'以上':''));line.style.cssText='font-size:14px;text-align:left';const track=accessText(parent,'div','');track.style.cssText='height:8px;background:#e3e9ee;border-radius:5px;overflow:hidden;margin:4px 0 7px';const fill=accessText(track,'div','');fill.style.cssText='height:100%;background:'+(star?'#c59a35':'#528dc0')+';width:'+Math.min(100,value/target*100)+'%';}
+function showDirectAccess(result){document.getElementById('directAccessMessage').textContent=result.reason==='locked'?'次の教材の学習ステージを完了しよう！':'入室条件を確認できませんでした。もう一度お試しください。';const details=document.getElementById('directAccessDetails');details.replaceChildren();for(const p of result.prerequisites||[]){const title=accessText(details,'div',p.materialId+'　'+p.materialName);title.style.cssText='font-weight:800;text-align:left;margin-top:14px';for(const st of p.stages){const section=accessText(details,'div','');section.style.cssText='border-top:1px solid #d7e2eb;padding:9px 0;text-align:left';accessText(section,'strong','ステージ'+st.stage+'　'+(st.complete?'完了':'未完了'));accessMetric(section,'クリア数',st.clearCount,st.total,false);accessMetric(section,'★クリア数',st.starCount,st.requiredStarCount,true);if(!st.complete)accessText(section,'div','クリアまであと'+st.remainingClearCount+'問・★クリアまであと'+st.remainingStarCount+'問').className='hint';}}accessDialog.style.display='grid';document.getElementById('directAccessClose').focus();}
+function returnToPlatform(){location.replace('./index.html');}
+document.getElementById('directAccessClose').addEventListener('click',returnToPlatform);
+document.addEventListener('keydown',e=>{if(accessDialog.style.display==='grid'){e.stopImmediatePropagation();if(e.key==='Escape'){e.preventDefault();returnToPlatform();}else if(e.key==='Tab'){e.preventDefault();document.getElementById('directAccessClose').focus();}}},true);
+let accessEpoch=0;
+async function verifyDirectAccess(reveal=false){const epoch=++accessEpoch;accessStage.inert=true;accessStage.style.visibility='hidden';let result;try{if(!window.MathLabAccess.validMember(localStorage.getItem('mathlab_number')))result={allowed:false,reason:'unregistered'};else result=materialId==='000000'?{allowed:true}:await window.MathLabAccess.evaluate(materialId);}catch(e){result={allowed:false,reason:'error'};}if(epoch!==accessEpoch)return false;if(result.reason==='unregistered'){returnToPlatform();return false;}if(!result.allowed){showDirectAccess(result);return false;}accessDialog.style.display='none';if(reveal){accessStage.inert=false;accessStage.style.visibility='visible';}return true;}
 let materialConfig=null;
 if(materialId!=='000000'){
   await new Promise((resolve,reject)=>{
     const script=document.createElement('script');
-    script.src='./'+materialId+'_mathlab.js?v=5.27';
+    script.src='./'+materialId+'_mathlab.js?v=5.28';
     script.onload=resolve;
     script.onerror=()=>reject(new Error('教材JSを読み込めません: '+script.src));
     document.head.appendChild(script);
@@ -1680,7 +1692,8 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
 }
-const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.5.27'};
+if(!await verifyDirectAccess())return;
+const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.5.28'};
 const INPUT_MODE=materialId==='000000'?'legacy':materialConfig.materialType;
 function formatJapaneseDate(){
  const parts=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).formatToParts(new Date());
@@ -1757,7 +1770,7 @@ $('rightHand').addEventListener('click',()=>setHand('right'));
 $('settingsCancel').addEventListener('click',closeSettings);
 $('settingsStudentNoDisplay').addEventListener('click',()=>{if(window.confirm('メンバーIDを変更しますか？'))showMemberIdEditor(true);});
 $('settingsStudentNo').addEventListener('input',()=>{const teacher=$('settingsStudentNo').value.trim()==='9999';$('settingsNickname').disabled=teacher;if(teacher)$('settingsNickname').value='MathLAB MASTER';else if($('settingsNickname').value==='MathLAB MASTER')$('settingsNickname').value='';});
-$('settingsForm').addEventListener('submit',e=>{e.preventDefault();const editingId=!$('settingsStudentNo').disabled;const no=editingId?$('settingsStudentNo').value.trim():(localStorage.getItem(KEY_NO)||'');if(!isValidStudentNo(no)){$('settingsError').textContent='メンバーIDを確認してください。学年は1～3、組は1～5、番号は01～35です。先生用は9999を入力してください。';return;}const name=no==='9999'?'MathLAB MASTER':$('settingsNickname').value.trim();localStorage.setItem(KEY_NO,no);localStorage.setItem(KEY_NAME,name);localStorage.setItem('mathlab_handedness',selectedHand);applyHandedness();closeSettings();});
+$('settingsForm').addEventListener('submit',e=>{e.preventDefault();const editingId=!$('settingsStudentNo').disabled;const no=editingId?$('settingsStudentNo').value.trim():(localStorage.getItem(KEY_NO)||'');if(!isValidStudentNo(no)){$('settingsError').textContent='メンバーIDを確認してください。学年は1～3、組は1～5、番号は01～35です。先生用は9999を入力してください。';return;}const name=no==='9999'?'MathLAB MASTER':$('settingsNickname').value.trim();localStorage.setItem(KEY_NO,no);localStorage.setItem(KEY_NAME,name);localStorage.setItem('mathlab_handedness',selectedHand);applyHandedness();closeSettings();if(editingId)verifyDirectAccess(true);});
 $('settingsStudentNo').dispatchEvent(new Event('input'));
 
 const MATERIAL_DATA_KEY=APP_CONFIG.materialId==='000000'?'mathlab_test_template_data':'mathlab_test_'+APP_CONFIG.materialId;
@@ -3458,6 +3471,9 @@ if(APP_CONFIG.materialId!=='000000')ensureMaterialRound();
 initMathInput();
 displayStudent();
 function fit(){const width=document.documentElement.clientWidth||innerWidth;const height=document.documentElement.clientHeight||innerHeight;const scale=Math.min(1,width/960,height/640);const stage=$('stage');stage.style.left=`${width/2}px`;stage.style.top=`${height/2}px`;stage.style.transform=`translate(-50%,-50%) scale(${scale})`}addEventListener('resize',fit);addEventListener('orientationchange',fit);fit();
+accessStage.inert=false;accessStage.style.visibility='visible';
+addEventListener('pageshow',e=>{if(e.persisted)verifyDirectAccess(true);});
+addEventListener('pagehide',e=>{if(e.persisted){accessStage.inert=true;accessStage.style.visibility='hidden';}});
 })().catch(error=>{
   console.error(error);
   const message=document.createElement('div');
