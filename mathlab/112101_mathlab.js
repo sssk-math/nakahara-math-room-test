@@ -235,25 +235,87 @@
     const make=name=>mulberry32(fnv1a(JSON.stringify([master,name])));
     return {master,pattern:make('pattern'),candidate:make('candidate'),order:make('order')};
   }
-  function generateExam({previousExam}={}){
+  // Choose a unique signed operand pair for each fixed exam pattern.
+  // The fast greedy path retains the former candidate order where possible.
+  // If it cannot finish without a repeat, exact subset matching (10 slots)
+  // proves a complete assignment and minimizes previous-exam overlaps.
+  function chooseUniqueExam(candidates,previous,rng){
+    const selected=[],used=new Set();
+    for(const pool of candidates){
+      const unused=pool.filter(q=>!used.has(getQuestionIdentity(q)));
+      const fresh=unused.filter(q=>!previous.has(getQuestionIdentity(q)));
+      if(!unused.length)break;
+      const q=pick(fresh.length?fresh:unused,rng);
+      selected.push(q);used.add(getQuestionIdentity(q));
+    }
+    if(selected.length===candidates.length&&!selected.some(q=>previous.has(getQuestionIdentity(q))))return selected;
+    const keyed=new Map();
+    candidates.forEach((pool,slot)=>{
+      for(const q of shuffle(pool,rng)){
+        const key=getQuestionIdentity(q);
+        if(!keyed.has(key))keyed.set(key,new Map());
+        if(!keyed.get(key).has(slot))keyed.get(key).set(slot,q);
+      }
+    });
+    // A subset state records the least number of preceding-exam keys used.
+    // A key may fill at most one slot, so same-exam duplicates cannot occur.
+    const full=(1<<candidates.length)-1, dp=Array(full+1).fill(null);
+    dp[0]={cost:0,questions:[]};
+    for(const key of shuffle([...keyed.keys()],rng)){
+      const slots=keyed.get(key), cost=previous.has(key)?1:0;
+      for(let mask=full;mask>=0;mask--){
+        const state=dp[mask];if(!state)continue;
+        for(const [slot,q] of slots){
+          const bit=1<<slot;if(mask&bit)continue;
+          const next=mask|bit, total=state.cost+cost;
+          if(!dp[next]||total<dp[next].cost){
+            const qs=state.questions.slice();qs[slot]=q;
+            dp[next]={cost:total,questions:qs};
+          }
+        }
+      }
+    }
+    if(!dp[full])throw Error('重複しない検定問題を生成できません。');
+    if(selected.length===candidates.length&&selected.filter(q=>previous.has(getQuestionIdentity(q))).length===dp[full].cost)return selected;
+    return dp[full].questions;
+  }
+  function generateExam({previousExam,previousQuestionIds}={}){
     const rng=examStreams(),r1=buildLegacyRound(1),r2=buildLegacyRound(2);
-    const previous=new Set((previousExam?.questions||[]).map(x=>x?.question).filter(q=>q&&Number.isInteger(q.left)&&Number.isInteger(q.right)).map(q=>pairKey(q.left,q.right)));
-    const choose=(list,ids)=>ids.map(id=>{const a=list.filter(q=>q.patternId===id);if(!a.length)throw Error('検定問題を生成できません: '+id);const fresh=a.filter(q=>!previous.has(pairKey(q.left,q.right)));return clone(pick(fresh.length?fresh:a,rng.candidate));});
+    const previous=new Set(Array.isArray(previousQuestionIds)&&previousQuestionIds.length?previousQuestionIds.filter(x=>typeof x==='string'&&x.length):(Array.isArray(previousExam?.questions)?previousExam.questions:[]).map(x=>getQuestionIdentity(x?.question)).filter(Boolean));
     const first=shuffle([1,2,3,4,5,6,7],rng.pattern).slice(0,3);
-    const ordered=choose(r1,first).concat(shuffle(choose(r2,[8,9,10,11,12,13,14]),rng.order));
+    const pools=first.map(id=>r1.filter(q=>q.patternId===id)).concat([8,9,10,11,12,13,14].map(id=>r2.filter(q=>q.patternId===id)));
+    const selected=chooseUniqueExam(pools,previous,rng.candidate).map(clone);
+    const ordered=selected.slice(0,3).concat(shuffle(selected.slice(3),rng.order));
     const questions={},questionOrder=ordered.map((q,i)=>{const id='e'+String(i+1).padStart(3,'0');questions[id]=q;return id;});
     return {questions,questionOrder};
   }
 function isCompatibleRound(round){return !!round&&round.generationVersion===GENERATION_VERSION&&round.problemSetId===PROBLEM_SET_ID;}
-  function hasRemainingIntermediate({question,acceptedSteps=[]}={}) {
-  return !!question && acceptedSteps.length===0 &&
-    !!getIntermediateExpression(question) &&
-    getIntermediateExpression(question).replace(/\s/g,'')!==getQuestionLabel(question).replace(/\s/g,'');
+  // A stage is a mathematical milestone, not the number of submitted inputs.
+function hasMeaningfulIntermediate(question){
+  const expression=getIntermediateExpression(question);
+  return !!expression && expression.replace(/\s/g,'')!==getQuestionLabel(question).replace(/\s/g,'');
 }
-function judgeInput({question,input,acceptedSteps=[],roundNumber}={}) {
-  if (checkAnswer(question,input,roundNumber)) return 'correct';
-  if (acceptedSteps.length===0 && checkIntermediateExpression(question,input)) return 'intermediate';
-  return 'incorrect';
+function getQuestionIdentity(question){ return question&&Number.isInteger(question.left)&&Number.isInteger(question.right)?pairKey(question.left,question.right):''; }
+function judgeInput({question,input,acceptedSteps=[],roundNumber,mode,reachedStage=0}={}){
+  const hasIntermediate=!!getIntermediateExpression(question);
+  // Exam always retains the previous signed-answer convention (round 2).
+  if(checkAnswer(question,input,mode==='exam'?2:roundNumber))return {result:'correct',stage:hasIntermediate?2:1};
+  if(hasIntermediate&&reachedStage<1&&acceptedSteps.length===0&&checkIntermediateExpression(question,input))return {result:'intermediate',stage:1};
+  return {result:'incorrect',stage:null};
 }
-root.MathLabMaterial={learningStageEnd:2,learningClearRate:0.8,prerequisiteMaterials:[],judgeInput,hasRemainingIntermediate,materialId:MATERIAL_ID,materialType:'calculation',materialName:MATERIAL_NAME,intermediateExpressionPrompt:'符号に注意して、途中式を入力しよう。',supportsExam:true,supportsStageNavigation:true,discardLegacyGenerationHistory:true,generationVersion:GENERATION_VERSION,problemSetId:PROBLEM_SET_ID,allowedInputKeys:['0','1','2','3','4','5','6','7','8','9','+','-','(',')','left','right'],generateRound,generateExam,isCompatibleRound,getQuestionLabel,checkAnswer,getIntermediateExpression,checkIntermediateExpression,getQuestionHint,getIntermediateExpressionHint};
+function getForcedStage({question,acceptedSteps=[],reachedStage=0,mode}={}){
+  if(mode==='exam')return null;
+  return hasMeaningfulIntermediate(question)&&reachedStage<1&&acceptedSteps.length===0?1:'final';
+}
+function getNormalHint({question,acceptedSteps=[],reachedStage=0,stageIncorrectCount=0,mode}={}){
+  if(mode==='exam'||!question)return '';
+  if(reachedStage>=1||acceptedSteps.length>0||!hasMeaningfulIntermediate(question))return '式を計算して、答えを入力しよう。';
+  return getQuestionHint(question,Math.max(1,stageIncorrectCount));
+}
+function getForcedHint({question,forceTarget,acceptedSteps=[],reachedStage=0,mode}={}){
+  if(mode==='exam'||!question)return '';
+  const target=forceTarget??getForcedStage({question,acceptedSteps,reachedStage,mode});
+  return target==='final'?'式を計算して、答えを入力しよう。':getIntermediateExpressionHint(question);
+}
+root.MathLabMaterial={learningStageEnd:2,learningClearRate:0.8,prerequisiteMaterials:[],judgeInput,getForcedStage,getNormalHint,getForcedHint,getQuestionIdentity,materialId:MATERIAL_ID,materialType:'calculation',materialName:MATERIAL_NAME,intermediateExpressionPrompt:'符号に注意して、途中式を入力しよう。',supportsExam:true,supportsStageNavigation:true,discardLegacyGenerationHistory:true,generationVersion:GENERATION_VERSION,problemSetId:PROBLEM_SET_ID,allowedInputKeys:['0','1','2','3','4','5','6','7','8','9','+','-','(',')','left','right'],generateRound,generateExam,isCompatibleRound,getQuestionLabel,getIntermediateExpression};
 })(window);

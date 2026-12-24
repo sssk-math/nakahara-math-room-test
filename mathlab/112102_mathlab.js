@@ -104,18 +104,18 @@ function checkAnswer(q,answer){
  if(q.answer<0)return /^-[1-9]\d*$/.test(value)&&Number(value)===q.answer;
  return false;
 }
-function generateExam({previousExam}={}){
+function generateExam({previousExam,previousQuestionIds}={}){
  const rng=Math.random;
  const groups=[[1],[0,3,5],[2,4,7],[6]];
  const first=shuffle(groups,rng).slice(0,2).map(group=>group[Math.floor(rng()*group.length)]);
  const sequence=first.concat(shuffle([8,9,10,11,12,13,14,15],rng));
- const previous=new Set((Array.isArray(previousExam?.questions)?previousExam.questions:[]).map(x=>x?.question).filter(q=>q&&Number.isInteger(q.minuend)&&Number.isInteger(q.subtrahend)).map(problemKey));
+ const previous=new Set(Array.isArray(previousQuestionIds)&&previousQuestionIds.length?previousQuestionIds.filter(x=>typeof x==='string'&&x.length):(Array.isArray(previousExam?.questions)?previousExam.questions:[]).map(x=>getQuestionIdentity(x?.question)).filter(Boolean));
  const used=new Set(),questions={},questionOrder=[];
  sequence.forEach((id,i)=>{
   const pool=candidatePool(id,9);
   const unused=pool.filter(q=>!used.has(problemKey(q)));
   const fresh=unused.filter(q=>!previous.has(problemKey(q)));
-  const selectable=fresh.length?fresh:unused.length?unused:pool;
+  const selectable=fresh.length?fresh:unused;
   if(!selectable.length)throw Error('検定問題を生成できません。patternId='+id);
   const q=selectable[Math.floor(rng()*selectable.length)],qid='e'+String(i+1).padStart(3,'0');
   used.add(problemKey(q));questions[qid]=q;questionOrder.push(qid);
@@ -123,22 +123,39 @@ function generateExam({previousExam}={}){
  return {questions,questionOrder};
 }
 function isCompatibleRound(round){return !!round&&round.generationVersion===GENERATION_VERSION&&round.problemSetId===PROBLEM_SET_ID;}
-function hasRemainingIntermediate({question,acceptedSteps=[]}={}) {
-  return !!question && acceptedSteps.length===0 &&
-    !!getIntermediateExpression(question) &&
-    getIntermediateExpression(question).replace(/\s/g,'')!==getQuestionLabel(question).replace(/\s/g,'');
+// A stage is a mathematical milestone, not the number of submitted inputs.
+function hasMeaningfulIntermediate(question){
+  const expression=getIntermediateExpression(question);
+  return !!expression && expression.replace(/\s/g,'')!==getQuestionLabel(question).replace(/\s/g,'');
 }
-function judgeInput({question,input,acceptedSteps=[],roundNumber}={}) {
-  if (checkAnswer(question,input,roundNumber)) return 'correct';
-  if (acceptedSteps.length===0 && checkIntermediateExpression(question,input)) return 'intermediate';
-  return 'incorrect';
+function getQuestionIdentity(question){ return question&&Number.isInteger(question.minuend)&&Number.isInteger(question.subtrahend)?problemKey(question):''; }
+function judgeInput({question,input,acceptedSteps=[],roundNumber,mode,reachedStage=0}={}){
+  const hasIntermediate=!!getIntermediateExpression(question);
+  // Exam always retains the previous signed-answer convention (round 2).
+  if(checkAnswer(question,input,mode==='exam'?2:roundNumber))return {result:'correct',stage:hasIntermediate?2:1};
+  if(hasIntermediate&&reachedStage<1&&acceptedSteps.length===0&&checkIntermediateExpression(question,input))return {result:'intermediate',stage:1};
+  return {result:'incorrect',stage:null};
 }
-root.MathLabMaterial={learningStageEnd:1,learningClearRate:0.8,prerequisiteMaterials:["112101"],judgeInput,hasRemainingIntermediate,
+function getForcedStage({question,acceptedSteps=[],reachedStage=0,mode}={}){
+  if(mode==='exam')return null;
+  return hasMeaningfulIntermediate(question)&&reachedStage<1&&acceptedSteps.length===0?1:'final';
+}
+function getNormalHint({question,acceptedSteps=[],reachedStage=0,stageIncorrectCount=0,mode}={}){
+  if(mode==='exam'||!question)return '';
+  if(reachedStage>=1||acceptedSteps.length>0||!hasMeaningfulIntermediate(question))return '式を計算して、答えを入力しよう。';
+  return getQuestionHint(question,Math.max(1,stageIncorrectCount));
+}
+function getForcedHint({question,forceTarget,acceptedSteps=[],reachedStage=0,mode}={}){
+  if(mode==='exam'||!question)return '';
+  const target=forceTarget??getForcedStage({question,acceptedSteps,reachedStage,mode});
+  return target==='final'?'式を計算して、答えを入力しよう。':getIntermediateExpressionHint(question);
+}
+root.MathLabMaterial={learningStageEnd:1,learningClearRate:0.8,prerequisiteMaterials:["112101"],judgeInput,getForcedStage,getNormalHint,getForcedHint,getQuestionIdentity,
  materialId:MATERIAL_ID,materialType:'calculation',materialName:MATERIAL_NAME,
  intermediateExpressionPrompt:'ひく数の符号を反対にして、かっこを外そう。',
  supportsExam:true,supportsStageNavigation:true,
  generationVersion:GENERATION_VERSION,problemSetId:PROBLEM_SET_ID,
  allowedInputKeys:['0','1','2','3','4','5','6','7','8','9','+','-','(',')','left','right'],
- generateRound,generateExam,isCompatibleRound,getQuestionLabel,checkAnswer,getIntermediateExpression,checkIntermediateExpression,getQuestionHint,getIntermediateExpressionHint
+ generateRound,generateExam,isCompatibleRound,getQuestionLabel,getIntermediateExpression
 };
 })(window);

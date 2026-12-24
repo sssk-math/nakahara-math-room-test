@@ -12,10 +12,10 @@ function sequence(round,rng){if(round===1)return [...repeat(0,10),...repeat(1,10
 function expression(terms){return terms.map((v,i)=>i&&v>0?'+'+v:String(v)).join('');}
 function candidate(id,max,rng){const [n,k]=patterns[id];const values=shuffle(Array.from({length:max},(_,i)=>i+1),rng).slice(0,n);const pos=new Set(shuffle(Array.from({length:n-1},(_,i)=>i+1),rng).slice(0,k));const operators= k===1?[-1]:k>=2?shuffle([1,-1,...Array.from({length:k-2},()=>rng()<.5?1:-1)],rng):[];let j=0;const terms=[],parts=[];for(let i=0;i<n;i++){const v=values[i];if(pos.has(i)){const op=operators[j++];terms.push(-op*v);parts.push((op>0?'+':'-')+'(-'+v+')');}else{const t=rng()<.5?v:-v;terms.push(t);parts.push(i&&t>0?'+'+t:String(t));}}if(!terms.some(t=>t>0)||!terms.some(t=>t<0))return null;return {patternId:id,terms,expression:parts.join(''),answer:terms.reduce((a,b)=>a+b,0),parenthesisPositions:[...pos].sort((a,b)=>a-b)};}
 function state(){return {used:new Set(),previous:null,frequency:new Map()};}
-function choose(id,max,rng,s){let best=null,score=Infinity;for(let i=0;i<512;i++){const q=candidate(id,max,rng);if(!q)continue;const keys=q.terms.map(t=>'number:'+Math.abs(t));keys.push('first:'+Math.sign(q.terms[0]),'position:'+id+':'+q.parenthesisPositions.join(','));q.terms.forEach((t,i)=>{if(!q.parenthesisPositions.includes(i))keys.push('sign:'+id+':'+i+':'+Math.sign(t));});const cost=(s.used.has(q.expression)?1e9:0)+(q.answer===s.previous?1e6:0)+keys.reduce((a,k)=>a+(s.frequency.get(k)||0),0);if(cost<score){best={q,keys};score=cost;}}if(!best)throw Error('問題候補を生成できません: '+id);s.used.add(best.q.expression);s.previous=best.q.answer;for(const k of best.keys)s.frequency.set(k,(s.frequency.get(k)||0)+1);return best.q;}
-function build(seq,max,rng,s,prefix){const questions={},questionOrder=[];seq.forEach((id,i)=>{const key=prefix+String(i+1).padStart(3,'0');questions[key]=choose(id,max,rng,s);questionOrder.push(key);});return {questions,questionOrder};}
+function choose(id,max,rng,s,examUsed=null){let best=null,score=Infinity;for(let i=0;i<512;i++){const q=candidate(id,max,rng);if(!q||examUsed?.has(q.expression))continue;const keys=q.terms.map(t=>'number:'+Math.abs(t));keys.push('first:'+Math.sign(q.terms[0]),'position:'+id+':'+q.parenthesisPositions.join(','));q.terms.forEach((t,i)=>{if(!q.parenthesisPositions.includes(i))keys.push('sign:'+id+':'+i+':'+Math.sign(t));});const cost=(s.used.has(q.expression)?1e9:0)+(q.answer===s.previous?1e6:0)+keys.reduce((a,k)=>a+(s.frequency.get(k)||0),0);if(cost<score){best={q,keys};score=cost;}}if(!best)throw Error('問題候補を生成できません: '+id);s.used.add(best.q.expression);examUsed?.add(best.q.expression);s.previous=best.q.answer;for(const k of best.keys)s.frequency.set(k,(s.frequency.get(k)||0)+1);return best.q;}
+function build(seq,max,rng,s,prefix){const questions={},questionOrder=[],examUsed=prefix==='e'?new Set():null;seq.forEach((id,i)=>{const key=prefix+String(i+1).padStart(3,'0');questions[key]=choose(id,max,rng,s,examUsed);questionOrder.push(key);});return {questions,questionOrder};}
 function generateRound({roundNumber}={}){if(!Number.isInteger(roundNumber)||roundNumber<1)throw Error('roundNumber');const s=state();let result;for(let r=1;r<=roundNumber;r++)result=build(sequence(r,rngFor(r,'question-order')),r<=3?9:20,rngFor(r,'number-selection'),s,'q');return {generationVersion:GENERATION_VERSION,problemSetId:PROBLEM_SET_ID,roundNumber,...result};}
-function generateExam({roundNumber,currentRoundNumber,previousExam}={}){const round=roundNumber??currentRoundNumber;if(!Number.isInteger(round)||round<1)throw Error('検定開始時のステージ番号が必要です');const rng=Math.random,s=state();for(const entry of previousExam?.questions||[]){if(entry?.question?.expression)s.used.add(entry.question.expression);}return build([...block(examCounts,[0,1,2],rng),...block(examCounts,[3,4,5,6],rng),...block(examCounts,[7,8,9,10,11],rng)],round<=3?9:20,rng,s,'e');}
+function generateExam({roundNumber,currentRoundNumber,previousExam,previousQuestionIds}={}){const round=roundNumber??currentRoundNumber;if(!Number.isInteger(round)||round<1)throw Error('検定開始時のステージ番号が必要です');const rng=Math.random,s=state();for(const id of previousQuestionIds||[]){if(typeof id==='string'&&id)s.used.add(id);}for(const entry of previousExam?.questions||[]){if(entry?.question?.expression)s.used.add(entry.question.expression);}return build([...block(examCounts,[0,1,2],rng),...block(examCounts,[3,4,5,6],rng),...block(examCounts,[7,8,9,10,11],rng)],round<=3?9:20,rng,s,'e');}
 function normalize(input){return typeof input==='string'?input.replace(/[０-９＋－（）＝]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/\s/g,''):'';}
 function grouped(t){let negative=false;for(const v of t){if(v<0)negative=true;else if(negative)return false;}return true;}
 function parseTerms(s){if(!/^-?[1-9]\d*(?:[+-][1-9]\d*)*$/.test(s))return null;return s.match(/[+-]?\d+/g).map(Number);}
@@ -23,13 +23,38 @@ function sameTerms(a,b){return a.length===b.length&&a.slice().sort((x,y)=>x-y).e
 function sums(q){return q.terms.filter(v=>v>0).reduce((a,b)=>a+b,0)+'-'+(-q.terms.filter(v=>v<0).reduce((a,b)=>a+b,0));}
 function initialStage(q){return q.parenthesisPositions.length?0:grouped(q.terms)?2:1;}
 function stageOf(q,input,stage){const s=normalize(input),t=parseTerms(s);if(stage<1&&s===expression(q.terms))return grouped(q.terms)?2:1;if(stage<2&&!grouped(q.terms)&&t&&grouped(t)&&sameTerms(t,q.terms))return 2;if(stage<3&&s===sums(q))return 3;return -1;}
-function progress(q,steps){let stage=initialStage(q);for(const step of steps){const next=stageOf(q,step,stage);if(next<0)return -1;stage=next;}return stage;}
-function hasRemainingIntermediate({question:q,acceptedSteps=[]}={}){if(!q||!Array.isArray(acceptedSteps))return false;const stage=progress(q,acceptedSteps);return stage>=0&&stage<3;}
+// A forced-mode earlier step may be recorded without reducing the reached stage.
+function progress(q,steps){let stage=initialStage(q);for(const step of steps){const next=stageOf(q,step,initialStage(q));if(next<0)return -1;stage=Math.max(stage,next);}return stage;}
+function getInitialStage({question:q}={}){return q?initialStage(q):0;}
 function checkAnswer(q,input){return !!q&&normalize(input)===String(q.answer);}
-function judgeInput({question:q,input,acceptedSteps=[]}={}){if(!q||!Array.isArray(acceptedSteps))return 'incorrect';const s=normalize(input),previous=normalize(acceptedSteps.length?acceptedSteps[acceptedSteps.length-1]:q.expression);if(!s||s===previous)return 'incorrect';const stage=progress(q,acceptedSteps);if(stage<0)return 'incorrect';if(checkAnswer(q,s))return 'correct';return stageOf(q,s,stage)>stage?'intermediate':'incorrect';}
+function judgeInput({question:q,input,acceptedSteps=[],forceTarget=null}={}){
+  const incorrect={result:'incorrect',stage:null};
+  if(!q||!Array.isArray(acceptedSteps))return incorrect;
+  const s=normalize(input),previous=normalize(acceptedSteps.length?acceptedSteps[acceptedSteps.length-1]:q.expression);
+  if(!s||s===previous)return incorrect;
+  const stage=progress(q,acceptedSteps);if(stage<0)return incorrect;
+  if(checkAnswer(q,s))return {result:'correct',stage:4};
+  const reached=stageOf(q,s,stage);
+  if(reached>stage)return {result:'intermediate',stage:reached};
+  // Forced state explicitly permits earlier legitimate steps, provided the input
+  // is not identical to the immediately preceding expression.
+  const earlier=stageOf(q,s,initialStage(q));
+  const target=forceTarget==='final'?4:forceTarget;
+  if(Number.isInteger(target)&&earlier>initialStage(q)&&earlier<target){
+    const prevStage=stageOf(q,previous,initialStage(q));
+    if(earlier!==prevStage)return {result:'intermediate',stage:earlier};
+  }
+  return incorrect;
+}
 const hints=['かっこをはずそう','正の項を先に、負の項を後に並べよう','正の項、負の項をそれぞれまとめよう','絶対値の差を求め、絶対値の大きい方の符号を付けよう'];
-function getQuestionHint(q,incorrectCount,acceptedSteps=[],mode){return q&&incorrectCount>0&&mode!=='exam'?hints[progress(q,acceptedSteps)]||'':'';}
-function getIntermediateExpression(q){return q?expression(q.terms):'';}
-function checkIntermediateExpression(q,input){return judgeInput({question:q,input})==='intermediate';}
-root.MathLabMaterial={learningStageEnd:1,learningClearRate:0.8,prerequisiteMaterials:["112101","112102"],materialId:MATERIAL_ID,materialName:MATERIAL_NAME,materialType:'calculation',generationVersion:GENERATION_VERSION,problemSetId:PROBLEM_SET_ID,supportsExam:true,supportsStageNavigation:true,allowedInputKeys:['0','1','2','3','4','5','6','7','8','9','+','-','(',')','left','right'],generateRound,generateExam,isCompatibleRound:r=>!!r&&r.generationVersion===GENERATION_VERSION&&r.problemSetId===PROBLEM_SET_ID,getQuestionLabel:q=>q?.expression||'',judgeInput,hasRemainingIntermediate,checkAnswer,getIntermediateExpression,checkIntermediateExpression,getQuestionHint,getIntermediateExpressionHint:(q,steps=[])=>q?hints[progress(q,steps)]||'':''};
+function getForcedStage({question:q,acceptedSteps=[]}={}){
+  if(!q)return 'final';
+  const stage=progress(q,acceptedSteps);
+  if(stage<0||stage>=3)return 'final';
+  return stage===0&&grouped(q.terms)?2:stage+1;
+}
+function getNormalHint({question:q,acceptedSteps=[]}={}){return q?hints[progress(q,acceptedSteps)]||'':'';}
+function getForcedHint(ctx={}){return getNormalHint(ctx);}
+function getQuestionIdentity(q){return typeof q?.expression==='string'?q.expression:'';}
+root.MathLabMaterial={learningStageEnd:1,learningClearRate:0.8,prerequisiteMaterials:["112101","112102"],materialId:MATERIAL_ID,materialName:MATERIAL_NAME,materialType:'calculation',generationVersion:GENERATION_VERSION,problemSetId:PROBLEM_SET_ID,supportsExam:true,supportsStageNavigation:true,allowedInputKeys:['0','1','2','3','4','5','6','7','8','9','+','-','(',')','left','right'],generateRound,generateExam,isCompatibleRound:r=>!!r&&r.generationVersion===GENERATION_VERSION&&r.problemSetId===PROBLEM_SET_ID,getQuestionLabel:q=>q?.expression||'',judgeInput,getInitialStage,getForcedStage,getNormalHint,getForcedHint,getQuestionIdentity};
 })(window);

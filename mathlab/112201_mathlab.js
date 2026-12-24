@@ -18,22 +18,33 @@ const terms=s.map((v,i)=>{if(!v)return 0;if(i===oneIndex)return -1;const big=wid
 const expression=terms.map(v=>v<0?'('+v+')':id<=3?'(+'+v+')':String(v)).join('×');
 return {patternId:id,terms,expression,answer:terms.reduce((a,b)=>a*b,1)};}
 function state(){return {used:new Set(),freq:new Map()};}
-function build(seq,stage,r,s,exam=false){const questions={},questionOrder=[];let ones=0,wideCount=0;
+function build(seq,stage,r,s,exam=false){const questions={},questionOrder=[],examUsed=exam?new Set():null;let ones=0,wideCount=0;
 const oneSlots=new Set(exam?[]:shuffle(seq.map((id,i)=>[id,i]).filter(([id])=>[1,2,3,4,5,10,11,12,13,14,15,16,18,19,20,21].includes(id)).map(x=>x[1]),r).slice(0,5));
 seq.forEach((id,i)=>{let best=null,cost=Infinity;const wideFirst=wideCount%2===0;if(stage>=4&&id<=5&&!exam)wideCount++;
 for(let j=0;j<384;j++){const q=candidate(id,stage,r,exam,oneSlots.has(i)&&ones<5,wideFirst);
-const keys=q.terms.filter(Boolean).map(v=>'n'+Math.abs(v));const score=(s.used.has(q.expression)?1e9:0)+keys.reduce((a,k)=>a+(s.freq.get(k)||0),0);
+if(examUsed?.has(q.expression))continue;const keys=q.terms.filter(Boolean).map(v=>'n'+Math.abs(v));const score=(s.used.has(q.expression)?1e9:0)+keys.reduce((a,k)=>a+(s.freq.get(k)||0),0);
 if(score<cost){best=q;cost=score;}}
-if(!best)throw Error('問題生成失敗');if(best.terms.includes(-1))ones++;s.used.add(best.expression);for(const v of best.terms)if(v)s.freq.set('n'+Math.abs(v),(s.freq.get('n'+Math.abs(v))||0)+1);
+if(!best)throw Error('問題生成失敗');if(best.terms.includes(-1))ones++;s.used.add(best.expression);examUsed?.add(best.expression);for(const v of best.terms)if(v)s.freq.set('n'+Math.abs(v),(s.freq.get('n'+Math.abs(v))||0)+1);
 const key=(exam?'e':'q')+String(i+1).padStart(3,'0');questions[key]=best;questionOrder.push(key);});return {questions,questionOrder};}
 function generateRound({roundNumber}={}){if(!Number.isInteger(roundNumber)||roundNumber<1||roundNumber>5)throw Error('roundNumber');const s=state();let result;for(let stage=1;stage<=roundNumber;stage++)result=build(sequence(stage,rngFor(stage,'order')),stage,rngFor(stage,'numbers'),s);return {generationVersion,problemSetId,roundNumber,...result};}
-function generateExam({previousExam}={}){const r=Math.random,s=state();for(const e of previousExam?.questions||[])if(e?.question?.expression)s.used.add(e.question.expression);return build([...shuffle([1,4,5,shuffle([6,7,8,9],r)[0]],r),...shuffle([shuffle([10,11,12],r)[0],shuffle([13,14,15],r)[0],16],r),...shuffle([18,19,20,21],r).slice(0,3)],2,r,s,true);}
+function generateExam({previousExam,previousQuestionIds}={}){const r=Math.random,s=state();for(const id of previousQuestionIds||[])if(typeof id==='string'&&id)s.used.add(id);for(const e of previousExam?.questions||[])if(e?.question?.expression)s.used.add(e.question.expression);return build([...shuffle([1,4,5,shuffle([6,7,8,9],r)[0]],r),...shuffle([shuffle([10,11,12],r)[0],shuffle([13,14,15],r)[0],16],r),...shuffle([18,19,20,21],r).slice(0,3)],2,r,s,true);}
 function normalize(x){return typeof x==='string'?x.normalize('NFKC').replace(/[−－]/g,'-').replace(/[*✕]/g,'×').replace(/\s/g,''):'';}
 function intermediate(q){if(!q||q.answer===0)return '';const body=q.terms.map(Math.abs).join('×');return q.answer<0?'-('+body+')':body;}
 function isStep(q,x){const a=intermediate(q),v=normalize(x);return !!a&&(v===a||(q.answer>0&&v==='+('+a+')'));}
-function hasRemainingIntermediate({question:q,acceptedSteps=[]}={}){return !!intermediate(q)&&!acceptedSteps.some(x=>isStep(q,x));}
 function checkAnswer(q,x){return !!q&&normalize(x)===String(q.answer);}
-function judgeInput({question:q,input,acceptedSteps=[]}={}){if(!q)return 'incorrect';if(checkAnswer(q,input))return 'correct';return hasRemainingIntermediate({question:q,acceptedSteps})&&isStep(q,input)?'intermediate':'incorrect';}
+function judgeInput({question:q,input,acceptedSteps=[],forceTarget=null}={}){
+  if(q&&checkAnswer(q,input))return {result:'correct',stage:2};
+  if(q&&Array.isArray(acceptedSteps)&&isStep(q,input)){
+    if(!acceptedSteps.some(x=>isStep(q,x)))return {result:'intermediate',stage:1};
+    if(forceTarget==='final'&&normalize(input)!==normalize(acceptedSteps.at(-1)))return {result:'intermediate',stage:1};
+  }
+  return {result:'incorrect',stage:null};
+}
+function getInitialStage(){return 0;}
+function getForcedStage({question:q,acceptedSteps=[]}={}){return q&&intermediate(q)&&!acceptedSteps.some(x=>isStep(q,x))?1:'final';}
+function getNormalHint({question:q}={}){return hint(q);}
+function getForcedHint(ctx={}){return getNormalHint(ctx);}
+function getQuestionIdentity(q){return typeof q?.expression==='string'?q.expression:'';}
 function hint(q){if(!q)return '';if(q.answer===0)return '0をかけると、積は0になるよ。';if(q.terms.length===2)return q.answer>0?'同じ符号の数の積は正の数になるよ。':'異なる符号の数の積は負の数になるよ。';return q.answer>0?'負の数が偶数個あるとき、積は正の数になるよ。':'負の数が奇数個あるとき、積は負の数になるよ。';}
-root.MathLabMaterial={learningStageEnd:1,learningClearRate:0.8,prerequisiteMaterials:["112103"],materialId,materialName,materialType:'calculation',generationVersion,problemSetId,supportsExam:true,supportsStageNavigation:true,allowedInputKeys:[...'0123456789','+','-','(',')','*','left','right'],generateRound,generateExam,isCompatibleRound:r=>!!r&&r.generationVersion===generationVersion&&r.problemSetId===problemSetId,getQuestionLabel:q=>(q?.expression||'').replace(/×/g,'\\times '),judgeInput,hasRemainingIntermediate,checkAnswer,getIntermediateExpression:intermediate,checkIntermediateExpression:isStep,getQuestionHint:(q,n,steps=[],mode)=>n>0&&mode!=='exam'?hint(q):'',getIntermediateExpressionHint:hint};
+root.MathLabMaterial={learningStageEnd:1,learningClearRate:0.8,prerequisiteMaterials:["112103"],materialId,materialName,materialType:'calculation',generationVersion,problemSetId,supportsExam:true,supportsStageNavigation:true,allowedInputKeys:[...'0123456789','+','-','(',')','*','left','right'],generateRound,generateExam,isCompatibleRound:r=>!!r&&r.generationVersion===generationVersion&&r.problemSetId===problemSetId,getQuestionLabel:q=>(q?.expression||'').replace(/×/g,'\\times '),judgeInput,getInitialStage,getForcedStage,getNormalHint,getForcedHint,getQuestionIdentity};
 })(window);
