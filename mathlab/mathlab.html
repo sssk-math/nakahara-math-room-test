@@ -3387,8 +3387,13 @@ function renderExamReviewQuestion(){
  $('leftAnswerEditor').textContent='';
  $('answerEditor').textContent='\\('+String(item.question.answer??'')+'\\)';
  typesetMathIn([notebook,$('answerEditor')]);
- $('judgeDerivationButton').disabled=index===0;
- $('stepControlButton').disabled=index===total-1;
+ // Review boundaries must synchronize native disabled and accessibility state.
+ // A completed question can leave aria-disabled=true on the former judge button.
+ for(const [id,disabled] of [['judgeDerivationButton',index===0],['stepControlButton',index===total-1],['backControlButton',false]]){
+  const button=$(id);
+  button.disabled=disabled;
+  button.setAttribute('aria-disabled',String(disabled));
+ }
 }
 function examShowReview(result,returnInfo={type:'start'}){
  if(!result||!Array.isArray(result.questions)||!result.questions.length)return;

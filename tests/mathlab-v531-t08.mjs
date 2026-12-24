@@ -44,7 +44,7 @@ for(const id of ids){
  async function prepare(drill=false){
   await load();
   fixture=await page.evaluate(({id,drill})=>{
-   const a=window.MathLabMaterial;const stage=drill?a.learningStageEnd+1:(id==='112202'?2:1);
+   const a=window.MathLabMaterial;const stage=drill?(id==='112202'?4:a.learningStageEnd+1):(id==='112202'?2:1);
    const g=a.generateRound({roundNumber:stage});
    const options=q=>{
     if(q.steps)return q.steps.flat();
@@ -57,6 +57,7 @@ for(const id of ids){
    for(let i=0;i<g.questionOrder.length-1;i++){
     const q=g.questions[g.questionOrder[i]],c={question:q,roundNumber:stage,mode:'practice',acceptedSteps:[],acceptedStageSteps:[],reachedStage:a.getInitialStage?.({question:q})||0,currentStage:1,stageIncorrectCount:0,materialIncorrectCount:0,answerHistory:[],forceTarget:null};const target=a.getForcedStage(c);
     const opts=options(q).filter(Boolean);const first=opts.find(input=>a.judgeInput({...c,input}).result==='intermediate');const targetText=opts.find(input=>{const v=a.judgeInput({...c,input,forceTarget:target});return v.result==='intermediate'&&v.stage===target;});
+    if(id==='112103'&&!drill&&!(c.reachedStage===0&&opts.length===3&&opts.every((input,n)=>a.judgeInput({...c,input}).stage===n+1)))continue;
     if(Number.isInteger(target)&&first&&targetText&&(id!=='112202'||q.steps.length>=2)){idx=i;solution={q,opts,first,target,targetText,c};break;}
    }
    if(idx<0)throw Error('条件を満たす実問題が見つからない: '+id+' stage '+stage);
@@ -95,6 +96,14 @@ for(const id of ids){
    await submit(wrong);await submit(wrong);
    fixture.c={...fixture.c,acceptedSteps:[fixture.targetText],acceptedStageSteps:[{input:fixture.targetText,stage:1}],reachedStage:1,currentStage:2};
    fixture.target=2;fixture.targetText=fixture.q.steps[1][0];
+  }
+  if(id==='112103'){
+   // Reach stage 2, then force stage 3. Stage 1 differs from the most
+   // recently submitted stage 2 and remains legitimate during force.
+   const c=await submit(fixture.targetText);assert.equal(c.ctx.forceTarget,1);await acceptedNote();
+   const d=await submit(fixture.opts[1]);assert.equal(d.result.stage,2);await acceptedNote();
+   await submit(wrong);await submit(wrong);
+   fixture.c={...fixture.c,acceptedSteps:fixture.opts.slice(0,2),acceptedStageSteps:[{input:fixture.opts[0],stage:1},{input:fixture.opts[1],stage:2}],reachedStage:2,currentStage:3};fixture.target=3;fixture.targetText=fixture.opts[2];
   }
   const earlier=await page.evaluate(f=>{return f.opts.find(input=>{const v=window.__t08Probe({...f.c,input,forceTarget:f.target});return v.result==='intermediate'&&v.stage<f.target;});},fixture);
   if(!earlier)na(14,'選択した教材の初期強制段階より前に有効な途中式なし');else await test(14,async()=>{const c=await submit(earlier);assert.equal(c.ctx.forceTarget,fixture.target);assert.ok(c.result.stage<fixture.target);await acceptedNote();});

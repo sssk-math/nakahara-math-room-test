@@ -108,7 +108,7 @@ jobs:
               run_case tests/mathlab-v531-t14-extra.mjs
               ;;
             regression)
-              run_case tests/browser-smoke.mjs
+              run_case tests/browser-smoke-v531.mjs
               run_case tests/mathlab-v531-regression.mjs
               ;;
             *)

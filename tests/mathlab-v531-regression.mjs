@@ -20,30 +20,41 @@ async function read(page){return await page.evaluate(k=>JSON.parse(localStorage.
 async function text(page,id){return await page.locator(id).textContent();}
 async function same(page,id,expected){await eventually(async()=>String(await text(page,id)).includes(expected),id+' '+expected);}
 async function clickMenu(page,name){await page.locator('[data-menu="'+name+'"]').click()}
-async function openPage(viewport={width:1024,height:768},initial=null){
+async function openPage(viewport={width:1024,height:768},initial=null,materialId='112101'){
  const context=await browser.newContext({viewport});const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ try{
  // Local-only deterministic smoke; remote MathJax/font rendering is not covered.
  await page.route(/^https?:\/\//,route=>route.request().url().startsWith(base+'/')?route.continue():route.abort());
  await page.addInitScript(({key,initial})=>{localStorage.setItem('mathlab_number','9999');localStorage.setItem('mathlab_nickname','MathLAB MASTER');if(initial)localStorage.setItem(key,JSON.stringify(initial));let r=1234567;Math.random=()=>{r=(Math.imul(r,1664525)+1013904223)>>>0;return r/4294967296};},{key,initial});
- await page.goto(base+'/mathlab/mathlab.html?material=112101',{waitUntil:'domcontentloaded'});
- await eventually(async()=>page.evaluate(()=>window.MathLabMaterial&&document.getElementById('stage').style.visibility==='visible'&&!document.getElementById('stage').inert),'material ready');
+ await page.goto(base+'/mathlab/mathlab.html?material='+materialId,{waitUntil:'domcontentloaded'});
+ await eventually(async()=>page.evaluate(id=>window.MathLabMaterial?.materialId===id&&document.getElementById('stage').style.visibility==='visible'&&!document.getElementById('stage').inert,materialId),'material ready '+materialId);
  await page.evaluate(()=>{const a=window.MathLabMaterial,old=a.generateExam;window.__examCalls=[];window.__examMode='normal';a.generateExam=function(args){window.__examCalls.push(JSON.parse(JSON.stringify(args)));if(window.__examMode==='throw')throw Error('injected shortage');const g=old.call(this,args);if(window.__examMode==='duplicate'){g.questionOrder[1]=g.questionOrder[0];}window.__generatedExam=g;return g;}});
  return {context,page,errors};
+ }catch(error){await context.close();throw error;}
 }
 async function examEntry(page){await clickMenu(page,'検定に挑戦');await same(page,'#judgeDerivationButton','開始');}
 async function startExam(page){await examEntry(page);await page.locator('#judgeDerivationButton').click();await same(page,'#practiceScreen .question-label','第 1 問');assert.equal(await page.locator('#examLP').getAttribute('aria-label'),'LP 残り5');assert.equal(await page.locator('#examTP').getAttribute('aria-label'),'TP 残り2');}
 async function typeAnswer(page,value){await page.locator('#answerEditor').click();for(const ch of String(value))await page.keyboard.press(ch);}
 async function currentAnswer(page,i){return await page.evaluate(i=>{const x=window.__generatedExam;return x.questions[x.questionOrder[i]].answer;},i);}
 async function examResult(page,type,expectedCount=1){await page.locator('#examResultDialog').waitFor();const data=await read(page);assert.equal(data.exam.history.result,type);assert.equal(data.exam.summary.examCount,expectedCount);assert.equal(data.exam.history.questionIdentities.length,10);assert.equal(new Set(data.exam.history.questionIdentities).size,10);const ids=await page.evaluate(()=>window.__generatedExam.questionOrder.map(id=>window.MathLabMaterial.getQuestionIdentity(window.__generatedExam.questions[id])));assert.deepEqual(data.exam.history.questionIdentities,ids);return data;}
-async function run(name,fn,viewport){const {context,page,errors}=await openPage(viewport);try{await fn(page);assert.deepEqual(errors,[]);results.push({name,pass:true});console.log('PASS',name);}
- catch(e){console.error('FAIL',name,e.stack);results.push({name,pass:false,error:String(e),pageErrors:errors});if(art)await page.screenshot({path:path.join(art,name.replace(/\W/g,'_')+'.png')}).catch(()=>{});}
- finally{await context.close()}}
+async function run(name,fn,viewport,materialId='112101'){let opened=null;try{opened=await openPage(viewport,null,materialId);await fn(opened.page);assert.deepEqual(opened.errors,[]);results.push({name,pass:true});console.log('PASS',name);}
+ catch(e){console.error('FAIL',name,e.stack);results.push({name,pass:false,error:String(e),pageErrors:opened?.errors||[]});if(art&&opened)await opened.page.screenshot({path:path.join(art,name.replace(/\W/g,'_')+'.png')}).catch(()=>{});}
+ finally{if(opened)await opened.context.close()}}
 try{
  await run('clear10_unique_history_review',async p=>{
   await startExam(p);
   for(let i=0;i<10;i++){await same(p,'#practiceScreen .question-label','第 '+(i+1)+' 問');await typeAnswer(p,await currentAnswer(p,i));await p.locator('#judgeDerivationButton').click();}
   const d=await examResult(p,'clear');assert.equal(d.exam.history.questions.length,10);assert.equal(d.exam.summary.clearCount,1);assert.equal(d.exam.summary.noMistakeClearCount,1);
-  await p.getByRole('button',{name:'結果を見る',exact:true}).click();await same(p,'#practiceScreen .question-label','第 1 問');await p.locator('#stepControlButton').click();await same(p,'#practiceScreen .question-label','第 2 問');await p.locator('#judgeDerivationButton').click();await same(p,'#practiceScreen .question-label','第 1 問');await p.locator('#backControlButton').click();await p.locator('#examResultDialog').waitFor();assert.deepEqual((await read(p)).exam,d.exam);
+  await p.getByRole('button',{name:'結果を見る',exact:true}).click();await same(p,'#practiceScreen .question-label','第 1 問');
+  const prev=p.locator('#judgeDerivationButton'),next=p.locator('#stepControlButton');
+  assert(await prev.isDisabled());assert.equal(await prev.getAttribute('aria-disabled'),'true');assert(await next.isEnabled());
+  await next.click();await same(p,'#practiceScreen .question-label','第 2 問');assert(await prev.isEnabled());assert.equal(await prev.getAttribute('aria-disabled'),'false');
+  await prev.click();await same(p,'#practiceScreen .question-label','第 1 問');assert(await prev.isDisabled());
+  for(let index=2;index<=10;index++){await next.click();await same(p,'#practiceScreen .question-label','第 '+index+' 問');}
+  assert(await next.isDisabled());assert.equal(await next.getAttribute('aria-disabled'),'true');assert(await prev.isEnabled());
+  await p.keyboard.press('ArrowLeft');await same(p,'#practiceScreen .question-label','第 9 問');assert(await next.isEnabled());assert.equal(await next.getAttribute('aria-disabled'),'false');
+  await p.keyboard.press('ArrowRight');await same(p,'#practiceScreen .question-label','第 10 問');assert(await next.isDisabled());
+  await p.locator('#backControlButton').click();await p.locator('#examResultDialog').waitFor();assert.deepEqual((await read(p)).exam,d.exam);
  });
  await run('LP_five_wrong_ends_no_skipped_ids',async p=>{
   await startExam(p);
@@ -88,7 +99,15 @@ try{
   await p.evaluate(({key,d})=>localStorage.setItem(key,JSON.stringify(d)),{key,d});
   await startExam(p);const calls=await p.evaluate(()=>window.__examCalls);assert.deepEqual(calls[0].previousExam,d.exam.history);assert(!Object.hasOwn(calls[0],'previousQuestionIds'));assert.deepEqual((await read(p)).exam,d.exam);
  });
- for(const viewport of [{width:960,height:640},{width:390,height:844}])await run('viewport_'+viewport.width+'x'+viewport.height,async p=>{
+ for(const materialId of ['112101','112102','112103','112201','112202','112203'])await run('exam_entry_start_'+materialId,async p=>{
+  await examEntry(p);assert.equal(await p.locator('#stepControlButton').textContent(),'直近');assert.equal(await p.locator('#examElapsedDisplay').textContent(),'5:00');
+  if(art)await p.screenshot({path:path.join(art,'exam-entry-'+materialId+'.png')});
+  await p.locator('#judgeDerivationButton').click();await same(p,'#practiceScreen .question-label','第 1 問');assert.equal(await p.locator('#examLP').getAttribute('aria-label'),'LP 残り5');assert.equal(await p.locator('#examTP').getAttribute('aria-label'),'TP 残り2');
+  const generated=await p.evaluate(()=>{const g=window.__generatedExam,a=window.MathLabMaterial;return {count:g.questionOrder.length,ids:g.questionOrder,keys:g.questionOrder.map(id=>a.getQuestionIdentity(g.questions[id])),expectedLabel:a.getQuestionLabel(g.questions[g.questionOrder[0]]),calls:window.__examCalls.length}});
+  assert.equal(generated.count,10);assert.equal(new Set(generated.ids).size,10);assert.equal(new Set(generated.keys).size,10);assert(generated.keys.every(x=>typeof x==='string'&&x.length));assert.equal(generated.calls,1);assert(generated.expectedLabel.trim());assert((await text(p,'#practiceScreen .question-formula')).includes(generated.expectedLabel));assert.equal(await p.locator('#judgeDerivationButton').textContent(),'判定');
+  if(art)await p.screenshot({path:path.join(art,'exam-active-'+materialId+'.png')});
+ },{width:960,height:640},materialId);
+ for(const viewport of [{width:960,height:640},{width:390,height:844},{width:844,height:390}])await run('viewport_'+viewport.width+'x'+viewport.height,async p=>{
   const b=await p.locator('#stage').boundingBox();assert(b.x>=-1&&b.y>=-1&&b.x+b.width<=viewport.width+1&&b.y+b.height<=viewport.height+1);
   await startExam(p);for(const id of ['#examElapsedDisplay','#rowTimerDisplay','#examLP','#examTP','#judgeDerivationButton']){const x=await p.locator(id).boundingBox();assert(x&&x.width>0&&x.height>0&&x.x>=-1&&x.y>=-1&&x.x+x.width<=viewport.width+1&&x.y+x.height<=viewport.height+1,id);}
   if(art)await p.screenshot({path:path.join(art,'viewport-'+viewport.width+'x'+viewport.height+'.png')});
