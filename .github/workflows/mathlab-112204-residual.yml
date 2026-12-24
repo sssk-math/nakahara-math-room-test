@@ -1,0 +1,43 @@
+name: MathLAB 112204 generation Chromium verification
+on:
+  push:
+    branches:
+      - 'verify/mathlab-112204-residual'
+permissions:
+  contents: read
+jobs:
+  chromium:
+    if: github.ref == 'refs/heads/verify/mathlab-112204-residual'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: verification/112204-generation
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install Chromium
+        run: |
+          mkdir -p report data
+          node --version | tee report/node-version.txt
+          npm install --no-save --package-lock=false playwright 2>&1 | tee report/npm-install.log
+          npx playwright --version | tee report/playwright-version.txt
+          npx playwright install --with-deps chromium 2>&1 | tee report/chromium-install.log
+      - name: Run verified Node and Chromium harnesses
+        run: |
+          sha256sum src/*.js > report/source-sha256.txt
+          node tests/interface-node.js 2>&1 | tee report/interface-node.log
+          node tests/chromium-test.cjs 2>&1 | tee report/interface-chromium.log
+      - name: Upload run evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mathlab-112204-chromium
+          path: |
+            verification/112204-generation/report/
+            verification/112204-generation/data/
+          if-no-files-found: warn
+          retention-days: 14
