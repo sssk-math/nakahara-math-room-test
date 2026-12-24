@@ -9,17 +9,18 @@ const list=async p=>{await p.goto(index);await visible(p,'main')};
 const title=async p=>visible(p,'#appTitle');
 const locked=async p=>visible(p,'#directAccess');
 async function seed(p){await p.evaluate(()=>{const questionOrder=Array.from({length:100},(_,i)=>'q'+String(i+1).padStart(3,'0'));localStorage.setItem('mathlab_test_112101',JSON.stringify({round:{currentRound:{roundNumber:2,questionOrder,questions:Object.fromEntries(questionOrder.map(k=>[k,{}])),progress:Object.fromEntries(questionOrder.map((k,i)=>[k,{isCleared:true,latestClearNoMiss:i<80,hasFirstAttemptMistake:i>=80}]))}}}));});}
+async function fixedClose(p,details,close){const d=p.locator(details),b=p.locator(close);await b.waitFor({state:'visible'});const before=await b.boundingBox();assert.ok(before);const geometry=await b.evaluate(e=>{const r=e.getBoundingClientRect(),a=e.parentElement.getBoundingClientRect();return r.top>=a.top&&r.bottom<=a.bottom&&r.bottom<=innerHeight});assert.ok(geometry,'close button must fit inside panel and viewport');await d.evaluate(e=>{e.scrollTop=e.scrollHeight});const after=await b.boundingBox();assert.ok(Math.abs(before.y-after.y)<1,'close button must remain fixed');assert.equal(await d.evaluate(e=>getComputedStyle(e).overflowY),'auto');}
 const cases=[
  ['registration',null,async p=>{await p.goto(index);await visible(p,'#registration')}],
  ['register',null,async p=>{await p.goto(index);await visible(p,'#registration');await p.locator('#studentNo').fill('1234');await p.locator('#regForm button[type=submit]').click();await visible(p,'main')}],
  ['registered','1234',async p=>{await list(p);assert.equal(await p.locator('#registration').isVisible(),false)}],
  ['open room','1234',async p=>{await list(p);await room(p,'112101').click();await title(p)}],
- ['locked room','1234',async p=>{await list(p);assert.match(await room(p,'112102').getAttribute('class'),/locked/);assert.match(await room(p,'112102').innerText(),/未解放/);assert.ok(await room(p,'112102').locator('svg path').count())}],
+ ['locked room','1234',async p=>{await list(p);assert.match(await room(p,'112102').getAttribute('class'),/locked/);assert.match(await room(p,'112102').innerText(),/施錠中/);assert.ok(await room(p,'112102').locator('svg path').count())}],
  ['condition dialog','1234',async p=>{await list(p);await room(p,'112102').click();await visible(p,'#accessDialog')}],
- ['condition details','1234',async p=>{await list(p);await room(p,'112102').click();await visible(p,'#accessDialog');const t=await p.locator('#accessDetails').innerText();for(const x of ['112101','ステージ1','ステージ2','クリアまであと100問','★クリアまであと80問'])assert.ok(t.includes(x),x)}],
+ ['condition details','1234',async p=>{await list(p);await room(p,'112102').click();await visible(p,'#accessDialog');await fixedClose(p,'#accessDetails','#accessClose');const t=await p.locator('#accessDetails').innerText();for(const x of ['112101','ステージ1','ステージ2','クリアまであと100問','★クリアまであと80問'])assert.ok(t.includes(x),x)}],
  ['preparing','1234',async p=>{await list(p);assert.equal(await room(p,'112204').getAttribute('aria-disabled'),'true');assert.equal(await room(p,'112204').getAttribute('href'),null)}],
  ['unregistered direct',null,async p=>{await p.goto(direct('112102'));await p.waitForURL('**/mathlab/index.html');await visible(p,'#registration')}],
- ['locked direct','1234',async p=>{await p.goto(direct('112102'));await locked(p);assert.equal(await p.locator('#appTitle').isVisible(),false)}],
+ ['locked direct','1234',async p=>{await p.goto(direct('112102'));await locked(p);await fixedClose(p,'#directAccessDetails','#directAccessClose');assert.equal(await p.locator('#appTitle').isVisible(),false)}],
  ['allowed direct','1234',async p=>{await p.goto(direct('112101'));await title(p)}],
  ['unlock','1234',async p=>{await list(p);await seed(p);await p.reload();await visible(p,'main');assert.match(await room(p,'112102').getAttribute('href'),/112102/);await room(p,'112102').click();await title(p)}],
  ['teacher list','9999',async p=>{await list(p);assert.equal(await p.locator('a.room[href]').count(),6);assert.equal(await p.locator('.room.locked').count(),0)}],
