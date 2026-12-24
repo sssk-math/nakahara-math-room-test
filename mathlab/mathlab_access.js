@@ -1,7 +1,7 @@
 /* MathLAB common classroom access ver.1.00 */
 (function install(root){
 "use strict";
-const VERSION="1.00", N=100, MAX=5, validId=id=>typeof id==="string"&&/^\d{6}$/.test(id), validMember=id=>typeof id==="string"&&/^(?:[1-3][1-5](?:0[1-9]|[12][0-9]|3[0-5])|9999)$/.test(id);
+const VERSION="1.01", N=100, MAX=5, validId=id=>typeof id==="string"&&/^\d{6}$/.test(id), validMember=id=>typeof id==="string"&&/^(?:[1-3][1-5](?:0[1-9]|[12][0-9]|3[0-5])|6113|9999)$/.test(id);
 const object=v=>!!v&&typeof v==="object"&&!Array.isArray(v);
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const cache=new Map();let queue=Promise.resolve();
