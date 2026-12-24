@@ -1,0 +1,128 @@
+name: MathLAB ver.5.33 pending judgement verification
+on:
+  push:
+    branches:
+      - 'verify/mathlab-common-v533'
+permissions:
+  contents: read
+jobs:
+  unit:
+    name: Unit and integration verification
+    if: github.ref == 'refs/heads/verify/mathlab-common-v533'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Prepare pinned baseline
+        run: |
+          mkdir -p "$RUNNER_TEMP/v533-pre/mathlab" artifacts/v533-unit
+          for id in 112101 112102 112103 112201 112202 112203; do
+            git show "453b0181ab3ed77e378b56b503e83868cd24ffad:mathlab/${id}_mathlab.js" > "$RUNNER_TEMP/v533-pre/mathlab/${id}_mathlab.js"
+          done
+          git rev-parse HEAD > artifacts/v533-unit/commit.txt
+          sha256sum mathlab/mathlab.html mathlab/112*_mathlab.js > artifacts/v533-unit/source-sha256.txt
+      - name: Execute math and mock integration tests
+        run: |
+          export PRE_ROOT="$RUNNER_TEMP/v533-pre"
+          export MATHLAB_ARTIFACT_DIR="$PWD/artifacts/v533-unit"
+          failed=0
+          for file in tests/mathlab-v533-judge.mjs tests/mathlab-v533-pending-unit.mjs tests/mathlab-access-unit.mjs; do
+            if node "$file" 2>&1 | tee "artifacts/v533-unit/$(basename "$file" .mjs).log"; then
+              echo "PASS $file" | tee -a artifacts/v533-unit/results.txt
+            else
+              echo "FAIL $file" | tee -a artifacts/v533-unit/results.txt
+              failed=1
+            fi
+          done
+          exit "$failed"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v533-unit
+          path: artifacts/v533-unit/
+  browser:
+    name: Chromium ${{ matrix.suite }}
+    if: github.ref == 'refs/heads/verify/mathlab-common-v533'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [pending, practice, regression, access, smoke]
+    env:
+      BASE_URL: http://127.0.0.1:4173
+      MATHLAB_BASE_URL: http://127.0.0.1:4173
+      MATHLAB_ARTIFACT_DIR: artifacts/v533-${{ matrix.suite }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install Playwright and Chromium
+        run: |
+          mkdir -p "$MATHLAB_ARTIFACT_DIR"
+          git rev-parse HEAD | tee "$MATHLAB_ARTIFACT_DIR/commit.txt"
+          node -v | tee "$MATHLAB_ARTIFACT_DIR/node-version.txt"
+          npm install --no-save --package-lock=false playwright 2>&1 | tee "$MATHLAB_ARTIFACT_DIR/npm-install.log"
+          npx playwright --version | tee "$MATHLAB_ARTIFACT_DIR/playwright-version.txt"
+          npx playwright install --with-deps chromium 2>&1 | tee "$MATHLAB_ARTIFACT_DIR/chromium-install.log"
+      - name: Build pages for smoke
+        if: matrix.suite == 'smoke'
+        run: node scripts/build-pages.mjs 2>&1 | tee "$MATHLAB_ARTIFACT_DIR/build.log"
+      - name: Start local static server
+        run: |
+          python3 -u -m http.server 4173 --bind 127.0.0.1 > "$MATHLAB_ARTIFACT_DIR/server.log" 2>&1 &
+          echo "$!" > "$MATHLAB_ARTIFACT_DIR/server.pid"
+          ready=0
+          for i in $(seq 1 20); do
+            if curl -fsS "$BASE_URL/mathlab/mathlab.html" >/dev/null && curl -fsS "$BASE_URL/mathlab/index.html" >/dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          test "$ready" = 1
+      - name: Execute real browser tests
+        env:
+          TEST_SUITE: ${{ matrix.suite }}
+        run: |
+          failed=0
+          run_case() {
+            local file="$1"
+            if node "$file" 2>&1 | tee "$MATHLAB_ARTIFACT_DIR/$(basename "$file" .mjs).log"; then
+              echo "PASS $file" | tee -a "$MATHLAB_ARTIFACT_DIR/results.txt"
+            else
+              echo "FAIL $file" | tee -a "$MATHLAB_ARTIFACT_DIR/results.txt"
+              failed=1
+            fi
+          }
+          case "$TEST_SUITE" in
+            pending) run_case tests/mathlab-v533-pending.mjs ;;
+            practice) run_case tests/mathlab-v533-t08.mjs ;;
+            regression) run_case tests/mathlab-v533-regression.mjs ;;
+            access) run_case tests/mathlab-access-browser.mjs; run_case tests/mathlab-v533-t14-extra.mjs ;;
+            smoke) run_case tests/browser-smoke.mjs ;;
+            *) exit 2 ;;
+          esac
+          exit "$failed"
+      - name: Stop local server
+        if: always()
+        run: |
+          if [[ -f "$MATHLAB_ARTIFACT_DIR/server.pid" ]]; then
+            kill "$(cat "$MATHLAB_ARTIFACT_DIR/server.pid")" 2>/dev/null || true
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v533-${{ matrix.suite }}
+          path: |
+            artifacts/v533-${{ matrix.suite }}/
+            test-results/
+            playwright-report/
+          if-no-files-found: warn
+          retention-days: 14

@@ -2826,14 +2826,14 @@ function resetMaterialJudgment(){
 function judgeMaterialAnswer(){
  if(!HAS_MATERIAL_PRACTICE||materialQuestionLocked||materialJudging||!materialQuestion)return null;
  const input=getMaterialAnswerText();
- if(!input){showDerivationFeedback('式または答えを入力してから判定しよう。');return null;}
+ if(!input){if($('derivationHintHeading').textContent!=='判定保留：途中式から考えよう')showDerivationFeedback('式または答えを入力してから判定しよう。');return null;}
  materialJudging=true;
  try{
  let judged,newForceTarget;
  try{
    judged=classifyMaterialInput(input);
    newForceTarget=judged.result==='incorrect'?getNewForceTarget():null;
- }catch(error){console.error(error);showDerivationFeedback('判定を準備できませんでした。もう一度、判定しよう。');return null;}
+ }catch(error){console.error(error);if($('derivationHintHeading').textContent!=='判定保留：途中式から考えよう')showDerivationFeedback('判定を準備できませんでした。もう一度、判定しよう。');return null;}
  const result=judged.result;
  if(result==='pending'){
    $('derivationHintHeading').textContent='判定保留：途中式から考えよう';
