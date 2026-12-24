@@ -220,9 +220,11 @@ try {
         const question = round.questions[id];
         return {
           answer: String(question.answer),
-          intermediate: window.MathLabMaterial.getIntermediateExpression(question)
+          intermediate: window.MathLabMaterial.getIntermediateExpression(question),
+          intermediateJudgment: window.MathLabMaterial.judgeInput({question,input:window.MathLabMaterial.getIntermediateExpression(question),roundNumber:1,mode:"practice",acceptedSteps:[],reachedStage:0})
         };
       });
+      assert.deepEqual(firstQuestion.intermediateJudgment,{result:"intermediate",stage:1},"112101: 新判定APIが最初の途中式を段階1として認識すること");
       await typeMathLabText(page, firstQuestion.intermediate);
       await page.locator("#judgeDerivationButton").click();
       await page.waitForFunction(() => document.getElementById("derivationHintHeading")?.textContent === "いいね！");
@@ -282,13 +284,16 @@ try {
           const question = round.questions[id];
           return {
             answer: String(question.answer),
-            intermediate: window.MathLabMaterial.getIntermediateExpression(question)
+            intermediate: window.MathLabMaterial.getIntermediateExpression(question),
+            intermediateJudgment: window.MathLabMaterial.judgeInput({question,input:window.MathLabMaterial.getIntermediateExpression(question),roundNumber:1,mode:"practice",acceptedSteps:[],reachedStage:0})
           };
         });
       });
       assert.equal(questions.length, 100, "ステージ1の解答データが100問分あること");
       assert.ok(questions.every(question => question.intermediate && question.answer),
         "100問すべてに途中式と最終解答が用意されていること");
+      assert.ok(questions.every(q=>q.intermediateJudgment.result==="intermediate"&&q.intermediateJudgment.stage===1),
+        "100問の途中式が新APIで段階1として認識されること");
 
       for (let index = 0; index < questions.length; index++) {
         // 一覧から選ぶのは最初の問題だけ。以降は「次へ」で連続して進む。
@@ -393,13 +398,16 @@ try {
           const question = exam.questions[id];
           return {
             answer: String(question.answer),
-            intermediate: window.MathLabMaterial.getIntermediateExpression(question)
+            intermediate: window.MathLabMaterial.getIntermediateExpression(question),
+            intermediateJudgment: window.MathLabMaterial.judgeInput({question,input:window.MathLabMaterial.getIntermediateExpression(question),roundNumber:2,mode:"exam",acceptedSteps:[],reachedStage:0})
           };
         });
       });
       assert.equal(examQuestions.length, 10, "検定問題が10問生成されること");
       assert.ok(examQuestions.every(q => q.answer && q.intermediate),
         "10問すべてに最終解答と途中式があること");
+      assert.ok(examQuestions.every(q=>q.intermediateJudgment.result==="intermediate"&&q.intermediateJudgment.stage===1),
+        "検定10問の途中式が新APIで段階1として認識されること");
       assert.equal(await page.locator("#examElapsedDisplay").innerText(), "5:00",
         "検定開始時に制限時間が5:00であること");
       assert.equal(await page.locator("#rowTimerDisplay").innerText(), "30.0",
@@ -622,7 +630,8 @@ try {
           result[pattern] = (result[pattern] || 0) + 1;
           return result;
         }, {});
-        const q = { minuend: 3, subtrahend: -4, answer: 7 };
+        const q = { patternId:1, minuend: 3, subtrahend: -4, answer: 7 };
+        const context={question:q,roundNumber:1,mode:"practice",acceptedSteps:[],reachedStage:0};
         return {
           round1Count: round1.questionOrder.length,
           round1UniqueIds: new Set(round1.questionOrder).size,
@@ -635,11 +644,12 @@ try {
             Math.abs(round4.questions[id].subtrahend) > 9
           ),
           intermediate: material.getIntermediateExpression(q),
-          intermediateAccepted: material.checkIntermediateExpression(q, "3+4"),
-          intermediateRejected: material.checkIntermediateExpression(q, "3-4"),
-          firstHint: material.getQuestionHint(q, 1),
-          laterHint: material.getQuestionHint(q, 2),
-          answerAccepted: material.checkAnswer(q, "7")
+          intermediateAccepted: material.judgeInput({...context,input:"3+4"}),
+          intermediateRejected: material.judgeInput({...context,input:"3-4"}),
+          firstHint: material.getNormalHint({...context,stageIncorrectCount:1}),
+          laterHint: material.getForcedHint({...context,forceTarget:1,stageIncorrectCount:2}),
+          forcedStage: material.getForcedStage({...context,stageIncorrectCount:2}),
+          answerAccepted: material.judgeInput({...context,input:"7"})
         };
       });
       assert.equal(generated.round1Count, 100, "112102: 1周目が100問であること");
@@ -649,11 +659,12 @@ try {
       assert.equal(generated.round2Deterministic, true, "112102: 同じ条件で問題順が再現されること");
       assert.equal(generated.round4HasExpandedValues, true, "112102: 4周目から数値範囲が1～20に拡大すること");
       assert.equal(generated.intermediate, "3+4", "112102: (+3)-(-4) の途中式が 3+4 になること");
-      assert.equal(generated.intermediateAccepted, true, "112102: 正しい符号反転の途中式を受理すること");
-      assert.equal(generated.intermediateRejected, false, "112102: 符号反転していない途中式を拒否すること");
+      assert.deepEqual(generated.intermediateAccepted, {result:"intermediate",stage:1}, "112102: 正しい符号反転の途中式を段階1として受理すること");
+      assert.deepEqual(generated.intermediateRejected, {result:"incorrect",stage:null}, "112102: 符号反転していない途中式を拒否すること");
       assert.equal(generated.firstHint, "ひく数の符号に注目しよう。", "112102: 1回目の誤答ヒントが正しいこと");
       assert.equal(generated.laterHint, "ひく数の符号を反対にして、かっこを外そう。", "112102: 2回目以降の誤答ヒントが正しいこと");
-      assert.equal(generated.answerAccepted, true, "112102: 正しい最終解答を受理すること");
+      assert.equal(generated.forcedStage,1,"112102: 2回誤答時の強制移行先が段階1であること");
+      assert.deepEqual(generated.answerAccepted, {result:"correct",stage:2}, "112102: 正しい最終解答を段階2として受理すること");
 
       await page.locator('[data-menu="問題演習"]').click();
       await page.locator("#selectionScreen").waitFor({ state: "visible" });
@@ -666,11 +677,13 @@ try {
         return {
           answer: String(question.answer),
           intermediate: window.MathLabMaterial.getIntermediateExpression(question),
+          intermediateJudgment: window.MathLabMaterial.judgeInput({question,input:window.MathLabMaterial.getIntermediateExpression(question),roundNumber:1,mode:"practice",acceptedSteps:[],reachedStage:0}),
           expression: window.MathLabMaterial.getQuestionLabel(question)
         };
       });
       assert.ok(firstQuestion.expression, "112102: 問題式が表示用データから生成されること");
       assert.ok(firstQuestion.intermediate, "112102: 途中式が生成されること");
+      assert.deepEqual(firstQuestion.intermediateJudgment,{result:"intermediate",stage:1},"112102: 途中式が新APIで段階1として認識されること");
 
       await typeMathLabText(page, firstQuestion.intermediate);
       await page.locator("#judgeDerivationButton").click();
