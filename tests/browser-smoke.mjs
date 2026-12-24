@@ -590,6 +590,15 @@ try {
       localStorage.setItem("mathlab_nickname", "112102テスト");
       if (sessionStorage.getItem("__mathlab_112102_test_initialized") !== "1") {
         localStorage.removeItem("mathlab_test_112102");
+        // 入室条件: 112101 ステージ1は全★、ステージ2は★80・☆20。
+        const questionOrder = Array.from({length:100}, (_, i) => "q" + String(i+1).padStart(3,"0"));
+        const questions = Object.fromEntries(questionOrder.map(id => [id, {}]));
+        const progress = Object.fromEntries(questionOrder.map((id,i) => [id, {
+          isCleared:true, latestClearNoMiss:i<80, hasFirstAttemptMistake:i>=80
+        }]));
+        localStorage.setItem("mathlab_test_112101", JSON.stringify({
+          round:{currentRound:{roundNumber:2,questionOrder,questions,progress}}
+        }));
         sessionStorage.setItem("__mathlab_112102_test_initialized", "1");
       }
     });
