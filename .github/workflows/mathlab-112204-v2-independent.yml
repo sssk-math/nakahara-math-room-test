@@ -1,4 +1,4 @@
-name: 112204 v2 independent generation and browser checks
+name: MathLAB 112204 v2 independent generation and browser checks
 on:
   push:
     branches: [verify/112204-unit-exclusion-v2]
@@ -148,3 +148,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: 'v2-${{ matrix.suite }}-${{ matrix.engine }}-${{ matrix.device }}', path: report}
+
+# Product code pinned to the user-specified verification commit.
