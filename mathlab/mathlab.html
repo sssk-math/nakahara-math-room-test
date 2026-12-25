@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja">
 <head>
-<meta name="mathlab-version" content="5.46">
+<meta name="mathlab-version" content="5.47">
 <script>
 if(!/^(?:[1-3][1-5](?:0[1-9]|[12][0-9]|3[0-5])|6113|9999)$/.test(localStorage.getItem('mathlab_number')||'')){document.documentElement.style.visibility='hidden';location.replace('./index.html');}
 </script>
@@ -2633,7 +2633,20 @@ function showMaterialIntermediateExpression(){
  renderMaterialHints('途中式または答えを入力しよう。');
 }
 function formatQuestionFormula(label){
-  return '\\('+label.replace(/\\frac(?![A-Za-z])/g, '\\dfrac')+'\\)';
+  const tex=label.replace(/\\frac(?![A-Za-z])/g, '\\dfrac');
+  const stack=[],pairs=new Map();
+  // Preserve explicit TeX delimiters and text arguments; resize only matched plain parentheses.
+  const tokens=/\\(?:left|right|bigl|bigr|Bigl|Bigr|biggl|biggr|Biggl|Biggr)\s*[()]|\\text\s*\{[^{}]*\}|\\[A-Za-z]+|\\.|[()]/g;
+  for(const m of tex.matchAll(tokens)){
+    if(m[0]==='(')stack.push(m.index);
+    else if(m[0]===')'&&stack.length){
+      const start=stack.pop();
+      if(/\\dfrac\b/.test(tex.slice(start+1,m.index))){
+        pairs.set(start,'\\left(');pairs.set(m.index,'\\right)');
+      }
+    }
+  }
+  return '\\('+Array.from(tex).map((ch,i)=>pairs.get(i)??ch).join('')+'\\)';
 }
 function renderMaterialQuestion(){
   if(!HAS_MATERIAL_PRACTICE||!materialQuestion)return;
