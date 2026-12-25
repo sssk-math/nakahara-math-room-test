@@ -1,11 +1,11 @@
 name: MathLAB v5.44 fraction input real browser
 on:
   push:
-    branches: [verify/fraction-input-v544]
+    branches: [verify/fraction-input-v544-integrated]
   workflow_dispatch:
 jobs:
   fraction-input:
-    if: github.ref == 'refs/heads/verify/fraction-input-v544'
+    if: github.ref == 'refs/heads/verify/fraction-input-v544-integrated'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -22,8 +22,9 @@ jobs:
           node-version: '24'
       - name: Product code exactly matches the approved target
         run: |
-          git diff --exit-code c0635127ca102695df0d69b9b5083f472814aefa HEAD -- mathlab/
+          git diff --exit-code 58b08ee4b6124c30d1b8476a865b304beea1aec8 HEAD -- mathlab/
           test "$(git hash-object mathlab/mathlab.html)" = 35f92c757ecfafab5179a2518b36f63b0f3d7712
+          test "$(git hash-object mathlab/112101_mathlab.js)" = 399e2aca6b7782dc3df7bc1a8653940142888558
           mkdir -p report
           sha256sum mathlab/* > report/product-sha256.txt
       - run: npm install --no-save playwright

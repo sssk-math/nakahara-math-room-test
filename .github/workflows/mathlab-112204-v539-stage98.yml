@@ -1,11 +1,11 @@
 name: MathLAB 112204 v5.44 Stage 9-8 gate
 on:
   push:
-    branches: [verify/fraction-input-v544]
+    branches: [verify/fraction-input-v544-integrated]
   workflow_dispatch:
 jobs:
   product-and-integration-unit:
-    if: github.ref == 'refs/heads/verify/fraction-input-v544'
+    if: github.ref == 'refs/heads/verify/fraction-input-v544-integrated'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -17,8 +17,9 @@ jobs:
           node-version: '24'
       - name: Confirm exact integrated product and formal 112204 blob
         run: |
-          git diff --exit-code c0635127ca102695df0d69b9b5083f472814aefa HEAD -- mathlab/
+          git diff --exit-code 58b08ee4b6124c30d1b8476a865b304beea1aec8 HEAD -- mathlab/
           test "$(git hash-object mathlab/mathlab.html)" = 35f92c757ecfafab5179a2518b36f63b0f3d7712
+          test "$(git hash-object mathlab/112101_mathlab.js)" = 399e2aca6b7782dc3df7bc1a8653940142888558
           test "$(git hash-object mathlab/112204_mathlab.js)" = 4c2a271c1ee67d18aaa2fd00f93b54e83f778d43
           mkdir -p report
           sha256sum mathlab/* > report/product-sha256.txt
@@ -34,7 +35,7 @@ jobs:
           name: stage98-integration-unit
           path: report
   legacy-unit:
-    if: github.ref == 'refs/heads/verify/fraction-input-v544'
+    if: github.ref == 'refs/heads/verify/fraction-input-v544-integrated'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -46,12 +47,14 @@ jobs:
           node-version: '24'
       - name: Original comparator and six existing material regressions
         run: |
-          mkdir -p "$RUNNER_TEMP/pre-pending/mathlab" report
+          mkdir -p "$RUNNER_TEMP/pre-pending/mathlab" "$RUNNER_TEMP/latest-main/mathlab" report
           for id in 112101 112102 112103 112201 112202 112203; do
             git show "453b0181ab3ed77e378b56b503e83868cd24ffad:mathlab/${id}_mathlab.js" > "$RUNNER_TEMP/pre-pending/mathlab/${id}_mathlab.js"
           done
           set -o pipefail
-          PRE_ROOT="$RUNNER_TEMP/pre-pending" node tests/mathlab-v533-judge.mjs 2>&1 | tee report/judge.log
+          git show "84f20b7a3b29df7b869a694f4bf92c4c5f59a12a:mathlab/112101_mathlab.js" > "$RUNNER_TEMP/latest-main/mathlab/112101_mathlab.js"
+          test "$(git hash-object "$RUNNER_TEMP/latest-main/mathlab/112101_mathlab.js")" = 399e2aca6b7782dc3df7bc1a8653940142888558
+          PRE_ROOT="$RUNNER_TEMP/pre-pending" MAIN_ROOT="$RUNNER_TEMP/latest-main" node tests/mathlab-v533-judge.mjs 2>&1 | tee report/judge.log
           node tests/mathlab-v533-pending-unit.mjs 2>&1 | tee report/pending-unit.log
       - uses: actions/upload-artifact@v4
         if: always()
@@ -59,7 +62,7 @@ jobs:
           name: stage98-legacy-unit
           path: report
   browser:
-    if: github.ref == 'refs/heads/verify/fraction-input-v544'
+    if: github.ref == 'refs/heads/verify/fraction-input-v544-integrated'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -104,7 +107,7 @@ jobs:
           path: report
 
   latest-main-smoke-node20:
-    if: github.ref == 'refs/heads/verify/fraction-input-v544'
+    if: github.ref == 'refs/heads/verify/fraction-input-v544-integrated'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

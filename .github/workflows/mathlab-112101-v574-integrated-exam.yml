@@ -1,0 +1,76 @@
+name: MathLAB v5.74 integrated 112101 exam checks
+on:
+  push:
+    branches: [verify/fraction-input-v544-integrated]
+  workflow_dispatch:
+jobs:
+  independent-generation:
+    if: github.ref == 'refs/heads/verify/fraction-input-v544-integrated'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify exact integrated product
+        run: |
+          git diff --exit-code 58b08ee4b6124c30d1b8476a865b304beea1aec8 HEAD -- mathlab/
+          test "$(git hash-object mathlab/mathlab.html)" = 35f92c757ecfafab5179a2518b36f63b0f3d7712
+          test "$(git hash-object mathlab/112101_mathlab.js)" = 399e2aca6b7782dc3df7bc1a8653940142888558
+          mkdir -p report
+          sha256sum mathlab/* > report/product-sha256.txt
+      - name: Independent generation and judgment
+        env:
+          MATHLAB_ARTIFACT_DIR: report
+        run: |
+          set -o pipefail
+          node tests/112101-v574-exam-independent.cjs 2>&1 | tee report/exam-independent.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: exam112101-independent
+          path: report
+  browser:
+    if: github.ref == 'refs/heads/verify/fraction-input-v544-integrated'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+        device: [desktop, tablet]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify exact integrated product
+        run: |
+          git diff --exit-code 58b08ee4b6124c30d1b8476a865b304beea1aec8 HEAD -- mathlab/
+          test "$(git hash-object mathlab/112101_mathlab.js)" = 399e2aca6b7782dc3df7bc1a8653940142888558
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - name: Real browser exam start, answer, completion, replay and persistence
+        env:
+          BASE_URL: http://127.0.0.1:4173
+          MATHLAB_ENGINE: ${{ matrix.engine }}
+          MATHLAB_DEVICE: ${{ matrix.device }}
+          MATHLAB_ARTIFACT_DIR: report/browser
+        run: |
+          mkdir -p report/browser
+          python3 -m http.server 4173 --bind 127.0.0.1 > report/server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          for n in {1..30}; do curl -fsS "$BASE_URL/mathlab/index.html" >/dev/null && break; sleep 1; done
+          set -o pipefail
+          node tests/112101-v574-exam-browser.mjs 2>&1 | tee report/exam-browser.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: exam112101-${{ matrix.engine }}-${{ matrix.device }}
+          path: report

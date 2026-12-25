@@ -1,11 +1,11 @@
 name: MathLAB v5.44 keyboard focus diagnostic
 on:
   push:
-    branches: [verify/fraction-input-v544]
+    branches: [verify/fraction-input-v544-integrated]
   workflow_dispatch:
 jobs:
   focus-trace:
-    if: github.ref == 'refs/heads/verify/fraction-input-v544'
+    if: github.ref == 'refs/heads/verify/fraction-input-v544-integrated'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     strategy:
@@ -21,7 +21,7 @@ jobs:
         with:
           node-version: '24'
       - name: No product changes
-        run: git diff --exit-code c0635127ca102695df0d69b9b5083f472814aefa HEAD -- mathlab/
+        run: git diff --exit-code 58b08ee4b6124c30d1b8476a865b304beea1aec8 HEAD -- mathlab/
       - run: npm install --no-save playwright
       - run: npx playwright install --with-deps ${{ matrix.engine }}
       - name: Diagnose actual focus, not a replacement acceptance test
