@@ -1,4 +1,4 @@
-name: MathLAB 112204 v2 independent generation and browser checks
+name: MathLAB 112204 v2 corrected independent retest
 on:
   push:
     branches: [verify/112204-unit-exclusion-v2]
@@ -19,8 +19,8 @@ jobs:
         with: {node-version: '24'}
       - name: Verify exact target and prepare comparison source
         run: |
-          git diff --exit-code 0220ed89768e92f5dd7ecbb22640963b31ec2b54 HEAD -- mathlab/
-          test "$(git hash-object mathlab/112204_mathlab.js)" = 4f46f8665f89e94cee0fcf069e2988e7fd4951d4
+          git diff --exit-code 4b74f31a82d67b79edf4deb97f904a7c3a24bf39 HEAD -- mathlab/
+          test "$(git hash-object mathlab/112204_mathlab.js)" = 19555847e600a648171f7adc8da544766a724c2d
           mkdir -p report
           git show 280d01783473aa9c9bd187eaa0463d4f65f4407a:mathlab/112204_mathlab.js > "$RUNNER_TEMP/old-112204.js"
           sha256sum mathlab/* > report/product-sha256.txt
@@ -60,8 +60,8 @@ jobs:
         with: {node-version: '24'}
       - name: Verify exact target
         run: |
-          git diff --exit-code 0220ed89768e92f5dd7ecbb22640963b31ec2b54 HEAD -- mathlab/
-          test "$(git hash-object mathlab/112204_mathlab.js)" = 4f46f8665f89e94cee0fcf069e2988e7fd4951d4
+          git diff --exit-code 4b74f31a82d67b79edf4deb97f904a7c3a24bf39 HEAD -- mathlab/
+          test "$(git hash-object mathlab/112204_mathlab.js)" = 19555847e600a648171f7adc8da544766a724c2d
           mkdir -p report
       - name: Generate and independently audit exam segment with reconstructed prior chain
         env:
@@ -88,7 +88,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [112204-v2-judgment-regression.cjs, 112204-v2-search.cjs, 112204-v2-exact-boundary.cjs, 112204-v2-frequency.cjs]
+        suite: [112204-v2-judgment-regression.cjs, 112204-v2-search.cjs, 112204-v2-exact-boundary.cjs, 112204-v2-frequency.cjs, 112204-v2-bruteforce.cjs, 112204-v2-all-force-local.cjs]
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 0}
@@ -96,8 +96,8 @@ jobs:
         with: {node-version: '24'}
       - name: Verify exact target and prepare comparison source
         run: |
-          git diff --exit-code 0220ed89768e92f5dd7ecbb22640963b31ec2b54 HEAD -- mathlab/
-          test "$(git hash-object mathlab/112204_mathlab.js)" = 4f46f8665f89e94cee0fcf069e2988e7fd4951d4
+          git diff --exit-code 4b74f31a82d67b79edf4deb97f904a7c3a24bf39 HEAD -- mathlab/
+          test "$(git hash-object mathlab/112204_mathlab.js)" = 19555847e600a648171f7adc8da544766a724c2d
           mkdir -p report
           git show 280d01783473aa9c9bd187eaa0463d4f65f4407a:mathlab/112204_mathlab.js > "$RUNNER_TEMP/old-112204.js"
       - name: Independent boundary, judgment or frequency case
@@ -126,8 +126,8 @@ jobs:
         with: {node-version: '24'}
       - name: Verify exact target
         run: |
-          git diff --exit-code 0220ed89768e92f5dd7ecbb22640963b31ec2b54 HEAD -- mathlab/
-          test "$(git hash-object mathlab/112204_mathlab.js)" = 4f46f8665f89e94cee0fcf069e2988e7fd4951d4
+          git diff --exit-code 4b74f31a82d67b79edf4deb97f904a7c3a24bf39 HEAD -- mathlab/
+          test "$(git hash-object mathlab/112204_mathlab.js)" = 19555847e600a648171f7adc8da544766a724c2d
           mkdir -p report
       - run: npm install --no-save playwright
       - run: npx playwright install --with-deps ${{ matrix.engine }}
@@ -150,3 +150,72 @@ jobs:
         with: {name: 'v2-${{ matrix.suite }}-${{ matrix.engine }}-${{ matrix.device }}', path: report}
 
 # Product code pinned to the user-specified verification commit.
+
+  legacy-unit:
+    if: github.ref == 'refs/heads/verify/112204-unit-exclusion-v2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Original comparator and six existing material regressions
+        run: |
+          mkdir -p "$RUNNER_TEMP/pre-pending/mathlab" "$RUNNER_TEMP/latest-main/mathlab" report
+          for id in 112101 112102 112103 112201 112202 112203; do
+            git show "453b0181ab3ed77e378b56b503e83868cd24ffad:mathlab/${id}_mathlab.js" > "$RUNNER_TEMP/pre-pending/mathlab/${id}_mathlab.js"
+          done
+          set -o pipefail
+          git show "84f20b7a3b29df7b869a694f4bf92c4c5f59a12a:mathlab/112101_mathlab.js" > "$RUNNER_TEMP/latest-main/mathlab/112101_mathlab.js"
+          test "$(git hash-object "$RUNNER_TEMP/latest-main/mathlab/112101_mathlab.js")" = 399e2aca6b7782dc3df7bc1a8653940142888558
+          PRE_ROOT="$RUNNER_TEMP/pre-pending" MAIN_ROOT="$RUNNER_TEMP/latest-main" node tests/mathlab-v533-judge.mjs 2>&1 | tee report/judge.log
+          node tests/mathlab-v533-pending-unit.mjs 2>&1 | tee report/pending-unit.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v2-retest-legacy-unit
+          path: report
+
+  legacy-browser:
+    if: github.ref == 'refs/heads/verify/112204-unit-exclusion-v2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        suite:
+          - mathlab-access-browser.mjs
+          - mathlab-v539-pending.mjs
+          - mathlab-v539-regression.mjs
+          - mathlab-v539-t08.mjs
+          - browser-smoke.mjs
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Build existing pages for original browser-smoke coverage
+        if: matrix.suite == 'browser-smoke.mjs'
+        run: node scripts/build-pages.mjs
+      - name: Run browser suite
+        env:
+          BASE_URL: http://127.0.0.1:4173
+          MATHLAB_ARTIFACT_DIR: report/browser
+        run: |
+          mkdir -p report/browser
+          python3 -m http.server 4173 --bind 127.0.0.1 > report/server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          for n in {1..30}; do curl -fsS "$BASE_URL/mathlab/index.html" >/dev/null && break; sleep 1; done
+          set -o pipefail
+          node "tests/${{ matrix.suite }}" 2>&1 | tee report/test.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v2-retest-legacy-${{ matrix.suite }}
+          path: report
