@@ -19,7 +19,7 @@ jobs:
         with: {node-version: '24'}
       - name: Verify exact target and prepare comparison source
         run: |
-          git diff --exit-code fb1c4ceeb380a8da5e0768867c9b72fbb3eb366e HEAD -- mathlab/ ":(exclude)mathlab/mathlab.html" ":(exclude)mathlab/index.html" ":(exclude)mathlab/mathlab_badges.js"
+          git diff --exit-code 9fe5d954f595cadd8e4e75daa3cf487940bfbdd6 HEAD -- mathlab/ ":(exclude)mathlab/mathlab.html" ":(exclude)mathlab/index.html" ":(exclude)mathlab/mathlab_badges.js"
           mkdir -p report
           git show c5d3787314da01eed0f43e2a70aac9b1b5ed949e:mathlab/112204_mathlab.js > "$RUNNER_TEMP/old-112204.js"
           find mathlab -type f -print0 | sort -z | xargs -0 sha256sum > report/product-sha256.txt
@@ -158,7 +158,7 @@ jobs:
         run: |
           mkdir -p report
           set -o pipefail
-          git diff --exit-code fb1c4ceeb380a8da5e0768867c9b72fbb3eb366e HEAD -- mathlab/ ":(exclude)mathlab/mathlab.html" ":(exclude)mathlab/index.html" ":(exclude)mathlab/mathlab_badges.js"
+          git diff --exit-code 9fe5d954f595cadd8e4e75daa3cf487940bfbdd6 HEAD -- mathlab/ ":(exclude)mathlab/mathlab.html" ":(exclude)mathlab/index.html" ":(exclude)mathlab/mathlab_badges.js"
           git show c5d3787314da01eed0f43e2a70aac9b1b5ed949e:mathlab/112204_mathlab.js > "$RUNNER_TEMP/old-112204.js"
           find mathlab -type f -print0 | sort -z | xargs -0 sha256sum > report/product-sha256.txt
       - name: Run actual material and compare with baseline
@@ -228,19 +228,19 @@ jobs:
         run: |
           mkdir -p report
           set -o pipefail
-          git diff --exit-code fb1c4ceeb380a8da5e0768867c9b72fbb3eb366e HEAD -- mathlab/ ":(exclude)mathlab/mathlab.html" ":(exclude)mathlab/index.html" ":(exclude)mathlab/mathlab_badges.js"
-          git merge-base --is-ancestor fb1c4ceeb380a8da5e0768867c9b72fbb3eb366e HEAD
-          test "$(git hash-object mathlab/images/badges/learning.png)" = 70490676d624bc17879058db6b79aa13b7a9f8be
-          test "$(git hash-object mathlab/images/badges/mastery.png)" = caa1217b611707c903d55ba6c71d60eb655a880f
-          test "$(git hash-object mathlab/images/badges/proficiency.png)" = 9f7b0950667806cdf416683399750e2e4b0aeecd
-          git diff --name-status fb1c4ceeb380a8da5e0768867c9b72fbb3eb366e HEAD -- mathlab/ | tee report/product-diff.txt
+          git diff --exit-code 9fe5d954f595cadd8e4e75daa3cf487940bfbdd6 HEAD -- mathlab/ ":(exclude)mathlab/mathlab.html" ":(exclude)mathlab/index.html" ":(exclude)mathlab/mathlab_badges.js"
+          git merge-base --is-ancestor 9fe5d954f595cadd8e4e75daa3cf487940bfbdd6 HEAD
+          test "$(git hash-object mathlab/images/badges/learning.png)" = c9efdecb0031966cc7d3ca8abdd46352a9553423
+          test "$(git hash-object mathlab/images/badges/mastery.png)" = aff30d6afebf246849330c7f4ac21c1d2b141052
+          test "$(git hash-object mathlab/images/badges/proficiency.png)" = 1aa773d2ed5630f798b7dfd96a0cff22e22db6ce
+          git diff --name-status 9fe5d954f595cadd8e4e75daa3cf487940bfbdd6 HEAD -- mathlab/ | tee report/product-diff.txt
           git ls-tree -r HEAD mathlab/ | tee report/product-blobs.txt
           find mathlab -type f -print0 | sort -z | xargs -0 sha256sum | tee report/product-sha256.txt
           test "$(git hash-object mathlab/112204_mathlab.js)" = 13601ca88dd79b1c1ec6abf5dcb1c775c2520afa
           node --check mathlab/112204_mathlab.js
           node --check mathlab/mathlab_badges.js
-          git diff --exit-code fb1c4ceeb380a8da5e0768867c9b72fbb3eb366e HEAD -- mathlab/mathlab_access.js 'mathlab/*_mathlab.js' mathlab/images
-          test "$(git diff --name-only fb1c4ceeb380a8da5e0768867c9b72fbb3eb366e HEAD -- mathlab/ | sort | tr '\n' ' ')" = "mathlab/index.html mathlab/mathlab.html mathlab/mathlab_badges.js "
+          git diff --exit-code 9fe5d954f595cadd8e4e75daa3cf487940bfbdd6 HEAD -- mathlab/mathlab_access.js 'mathlab/*_mathlab.js' mathlab/images
+          test "$(git diff --name-only 9fe5d954f595cadd8e4e75daa3cf487940bfbdd6 HEAD -- mathlab/ | sort | tr '\n' ' ')" = "mathlab/index.html mathlab/mathlab.html mathlab/mathlab_badges.js "
           MATHLAB_ARTIFACT_DIR=report node tests/mathlab-badges-unit.mjs 2>&1 | tee report/badges-unit.log
           MATHLAB_ARTIFACT_DIR=report node tests/mathlab-badges-storage.mjs 2>&1 | tee report/badges-storage.log
           python3 - <<'PY'
