@@ -9,7 +9,10 @@ const actual=[
  cut('function showDerivationFeedback(','function getCurrentDerivationStage('),
  cut('function updateMaterialControls(','function showMaterialIntermediateExpression('),
  cut('function renderMaterialQuestion(','function isMaterialRoundAllPerfect('),
- cut('function examSettings(','function examFormatTime(')
+ cut('function examSettings(','function examFormatTime('),
+ // The badge-era startMaterialQuestion now guards the existing record before opening.
+ // Use the actual helper against the same simulated storage, not a bypass.
+ ...(html.includes('function rawLearningData(')?[cut('function rawLearningData(','function normalizedBadges(')]:[])
 ].join('\n');
 const clone=x=>JSON.parse(JSON.stringify(x));
 const chars=s=>[...s].map(value=>({type:'char',value}));
@@ -28,6 +31,7 @@ function harness({exam=false,stage=1}={}){
   answerEditor:element(),leftAnswerEditor:element(),materialInputStarted:true,materialStepModeUsed:false,materialStepControlsActive:true,materialStepMode:false,materialStepCompleted:false,materialIntermediateExpression:'',materialIntermediateExpressionTex:'',
   derivationCompleted:false,derivationReviewVisible:false,normalHintState:'',forcedHintState:'',operationHintState:'',
   mathListToTex:xs=>xs.map(x=>x.value||'F').join(''),notebookHasFraction:xs=>xs.some(x=>x.type==='frac'),
+  MATERIAL_DATA_KEY:'mathlab_test_fixture',localStorage:{getItem:k=>k==='mathlab_test_fixture'?saved:null},
   loadLearningData:()=>JSON.parse(saved),saveLearningData:d=>{saved=JSON.stringify(d);s.saves++;return true},saves:0,
   isUsableMaterialRound:()=>true,isMaterialRoundAllPerfect:()=>false,addCompletedRoundRecord(){},isMaterialLatestNoMissClear:p=>!!p.latestClearNoMiss,
   getRoundProblemStatus:(r,k)=>r.progress[k]?.isCleared?'noMissClear':'untouched',
