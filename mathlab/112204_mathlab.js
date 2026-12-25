@@ -776,42 +776,40 @@ const {solveExactContext}=modules['shortage-search'];
 // Layout enumeration is finite and lexicographic; no Python runtime or saved layouts.
 const EXAM_LIMITS=Object.freeze({draws:300,base:600000,extended:2000000,total:5000000,layoutNodes:100000,current:1,multi:2,partial_layout:2,full_layout:2,regenerate:2,maxTrials:27});
 const OPS=['M','D','MM','MD','DM','DD','MMM','MMD','MDM','DMM','MDD','DMD','DDM','DDD'];
-const N=6, KIND=[2,2,2], POS=[1,1,1], RED=5;
+const N=6, KIND=[2,2,2], POS=[1,1,1], RED=4;
 const count=(s,t)=>[...s].filter(x=>x===t).length, ar=id=>OPS[id].length+1;
 const zero=n=>Array(n).fill(0), cmp=(a,b)=>{for(let i=0;i<a.length;i++)if(a[i]!==b[i])return a[i]-b[i];return 0};
 const pick=(a,r)=>a[Math.floor(r()*a.length)], shuffle=(a,r)=>{a=[...a];for(let i=a.length-1;i>0;i--){let j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function rng(seed,tag=''){let h=2166136261;for(const c of String(seed)+':112204:exam:'+tag){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return ()=>{h=(h+0x6D2B79F5)|0;let t=Math.imul(h^(h>>>15),1|h);t=(t+Math.imul(t^(t>>>7),61|t))^t;return ((t^(t>>>14))>>>0)/4294967296}}
-const ID_GROUPS=[[0,1],[2,5],[3,4],[7,8,9],[10,11,12]];
-function checkedIds(ids){
- if(!Array.isArray(ids)||ids.length!==N||new Set(ids).size!==N)throw Error('exam ID composition');
+const PHASES=Object.freeze({
+ early:{blocks:[3,3],negative:[[[1,1,2],[2,2,3]],[[1,2,2],[1,2,3]]],fractions:[[1,1,2],[2,2,3]],trueCounts:[5,6]},
+ late:{blocks:[3,2,1],negative:[[[1,1,2],[1,2],[4]],[[1,1,2],[2,3],[2]],[[1,2,2],[1,2],[3]],[[1,2,2],[2,3],[1]]],fractions:[[1,1,2],[2,3],[3]],trueCounts:[6]}
+});
+function phaseConfig(examPhase='early'){if(!Object.hasOwn(PHASES,examPhase))throw Error('exam phase invalid');return PHASES[examPhase];}
+function checkedIds(ids,examPhase='early'){
+ phaseConfig(examPhase);
+ if(!Array.isArray(ids)||ids.length!==N||!ids.every(id=>Number.isInteger(id)&&id>=0&&id<OPS.length))throw Error('exam ID composition');
  const x=ids.slice().sort((a,b)=>a-b);
- if(x[0]!==0||x[1]!==1||ID_GROUPS.slice(1).some(g=>g.filter(id=>x.includes(id)).length!==1))throw Error('exam ID composition');
+ if(x[0]!==0||x[1]!==1||x[2]!==1||![2,5].includes(x.filter(id=>id===2||id===5)[0])||x.filter(id=>id===2||id===5).length!==1)throw Error('exam ID composition');
+ if(examPhase==='early'){if(x.filter(id=>id===3).length!==1||x.filter(id=>id===4).length!==1)throw Error('exam ID composition');}
+ else if(x.filter(id=>id===3||id===4).length!==1||x.filter(id=>id>=7&&id<=12).length!==1)throw Error('exam ID composition');
  return x;
 }
-// Each block has exactly two rows. Negative counts and fraction counts are
-// independently assigned within that block; 7 of the 14 fraction slots are T.
+function makeIds(examPhase,r){return checkedIds([0,1,1,pick([2,5],r),...(examPhase==='early'?[3,4]:[pick([3,4],r),pick([7,8,9,10,11,12],r)])],examPhase);}
 const dispersion=v=>v.reduce((sum,x,i)=>sum+v.slice(i+1).reduce((s,y)=>s+Math.abs(x-y),0),0);
 function bestBlock(ids,counts,chars,mode,r){
- const n=ar(ids[0]),all=Array.from({length:1<<n},(_,mask)=>Array.from({length:n},(_,i)=>chars[(mask>>i)&1]).join(''));let best=null,ties=[],nodes=0;
- for(const c of [counts,counts.slice().reverse()])for(const x of all)for(const y of all){
-  if(++nodes>EXAM_LIMITS.layoutNodes)throw Error('exam block layout cap');
-  if(count(x,chars[1])!==c[0]||count(y,chars[1])!==c[1])continue;
-  const pos=Array.from({length:n},(_,i)=>Number(x[i]===chars[1])+Number(y[i]===chars[1]));
-  const divs=[x,y].reduce((sum,v,j)=>sum+[...v].filter((k,i)=>i&&k==='F'&&OPS[ids[j]][i-1]==='D').length,0);
-  const rank=mode==='if'?[-divs,dispersion(pos)]:[dispersion(pos)];
-  const d=best?cmp(rank,best):-1;if(d<0){best=rank;ties=[[x,y]];}else if(d===0)ties.push([x,y]);
- }
- if(!ties.length)throw Error('exam block infeasible');return {values:pick(ties,r),metric:best,nodes};
+ const n=ar(ids[0]),assigned=shuffle(counts,r),values=assigned.map(k=>shuffle([...Array(k).fill(chars[1]),...Array(n-k).fill(chars[0])],r).join(''));
+ return {values,metric:[],nodes:ids.length};
 }
 const tkLayoutCache=new Map();
-function bestTK(rows,r){
- const k=JSON.stringify(rows.map(x=>[x.id,x.types]));let saved=tkLayoutCache.get(k);
+function bestTK(rows,r,trueCount){
+ const k=JSON.stringify([trueCount,rows.map(x=>[x.id,x.types])]);let saved=tkLayoutCache.get(k);
  if(saved)return {values:pick(saved.ties,r),metric:saved.metric,nodes:saved.nodes};
  const fs=[];for(let i=0;i<rows.length;i++)for(let j=0;j<rows[i].types.length;j++)if(rows[i].types[j]==='F')fs.push([i,j]);
- if(rows.reduce((n,x)=>n+x.types.length-count(x.types,'I'),0)!==14)throw Error('exam fraction count');
+ if(![11,12].includes(rows.reduce((n,x)=>n+x.types.length-count(x.types,'I'),0)))throw Error('exam fraction count');
  const starts={2:0,3:2,4:5},weights=rows.map(x=>Math.round(10000/(x.types.length-count(x.types,'I')))),d=zero(6),pos=zero(9);
  let fixedT=0,fixedDiv=0;for(let j=0;j<rows.length;j++)for(let l=0;l<rows[j].types.length;l++){const ch=rows[j].types[l];if(ch!=='T'&&ch!=='K')continue;const v=ch==='T'?1:-1;fixedT+=Number(ch==='T');d[j]+=v;pos[starts[ar(rows[j].id)]+l]+=v;if(l&&OPS[rows[j].id][l-1]==='D')fixedDiv+=v;}
- const goal=7-fixedT;let nodes=0,best=null,ties=[],choice=zero(fs.length);
+ const goal=trueCount-fixedT;let nodes=0,best=null,ties=[],choice=zero(fs.length);
  function walk(i,t,div){
   if(++nodes>EXAM_LIMITS.layoutNodes)throw Error('exam TK layout cap');
   if(t>goal||t+fs.length-i<goal)return;
@@ -823,16 +821,19 @@ function bestTK(rows,r){
  saved={ties,metric:best,nodes};tkLayoutCache.set(k,saved);if(tkLayoutCache.size>64)tkLayoutCache.delete(tkLayoutCache.keys().next().value);
  return {values:pick(ties,r),metric:best,nodes};
 }
-function generateExamLayout(seed,{attempt=0,fixedIds=null}={}){
- const r=rng(seed,'layout:'+attempt),ids=fixedIds?checkedIds(fixedIds):checkedIds([0,1,...ID_GROUPS.slice(1).map(g=>pick(g,r))]);
- const rows=[],sign=[],ifMetric=[];let nodes=0;
- for(let b=0;b<3;b++){
-  const pair=ids.slice(2*b,2*b+2),sg=bestBlock(pair,b===2?[3,4]:[1,2],'+-','sign',r),fx=bestBlock(pair,b===0?[1,2]:b===1?[2,3]:[3,3],'IF','if',r),red=b===0?shuffle([0,1],r):[1,1];
-  nodes+=sg.nodes+fx.nodes;sign.push(sg.metric);ifMetric.push(fx.metric);
-  for(let j=0;j<2;j++)rows.push({block:b+1,index:rows.length+1,id:pair[j],signs:sg.values[j],types:fx.values[j],red:red[j]});
+function generateExamLayout(seed,{attempt=0,fixedIds=null,examPhase='early',negativeDistribution=null,trueCount=null}={}){
+ const config=phaseConfig(examPhase),r=rng(seed,'layout:'+attempt),ids=fixedIds?checkedIds(fixedIds,examPhase):makeIds(examPhase,r);
+ const distribution=negativeDistribution??(1+Math.floor(r()*config.negative.length)),neg=config.negative[distribution-1];
+ if(!Number.isInteger(distribution)||!neg)throw Error('exam negative distribution');
+ trueCount=trueCount??pick(config.trueCounts,r);if(!config.trueCounts.includes(trueCount))throw Error('exam trueCount');
+ const rows=[],sign=[],ifMetric=[];let nodes=0,offset=0;
+ for(let b=0;b<config.blocks.length;b++){
+  const size=config.blocks[b],pair=ids.slice(offset,offset+size),sg=bestBlock(pair,neg[b],'+-','sign',r),fx=bestBlock(pair,config.fractions[b],'IF','if',r),red=b===0?shuffle([0,0,1],r):Array(size).fill(1);
+  offset+=size;nodes+=sg.nodes+fx.nodes;sign.push(sg.metric);ifMetric.push(fx.metric);
+  for(let j=0;j<size;j++)rows.push({block:b+1,index:rows.length+1,id:pair[j],signs:sg.values[j],types:fx.values[j],red:red[j]});
  }
- const tk=bestTK(rows,r);rows.forEach((row,i)=>row.types=tk.values[i]);
- return {rows,trace:{ids:[...ids],sign,if:ifMetric,tk:tk.metric,layoutNodes:nodes,tkNodes:tk.nodes}};
+ const tk=bestTK(rows,r,trueCount);rows.forEach((row,i)=>row.types=tk.values[i]);
+ return {rows,trace:{ids:[...ids],examPhase,negativeDistribution:distribution,signReversed:neg[0].filter(n=>n%2===0).length===2,trueCount,sign,if:ifMetric,tk:tk.metric,layoutNodes:nodes,tkNodes:tk.nodes}};
 }
 const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a};
 const poolCache=new Map();
@@ -918,22 +919,23 @@ function solveExamRepairContexts(contexts,prior,seed,{ledger=new WorkBudget(EXAM
  }
  return {result:null,retries,trace,status:'exhausted'};
 }
-function validateExamResult(result){
+function validateExamResult(result,examPhase,layoutTrace){
+ const config=phaseConfig(examPhase),negDistribution=config.negative[layoutTrace.negativeDistribution-1];
  const {rows,questions}=result;if(rows.length!==N||questions.length!==N||new Set(questions.map(keyOf)).size!==N)throw Error('exam incomplete/duplicate');
- checkedIds(rows.map(r=>r.id));
+ checkedIds(rows.map(r=>r.id),examPhase);
  const kind=zero(3),pos=zero(3);let red=0,neg=0,ints=0,t=0,k=0;
  for(let i=0;i<N;i++){
   const row=rows[i],q=questions[i];if(!Array.isArray(q[1])||q[1].length!==ar(row.id)||q[1].some(([n,d],j)=>!Number.isInteger(n)||!Number.isInteger(d)||!n||Math.abs(n)>20||d<1||d>20||gcd(n,d)!==1||!allowedOperand(row.id,j,n,d)))throw Error('exam operand constraint');const actual=examCandidate(row,q[1].map(([n,d])=>[Math.abs(n),d]));
   if(!actual||JSON.stringify(actual)!==JSON.stringify(q)||row.red!==q[2]||row.types!==q[1].map(([n,d])=>d===1?'I':Math.abs(n)<d?'T':'K').join('')||row.signs!==q[1].map(([n])=>n<0?'-':'+').join('')||ar(row.id)!==row.block+1)throw Error('exam row invalid');
   kind[q[3]]++;if(positive(row))pos[q[3]]++;red+=q[2];neg+=count(row.signs,'-');ints+=count(row.types,'I');t+=count(row.types,'T');k+=count(row.types,'K');
  }
- for(let b=1;b<=3;b++){const rs=rows.filter(r=>r.block===b);if(rs.length!==2||rs.map(r=>count(r.signs,'-')).sort().join(',')!==(b===3?'3,4':'1,2')||rs.map(r=>r.types.length-count(r.types,'I')).sort().join(',')!==(b===1?'1,2':b===2?'2,3':'3,3')||rs.reduce((n,r)=>n+r.red,0)!==(b===1?1:2))throw Error('exam block quota');}
- if(kind.join(',')!=='2,2,2'||pos.join(',')!=='1,1,1'||red!==5||neg!==13||ints!==4||t!==7||k!==7)throw Error('exam total quota');
+ for(let b=1;b<=config.blocks.length;b++){const rs=rows.filter(r=>r.block===b);if(rs.length!==config.blocks[b-1]||rs.map(r=>count(r.signs,'-')).sort().join(',')!==negDistribution[b-1].join(',')||rs.map(r=>r.types.length-count(r.types,'I')).sort().join(',')!==config.fractions[b-1].join(',')||rs.reduce((n,r)=>n+r.red,0)!==(b===1?1:rs.length))throw Error('exam block quota');}
+ if(kind.join(',')!=='2,2,2'||pos.join(',')!=='1,1,1'||red!==4||neg!==11||ints!==4||t!==layoutTrace.trueCount||t+k!==(examPhase==='early'?11:12))throw Error('exam total quota');
 }
-function generateExam({seed,previousQuestionIds=[],balance=true,draws=300,maxAttempts=EXAM_LIMITS.maxTrials,forceEmptyPools=false,fixedIds=null}={}){
+function generateExam({seed,previousQuestionIds=[],balance=true,draws=300,maxAttempts=EXAM_LIMITS.maxTrials,forceEmptyPools=false,fixedIds=null,examPhase='early',negativeDistribution=null,trueCount=null}={}){
  if(seed===undefined)throw Error('exam seed required');
  if(!Number.isInteger(maxAttempts)||maxAttempts<0||maxAttempts>EXAM_LIMITS.maxTrials)throw Error('exam trial cap');
- const prior=new Set(previousQuestionIds.map(k=>typeof k==='string'?k:JSON.stringify(k))),start=performance.now(),layout=generateExamLayout(seed,{fixedIds}),trace=[],failure={},ledger=new WorkBudget(EXAM_LIMITS.total);let result=null,retries=0;try{result=select(layout.rows,prior,seed,draws,balance,{failure,ledger,overrides:forceEmptyPools?new Map(layout.rows.map(r=>[r.index,[]])):undefined});}catch(error){if(!(error instanceof SearchLimit))throw error;trace.push({scope:'initial',status:'limit',detail:String(error)})}
+ const prior=new Set(previousQuestionIds.map(k=>typeof k==='string'?k:JSON.stringify(k))),start=performance.now(),layout=generateExamLayout(seed,{fixedIds,examPhase,negativeDistribution,trueCount}),trace=[],failure={},ledger=new WorkBudget(EXAM_LIMITS.total);let result=null,retries=0;try{result=select(layout.rows,prior,seed,draws,balance,{failure,ledger,overrides:forceEmptyPools?new Map(layout.rows.map(r=>[r.index,[]])):undefined});}catch(error){if(!(error instanceof SearchLimit))throw error;trace.push({scope:'initial',status:'limit',detail:String(error)})}
  const contexts=[];
  // First try the existing fresh-tier scoped samples; no candidate shortage
  // inference from finite random draws. Exact checks are deferred until necessary.
@@ -942,11 +944,11 @@ function generateExam({seed,previousQuestionIds=[],balance=true,draws=300,maxAtt
   let rr=layout.rows.map(x=>({...x})),lt=layout.trace,affected=new Set(scope==='current'?[target]:scope==='multi'?rr.slice(Math.max(0,j-1),j+2).map(x=>x.index):scope==='partial_layout'?rr.filter(x=>x.block===rr[j].block).map(x=>x.index):rr.map(x=>x.index));
   if(scope==='partial_layout'){
    const b=rr[j].block,swap=rr.filter(x=>x.block===b),r=rng(tag,'partial'),ids=swap.map(x=>x.id);
-   const sg=bestBlock(ids,b===3?[3,4]:[1,2],'+-','sign',r),fx=bestBlock(ids,b===1?[1,2]:b===2?[2,3]:[3,3],'IF','if',r),red=b===1?shuffle([0,1],r):[1,1];
+   const config=phaseConfig(examPhase),sg=bestBlock(ids,config.negative[lt.negativeDistribution-1][b-1],'+-','sign',r),fx=bestBlock(ids,config.fractions[b-1],'IF','if',r),red=b===1?shuffle([0,0,1],r):Array(swap.length).fill(1);
    swap.forEach((row,i)=>{row.signs=sg.values[i];row.types=fx.values[i];row.red=red[i]});
-   const tk=bestTK(rr,r);rr.forEach((row,i)=>row.types=tk.values[i]);
+   const tk=bestTK(rr,r,lt.trueCount);rr.forEach((row,i)=>row.types=tk.values[i]);
   }
-  if(scope==='full_layout'||scope==='regenerate'){const p=generateExamLayout(tag,{attempt:a,fixedIds:scope==='full_layout'?layout.trace.ids:fixedIds});rr=p.rows;lt=p.trace;}
+  if(scope==='full_layout'||scope==='regenerate'){const p=generateExamLayout(tag,{attempt:a,fixedIds:scope==='full_layout'?layout.trace.ids:fixedIds,examPhase,negativeDistribution:negativeDistribution??layout.trace.negativeDistribution,trueCount:trueCount??layout.trace.trueCount});rr=p.rows;lt=p.trace;}
   const opts={fixed:new Map([...failure.partial].filter(([i])=>!affected.has(i))),overrides:new Map([...failure.pools].filter(([i])=>!affected.has(i)))};
   let entry={scope,attempt:a+1,tier:0};trace.push(entry);
   try{
@@ -964,9 +966,9 @@ function generateExam({seed,previousQuestionIds=[],balance=true,draws=300,maxAtt
   const repair=solveExamRepairContexts(contexts,prior,seed,{ledger,balance,trace,startTrials:retries,maxAttempts});result=repair.result;retries=repair.retries;
  }
  if(!result)throw Error('exam generation failed without proof of candidate exhaustion: '+JSON.stringify(trace));
- validateExamResult(result);
- const order=[0,1,2].flatMap(b=>shuffle([b*2,b*2+1],rng(seed,'order:'+b))),questions=order.map(i=>result.questions[i]),rows=order.map((j,i)=>({...result.rows[j],index:i+1}));
- return {rows,questions,score:result.score,trace,meta:{seed,retries,exactPairs:ledger.examined,expanded:questions.filter(q=>tierOf(q,prior)===2).length,reuse:questions.filter(q=>prior.has(keyOf(q))).length,layout:result.layout||layout.trace,milliseconds:performance.now()-start}};
+ validateExamResult(result,examPhase,result.layout||layout.trace);
+ const order=phaseConfig(examPhase).blocks.flatMap((size,b,blocks)=>shuffle(Array.from({length:size},(_,i)=>i+blocks.slice(0,b).reduce((s,n)=>s+n,0)),rng(seed,'order:'+b))),questions=order.map(i=>result.questions[i]),rows=order.map((j,i)=>({...result.rows[j],index:i+1}));
+ return {rows,questions,score:result.score,trace,meta:{seed,examPhase,retries,exactPairs:ledger.examined,expanded:questions.filter(q=>tierOf(q,prior)===2).length,reuse:questions.filter(q=>prior.has(keyOf(q))).length,layout:result.layout||layout.trace,milliseconds:performance.now()-start}};
 }
 
 return {EXAM_LIMITS:EXAM_LIMITS,generateExamLayout:generateExamLayout,examCandidate:examCandidate,exactExamCurrent:exactExamCurrent,solveExamRepairContexts:solveExamRepairContexts,generateExam:generateExam};})();
@@ -1056,9 +1058,9 @@ function previousKeys({previousQuestionIds,previousExam}){
   // Old records lacking all ten identifiers: no fabricated identifiers.
   return [];
 }
-function generateExam({previousQuestionIds,previousExam,seed,fixedIds}={}){
-  const result=generateExamRaw({seed:seed??freshExamSeed(),previousQuestionIds:previousKeys({previousQuestionIds,previousExam}),fixedIds});
-  return pack(result.questions,result.rows,null);
+function generateExam({previousQuestionIds,previousExam,seed,fixedIds,examPhase='early',negativeDistribution,trueCount}={}){
+  const result=generateExamRaw({seed:seed??freshExamSeed(),previousQuestionIds:previousKeys({previousQuestionIds,previousExam}),fixedIds,examPhase,negativeDistribution,trueCount});
+  return {...pack(result.questions,result.rows,null),examPhase};
 }
 const generationInterface=Object.freeze({...settings,generateRound,generateExam,isCompatibleRound,getQuestionLabel,getQuestionIdentity,validateQuestion});
 
