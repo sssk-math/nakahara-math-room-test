@@ -1205,7 +1205,8 @@ function getJudgmentState(ctx,e){
 function judgeInput(ctx={}){
  const e=expected(ctx.question),ast=parseInput(ctx.input);if(!e||!ast)return incorrect();
  const {reached,last}=getJudgmentState(ctx,e);
- const exam=ctx.mode==='exam',required=!exam&&ctx.roundNumber===1&&reached<3;
+ const exam=ctx.mode==='exam',review=ctx.roundNumber===1&&Number.isInteger(ctx.question?.problemNumber)&&ctx.question.problemNumber>=1&&ctx.question.problemNumber<=50;
+ const required=!exam&&ctx.roundNumber===1&&!review&&reached<3;
  const target=exam?null:ctx.forceTarget;
  const forced=target==='final'||Number.isInteger(target)&&target>=1&&target<=4;
  const candidates=[false,checkStage1(ast,e),checkStage2(ast,e),checkStage3(fractionParts(ast),e),validReduction(reductionParts(ast),last,e),checkFinal(ast,e)];
