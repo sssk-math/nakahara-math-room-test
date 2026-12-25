@@ -1,0 +1,97 @@
+name: MathLAB 112204 v5.39 Stage 9-9 browser
+on:
+  push:
+    branches: [verify/mathlab-112204-v539]
+    paths:
+      - 'tests/112204-v539-browser.mjs'
+      - 'tests/b01-b10-b24-b30.mjs'
+      - 'tests/b11-b23.mjs'
+      - '.github/workflows/mathlab-112204-v539-stage99.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  finish-stage98:
+    if: github.ref == 'refs/heads/verify/mathlab-112204-v539'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify 9 already successful Stage 9-8 jobs and exact product
+        env:
+          GH_TOKEN: ${{ github.token }}
+        id: gate
+        run: |
+          git diff --exit-code 063912900d866a75dfe07dcbd348944f6856007f HEAD -- mathlab/ tests/mathlab-v539-t14-extra.mjs
+          mkdir -p report
+          gh api repos/${{ github.repository }}/actions/runs/51736911460/jobs > report/stage98-original-jobs.json
+          node -e 'const j=require("./report/stage98-original-jobs.json").jobs; const other=j.filter(x=>!x.name.includes("mathlab-v539-t14-extra.mjs")); if(other.length!==9||other.some(x=>x.conclusion!=="success"))process.exit(1); const t=j.find(x=>x.name.includes("mathlab-v539-t14-extra.mjs")); if(!t||t.steps?.some(s=>s.name==="Run browser suite"&&s.conclusion==="failure"))process.exit(1); console.log("t14_done="+(t.conclusion==="success"))' >> "$GITHUB_OUTPUT"
+      - if: steps.gate.outputs.t14_done != 'true'
+        run: npm install --no-save playwright
+      - if: steps.gate.outputs.t14_done != 'true'
+        run: npx playwright install --with-deps chromium
+      - name: Complete delayed Stage 9-8 T14 only, with unchanged test
+        if: steps.gate.outputs.t14_done != 'true'
+        env:
+          BASE_URL: http://127.0.0.1:4173
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 > report/server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          for n in {1..30}; do curl -fsS "$BASE_URL/mathlab/index.html" >/dev/null && break; sleep 1; done
+          set -o pipefail
+          node tests/mathlab-v539-t14-extra.mjs 2>&1 | tee report/t14.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage98-final-gate
+          path: report
+  browser:
+    needs: finish-stage98
+    if: github.ref == 'refs/heads/verify/mathlab-112204-v539'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+        device: [desktop, tablet]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Confirm exact product from passed Stage 9-8 gate
+        run: |
+          git merge-base --is-ancestor 063912900d866a75dfe07dcbd348944f6856007f HEAD
+          git diff --exit-code 063912900d866a75dfe07dcbd348944f6856007f HEAD -- mathlab/
+          test "$(git hash-object mathlab/112204_mathlab.js)" = 4c2a271c1ee67d18aaa2fd00f93b54e83f778d43
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - name: Browser 9-9 original and summary B01-B30
+        env:
+          BASE_URL: http://127.0.0.1:4173
+          MATHLAB_ENGINE: ${{ matrix.engine }}
+          MATHLAB_DEVICE: ${{ matrix.device }}
+          MATHLAB_ARTIFACT_DIR: report/browser
+        run: |
+          mkdir -p report/browser
+          python3 -m http.server 4173 --bind 127.0.0.1 > report/server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          for n in {1..30}; do curl -fsS "$BASE_URL/mathlab/index.html" >/dev/null && break; sleep 1; done
+          set -o pipefail
+          node tests/112204-v539-browser.mjs 2>&1 | tee report/test.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage99-${{ matrix.engine }}-${{ matrix.device }}
+          path: report
