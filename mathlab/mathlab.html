@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja">
 <head>
-<meta name="mathlab-version" content="5.48">
+<meta name="mathlab-version" content="5.49">
 <script>
 if(!/^(?:[1-3][1-5](?:0[1-9]|[12][0-9]|3[0-5])|6113|9999)$/.test(localStorage.getItem('mathlab_number')||'')){document.documentElement.style.visibility='hidden';location.replace('./index.html');}
 </script>
@@ -2649,7 +2649,7 @@ function formatQuestionFormula(label){
   return '\\('+Array.from(tex).map((ch,i)=>pairs.get(i)??ch).join('')+'\\)';
 }
 function resizeQuestionFractions(tex,size){
-  if(!size)return tex;
+  if(size===24)return tex;
   function endGroup(start){
     let depth=0;
     for(let i=start;i<tex.length;i++){
@@ -2668,27 +2668,37 @@ function resizeQuestionFractions(tex,size){
     const end=endGroup(b);
     if(end>0&&!spans.some(x=>m.index<x.end))spans.push({start:m.index,end});
   }
-  for(const span of spans.reverse())tex=tex.slice(0,span.start)+'{\\'+size+' '+tex.slice(span.start,span.end)+'}'+tex.slice(span.end);
+  for(const span of spans.reverse())tex=tex.slice(0,span.start)+'{\\style{font-size:'+size+'px}{'+tex.slice(span.start,span.end)+'}}'+tex.slice(span.end);
   return tex;
 }
 const questionFormulaRequests=new WeakMap();
 function renderQuestionFormula(element,label){
   const token={};questionFormulaRequests.set(element,token);
   const original=formatQuestionFormula(label);
-  const sizes=['','small','footnotesize'];
-  function draw(index){
-    if(questionFormulaRequests.get(element)!==token)return;
-    element.textContent=resizeQuestionFractions(original,sizes[index]);
-    typesetMathIn([element],()=>{
-      if(questionFormulaRequests.get(element)!==token||!element.isConnected||!element.closest('.question-formula-box')?.getClientRects().length)return;
-      const math=element.querySelector('mjx-container');
-      const box=element.closest('.question-formula-box');
-      if(!math||!box)return;
-      const scale=box.getBoundingClientRect().height/box.offsetHeight;
-      if(scale>0&&math.getBoundingClientRect().height>(box.clientHeight-12)*scale&&index+1<sizes.length&&/\\dfrac\b/.test(original))draw(index+1);
-    });
+  const mj=window.MathJax;
+  if(!mj){element.textContent=original;return;}
+  const current=()=>questionFormulaRequests.get(element)===token&&element.isConnected;
+  const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+  async function draw(){
+    await mj.startup?.promise;
+    if(!current())return;
+    for(let size=24;size>=18;size--){
+      if(!current())return;
+      if(mj.typesetClear)mj.typesetClear([element]);
+      element.textContent=resizeQuestionFractions(original,size);
+      await mj.typesetPromise([element]);
+      await frame();
+      if(!current())return;
+      const box=element.closest('.question-formula-box'),math=element.querySelector('mjx-container');
+      if(!box||!math||!box.offsetHeight)return;
+      const bounds=box.getBoundingClientRect(),scale=bounds.height/box.offsetHeight;
+      const nodes=[math,...math.querySelectorAll('mjx-math,mjx-mfrac,mjx-mo,mjx-stretchy-v,mjx-c')];
+      const rects=nodes.map(n=>n.getBoundingClientRect()).filter(r=>r.height>0);
+      const top=Math.min(...rects.map(r=>r.top)),bottom=Math.max(...rects.map(r=>r.bottom));
+      if((top>=bounds.top+7*scale&&bottom<=bounds.bottom-7*scale)||!/\\dfrac\b/.test(original))return;
+    }
   }
-  draw(0);
+  draw().catch(error=>console.warn('出題数式の描画に失敗しました。',error));
 }
 function renderMaterialQuestion(){
   if(!HAS_MATERIAL_PRACTICE||!materialQuestion)return;
