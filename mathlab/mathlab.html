@@ -1714,6 +1714,11 @@ function reconcileMaterialBadgesOnEntry(){
   const api=window.MathLabBadges,record=rawLearningData();
   if(!record.ok){showLearningSaveFailure('保存データを読み取れないため、記録を保護しました。');return false;}
   if(!api||record.value===null)return true;
+  // A previously saved, incompatible question set must remain byte-identical
+  // until the teacher decides on the existing manual reset. Do not award it
+  // retroactively or add even empty badge fields before compatibility is known.
+  const savedRound=record.value.round?.currentRound;
+  if(savedRound!=null&&!isUsableMaterialRound(savedRound))return true;
   const result=api.evaluate(record.value,materialConfig?.learningStageEnd,{mode:'entry'});
   if(JSON.stringify(record.value.badges)===JSON.stringify(result.badges))return true;
   // Preserve the original record fields when merely backfilling badges.
@@ -2611,7 +2616,7 @@ function ensureMaterialRound(){
     selectionIndex=Math.max(0,Math.min(QUESTIONS_PER_ROUND-1,Number(current.currentQuestionIndex)||0));
     return true;
   }
-  if(!pending&&current&&(current.questionOrder?.length||Object.keys(current.questions||{}).length)){
+  if(!pending&&current){
     throw new Error('保存済みの周回データが不完全なため、問題を再生成せず停止しました。');
   }
   const roundNumber=pending||(current&&Number.isInteger(current.roundNumber)&&current.roundNumber>0?current.roundNumber:1);
