@@ -6,7 +6,8 @@ const OPS=Object.freeze(['M','D','MM','MD','DM','DD','MMM','MMD','MDM','DMM','MD
 const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a};
 function rngFor(stage,purpose){let h=2166136261;for(const c of JSON.stringify(['112204',stage,purpose]))h=Math.imul(h^c.charCodeAt(0),16777619);return ()=>{h=(h+0x6D2B79F5)|0;let t=Math.imul(h^(h>>>15),1|h);t^=t+Math.imul(t^(t>>>7),61|t);return ((t^(t>>>14))>>>0)/4294967296;};}
 function pool(type,limit){if(!['I','T','K'].includes(type)||!Number.isInteger(limit)||limit<2||limit>30)throw Error('pool');const out=[];for(let n=1;n<=limit;n++){if(type==='I'){out.push([n,1]);continue}for(let d=2;d<=limit;d++)if(gcd(n,d)===1&&(type==='T'?n<d:n>d))out.push([n,d]);}return out;}
-function evaluate(id,terms,limit=30){const op=OPS[id];if(!op||!Number.isInteger(limit)||limit<2||limit>30||!Array.isArray(terms)||terms.length!==op.length+1||terms.some(v=>!Array.isArray(v)||v.length!==2))return null;let a=1,b=1;const m=[],v=[],num=[],den=[];for(let i=0;i<terms.length;i++){const [n,d]=terms[i];if(!Number.isInteger(n)||!Number.isInteger(d)||!n||d<1||Math.abs(n)>limit||d>limit||gcd(n,d)!==1)return null;if(Math.abs(n)===1&&d===1&&(i>0||op[0]==='M'))return null;const div=i>0&&op[i-1]==='D';(div?v:m).push([n,d]);a*=div?d:n;b*=div?n:d;num.push(div?d:Math.abs(n));den.push(div?Math.abs(n):d);}if(b<0){a=-a;b=-b}const g=gcd(a,b),an=a/g,ad=b/g;if(Math.max(Math.abs(an),ad)>99)return null;const sort=x=>x.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);return {patternId:id,terms:terms.map(x=>x.slice()),sign:Math.sign(an),num,den,reduction:g>1,answerType:ad===1?'I':Math.abs(an)<ad?'T':'K',answer:ad===1?String(an):(an<0?'-':'')+'('+Math.abs(an)+')/('+ad+')',identity:JSON.stringify([sort(m),sort(v)])};}
+const allowedOperand=(id,i,n,d)=>Math.abs(n)!==1||d!==1||(i===0&&OPS[id][0]==='D');
+function evaluate(id,terms,limit=30){const op=OPS[id];if(!op||!Number.isInteger(limit)||limit<2||limit>30||!Array.isArray(terms)||terms.length!==op.length+1||terms.some(v=>!Array.isArray(v)||v.length!==2))return null;let a=1,b=1;const m=[],v=[],num=[],den=[];for(let i=0;i<terms.length;i++){const [n,d]=terms[i];if(!Number.isInteger(n)||!Number.isInteger(d)||!n||d<1||Math.abs(n)>limit||d>limit||gcd(n,d)!==1)return null;if(!allowedOperand(id,i,n,d))return null;const div=i>0&&op[i-1]==='D';(div?v:m).push([n,d]);a*=div?d:n;b*=div?n:d;num.push(div?d:Math.abs(n));den.push(div?Math.abs(n):d);}if(b<0){a=-a;b=-b}const g=gcd(a,b),an=a/g,ad=b/g;if(Math.max(Math.abs(an),ad)>99)return null;const sort=x=>x.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);return {patternId:id,terms:terms.map(x=>x.slice()),sign:Math.sign(an),num,den,reduction:g>1,answerType:ad===1?'I':Math.abs(an)<ad?'T':'K',answer:ad===1?String(an):(an<0?'-':'')+'('+Math.abs(an)+')/('+ad+')',identity:JSON.stringify([sort(m),sort(v)])};}
 function frequency(){return [new Map(),new Map(),new Map()]}
 function add(freq,terms){for(const [n,d] of terms){const inc=(i,v)=>freq[i].set(v,(freq[i].get(v)||0)+1);if(d===1)inc(0,Math.abs(n));else{inc(1,Math.abs(n));inc(2,d)}}return freq;}
 function score(freq,lo,hi){return freq.reduce((s,m,i)=>{const lower=Math.max(lo,i===2?2:1),k=hi-lower+1;let n=0,sq=0;for(const [v,c] of m)if(v>=lower&&v<=hi){n+=c;sq+=c*c}return s+(n?k*sq/(n*n)-1:0)},0)/3;}
@@ -59,7 +60,9 @@ function* exactCandidates(id,types,signs,pairs,e=0,options={}){
  const p=new Set(Array.from(pairs,x=>String(Number(x[0]))+','+x[1]));
  if(!p.size)return;
  const onlyUnreduced=[...p].every(x=>x.startsWith('0,'));
- for(const ds of layers(types,signs,base,max,e)){
+ for(const rawDomains of layers(types,signs,base,max,e)){
+  const ds=rawDomains.map((domain,i)=>domain.every(([n,d])=>allowedOperand(id,i,n,d))?domain:domain.filter(([n,d])=>allowedOperand(id,i,n,d)));
+  if(ds.some(d=>!d.length))continue;
   // Exact safe magnitude bounds, as rational cross-products under 30^4.
   let ln=1,ld=1,un=1,ud=1;
   for(let i=0;i<ds.length;i++){
@@ -71,7 +74,7 @@ function* exactCandidates(id,types,signs,pairs,e=0,options={}){
   }
   const kinds=new Set([...p].map(x=>Number(x.split(',')[1])));
   if([...kinds].every(k=>k===0?(un<ud||ln>99*ld):k===1?ln>=ld:un<=ud))continue;
-  const terms=[];const preceding=ds.map((d,i)=>{let j=i-1;while(j>=0&&!(ops[i]===ops[j]&&d===ds[j]))j--;return j;});
+  const terms=[];const preceding=ds.map((d,i)=>{let j=i-1;while(j>=0&&!(ops[i]===ops[j]&&d.length===ds[j].length&&d.every((v,k)=>cmpTerms(v,ds[j][k])===0)))j--;return j;});
   function* rec(i,n,d){
    if(onlyUnreduced&&(n>99||d>99||gcd(n,d)>1))return; // raw products cannot shrink
    if(i===ds.length){
@@ -132,7 +135,7 @@ function selectExact(id,types,signs,pairs,past,used,counts,rng,options={}){
  }finally{budget.valid+=childExt.valid;budget.truncated||=childExt.truncated;}
 }
 
-return {OPS:OPS,gcd:gcd,rngFor:rngFor,pool:pool,evaluate:evaluate,frequency:frequency,add:add,score:score,candidateScores:candidateScores,candidate:candidate,key:key,shuffle:shuffle,expandedCount:expandedCount,tierOf:tierOf,SearchLimit:SearchLimit,WorkBudget:WorkBudget,exactCandidates:exactCandidates,selectExact:selectExact,exactSelect:selectExact};})();
+return {allowedOperand,OPS:OPS,gcd:gcd,rngFor:rngFor,pool:pool,evaluate:evaluate,frequency:frequency,add:add,score:score,candidateScores:candidateScores,candidate:candidate,key:key,shuffle:shuffle,expandedCount:expandedCount,tierOf:tierOf,SearchLimit:SearchLimit,WorkBudget:WorkBudget,exactCandidates:exactCandidates,selectExact:selectExact,exactSelect:selectExact};})();
 modules['shortage-search']=(function(){
 // Exact bounded multi-row repair over a fixed valid placement context.
 // A successful witness satisfies all mandatory quotas. An exhaustion result
@@ -767,7 +770,7 @@ function repairFixedRow(rows,{fixed,...options}={}){
 
 return {OPS:OPS,gcd:gcd,rngFrom:rngFrom,canonicalKey:canonicalKey,evaluate:evaluate,pool:pool,frequencyScore:frequencyScore,exactRow:exactRow,buildNumeric:buildNumeric,repairFixedRow:repairFixedRow};})();
 modules['exam']=(function(){
-const {selectExact,WorkBudget,SearchLimit}=modules['common'];
+const {selectExact,WorkBudget,SearchLimit,allowedOperand}=modules['common'];
 const {solveExactContext}=modules['shortage-search'];
 // Native JS exam generator, port of the approved TTKK Python exam prototype.
 // Layout enumeration is finite and lexicographic; no Python runtime or saved layouts.
@@ -848,7 +851,7 @@ function pool(t,L=9){const k=t+L;if(poolCache.has(k))return poolCache.get(k);let
 const sortPair=(a,b)=>a[0]-b[0]||a[1]-b[1];
 function examCandidate(row,raw){
  const vals=raw.map(([n,d],i)=>[row.signs[i]==='-'?-n:n,d]);let a=1,b=1,m=[],v=[];
- for(let i=0;i<vals.length;i++){const [n,d]=vals[i];if(Math.abs(n)===1&&d===1&&(i>0||OPS[row.id][0]==='M'))return null;if(i&&OPS[row.id][i-1]==='D'){a*=d;b*=n;v.push(vals[i]);}else{a*=n;b*=d;m.push(vals[i]);}}
+ for(let i=0;i<vals.length;i++){const [n,d]=vals[i];if(!allowedOperand(row.id,i,n,d))return null;if(i&&OPS[row.id][i-1]==='D'){a*=d;b*=n;v.push(vals[i]);}else{a*=n;b*=d;m.push(vals[i]);}}
  const g=gcd(a,b),aa=Math.abs(a)/g,bb=Math.abs(b)/g;if(Math.max(aa,bb)>99)return null;
  return [row.id,vals,Number(g>1),bb===1?0:aa<bb?1:2,JSON.stringify([m.sort(sortPair),v.sort(sortPair)])];
 }
