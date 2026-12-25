@@ -1,0 +1,241 @@
+name: MathLAB 112204 six-question exam verification
+on:
+  push:
+    branches: [verify/112204-exam-v3]
+  workflow_dispatch:
+jobs:
+  exercise:
+    if: github.ref == 'refs/heads/verify/112204-exam-v3'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [0,1,2,3,4,5,6,7,8,9]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: Verify exact target and prepare comparison source
+        run: |
+          git diff --exit-code c5d3787314da01eed0f43e2a70aac9b1b5ed949e HEAD -- mathlab/ ":(exclude)mathlab/112204_mathlab.js" ":(exclude)mathlab/mathlab.html"
+          mkdir -p report
+          git show c5d3787314da01eed0f43e2a70aac9b1b5ed949e:mathlab/112204_mathlab.js > "$RUNNER_TEMP/old-112204.js"
+          sha256sum mathlab/* > report/product-sha256.txt
+      - name: Generate and independently audit exercise chain
+        env:
+          MATHLAB_ARTIFACT_DIR: report
+          MATHLAB_MODE: exercise
+          MATHLAB_SEED_INDEX: ${{ matrix.seed }}
+        run: |
+          set -o pipefail
+          set +e
+          MATHLAB_OLD_SOURCE="$RUNNER_TEMP/old-112204.js" node tests/112204-v2-generation.cjs 2>&1 | tee report/generation.log
+          gen=$?
+          python3 tests/112204-v2-independent.py report 2>&1 | tee report/independent.log
+          audit=$?
+          echo "generation=$gen audit=$audit"
+          test "$gen" -eq 0 && test "$audit" -eq 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'v3-exercise-${{ matrix.seed }}', path: report}
+  legacy-unit:
+    if: github.ref == 'refs/heads/verify/112204-exam-v3'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Original comparator and six existing material regressions
+        run: |
+          mkdir -p "$RUNNER_TEMP/pre-pending/mathlab" "$RUNNER_TEMP/latest-main/mathlab" report
+          for id in 112101 112102 112103 112201 112202 112203; do
+            git show "453b0181ab3ed77e378b56b503e83868cd24ffad:mathlab/${id}_mathlab.js" > "$RUNNER_TEMP/pre-pending/mathlab/${id}_mathlab.js"
+          done
+          set -o pipefail
+          git show "84f20b7a3b29df7b869a694f4bf92c4c5f59a12a:mathlab/112101_mathlab.js" > "$RUNNER_TEMP/latest-main/mathlab/112101_mathlab.js"
+          test "$(git hash-object "$RUNNER_TEMP/latest-main/mathlab/112101_mathlab.js")" = 399e2aca6b7782dc3df7bc1a8653940142888558
+          PRE_ROOT="$RUNNER_TEMP/pre-pending" MAIN_ROOT="$RUNNER_TEMP/latest-main" node tests/mathlab-v533-judge.mjs 2>&1 | tee report/judge.log
+          node tests/mathlab-v533-pending-unit.mjs 2>&1 | tee report/pending-unit.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v3-legacy-unit
+          path: report
+
+  legacy-browser:
+    if: github.ref == 'refs/heads/verify/112204-exam-v3'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        suite:
+          - mathlab-access-browser.mjs
+          - mathlab-v539-pending.mjs
+          - mathlab-v539-regression.mjs
+          - mathlab-v539-t08.mjs
+          - browser-smoke.mjs
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Build existing pages for original browser-smoke coverage
+        if: matrix.suite == 'browser-smoke.mjs'
+        run: node scripts/build-pages.mjs
+      - name: Run browser suite
+        env:
+          BASE_URL: http://127.0.0.1:4173
+          MATHLAB_ARTIFACT_DIR: report/browser
+        run: |
+          mkdir -p report/browser
+          python3 -m http.server 4173 --bind 127.0.0.1 > report/server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          for n in {1..30}; do curl -fsS "$BASE_URL/mathlab/index.html" >/dev/null && break; sleep 1; done
+          set -o pipefail
+          node "tests/${{ matrix.suite }}" 2>&1 | tee report/test.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v3-legacy-${{ matrix.suite }}
+          path: report
+
+  exam-generation:
+    if: github.ref == 'refs/heads/verify/112204-exam-v3'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: Generate and independently validate 1000 six-question tests
+        env:
+          MATHLAB_ARTIFACT_DIR: report
+          MATHLAB_MODE: exam
+        run: |
+          mkdir -p report
+          set -o pipefail
+          git show c5d3787314da01eed0f43e2a70aac9b1b5ed949e:mathlab/112204_mathlab.js > "$RUNNER_TEMP/old-112204.js"
+          MATHLAB_OLD_SOURCE="$RUNNER_TEMP/old-112204.js" node tests/112204-exam-v3-independent.cjs 2>&1 | tee report/generation.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: v3-exam-1000-sets, path: report}
+
+  unit:
+    if: github.ref == 'refs/heads/verify/112204-exam-v3'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        suite:
+          - 112204-exam-v3-judgment.cjs
+          - 112204-exam-v3-independent.cjs
+          - 112204-exam-v3-search.cjs
+          - 112204-exam-v3-exercise-search.cjs
+          - 112204-exam-v3-exercise-bruteforce.cjs
+          - 112204-v2-exact-boundary.cjs
+          - 112204-v2-all-force-local.cjs
+          - 112204-v3-exam-state.cjs
+          - 112101-v574-exam-independent.cjs
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: Verify preserved product files and prepare previous material
+        run: |
+          mkdir -p report
+          git diff --exit-code c5d3787314da01eed0f43e2a70aac9b1b5ed949e HEAD -- mathlab/ ":(exclude)mathlab/112204_mathlab.js" ":(exclude)mathlab/mathlab.html"
+          git show c5d3787314da01eed0f43e2a70aac9b1b5ed949e:mathlab/112204_mathlab.js > "$RUNNER_TEMP/old-112204.js"
+          sha256sum mathlab/* > report/product-sha256.txt
+      - name: Run actual material and compare with baseline
+        env:
+          MATHLAB_ARTIFACT_DIR: report
+          MATHLAB_MODE: exercise
+        run: |
+          set -o pipefail
+          MATHLAB_OLD_SOURCE="$RUNNER_TEMP/old-112204.js" node "tests/${{ matrix.suite }}" 2>&1 | tee report/test.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'v3-unit-${{ matrix.suite }}', path: report}
+
+  browser:
+    if: github.ref == 'refs/heads/verify/112204-exam-v3'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+        device: [desktop, tablet]
+        suite:
+          - 112204-v3-browser.mjs
+          - 112204-v3-fraction-regression.mjs
+          - 112204-v3-reset-browser.mjs
+          - 112204-exam-v3-browser.mjs
+          - 112101-v574-exam-browser.mjs
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - name: Real browser regression
+        env:
+          BASE_URL: http://127.0.0.1:4173
+          MATHLAB_ENGINE: ${{ matrix.engine }}
+          MATHLAB_DEVICE: ${{ matrix.device }}
+          MATHLAB_ARTIFACT_DIR: report/browser
+        run: |
+          mkdir -p report/browser
+          python3 -m http.server 4173 --bind 127.0.0.1 > report/server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          for n in {1..30}; do curl -fsS "$BASE_URL/mathlab/index.html" >/dev/null && break; sleep 1; done
+          set -o pipefail
+          node "tests/${{ matrix.suite }}" 2>&1 | tee report/test.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'v3-${{ matrix.suite }}-${{ matrix.engine }}-${{ matrix.device }}', path: report}
+
+  integrity:
+    if: github.ref == 'refs/heads/verify/112204-exam-v3'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: Check product change scope and JavaScript syntax
+        run: |
+          mkdir -p report
+          git diff --exit-code c5d3787314da01eed0f43e2a70aac9b1b5ed949e HEAD -- mathlab/ ":(exclude)mathlab/112204_mathlab.js" ":(exclude)mathlab/mathlab.html"
+          git diff --name-status c5d3787314da01eed0f43e2a70aac9b1b5ed949e HEAD -- mathlab/ | tee report/product-diff.txt
+          git ls-tree HEAD mathlab/ | tee report/product-blobs.txt
+          sha256sum mathlab/* | tee report/product-sha256.txt
+          test "$(git hash-object mathlab/112204_mathlab.js)" = 13601ca88dd79b1c1ec6abf5dcb1c775c2520afa
+          test "$(git hash-object mathlab/mathlab.html)" = 93c14f6855949abe8451146b42ed353f27951f0b
+          node --check mathlab/112204_mathlab.js
+          python3 - <<'PY'
+          import re,pathlib
+          text=pathlib.Path('mathlab/mathlab.html').read_text()
+          scripts=re.findall(r'<script(?:\s[^>]*)?>(.*?)</script>',text,re.S)
+          for i,s in enumerate(scripts):
+              if s.strip(): pathlib.Path('report',f'inline-{i}.js').write_text(s)
+          PY
+          for f in report/inline-*.js; do node --check "$f"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: v3-integrity, path: report}

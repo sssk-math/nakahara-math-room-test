@@ -8,7 +8,8 @@ const actual=[
  cut('function mathListToMaterialText(','function getMaterialStepText('),
  cut('function showDerivationFeedback(','function getCurrentDerivationStage('),
  cut('function updateMaterialControls(','function showMaterialIntermediateExpression('),
- cut('function renderMaterialQuestion(','function isMaterialRoundAllPerfect(')
+ cut('function renderMaterialQuestion(','function isMaterialRoundAllPerfect('),
+ cut('function examSettings(','function examFormatTime(')
 ].join('\n');
 const clone=x=>JSON.parse(JSON.stringify(x));
 const chars=s=>[...s].map(value=>({type:'char',value}));
@@ -30,7 +31,7 @@ function harness({exam=false,stage=1}={}){
   loadLearningData:()=>JSON.parse(saved),saveLearningData:d=>{saved=JSON.stringify(d);s.saves++;return true},saves:0,
   isUsableMaterialRound:()=>true,isMaterialRoundAllPerfect:()=>false,addCompletedRoundRecord(){},isMaterialLatestNoMissClear:p=>!!p.latestClearNoMiss,
   getRoundProblemStatus:(r,k)=>r.progress[k]?.isCleared?'noMissClear':'untouched',
-  showView(){},renderMathInput(){},activateMathInput(){},typesetMathIn(){},renderDerivationNotebook(){s.renders++},renders:0,
+  renderQuestionFormula(el,value){el.textContent=value;},showView(){},renderMathInput(){},activateMathInput(){},typesetMathIn(){},renderDerivationNotebook(){s.renders++},renders:0,
   examFinish:x=>s.examFinished=x,examLoadQuestion:()=>{s.materialQuestionLocked=false;s.resetMaterialJudgment()},examStartRowTimer(){},examSetTimerText(){},renderExamPoints(){},
  };
  const material={learningStageEnd:1,supportsExam:true,supportsStageNavigation:true,isCompatibleRound:()=>true,generateRound(){},generateExam(){},getQuestionLabel:q=>'q'+q.id,getQuestionIdentity:q=>'q'+q.id,

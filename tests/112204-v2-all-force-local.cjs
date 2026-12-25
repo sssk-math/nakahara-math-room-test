@@ -3,7 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),asse
 const dir=path.resolve(__dirname,'..'),html=fs.readFileSync(path.join(dir,'mathlab/mathlab.html'),'utf8'),src=fs.readFileSync(path.join(dir,'mathlab/112204_mathlab.js'),'utf8');
 const c={console,performance};c.window=c;vm.createContext(c);vm.runInContext(src,c);
 const original=c.MathLabMaterial,p=x=>JSON.parse(JSON.stringify(x));
-const parts=[['hasStrictMaterialContract','\nlet materialConfig=null;'],['emptyLearningData','\n/* 先生用'],['validateGeneratedQuestions','\nfunction showGenerationFailure'],['ensureMaterialRoundSafely','\nfunction mathListToMaterialText'],['renderMaterialQuestion','\nfunction saveMaterialProgress'],['saveMaterialProgress','\n\nfunction startMaterialQuestion'],['startMaterialQuestion','\nfunction isMaterialRoundAllPerfect'],['isMaterialRoundAllPerfect','\nfunction updateSelectionStageNavigation'],['addCompletedRoundRecord','\nfunction getMaterialStoredStageCounts'],['examIsActive','\nfunction examShowResult'],['renderExamReviewQuestion','\nfunction exitExamReview'],['examShowAbortConfirmation','\n$(']];
+const parts=[['hasStrictMaterialContract','\nlet materialConfig=null;'],['emptyLearningData','\n/* 先生用'],['validateGeneratedQuestions','\nfunction showGenerationFailure'],['ensureMaterialRoundSafely','\nfunction mathListToMaterialText'],['renderMaterialQuestion','\nfunction saveMaterialProgress'],['saveMaterialProgress','\nfunction startMaterialQuestion'],['startMaterialQuestion','\nfunction isMaterialRoundAllPerfect'],['isMaterialRoundAllPerfect','\nfunction updateSelectionStageNavigation'],['addCompletedRoundRecord','\nfunction getMaterialStoredStageCounts'],['examIsActive','\nfunction examShowResult'],['renderExamReviewQuestion','\nfunction exitExamReview'],['examShowAbortConfirmation','\n$(']];
 const extracted=parts.map(([name,end])=>{const a=html.indexOf('function '+name+'('),b=html.indexOf(end,a);assert(a>=0&&b>a,name);return html.slice(a,b)}).join('\n');
 const era=html.slice(html.indexOf('const examRuntime='),html.indexOf('function examIsActive('));
 vm.runInContext(`
@@ -28,6 +28,7 @@ function $(id){if(!els.has(id))els.set(id,elem());return els.get(id)}
 const answerEditor=$('answerEditor'),leftAnswerEditor=$('leftAnswerEditor'),document={createElement:elem,body:{append(x){lastDialog=x}}};
 function clearMathInput(){input='';mathInputSides.right.root=[];}
 function mathListToTex(){return input}
+function renderQuestionFormula(element,label){element.textContent=label;}
 const getMaterialAnswerText=()=>input,notebookHasFraction=()=>false,showDerivationFeedback=x=>{$('derivationHintBody').textContent=x},typesetMathIn=()=>{},updateMaterialControls=()=>{},activateMathInput=()=>{},renderDerivationNotebook=()=>{},showView=(...x)=>{view=x},renderMathInput=()=>{},setExamEntryControls=()=>{},resetDerivation=()=>{},showGenerationFailure=e=>{failure=String(e)};
 function examShowResult(result,saved,stats){lastDialog={result,saved,stats};}
 ${era}
