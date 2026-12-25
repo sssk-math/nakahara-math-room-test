@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja">
 <head>
-<meta name="mathlab-version" content="5.40">
+<meta name="mathlab-version" content="5.41">
 <script>
 if(!/^(?:[1-3][1-5](?:0[1-9]|[12][0-9]|3[0-5])|6113|9999)$/.test(localStorage.getItem('mathlab_number')||'')){document.documentElement.style.visibility='hidden';location.replace('./index.html');}
 </script>
@@ -54,7 +54,7 @@ html,body{
   overflow:hidden;
   box-shadow:0 12px 38px #315a7930;
 }
-.exit-room{position:absolute;left:24px;top:15px;z-index:4;display:inline-flex;align-items:center;justify-content:center;min-width:100px;min-height:44px;padding:8px 18px;border-radius:999px;background:#1d4e7d;color:#fff;font-size:18px;font-weight:800;text-decoration:none;box-shadow:0 4px 10px #1d4e7d33;touch-action:manipulation}
+.exit-room{position:absolute;left:50%;bottom:46px;transform:translateX(-50%);z-index:4;display:inline-flex;align-items:center;justify-content:center;min-width:180px;padding:10px 30px;border-radius:999px;background:#1d4e7d;color:#fff;font-size:18px;font-weight:800;text-decoration:none;box-shadow:0 4px 10px #1d4e7d33;touch-action:manipulation}
 .exit-room:focus-visible{outline:3px solid #247fc4;outline-offset:3px}
 .version{
   position:absolute;
@@ -192,24 +192,6 @@ html,body{
   font-size:34px;
   line-height:1;
 }
-.settings{
-  position:absolute;
-  left:50%;
-  right:auto;
-  bottom:46px;
-  transform:translateX(-50%);
-  z-index:3;
-  border:0;
-  border-radius:999px;
-  background:#1d4e7d;
-  color:#fff;
-  padding:10px 30px;
-  min-width:180px;
-  font-size:18px;
-  font-weight:800;
-  box-shadow:0 4px 10px #1d4e7d33;
-  cursor:pointer;
-}
 .app-footer{
   position:absolute;
   left:0;
@@ -298,131 +280,6 @@ html,body{
   font-size:14px;
   font-weight:700;
   margin-top:8px;
-}
-.settings-panel{
-  width:560px;
-  padding:30px 38px 28px;
-  background:#fffdf7;
-  border:4px solid #fff;
-  border-radius:24px;
-  box-shadow:0 14px 45px #12395c55;
-  color:#214c70;
-  text-align:left;
-}
-.settings-panel h1{
-  font-size:27px;
-  margin:0 0 24px;
-  text-align:center;
-  color:#164f88;
-}
-.settings-row{
-  display:grid;
-  grid-template-columns:145px 1fr;
-  align-items:center;
-  gap:14px;
-  margin:17px 0;
-}
-.settings-row>label{
-  font-size:17px;
-  font-weight:850;
-}
-.settings-id-display{
-  display:block;
-  width:auto;
-  min-height:0;
-  padding:0;
-  border:0;
-  border-radius:0;
-  background:transparent;
-  color:#214c70;
-  text-align:left;
-  font-size:19px;
-  font-weight:800;
-  cursor:default;
-  appearance:none;
-}
-.settings-id-display:focus,
-.settings-id-display:focus-visible{
-  outline:none;
-}
-.settings-row input{
-  width:100%;
-  height:46px;
-  border:2px solid #a9cbe2;
-  border-radius:10px;
-  padding:0 13px;
-  font-size:19px;
-  outline:none;
-  background:#fff;
-  color:#214c70;
-}
-.settings-row input:focus{
-  border-color:#328bc7;
-  box-shadow:0 0 0 3px #328bc733;
-}
-.hand-options{
-  display:flex;
-  gap:10px;
-}
-.hand-options button{
-  flex:1;
-  height:48px;
-  border:2px solid #a9cbe2;
-  border-radius:10px;
-  background:#f5faff;
-  color:#214c70;
-  font-size:17px;
-  font-weight:800;
-  cursor:pointer;
-}
-.hand-options button.selected{
-  border:3px solid #e58a32;
-  background:#fff4e7;
-  color:#9b541b;
-}
-.settings-actions{
-  display:flex;
-  gap:14px;
-  margin-top:28px;
-}
-.settings-actions button{
-  flex:1;
-  height:50px;
-  border-radius:12px;
-  font-size:19px;
-  font-weight:850;
-  cursor:pointer;
-}
-.settings-save{
-  border:0;
-  background:linear-gradient(135deg,#278fd0,#1767a8);
-  color:#fff;
-  box-shadow:0 4px 0 #124e7d;
-}
-.settings-cancel{
-  border:2px solid #8fb5d1;
-  background:#f4f9fd;
-  color:#245a80;
-}
-.settings-error{
-  min-height:20px;
-  margin:10px 0 0;
-  text-align:center;
-  color:#bd3d3d;
-  font-size:14px;
-  font-weight:700;
-}
-.app-info-toggle{
-  display:block;
-  margin:22px auto 0;
-  padding:5px 12px;
-  border:0;
-  background:transparent;
-  color:#245a80;
-  font-size:16px;
-  font-weight:800;
-  letter-spacing:.08em;
-  cursor:pointer;
 }
 .app-info-overlay{
   position:absolute;
@@ -1506,7 +1363,7 @@ img,a{-webkit-user-drag:none}
 <button type="button" data-menu="検定に挑戦"><span class="ico">🏅</span>検定に挑戦</button>
 <button type="button" data-menu="数学の小部屋"><span class="ico">📐</span>数学の小部屋</button>
 <button type="button" data-menu="学習記録"><span class="ico">📘</span>学習記録</button>
-</section><button class="settings" id="settings">⚙ 設定</button><div class="app-footer">©中原先生の数学部屋</div>
+</section><div class="app-footer">©中原先生の数学部屋</div>
 
 <section class="common-screen" id="selectionScreen" aria-label="問題演習一覧">
   <header class="common-header"><div class="common-student" id="selectionStudent"></div><h1>問題演習一覧</h1><div class="header-right"><div class="selection-page" id="selectionPage">1 / 1</div><div class="header-date" id="selectionDateDisplay"></div></div></header>
@@ -1622,17 +1479,6 @@ img,a{-webkit-user-drag:none}
   </section><footer class="app-footer">©中原先生の数学部屋</footer>
 </section>
 
-<div class="shade" id="settingsScreen" style="display:none"><section class="settings-panel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
-<h1 id="settingsTitle">設定</h1>
-<form id="settingsForm">
-<div class="settings-row"><label for="settingsStudentNoDisplay">メンバーID</label><div><button type="button" id="settingsStudentNoDisplay" class="settings-id-display"></button><input id="settingsStudentNo" inputmode="numeric" maxlength="4" placeholder="例：1101" disabled></div></div>
-<div class="settings-row"><label for="settingsNickname">メンバー名</label><input id="settingsNickname" maxlength="20" placeholder="任意"></div>
-<div class="settings-row"><label>利き手</label><div class="hand-options"><button type="button" id="leftHand" data-hand="left">👈 左利き</button><button type="button" id="rightHand" data-hand="right">右利き 👉</button></div></div>
-<button class="app-info-toggle" type="button" id="appInfoToggle" aria-expanded="false" aria-controls="appInfoPanel">ーアプリ情報ー</button>
-
-<div class="settings-error" id="settingsError"></div>
-<div class="settings-actions"><button class="settings-cancel" type="button" id="settingsCancel">キャンセル</button><button class="settings-save" type="submit">保存</button></div>
-</form></section></div>
 <div class="app-info-overlay" id="appInfoOverlay" aria-label="アプリ情報" aria-hidden="true">
 <section class="app-info-panel" id="appInfoPanel" role="dialog" aria-modal="true" aria-label="アプリ情報">
 <div class="app-info-row"><strong>アプリ名</strong><span>数学LAB</span></div>
@@ -1750,47 +1596,15 @@ applyAppConfig();
 
 function isValidStudentNo(no){return /^(?:[1-3][1-5](?:0[1-9]|[12][0-9]|3[0-5])|6113|9999)$/.test(no)}
 function displayStudent(){const no=localStorage.getItem(KEY_NO);const box=$('studentDisplay');box.replaceChildren();if(!no)return;const line1=document.createElement('div');line1.className='line1';const line2=document.createElement('div');line2.className='line2';if(no==='9999'){line1.textContent='9999';line2.textContent='MathLAB MASTER'}else{line1.textContent=`${no[0]}年${no[1]}組${no.slice(2)}番`;line2.textContent=localStorage.getItem(KEY_NAME)||('LABメンバー'+no)}box.append(line1,line2)}
-let selectedHand='right';
-function setHand(hand){selectedHand=hand;$('leftHand').classList.toggle('selected',hand==='left');$('rightHand').classList.toggle('selected',hand==='right')}
 function applyHandedness(){
   const hand=localStorage.getItem('mathlab_handedness')||'right';
   $('practiceScreen').classList.toggle('is-left-handed',hand==='left');
 }
 applyHandedness();
-function formatMemberId(no){return no==='9999'?'9999（先生用）':no.length===4?no[0]+'年'+no[1]+'組'+no.slice(2)+'番（'+no+'）':no;}
-function showMemberIdEditor(editing){
- $('settingsStudentNoDisplay').style.display=editing?'none':'block';
- $('settingsStudentNo').disabled=!editing;
- $('settingsStudentNo').required=editing;
- $('settingsStudentNo').style.display=editing?'block':'none';
- if(editing)$('settingsStudentNo').focus();
- else $('settingsStudentNoDisplay').focus();
-}
-function openSettings(){
- const no=localStorage.getItem(KEY_NO)||'';
- $('settingsStudentNo').value=no;
- $('settingsStudentNoDisplay').textContent=formatMemberId(no);
- $('settingsNickname').value=localStorage.getItem(KEY_NAME)||'';
- $('settingsStudentNo').dispatchEvent(new Event('input'));
- showMemberIdEditor(false);
- const savedHand=localStorage.getItem('mathlab_handedness')||'right';setHand(savedHand);
- $('settingsError').textContent='';$('settingsScreen').style.display='grid';
-}
-function closeSettings(){$('settingsScreen').style.display='none';displayStudent()}
-$('settings').addEventListener('click',openSettings);
-function closeAppInfo(){$('appInfoOverlay').classList.remove('open');$('appInfoOverlay').setAttribute('aria-hidden','true');$('appInfoToggle').setAttribute('aria-expanded','false');}
-$('appInfoToggle').addEventListener('click',()=>{$('appInfoOverlay').classList.add('open');$('appInfoOverlay').setAttribute('aria-hidden','false');$('appInfoToggle').setAttribute('aria-expanded','true');});
+function closeAppInfo(){$('appInfoOverlay').classList.remove('open');$('appInfoOverlay').setAttribute('aria-hidden','true');$('versionLabel').setAttribute('aria-expanded','false');}
+$('versionLabel').addEventListener('click',()=>{$('appInfoOverlay').classList.add('open');$('appInfoOverlay').setAttribute('aria-hidden','false');$('versionLabel').setAttribute('aria-expanded','true');});
 $('appInfoOverlay').addEventListener('click',e=>{if(e.target===$('appInfoOverlay'))closeAppInfo();});
 $('appInfoPanel').addEventListener('click',e=>e.stopPropagation());
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('appInfoOverlay').classList.contains('open'))closeAppInfo();});
-$('leftHand').addEventListener('click',()=>setHand('left'));
-$('rightHand').addEventListener('click',()=>setHand('right'));
-$('settingsCancel').addEventListener('click',closeSettings);
-$('settingsStudentNoDisplay').addEventListener('click',()=>{if(window.confirm('メンバーIDを変更しますか？'))showMemberIdEditor(true);});
-$('settingsStudentNo').addEventListener('input',()=>{const teacher=$('settingsStudentNo').value.trim()==='9999';$('settingsNickname').disabled=teacher;if(teacher)$('settingsNickname').value='MathLAB MASTER';else if($('settingsNickname').value==='MathLAB MASTER')$('settingsNickname').value='';});
-$('settingsForm').addEventListener('submit',e=>{e.preventDefault();const editingId=!$('settingsStudentNo').disabled;const no=editingId?$('settingsStudentNo').value.trim():(localStorage.getItem(KEY_NO)||'');if(!isValidStudentNo(no)){$('settingsError').textContent='メンバーIDを確認してください。学年は1～3、組は1～5、番号は01～35です。先生用は9999を入力してください。';return;}const name=no==='9999'?'MathLAB MASTER':$('settingsNickname').value.trim();localStorage.setItem(KEY_NO,no);localStorage.setItem(KEY_NAME,name);localStorage.setItem('mathlab_handedness',selectedHand);applyHandedness();closeSettings();if(editingId)verifyDirectAccess(true);});
-$('settingsStudentNo').dispatchEvent(new Event('input'));
-
 const MATERIAL_DATA_KEY=APP_CONFIG.materialId==='000000'?'mathlab_test_template_data':'mathlab_test_'+APP_CONFIG.materialId;
 const PROBLEM_STATUS={UNTOUCHED:'untouched',ATTEMPTED:'attempted',CLEAR:'clear',NO_MISS_CLEAR:'noMissClear'};
 function emptyLearningData(){return {practice:{problems:{},totalCorrect:0,totalIncorrect:0,lastUpdated:null},round:{currentRound:null,roundRecords:[],lastUpdated:null},exam:{summary:{examCount:0,clearCount:0,noMistakeClearCount:0,timeUpCount:0,bestTime:null,averageCorrectCount:0,consecutiveCorrectRecord:0,currentConsecutiveCorrectCount:0},history:null,lastUpdated:null}};}
@@ -2572,7 +2386,7 @@ function showView(view, mode='practice'){
   if(view==='selection'){updateCommonStudent('selectionStudent');renderProblemSelection();}
   if(view==='practice'){updateCommonStudent('practiceStudent');activateMathInput();}
   if(view==='records')updateCommonStudent('recordStudent');
-  if(view==='start'&&$('settingsScreen').style.display!=='grid')menuButtons[focusedMenuIndex]?.focus();
+  if(view==='start')menuButtons[focusedMenuIndex]?.focus();
 }
 function updateCommonStudent(id){
   const no=localStorage.getItem(KEY_NO)||'';
@@ -3567,10 +3381,9 @@ document.addEventListener('keydown',e=>{
     if(e.target!==answerEditor&&e.target!==leftAnswerEditor)e.preventDefault();
     return;
   }
-  if(e.key==='Escape'&&$('appInfoOverlay').classList.contains('open')){closeAppInfo();return}
+  if($('appInfoOverlay').classList.contains('open')){if(e.key==='Escape'&&!$('resetOverlay').classList.contains('open'))closeAppInfo();return}
   if(e.key==='Backspace'){
     if(currentView!=='start'){e.preventDefault();showView('start');return}
-    if($('settingsScreen').style.display==='grid'){e.preventDefault();closeSettings();return}
   }
   if(currentView==='selection'){
     if(e.key==='ArrowRight'){e.preventDefault();moveSelectionFocus(1,0);return;}
@@ -3579,7 +3392,7 @@ document.addEventListener('keydown',e=>{
     if(e.key==='ArrowUp'){e.preventDefault();moveSelectionFocus(0,-1);return;}
     if(e.key==='Enter'){const selected=$('selectionGrid').children[selectionIndex];if(selected&&!selected.disabled){e.preventDefault();selected.click();}return;}
   }
-  if(currentView==='start'&&$('settingsScreen').style.display!=='grid'){
+  if(currentView==='start'){
     if(e.key==='ArrowRight'){e.preventDefault();if(focusedMenuIndex%2===0)focusMenu(focusedMenuIndex+1);}
     if(e.key==='ArrowLeft'){e.preventDefault();if(focusedMenuIndex%2===1)focusMenu(focusedMenuIndex-1);}
     if(e.key==='ArrowDown'){e.preventDefault();if(focusedMenuIndex<2)focusMenu(focusedMenuIndex+2);}
