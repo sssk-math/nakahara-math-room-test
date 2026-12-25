@@ -227,7 +227,7 @@ jobs:
           git ls-tree HEAD mathlab/ | tee report/product-blobs.txt
           sha256sum mathlab/* | tee report/product-sha256.txt
           test "$(git hash-object mathlab/112204_mathlab.js)" = 13601ca88dd79b1c1ec6abf5dcb1c775c2520afa
-          test "$(git hash-object mathlab/mathlab.html)" = 93c14f6855949abe8451146b42ed353f27951f0b
+          test "$(git hash-object mathlab/mathlab.html)" = 6e55e057136e3015e59ea1a100fa15109e443c87
           node --check mathlab/112204_mathlab.js
           python3 - <<'PY'
           import re,pathlib
