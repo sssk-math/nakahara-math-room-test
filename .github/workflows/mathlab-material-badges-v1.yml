@@ -19,7 +19,7 @@ jobs:
         with: {node-version: '24'}
       - name: Verify exact target and prepare comparison source
         run: |
-          git diff --exit-code de18bb7e4951a71df553f18b965dd082fa2f7538 HEAD -- mathlab/ ":(exclude)mathlab/mathlab.html" ":(exclude)mathlab/index.html" ":(exclude)mathlab/mathlab_badges.js"
+          git diff --exit-code fb1c4ceeb380a8da5e0768867c9b72fbb3eb366e HEAD -- mathlab/ ":(exclude)mathlab/mathlab.html" ":(exclude)mathlab/index.html" ":(exclude)mathlab/mathlab_badges.js"
           mkdir -p report
           git show c5d3787314da01eed0f43e2a70aac9b1b5ed949e:mathlab/112204_mathlab.js > "$RUNNER_TEMP/old-112204.js"
           find mathlab -type f -print0 | sort -z | xargs -0 sha256sum > report/product-sha256.txt
@@ -158,7 +158,7 @@ jobs:
         run: |
           mkdir -p report
           set -o pipefail
-          git diff --exit-code de18bb7e4951a71df553f18b965dd082fa2f7538 HEAD -- mathlab/ ":(exclude)mathlab/mathlab.html" ":(exclude)mathlab/index.html" ":(exclude)mathlab/mathlab_badges.js"
+          git diff --exit-code fb1c4ceeb380a8da5e0768867c9b72fbb3eb366e HEAD -- mathlab/ ":(exclude)mathlab/mathlab.html" ":(exclude)mathlab/index.html" ":(exclude)mathlab/mathlab_badges.js"
           git show c5d3787314da01eed0f43e2a70aac9b1b5ed949e:mathlab/112204_mathlab.js > "$RUNNER_TEMP/old-112204.js"
           find mathlab -type f -print0 | sort -z | xargs -0 sha256sum > report/product-sha256.txt
       - name: Run actual material and compare with baseline
@@ -189,6 +189,8 @@ jobs:
           - 112101-v574-exam-browser.mjs
           - mathlab-badges-browser.mjs
           - keyboard-focus-regression.mjs
+          - mathlab-badge-images-browser.mjs
+          - mathlab-mathjax-repeat.mjs
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 0}
@@ -226,19 +228,19 @@ jobs:
         run: |
           mkdir -p report
           set -o pipefail
-          git diff --exit-code de18bb7e4951a71df553f18b965dd082fa2f7538 HEAD -- mathlab/ ":(exclude)mathlab/mathlab.html" ":(exclude)mathlab/index.html" ":(exclude)mathlab/mathlab_badges.js"
-          git merge-base --is-ancestor de18bb7e4951a71df553f18b965dd082fa2f7538 HEAD
-          test "$(git hash-object mathlab/images/badges/learning.png)" = b20c8fcd10ff20b4646de6632939a345b445c328
-          test "$(git hash-object mathlab/images/badges/mastery.png)" = 6b6b21acd6cad3e4afa2bb0046d826a2afdc5889
-          test "$(git hash-object mathlab/images/badges/proficiency.png)" = 47b8b3d70c19642c85c5e01591c9f0e71415fddc
-          git diff --name-status de18bb7e4951a71df553f18b965dd082fa2f7538 HEAD -- mathlab/ | tee report/product-diff.txt
+          git diff --exit-code fb1c4ceeb380a8da5e0768867c9b72fbb3eb366e HEAD -- mathlab/ ":(exclude)mathlab/mathlab.html" ":(exclude)mathlab/index.html" ":(exclude)mathlab/mathlab_badges.js"
+          git merge-base --is-ancestor fb1c4ceeb380a8da5e0768867c9b72fbb3eb366e HEAD
+          test "$(git hash-object mathlab/images/badges/learning.png)" = 70490676d624bc17879058db6b79aa13b7a9f8be
+          test "$(git hash-object mathlab/images/badges/mastery.png)" = caa1217b611707c903d55ba6c71d60eb655a880f
+          test "$(git hash-object mathlab/images/badges/proficiency.png)" = 9f7b0950667806cdf416683399750e2e4b0aeecd
+          git diff --name-status fb1c4ceeb380a8da5e0768867c9b72fbb3eb366e HEAD -- mathlab/ | tee report/product-diff.txt
           git ls-tree -r HEAD mathlab/ | tee report/product-blobs.txt
           find mathlab -type f -print0 | sort -z | xargs -0 sha256sum | tee report/product-sha256.txt
           test "$(git hash-object mathlab/112204_mathlab.js)" = 13601ca88dd79b1c1ec6abf5dcb1c775c2520afa
           node --check mathlab/112204_mathlab.js
           node --check mathlab/mathlab_badges.js
-          git diff --exit-code de18bb7e4951a71df553f18b965dd082fa2f7538 HEAD -- mathlab/mathlab_access.js 'mathlab/*_mathlab.js' mathlab/images
-          test "$(git diff --name-only de18bb7e4951a71df553f18b965dd082fa2f7538 HEAD -- mathlab/ | sort | tr '\n' ' ')" = "mathlab/index.html mathlab/mathlab.html mathlab/mathlab_badges.js "
+          git diff --exit-code fb1c4ceeb380a8da5e0768867c9b72fbb3eb366e HEAD -- mathlab/mathlab_access.js 'mathlab/*_mathlab.js' mathlab/images
+          test "$(git diff --name-only fb1c4ceeb380a8da5e0768867c9b72fbb3eb366e HEAD -- mathlab/ | sort | tr '\n' ' ')" = "mathlab/index.html mathlab/mathlab.html mathlab/mathlab_badges.js "
           MATHLAB_ARTIFACT_DIR=report node tests/mathlab-badges-unit.mjs 2>&1 | tee report/badges-unit.log
           MATHLAB_ARTIFACT_DIR=report node tests/mathlab-badges-storage.mjs 2>&1 | tee report/badges-storage.log
           python3 - <<'PY'

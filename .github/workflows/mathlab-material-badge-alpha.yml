@@ -1,0 +1,19 @@
+name: MathLAB material badge PNG alpha acceptance
+on:
+  push:
+    branches: [verify/material-badges-v1]
+  workflow_dispatch:
+jobs:
+  badge-png-alpha:
+    if: github.ref == 'refs/heads/verify/material-badges-v1'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode actual PNG bytes and verify transparency (separate acceptance)
+        run: |
+          set -o pipefail
+          mkdir -p report
+          MATHLAB_ARTIFACT_DIR=report python3 tests/mathlab-badge-image-alpha.py 2>&1 | tee report/alpha.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: material-badge-alpha, path: report}
