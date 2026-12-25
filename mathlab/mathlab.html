@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja">
 <head>
-<meta name="mathlab-version" content="5.36">
+<meta name="mathlab-version" content="5.37">
 <script>
 if(!/^(?:[1-3][1-5](?:0[1-9]|[12][0-9]|3[0-5])|6113|9999)$/.test(localStorage.getItem('mathlab_number')||'')){document.documentElement.style.visibility='hidden';location.replace('./index.html');}
 </script>
@@ -1491,6 +1491,13 @@ height: 46px;
 .reset-confirm-execute{border:0;background:#b83b3b;color:#fff}
 @media(max-width:600px){.reset-panel{padding:20px 16px}.reset-action-row{grid-template-columns:1fr 105px;padding:10px}.reset-panel h2{font-size:21px}}
 
+
+/* 共通操作制限：通常表示のみ選択・長押しメニューを禁止。パンとピンチは維持。 */
+html{touch-action:pan-x pan-y pinch-zoom}
+body{touch-action:manipulation}
+body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,[contenteditable="true"],[contenteditable="true"] *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+img,a{-webkit-user-drag:none}
 </style></head><body>
 <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script><div class="stage-wrap"><main class="stage" id="stage" aria-label="数学LAB開始画面" inert style="visibility:hidden">
 <a class="exit-room" id="exitRoom" href="index.html">退室</a><div class="version" id="versionDisplay"><span class="version-date" id="startDateDisplay"></span><span class="version-label" id="versionLabel"></span></div><div class="student" id="studentDisplay"></div><div class="app-title" id="appTitle"><span class="material-number" id="startMaterialNumber"></span><span id="startMaterialName"></span></div>
@@ -3591,4 +3598,11 @@ addEventListener('pagehide',e=>{if(e.persisted){accessStage.inert=true;accessSta
   document.body.appendChild(message);
 });
 </script>
-</body></html>
+<script>
+/* 通常表示のブラウザ操作制限。プロフィール等の編集欄は対象外。 */
+(()=>{
+ const editable=t=>t instanceof Element&&!!t.closest('input,textarea,[contenteditable="true"]');
+ for(const type of ['selectstart','contextmenu','copy','cut','paste','dragstart'])document.addEventListener(type,e=>{if(!editable(e.target))e.preventDefault();},true);
+ document.addEventListener('keydown',e=>{if(!editable(e.target)&&(e.ctrlKey||e.metaKey)&&['a','c','x','v'].includes(e.key.toLowerCase())){e.preventDefault();e.stopImmediatePropagation();}},true);
+})();
+</script></body></html>
