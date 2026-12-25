@@ -53,7 +53,7 @@ async function enter(env,p,s){
  let remain=s;
  while(remain.length){
   const m=remain.match(/^\(([0-9*]+)\)\/\(([0-9*]+)\)/);
-  if(m){const den=m[2].match(/^\d+/)[0];await send(den);await key(env,p,'frac');
+  if(m){const den=m[2].match(/^\d+/)[0];await send('('+den+')');await key(env,p,'frac');
     if(m[2].length>den.length){await key(env,p,'left');await send(m[2].slice(den.length));await key(env,p,'right');}
     await send(m[1]);await key(env,p,'right');remain=remain.slice(m[0].length);
   }else{await key(env,p,remain[0]);remain=remain.slice(1);}

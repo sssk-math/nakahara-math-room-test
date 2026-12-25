@@ -55,7 +55,7 @@ for(const id of ids){
  // Encode the actual material's plain fraction format via denominator-first UI.
  // No direct access to mathInputState, grading, force, progression or record helpers.
  function parse(s){let out=[];for(let i=0;i<s.length;){if(s[i]==='('){let dep=1,j=i+1;for(;j<s.length&&dep;j++){if(s[j]==='(')dep++;if(s[j]===')')dep--;}if(!dep&&s[j]==='/'&&s[j+1]==='('){let k=j+2,d=1;for(;k<s.length&&d;k++){if(s[k]==='(')d++;if(s[k]===')')d--;}if(!d){out.push({num:s.slice(i+1,j-1),den:s.slice(j+2,k-1)});i=k;continue;}}}out.push(s[i++]);}return out;}
- async function enter(text){await clear();for(const token of parse(norm(text))){if(typeof token==='string'){await key(token);continue;}assert.match(token.den,/^\d/);await key(token.den[0]);await key('frac');await key('left');for(const c of token.den.slice(1))await key(c);await key('right');for(const c of token.num)await key(c);await key('right');}}
+ async function enter(text){await clear();for(const token of parse(norm(text))){if(typeof token==='string'){await key(token);continue;}assert.match(token.den,/^\d/);await key('(');await key(token.den[0]);await key(')');await key('frac');await key('left');for(const c of token.den.slice(1))await key(c);await key('right');for(const c of token.num)await key(c);await key('right');}}
  async function submit(text){await enter(text);const n=(await calls()).length;await judge();const c=await last();assert.equal((await calls()).length,n+1);assert.equal(norm(c.ctx.input),norm(text));return c;}
  async function load(){const response=await page.goto(BASE+'/mathlab/mathlab.html?material='+id,{waitUntil:'domcontentloaded'});assert.equal(response?.status(),200);await page.locator('#stage').waitFor({state:'visible'});await menu().waitFor({state:'visible'});}
  async function prepare(drill=false){
@@ -92,7 +92,7 @@ for(const id of ids){
  const errorNote=async()=>{assert.equal(await notes().last().evaluate(e=>e.classList.contains('is-incorrect')),true);};
  const acceptedNote=async()=>{assert.equal(await notes().last().evaluate(e=>e.classList.contains('is-correct')),true);};
  try{
-  await test(1,async()=>{await load();assert.equal(await page.locator('#startMaterialNumber').innerText(),id);assert.equal(await page.locator('meta[name="mathlab-version"]').getAttribute('content'),'5.42');await page.screenshot({path:path.join(OUT,id+'-start.png')});});
+  await test(1,async()=>{await load();assert.equal(await page.locator('#startMaterialNumber').innerText(),id);assert.equal(await page.locator('meta[name="mathlab-version"]').getAttribute('content'),'5.44');await page.screenshot({path:path.join(OUT,id+'-start.png')});});
   await test(2,async()=>{await prepare();assert.match(await page.locator('.question-label').innerText(),new RegExp(String((fixture.stage-1)*100+fixture.index+1).padStart(3,'0')));await page.screenshot({path:path.join(OUT,id+'-practice.png')});});
   await test(3,async()=>{await key('1');await key('2');await expectedTex('12');await page.locator('[data-pad-switch="B"]').click();assert.equal(await page.locator('#keypadBPage .key').count(),24);await page.locator('[data-pad-switch="A"]').click();});
   await test(4,async()=>{await clear();await keyboard('45');await expectedTex('45');});

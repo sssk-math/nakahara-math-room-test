@@ -1,11 +1,11 @@
-name: MathLAB 112204 v5.42 Stage 9-8 gate
+name: MathLAB 112204 v5.44 Stage 9-8 gate
 on:
   push:
-    branches: [verify/mathlab-112204-v542]
+    branches: [verify/fraction-input-v544]
   workflow_dispatch:
 jobs:
   product-and-integration-unit:
-    if: github.ref == 'refs/heads/verify/mathlab-112204-v542'
+    if: github.ref == 'refs/heads/verify/fraction-input-v544'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -17,8 +17,8 @@ jobs:
           node-version: '24'
       - name: Confirm exact integrated product and formal 112204 blob
         run: |
-          git diff --exit-code 4dd34480eb72566f70ff375d5e8a6f971e1f15cb HEAD -- mathlab/
-          test "$(git hash-object mathlab/mathlab.html)" = 313504044f279e1dded7542c791fe8db21293b9b
+          git diff --exit-code c0635127ca102695df0d69b9b5083f472814aefa HEAD -- mathlab/
+          test "$(git hash-object mathlab/mathlab.html)" = 35f92c757ecfafab5179a2518b36f63b0f3d7712
           test "$(git hash-object mathlab/112204_mathlab.js)" = 4c2a271c1ee67d18aaa2fd00f93b54e83f778d43
           mkdir -p report
           sha256sum mathlab/* > report/product-sha256.txt
@@ -34,7 +34,7 @@ jobs:
           name: stage98-integration-unit
           path: report
   legacy-unit:
-    if: github.ref == 'refs/heads/verify/mathlab-112204-v542'
+    if: github.ref == 'refs/heads/verify/fraction-input-v544'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -59,7 +59,7 @@ jobs:
           name: stage98-legacy-unit
           path: report
   browser:
-    if: github.ref == 'refs/heads/verify/mathlab-112204-v542'
+    if: github.ref == 'refs/heads/verify/fraction-input-v544'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -104,7 +104,7 @@ jobs:
           path: report
 
   latest-main-smoke-node20:
-    if: github.ref == 'refs/heads/verify/mathlab-112204-v542'
+    if: github.ref == 'refs/heads/verify/fraction-input-v544'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

@@ -1,14 +1,14 @@
-name: MathLAB 112204 v5.42 Stage 9-9 browser
+name: MathLAB 112204 v5.44 Stage 9-9 browser
 on:
   push:
-    branches: [verify/mathlab-112204-v542]
+    branches: [verify/fraction-input-v544]
   workflow_dispatch:
 permissions:
   contents: read
   actions: read
 jobs:
   finish-stage98:
-    if: github.ref == 'refs/heads/verify/mathlab-112204-v542'
+    if: github.ref == 'refs/heads/verify/fraction-input-v544'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -19,8 +19,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git diff --exit-code 4dd34480eb72566f70ff375d5e8a6f971e1f15cb HEAD -- mathlab/
-          test "$(git hash-object mathlab/mathlab.html)" = 313504044f279e1dded7542c791fe8db21293b9b
+          git diff --exit-code c0635127ca102695df0d69b9b5083f472814aefa HEAD -- mathlab/
+          test "$(git hash-object mathlab/mathlab.html)" = 35f92c757ecfafab5179a2518b36f63b0f3d7712
           test "$(git hash-object mathlab/112204_mathlab.js)" = 4c2a271c1ee67d18aaa2fd00f93b54e83f778d43
           mkdir -p report
           for n in {1..140}; do
@@ -47,8 +47,7 @@ jobs:
           name: stage98-final-gate
           path: report
   browser:
-    needs: finish-stage98
-    if: github.ref == 'refs/heads/verify/mathlab-112204-v542'
+    if: github.ref == 'refs/heads/verify/fraction-input-v544'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -65,9 +64,9 @@ jobs:
           node-version: '24'
       - name: Confirm exact product from passed Stage 9-8 gate
         run: |
-          git merge-base --is-ancestor 4dd34480eb72566f70ff375d5e8a6f971e1f15cb HEAD
-          git diff --exit-code 4dd34480eb72566f70ff375d5e8a6f971e1f15cb HEAD -- mathlab/
-          test "$(git hash-object mathlab/mathlab.html)" = 313504044f279e1dded7542c791fe8db21293b9b
+          git merge-base --is-ancestor c0635127ca102695df0d69b9b5083f472814aefa HEAD
+          git diff --exit-code c0635127ca102695df0d69b9b5083f472814aefa HEAD -- mathlab/
+          test "$(git hash-object mathlab/mathlab.html)" = 35f92c757ecfafab5179a2518b36f63b0f3d7712
           test "$(git hash-object mathlab/112204_mathlab.js)" = 4c2a271c1ee67d18aaa2fd00f93b54e83f778d43
       - run: npm install --no-save playwright
       - run: npx playwright install --with-deps ${{ matrix.engine }}
