@@ -2426,8 +2426,9 @@ function activateMathInput(){
 }
 function initMathInput(){
   [leftAnswerEditor,answerEditor].forEach(editor=>{
-    editor.addEventListener('pointerdown',()=>{
+    editor.addEventListener('pointerdown',event=>{
       if(HAS_MATERIAL_PRACTICE&&materialStepMode&&editor===answerEditor)return;
+      event.preventDefault();
       if(INPUT_MODE!=='legacy')mathInputState.activeSide=editor===leftAnswerEditor?'left':'right';
       activateMathInput();
     });

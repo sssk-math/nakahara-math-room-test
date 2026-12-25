@@ -25,9 +25,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Confirm accepted product blob and no product changes
+      - name: Confirm approved focus-only HTML blob and all other product files unchanged
         run: |
-          git diff --exit-code 4bf9d4b194347e8bde618f61950efb71195dd4df HEAD -- mathlab/
+          git diff --exit-code 4bf9d4b194347e8bde618f61950efb71195dd4df HEAD -- mathlab/ ':!mathlab/mathlab.html'
+          test "$(git hash-object mathlab/mathlab.html)" = 5ef0f7bcf5ea53e1e605fdcef945648d8370acbe
           test "$(git hash-object mathlab/112204_mathlab.js)" = 4c2a271c1ee67d18aaa2fd00f93b54e83f778d43
           mkdir -p report
           sha256sum mathlab/* > report/product-sha256.txt

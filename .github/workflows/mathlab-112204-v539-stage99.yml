@@ -3,9 +3,11 @@ on:
   push:
     branches: [verify/mathlab-112204-v539]
     paths:
+      - 'mathlab/**'
       - 'tests/112204-v539-browser.mjs'
       - 'tests/b01-b10-b24-b30.mjs'
       - 'tests/b11-b23.mjs'
+      - 'tests/keyboard-focus-regression.mjs'
       - '.github/workflows/mathlab-112204-v539-stage99.yml'
   workflow_dispatch:
 permissions:
@@ -15,38 +17,37 @@ jobs:
   finish-stage98:
     if: github.ref == 'refs/heads/verify/mathlab-112204-v539'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-      - name: Verify 9 already successful Stage 9-8 jobs and exact product
+      - name: Gate on full post-fix 9-8 run of this exact commit
         env:
           GH_TOKEN: ${{ github.token }}
-        id: gate
         run: |
-          git diff --exit-code 063912900d866a75dfe07dcbd348944f6856007f HEAD -- mathlab/ tests/mathlab-v539-t14-extra.mjs
+          git diff --exit-code 4bf9d4b194347e8bde618f61950efb71195dd4df HEAD -- mathlab/ ':!mathlab/mathlab.html'
+          test "$(git hash-object mathlab/mathlab.html)" = 5ef0f7bcf5ea53e1e605fdcef945648d8370acbe
+          test "$(git hash-object mathlab/112204_mathlab.js)" = 4c2a271c1ee67d18aaa2fd00f93b54e83f778d43
           mkdir -p report
-          gh api repos/${{ github.repository }}/actions/runs/51736911460/jobs > report/stage98-original-jobs.json
-          node -e 'const j=require("./report/stage98-original-jobs.json").jobs; const other=j.filter(x=>!x.name.includes("mathlab-v539-t14-extra.mjs")); if(other.length!==9||other.some(x=>x.conclusion!=="success"))process.exit(1); const t=j.find(x=>x.name.includes("mathlab-v539-t14-extra.mjs")); if(!t||t.steps?.some(s=>s.name==="Run browser suite"&&s.conclusion==="failure"))process.exit(1); console.log("t14_done="+(t.conclusion==="success"))' >> "$GITHUB_OUTPUT"
-      - if: steps.gate.outputs.t14_done != 'true'
-        run: npm install --no-save playwright
-      - if: steps.gate.outputs.t14_done != 'true'
-        run: npx playwright install --with-deps chromium
-      - name: Complete delayed Stage 9-8 T14 only, with unchanged test
-        if: steps.gate.outputs.t14_done != 'true'
-        env:
-          BASE_URL: http://127.0.0.1:4173
-        run: |
-          python3 -m http.server 4173 --bind 127.0.0.1 > report/server.log 2>&1 &
-          pid=$!
-          trap 'kill "$pid" || true' EXIT
-          for n in {1..30}; do curl -fsS "$BASE_URL/mathlab/index.html" >/dev/null && break; sleep 1; done
-          set -o pipefail
-          node tests/mathlab-v539-t14-extra.mjs 2>&1 | tee report/t14.log
+          for n in {1..140}; do
+            gh api -X GET "repos/${{ github.repository }}/actions/workflows/mathlab-112204-v539-stage98.yml/runs" -f head_sha="$GITHUB_SHA" -F per_page=10 > report/stage98-runs.json
+            run=$(jq -r '.workflow_runs | map(select(.head_sha == env.GITHUB_SHA)) | first | .id // empty' report/stage98-runs.json)
+            if [ -n "$run" ]; then
+              gh api "repos/${{ github.repository }}/actions/runs/$run" > report/stage98-run.json
+              status=$(jq -r '.status' report/stage98-run.json)
+              conclusion=$(jq -r '.conclusion' report/stage98-run.json)
+              echo "9-8 run $run: $status / $conclusion"
+              if [ "$status" = completed ]; then
+                gh api "repos/${{ github.repository }}/actions/runs/$run/jobs?per_page=100" > report/stage98-jobs.json
+                test "$conclusion" = success
+                jq -e '.jobs | length == 10 and all(.[]; .conclusion == "success")' report/stage98-jobs.json >/dev/null
+                exit 0
+              fi
+            fi
+            sleep 10
+          done
+          echo "9-8 gate not complete"; exit 1
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -72,7 +73,8 @@ jobs:
       - name: Confirm exact product from passed Stage 9-8 gate
         run: |
           git merge-base --is-ancestor 063912900d866a75dfe07dcbd348944f6856007f HEAD
-          git diff --exit-code 063912900d866a75dfe07dcbd348944f6856007f HEAD -- mathlab/
+          git diff --exit-code 4bf9d4b194347e8bde618f61950efb71195dd4df HEAD -- mathlab/ ':!mathlab/mathlab.html'
+          test "$(git hash-object mathlab/mathlab.html)" = 5ef0f7bcf5ea53e1e605fdcef945648d8370acbe
           test "$(git hash-object mathlab/112204_mathlab.js)" = 4c2a271c1ee67d18aaa2fd00f93b54e83f778d43
       - run: npm install --no-save playwright
       - run: npx playwright install --with-deps ${{ matrix.engine }}
@@ -89,7 +91,13 @@ jobs:
           trap 'kill "$pid" || true' EXIT
           for n in {1..30}; do curl -fsS "$BASE_URL/mathlab/index.html" >/dev/null && break; sleep 1; done
           set -o pipefail
+          set +e
           node tests/112204-v539-browser.mjs 2>&1 | tee report/test.log
+          b_status=$?
+          MATHLAB_ARTIFACT_DIR=report/focus-regression node tests/keyboard-focus-regression.mjs 2>&1 | tee report/focus-regression.log
+          focus_status=$?
+          set -e
+          test "$b_status" = 0 && test "$focus_status" = 0
       - uses: actions/upload-artifact@v4
         if: always()
         with:
