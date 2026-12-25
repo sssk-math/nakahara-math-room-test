@@ -58,6 +58,7 @@ function judgeInput(ctx={}){
   if(ctx.forceTarget!==null&&ctx.forceTarget!==undefined&&stage<=p)return verdict('intermediate',stage);
   if(stage>p&&(!required||stage===p+1))return verdict('intermediate',stage);
  }
+ if(required&&(s===q.answer||q.steps.some((forms,i)=>i+1>p+1&&forms.includes(s))))return verdict('pending');
  return verdict('incorrect');
 }
 function getForcedStage(ctx={}){const q=ctx.question;if(!q||ctx.mode==='exam')return 'final';const p=reached(ctx);return p<q.steps.length?p+1:'final';}

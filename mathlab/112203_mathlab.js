@@ -50,10 +50,11 @@ function judgeInput(ctx={}){
  if((p<2||forced)&&q.steps[1].includes(s))return verdict('intermediate',2);
  if((p<3||forced)&&third(q,s))return verdict('intermediate',3);
  if((p>=3||!required)&&cancellation(q,s,last))return verdict('intermediate',4);
+ if(required&&p<3&&(s===q.answer||cancellation(q,s,last)))return verdict('pending');
  return verdict('incorrect');
 }
 function getForcedStage(ctx={}){if(!ctx.question||ctx.mode==='exam')return 'final';return stageState(ctx).p<3?3:'final';}
-function hint(ctx={}){if(!ctx.question)return '';return stageState(ctx).p<3?'符号を決めて、1つの分数にまとめよう。':'約分して答えを求めよう。';}
+function hint(ctx={}){if(!ctx.question)return '';return stageState(ctx).p<3?(ctx.pending?'1つの分数にまとめよう。':'符号を決めて、1つの分数にまとめよう。'):'約分して答えを求めよう。';}
 function getNormalHint(ctx={}){return ctx.mode!=='exam'&&(ctx.roundNumber||1)<=1?hint(ctx):'';}
 function getForcedHint(ctx={}){if(ctx.mode==='exam')return '';return ctx.forceTarget==='final'||getForcedStage(ctx)==='final'?'答えをもう一度入力しよう。':hint(ctx);}
 function getQuestionIdentity(q){return typeof q?.expression==='string'?q.expression:'';}
