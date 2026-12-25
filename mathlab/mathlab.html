@@ -1392,7 +1392,7 @@ img,a{-webkit-user-drag:none}
 @media(prefers-reduced-motion:reduce){#badgeAwardDialog,#badgeAwardDialog[data-badge="mastery"]{animation:none}}
 </style></head><body>
 <script>window.MathJax={loader:{load:['[tex]/color']},tex:{packages:{'[+]':['color']}}};</script>
-<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script><div class="stage-wrap"><main class="stage" id="stage" aria-label="数学LAB開始画面" inert style="visibility:hidden">
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" onerror="this.dataset.loadFailed='true'"></script><div class="stage-wrap"><main class="stage" id="stage" aria-label="数学LAB開始画面" inert style="visibility:hidden">
 <a class="exit-room" id="exitRoom" href="index.html">退室</a><div class="version" id="versionDisplay"><span class="version-date" id="startDateDisplay"></span><span class="version-label" id="versionLabel"></span></div><div class="student" id="studentDisplay"></div><div class="app-title" id="appTitle"><span class="material-number" id="startMaterialNumber"></span><span id="startMaterialName"></span></div>
 <section class="menu" aria-label="メインメニュー">
 <button type="button" data-menu="問題演習"><span class="ico">✏️</span>問題演習</button>
@@ -1635,7 +1635,7 @@ let mathJaxWorkQueue=Promise.resolve();
 function waitForMathJaxReady(){
  const prepared=()=>{const mj=window.MathJax;return mj?.startup?.promise?mj.startup.promise.then(()=>window.MathJax):Promise.resolve(typeof mj?.typesetPromise==='function'?mj:null);};
  const mj=window.MathJax;if(mj?.startup?.promise||typeof mj?.typesetPromise==='function')return prepared();
- const script=document.querySelector('script[src*="mathjax"]');if(!script||document.readyState==='complete')return Promise.resolve(null);
+ const script=document.querySelector('script[src*="mathjax"]');if(!script||script.dataset.loadFailed==='true'||document.readyState==='complete')return Promise.resolve(null);
  return new Promise(resolve=>{let timer;const done=()=>{clearTimeout(timer);script.removeEventListener('load',done);script.removeEventListener('error',done);resolve();};script.addEventListener('load',done,{once:true});script.addEventListener('error',done,{once:true});timer=setTimeout(done,10000);}).then(prepared);
 }
 function queueMathJax(work){
@@ -2848,6 +2848,10 @@ function renderQuestionFormula(element,label){
   const current=()=>questionFormulaRequests.get(element)===token&&element.isConnected;
   element.style.visibility='hidden';
   element.replaceChildren();
+  // MathJax不在・読込失敗でも従来どおり問題内容を即座に保持する。
+  const script=document.querySelector('script[src*="mathjax"]');
+  if(script?.dataset.loadFailed==='true'||(!window.MathJax?.startup?.promise&&typeof window.MathJax?.tex2chtmlPromise!=='function'))element.textContent=original;
+  if(script?.dataset.loadFailed==='true'){element.style.visibility='';return;}
   async function draw(mj){
     if(!current())return;
     if(!mj?.tex2chtmlPromise){element.textContent=original;element.style.visibility='';return;}
