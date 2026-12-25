@@ -1,0 +1,54 @@
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+const BASE=(process.env.BASE_URL||'http://127.0.0.1:4173').replace(/\/$/,'');
+const OUT=process.env.MATHLAB_ARTIFACT_DIR||'artifacts/mathlab-112204-hints';fs.mkdirSync(OUT,{recursive:true});
+const hints=['','わり算をかけ算になおそう。','積の符号を決めよう。','1つの分数にまとめよう。','約分できるところを探そう。','答えを求めよう。'];
+const pendingHeading='判定保留：途中式から考えよう',results=[],errors=[],pageLogs=[];
+const browser=await chromium.launch({headless:true});
+const context=await browser.newContext({viewport:{width:1200,height:800}}),page=await context.newPage();page.setDefaultTimeout(15000);
+page.on('pageerror',e=>errors.push(String(e.stack||e)));page.on('console',x=>pageLogs.push({type:x.type(),text:x.text()}));
+await context.addInitScript(()=>localStorage.setItem('mathlab_number','9999'));
+// Test-only HTML route appends a read-only lexical snapshot. All mutations
+// (input, judge, notes, timers, navigation) are through actual browser controls.
+let routedHtmlHash=null;await page.route('**/mathlab/mathlab.html?*',async route=>{
+ const res=await route.fetch(),src=await res.text();routedHtmlHash=crypto.createHash('sha256').update(src).digest('hex');
+ const marker="accessStage.inert=false;accessStage.style.visibility='visible';";const i=src.lastIndexOf(marker);assert.ok(i>=0,'read-only hook insertion marker');assert.match(src,/mathlab-version" content="5\.35"/);
+ const hook=`window.__hintProbe=()=>JSON.parse(JSON.stringify({q:materialQuestion,id:materialQuestionId,index:materialQuestionIndex,round:selectionRound,view:currentView,input:getMaterialAnswerText(),path:mathInputSides.right.path,root:mathInputSides.right.root,wrong:materialIncorrectCount,stageWrong:stageIncorrectCount,reached:reachedStage,current:currentStage,force:forceTarget,accepted:acceptedStageSteps,history:answerHistory,note:derivationNotebookEntries,locked:materialQuestionLocked,normal:normalHintState,forced:forcedHintState,operation:operationHintState,exam:examIsActive(),examIndex:examRuntime.index,examWrong:examRuntime.incorrectCount,examCorrect:examRuntime.correctCount,examAnswers:examRuntime.answers,storage:localStorage.getItem(MATERIAL_DATA_KEY)}));\n`;
+ await route.fulfill({response:res,body:src.slice(0,i)+hook+src.slice(i)});
+});
+const L=id=>page.locator('#'+id),snapshot=()=>page.evaluate(()=>window.__hintProbe());
+const heading=()=>L('derivationHintHeading').innerText(),body=()=>L('derivationHintBody').innerText();
+const judge=()=>L('judgeDerivationButton').click(),clear=async()=>{if((await L('backControlButton').innerText()).trim()==='全消去')await L('backControlButton').click()};
+const key=k=>page.locator('#practiceScreen [data-math-key='+JSON.stringify(k)+']').click();
+const norm=s=>String(s).replace(/×/g,'*');
+function parse(s){let out=[];for(let i=0;i<s.length;){if(s[i]==='('){let dep=1,j=i+1;for(;j<s.length&&dep;j++){if(s[j]==='(')dep++;if(s[j]===')')dep--;}if(!dep&&s[j]==='/'&&s[j+1]==='('){let k=j+2,d=1;for(;k<s.length&&d;k++){if(s[k]==='(')d++;if(s[k]===')')d--;}if(!d){out.push({num:s.slice(i+1,j-1),den:s.slice(j+2,k-1)});i=k;continue;}}}out.push(s[i++]);}return out;}
+async function enter(text){await clear();for(const token of parse(norm(text))){if(typeof token==='string'){await key(token);continue;}assert.match(token.den,/^\d/);await key(token.den[0]);await key('frac');await key('left');for(const c of token.den.slice(1))await key(c);await key('right');for(const c of token.num)await key(c);await key('right');}assert.equal(norm((await snapshot()).input),norm(text),'keypad input differs');}
+async function submit(text){await enter(text);await judge();return snapshot();}
+const term=([n,d])=>d===1?String(Math.abs(n)):'('+Math.abs(n)+')/('+d+')';
+const stage2=q=>(q.sign<0?'-':'+')+'('+q.inverseFactors.map(term).join('*')+')';
+const stage3=q=>(q.sign<0?'-':'')+'('+q.num.join('*')+')/('+q.den.join('*')+')';
+const equivalent=(s,t)=>{for(const k of ['wrong','stageWrong','reached','current','force','accepted','history','note','locked','storage'])assert.deepEqual(s[k],t[k],k+' mutated')};
+const noHint=async()=>{const b=await body();for(const h of hints.slice(1))assert.ok(!b.includes(h),'unexpected hint '+h);const s=await snapshot();assert.equal(s.normal,'');assert.equal(s.forced,'')};
+const hint=async(h,forced=false)=>{const b=await body(),s=await snapshot();assert.ok(b.includes(h),JSON.stringify({body:b,expected:h}));assert.equal(forced?s.forced:s.normal,h)};
+const run=async(id,label,fn)=>{try{await fn();results.push({id,label,status:'PASS'});console.log('PASS',id,label);await page.screenshot({path:path.join(OUT,id+'-PASS.png')});}catch(e){results.push({id,label,status:'FAIL',error:String(e.stack||e)});console.error('FAIL',id,label,e.message);await page.screenshot({path:path.join(OUT,id+'-FAIL.png'),fullPage:true}).catch(()=>{});}};
+async function load(){const r=await page.goto(BASE+'/mathlab/mathlab.html?material=112204',{waitUntil:'domcontentloaded'});assert.equal(r?.status(),200);await page.waitForFunction(()=>typeof window.__hintProbe==='function',{},{timeout:60000});await L('stage').waitFor({state:'visible',timeout:60000});await page.locator('[data-menu="問題演習"]').waitFor({state:'visible'});}
+async function openPractice(round=1){
+ await load();
+ if(round!==1)await page.evaluate(n=>{const a=window.MathLabMaterial,g=a.generateRound({roundNumber:n});localStorage.setItem('mathlab_test_112204',JSON.stringify({round:{currentRound:{...g,progress:{},currentQuestionIndex:0,noMissClearCount:0,clearCount:0},roundRecords:[]}}));},round);
+ await page.locator('[data-menu="問題演習"]').click();await L('selectionScreen').waitFor({state:'visible'});assert.equal(await page.locator('#selectionGrid .selection-item').count(),100);await page.locator('#selectionGrid [data-index="0"]').click();await L('practiceScreen').waitFor({state:'visible'});assert.equal((await snapshot()).round,round);
+}
+let q;
+try{
+ await run('H15','actual ver5.35 integration and stage1 initial normal hint',async()=>{await openPractice();q=(await snapshot()).q;assert.equal(await L('startMaterialNumber').textContent(),'112204');assert.equal(q.problemNumber,1);await hint(hints[q.operators.includes('D')?1:2]);});
+ await run('H09','S1 final before required stage3 pending, exact hint3 and no judged-state changes',async()=>{q=(await snapshot()).q;await enter(q.answer);const before=await snapshot();await judge();const after=await snapshot();equivalent(before,after);assert.equal(after.input,before.input);assert.deepEqual(after.path,before.path);assert.equal(await heading(),pendingHeading);assert.equal(await body(),hints[3]);await hint(hints[3]);});
+ await run('H12','pending input/cursor move/delete/clear/blank judgement persists hint and storage',async()=>{const b=await snapshot(),old=await body();assert.equal(await heading(),pendingHeading);await key('left');let s=await snapshot();assert.notDeepEqual(s.path,b.path);assert.equal(s.input,b.input);assert.equal(await body(),old);await key('right');await page.locator('#stepControlButton').click();s=await snapshot();assert.notEqual(s.input,b.input);assert.equal(await body(),old);await clear();s=await snapshot();assert.equal(s.input,'');assert.equal(await body(),old);await judge();assert.equal(await heading(),pendingHeading);assert.equal(await body(),old);equivalent(b,await snapshot());});
+ await run('H13','next question clears pending state; normal progress and actual save',async()=>{q=(await snapshot()).q;let s=await submit(stage3(q));assert.equal(s.reached,3);assert.notEqual(await heading(),pendingHeading);assert.equal(s.accepted.at(-1).stage,3);await hint(hints[q.reduction?4:5]);s=await submit(q.answer);assert.equal(s.locked,true);assert.equal(s.wrong,0);assert.match(await heading(),/★/);const id=s.id;await page.keyboard.press('Enter');s=await snapshot();assert.notEqual(s.id,id);assert.equal(s.input,'');assert.equal(s.reached,0);assert.equal(s.force,null);assert.equal(s.history.length,0);assert.equal(s.note.length,0);assert.notEqual(await heading(),pendingHeading);await hint(hints[s.q.operators.includes('D')?1:2]);});
+ await run('H07','drill no ordinary hint; two real wrongs force stage3',async()=>{await openPractice(2);q=(await snapshot()).q;await noHint();let s=await submit('999999');assert.equal(s.wrong,1);assert.equal(s.stageWrong,1);assert.equal(s.force,null);await noHint();s=await submit('999999');assert.equal(s.wrong,2);assert.equal(s.stageWrong,2);assert.equal(s.force,3);await hint(hints[3],true);});
+ await run('H10','forced stage3: final pending, earlier stage2 accepted; force persists',async()=>{q=(await snapshot()).q;await enter(q.answer);const b=await snapshot();await judge();equivalent(b,await snapshot());assert.equal(await heading(),pendingHeading);await hint(hints[3],true);const s=await submit(stage2(q));assert.equal(s.reached,2);assert.equal(s.accepted.at(-1).stage,2);assert.equal(s.force,3);assert.equal(s.stageWrong,2);assert.equal(s.wrong,2);await hint(hints[3],true);});
+ await run('H11','forced target reached: releases stage counter, drill hint suppressed; final force hint5 then clears',async()=>{q=(await snapshot()).q;let s=await submit(stage3(q));assert.equal(s.reached,3);assert.equal(s.force,null);assert.equal(s.stageWrong,0);assert.equal(s.wrong,2);await noHint();await submit('999999');s=await submit('999999');assert.equal(s.force,'final');assert.equal(s.wrong,4);await hint(hints[5],true);s=await submit(q.answer);assert.equal(s.locked,true);assert.equal(s.force,null);await noHint();});
+ await run('H14','exam actual start, no normal/forced/pending hint and direct final accepted',async()=>{await load();await page.locator('[data-menu="検定に挑戦"]').click();await L('practiceScreen').waitFor({state:'visible'});assert.equal(await L('judgeDerivationButton').innerText(),'開始');await judge();await page.waitForFunction(()=>window.__hintProbe()?.exam,{},{timeout:60000});let s=await snapshot();q=s.q;assert.equal(s.examIndex,0);await noHint();s=await submit('999999');assert.equal(s.examWrong,1);assert.equal(s.force,null);await noHint();s=await submit('999998');assert.equal(s.examWrong,2);assert.equal(s.force,null);await noHint();s=await submit(q.answer);assert.equal(s.examIndex,1);assert.equal(s.examCorrect,1);assert.notEqual(await heading(),pendingHeading);await noHint();});
+}catch(e){errors.push(String(e.stack||e))}
+finally{await context.close();await browser.close();fs.writeFileSync(path.join(OUT,'browser-hints.json'),JSON.stringify({results,errors,pageLogs,routedHtmlHash,summary:{pass:results.filter(x=>x.status==='PASS').length,fail:results.filter(x=>x.status==='FAIL').length}},null,2));console.log(JSON.stringify({results:results.map(x=>[x.id,x.status]),errors,routedHtmlHash}));if(errors.length||results.length!==8||results.some(x=>x.status!=='PASS'))process.exitCode=1}
