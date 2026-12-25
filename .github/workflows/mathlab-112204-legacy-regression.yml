@@ -1,0 +1,69 @@
+name: MathLAB 112204 legacy materials regression
+on:
+  push:
+    branches: [verify/mathlab-112204-judgment]
+  workflow_dispatch:
+jobs:
+  unit:
+    if: github.ref == 'refs/heads/verify/mathlab-112204-judgment'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify six existing materials and common app files unchanged
+        run: |
+          git diff --exit-code 097457b33e577125f54f4aec242e3f15deed7b4e HEAD -- mathlab/mathlab.html mathlab/index.html mathlab/mathlab_access.js mathlab/112101_mathlab.js mathlab/112102_mathlab.js mathlab/112103_mathlab.js mathlab/112201_mathlab.js mathlab/112202_mathlab.js mathlab/112203_mathlab.js
+      - name: Materialize original pre-pending comparison files
+        run: |
+          mkdir -p "$RUNNER_TEMP/pre-pending/mathlab"
+          for id in 112101 112102 112103 112201 112202 112203; do
+            git show "453b0181ab3ed77e378b56b503e83868cd24ffad:mathlab/${id}_mathlab.js" > "$RUNNER_TEMP/pre-pending/mathlab/${id}_mathlab.js"
+          done
+      - name: Node math judgment, generation, pending and access
+        run: |
+          mkdir -p legacy-results
+          set -o pipefail
+          PRE_ROOT="$RUNNER_TEMP/pre-pending" node tests/mathlab-v533-judge.mjs | tee legacy-results/judge.log
+          node tests/mathlab-v533-pending-unit.mjs | tee legacy-results/pending-unit.log
+          node tests/mathlab-access-unit.mjs | tee legacy-results/access-unit.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: legacy-unit
+          path: legacy-results
+  browser:
+    if: github.ref == 'refs/heads/verify/mathlab-112204-judgment'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [pending, regression, t08, t14-extra, access-browser]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Browser regression
+        env:
+          BASE_URL: http://127.0.0.1:4173
+          MATHLAB_ARTIFACT_DIR: legacy-results
+        run: |
+          mkdir -p legacy-results
+          python3 -m http.server 4173 --bind 127.0.0.1 > legacy-results/server.log 2>&1 &
+          trap 'kill $! || true' EXIT
+          for n in {1..30}; do curl -fsS "$BASE_URL/mathlab/mathlab.html" >/dev/null && break; sleep 1; done
+          set -o pipefail
+          node "tests/mathlab-v535-${{ matrix.suite }}.mjs" 2>&1 | tee legacy-results/test.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: legacy-browser-${{ matrix.suite }}
+          path: legacy-results

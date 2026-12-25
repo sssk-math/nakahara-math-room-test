@@ -1,0 +1,50 @@
+name: MathLAB 112204 judgment integration verification
+on:
+  push:
+    branches: [verify/mathlab-112204-judgment]
+  workflow_dispatch:
+jobs:
+  integration-browser:
+    if: github.ref == 'refs/heads/verify/mathlab-112204-judgment'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      BASE_URL: http://127.0.0.1:4173
+      MATHLAB_ARTIFACT_DIR: artifacts/mathlab-112204-integration
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser
+        shell: bash
+        run: |
+          mkdir -p "$MATHLAB_ARTIFACT_DIR"
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+      - name: Record source fingerprints
+        run: |
+          git rev-parse HEAD | tee "$MATHLAB_ARTIFACT_DIR/commit.txt"
+          sha256sum mathlab/mathlab.html mathlab/112204_mathlab.js mathlab/mathlab_access.js tests/112204-integration-browser.mjs | tee "$MATHLAB_ARTIFACT_DIR/source.sha256"
+      - name: Serve actual repo
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 > "$MATHLAB_ARTIFACT_DIR/server.log" 2>&1 &
+          echo $! > "$MATHLAB_ARTIFACT_DIR/server.pid"
+          for i in {1..30}; do curl -fsS "$BASE_URL/mathlab/mathlab.html" > /dev/null && exit 0; sleep 1; done
+          exit 1
+      - name: Execute Chromium tests
+        shell: bash
+        run: |
+          set -o pipefail
+          node tests/112204-integration-browser.mjs 2>&1 | tee "$MATHLAB_ARTIFACT_DIR/browser-integration.log"
+      - name: Stop server
+        if: always()
+        run: |
+          if [[ -f "$MATHLAB_ARTIFACT_DIR/server.pid" ]]; then kill "$(cat "$MATHLAB_ARTIFACT_DIR/server.pid")" || true; fi
+      - name: Upload verification results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mathlab-112204-integration-browser
+          path: artifacts/mathlab-112204-integration
+          if-no-files-found: warn
