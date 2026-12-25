@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja">
 <head>
-<meta name="mathlab-version" content="5.43">
+<meta name="mathlab-version" content="5.44">
 <script>
 if(!/^(?:[1-3][1-5](?:0[1-9]|[12][0-9]|3[0-5])|6113|9999)$/.test(localStorage.getItem('mathlab_number')||'')){document.documentElement.style.visibility='hidden';location.replace('./index.html');}
 </script>
@@ -1922,22 +1922,58 @@ function isInsideMathFraction(){
   }
   return false;
 }
+function fractionDenominatorRange(list,end){
+  const v=i=>list[i]?.type==='char'?list[i].value:null;
+  const atom=x=>typeof x==='string'&&/^[0-9a-zA-Z²]$/.test(x);
+  function groupStart(e){
+    let depth=0;
+    for(let i=e-1;i>=0;i--){
+      if(v(i)===')')depth++;
+      else if(v(i)==='('&&--depth===0)return i;
+    }
+    return -1;
+  }
+  function valid(a,b){
+    let need=true,depth=0,sign=false;
+    for(let i=a;i<b;i++){
+      const x=v(i);
+      if(atom(x)){if(x==='²'&&need)return false;need=false;sign=false;}
+      else if(x==='('){depth++;need=true;sign=false;}
+      else if(x===')'){if(need||depth===0)return false;depth--;need=false;sign=false;}
+      else if(x==='+'||x==='-'){if(need){if(sign)return false;sign=true;}else{need=true;sign=false;}}
+      else if(x==='×'||x==='÷'){if(need)return false;need=true;sign=false;}
+      else return false;
+    }
+    return !need&&depth===0;
+  }
+  if(v(end-1)===')'){
+    const start=groupStart(end);
+    return start>=0&&valid(start+1,end-1)?{start,wrapped:true}:null;
+  }
+  function factor(e){
+    if(v(e-1)===')'){const a=groupStart(e);return a>=0&&valid(a+1,e-1)?a:-1;}
+    let a=e;while(a>0&&atom(v(a-1)))a--;
+    return a<e&&valid(a,e)?a:-1;
+  }
+  let start=factor(end);
+  if(start<0)return null;
+  while(start>0&&['×','÷'].includes(v(start-1))){
+    const a=factor(start-1);
+    if(a<0)break;
+    start=a;
+  }
+  return {start,wrapped:false};
+}
 function insertMathFractionFromPrevious(){
   if(isInsideMathFraction())return false;
-  const list=currentMathList();
-  const cursorIndex=mathInputState.path[mathInputState.path.length-1]||0;
-  let start=cursorIndex;
-  // 末尾の連続した英字・数字（および直前の文字に付く²）だけを分母へ移す。
-  // 演算記号や括弧などは分数の外に残す。
-  while(start>0){
-    const node=list[start-1];
-    if(node?.type!=='char'||!/^[0-9a-zA-Z²]$/.test(node.value))break;
-    start--;
-  }
-  if(start===cursorIndex)return false;
-  if(countMathNodes(mathInputState.root)>=MAX_ANSWER_LENGTH)return false;
-  const denominator=list.splice(start,cursorIndex-start);
-  const node={type:'frac',num:[],den:denominator};
+  const list=currentMathList(),end=mathInputState.path[mathInputState.path.length-1]||0;
+  const range=fractionDenominatorRange(list,end);
+  if(!range)return false;
+  const {start,wrapped}=range;
+  if(countMathNodes(mathInputState.root)+1-(wrapped?2:0)>MAX_ANSWER_LENGTH)return false;
+  const denominator=list.splice(start,end-start);
+  const node={type:'frac',num:[],den:wrapped?denominator.slice(1,-1):denominator};
+  if(wrapped)Object.defineProperty(node,'restoreParens',{value:true});
   list.splice(start,0,node);
   mathInputState.path=mathInputState.path.slice(0,-1).concat(start,'num',0);
   renderMathInput();
@@ -2014,9 +2050,34 @@ function moveMathCursor(direction){
     moveTo(path.slice(0,-4).concat(parentIndex+(direction==='right'?1:0)));
   }
 }
+function moveMathFractionVertical(target){
+  const path=mathInputState.path,branch=path[path.length-2];
+  if(branch!=='num'&&branch!=='den')return false;
+  if(branch===target)return true;
+  const outerPath=path.slice(0,-3),idx=path[path.length-3];
+  let outer=mathInputState.root;
+  for(let j=0;j<outerPath.length;j+=2)outer=outer[outerPath[j]][outerPath[j+1]];
+  const frac=outer[idx];
+  mathInputState.path=outerPath.concat(idx,target,Math.min(path[path.length-1],frac[target].length));
+  renderMathInput();return true;
+}
 function deleteMathAtCursor(backward){
   if(HAS_MATERIAL_PRACTICE&&materialQuestionLocked)return;
   const list=currentMathList(),i=mathInputState.path[mathInputState.path.length-1]||0;
+  const path=mathInputState.path;
+  if(backward&&i===0&&list.length===0&&path[path.length-2]==='num'){
+    const outerPath=path.slice(0,-3),idx=path[path.length-3];
+    let outer=mathInputState.root;
+    for(let j=0;j<outerPath.length;j+=2)outer=outer[outerPath[j]][outerPath[j+1]];
+    const frac=outer[idx];
+    if(frac?.type==='frac'){
+      const restored=frac.restoreParens?[{type:'char',value:'('},...frac.den,{type:'char',value:')'}]:frac.den;
+      if(countMathNodes(mathInputState.root)-1+(frac.restoreParens?2:0)>MAX_ANSWER_LENGTH)return;
+      outer.splice(idx,1,...restored);
+      mathInputState.path=outerPath.concat(idx+restored.length);
+      renderMathInput();return;
+    }
+  }
   const target=backward?i-1:i;
   if(target<0||target>=list.length)return;
   list.splice(target,1);
@@ -2278,6 +2339,7 @@ function initMathInput(){
       return;
     }
     if(e.key==='ArrowUp'||e.key==='ArrowDown'){
+      if(moveMathFractionVertical(e.key==='ArrowUp'?'num':'den')){e.preventDefault();return;}
       const list=currentMathList(),i=mathInputState.path[mathInputState.path.length-1]||0,node=list[i]||list[i-1];
       if(node&&(node.type==='frac'||node.type==='sqrt')){
         const idx=list[i]===node?i:i-1;
