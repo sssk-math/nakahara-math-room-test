@@ -1,0 +1,10 @@
+const fs=require('fs'),vm=require('vm'),path=require('path'),assert=require('assert/strict');
+let s=fs.readFileSync(path.join(__dirname,'../mathlab/112204_mathlab.js'),'utf8'),marker='root.MathLab112204Generation=modules["generation-interface"].generationInterface;';
+assert.equal(s.split(marker).length,2);let c={};vm.createContext(c);vm.runInContext(s.replace(marker,marker+'root.__modules=modules;'),c);
+let a=c.__modules.common,qs=[...a.exactCandidates(0,'IT','++',[[0,1]],0,{base:9,max:9})],legal=qs.filter(q=>a.candidate(q[0],q[1],9)),bad=qs.filter(q=>!a.candidate(q[0],q[1],9));
+let prior=new Set(legal.map(q=>q[4])),selected=a.selectExact(0,'IT','++',[[0,1]],prior,new Set(),a.frequency(),()=>.5,{base:9,max:20,maxTier:0,stage:2});
+let lawful=[4,[[-1,1],[1,2],[-2,1]]],expected=a.candidate(...lawful,9);
+let sameKey=[...a.exactCandidates(4,'ITI','-+-',[[0,0]],0,{base:9,max:9})].filter(q=>q[4]===expected[4]);
+let lawfulOutput=sameKey.some(q=>!!a.candidate(q[0],q[1],9));
+let result={all:qs.length,legal:legal.length,forbidden:bad.length,firstForbidden:bad[0],selected,selectedValid:selected?!!a.candidate(selected[0],selected[1],9):null,lawfulInitialNegativeUnit:{expected,sameKey,lawfulOutput},pass:bad.length===0&&selected===null&&lawfulOutput};
+let out=process.env.MATHLAB_ARTIFACT_DIR||'artifacts/v2-exact-boundary';fs.mkdirSync(out,{recursive:true});fs.writeFileSync(path.join(out,'exact-boundary.json'),JSON.stringify(result,null,2));console.log(JSON.stringify(result,null,2));if(!result.pass)process.exitCode=1;

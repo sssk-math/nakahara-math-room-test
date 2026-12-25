@@ -1,0 +1,150 @@
+name: 112204 v2 independent generation and browser checks
+on:
+  push:
+    branches: [verify/112204-unit-exclusion-v2]
+  workflow_dispatch:
+jobs:
+  exercise:
+    if: github.ref == 'refs/heads/verify/112204-unit-exclusion-v2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [0,1,2,3,4,5,6,7,8,9]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: Verify exact target and prepare comparison source
+        run: |
+          git diff --exit-code 0220ed89768e92f5dd7ecbb22640963b31ec2b54 HEAD -- mathlab/
+          test "$(git hash-object mathlab/112204_mathlab.js)" = 4f46f8665f89e94cee0fcf069e2988e7fd4951d4
+          mkdir -p report
+          git show 280d01783473aa9c9bd187eaa0463d4f65f4407a:mathlab/112204_mathlab.js > "$RUNNER_TEMP/old-112204.js"
+          sha256sum mathlab/* > report/product-sha256.txt
+      - name: Generate and independently audit exercise chain
+        env:
+          MATHLAB_ARTIFACT_DIR: report
+          MATHLAB_MODE: exercise
+          MATHLAB_SEED_INDEX: ${{ matrix.seed }}
+        run: |
+          set -o pipefail
+          set +e
+          MATHLAB_OLD_SOURCE="$RUNNER_TEMP/old-112204.js" node tests/112204-v2-generation.cjs 2>&1 | tee report/generation.log
+          gen=$?
+          python3 tests/112204-v2-independent.py report 2>&1 | tee report/independent.log
+          audit=$?
+          echo "generation=$gen audit=$audit"
+          test "$gen" -eq 0 && test "$audit" -eq 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'v2-exercise-${{ matrix.seed }}', path: report}
+  exam:
+    if: github.ref == 'refs/heads/verify/112204-unit-exclusion-v2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {start: 1, end: 250}
+          - {start: 251, end: 500}
+          - {start: 501, end: 750}
+          - {start: 751, end: 1000}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: Verify exact target
+        run: |
+          git diff --exit-code 0220ed89768e92f5dd7ecbb22640963b31ec2b54 HEAD -- mathlab/
+          test "$(git hash-object mathlab/112204_mathlab.js)" = 4f46f8665f89e94cee0fcf069e2988e7fd4951d4
+          mkdir -p report
+      - name: Generate and independently audit exam segment with reconstructed prior chain
+        env:
+          MATHLAB_ARTIFACT_DIR: report
+          MATHLAB_MODE: exam
+          MATHLAB_EXAM_START: ${{ matrix.start }}
+          MATHLAB_EXAM_END: ${{ matrix.end }}
+        run: |
+          set -o pipefail
+          set +e
+          node tests/112204-v2-generation.cjs 2>&1 | tee report/generation.log
+          gen=$?
+          python3 tests/112204-v2-independent.py report 2>&1 | tee report/independent.log
+          audit=$?
+          echo "generation=$gen audit=$audit"
+          test "$gen" -eq 0 && test "$audit" -eq 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'v2-exam-${{ matrix.start }}-${{ matrix.end }}', path: report}
+  unit:
+    if: github.ref == 'refs/heads/verify/112204-unit-exclusion-v2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [112204-v2-judgment-regression.cjs, 112204-v2-search.cjs, 112204-v2-exact-boundary.cjs, 112204-v2-frequency.cjs]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: Verify exact target and prepare comparison source
+        run: |
+          git diff --exit-code 0220ed89768e92f5dd7ecbb22640963b31ec2b54 HEAD -- mathlab/
+          test "$(git hash-object mathlab/112204_mathlab.js)" = 4f46f8665f89e94cee0fcf069e2988e7fd4951d4
+          mkdir -p report
+          git show 280d01783473aa9c9bd187eaa0463d4f65f4407a:mathlab/112204_mathlab.js > "$RUNNER_TEMP/old-112204.js"
+      - name: Independent boundary, judgment or frequency case
+        env:
+          MATHLAB_ARTIFACT_DIR: report
+        run: |
+          set -o pipefail
+          MATHLAB_OLD_SOURCE="$RUNNER_TEMP/old-112204.js" node "tests/${{ matrix.suite }}" 2>&1 | tee report/test.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'v2-unit-${{ matrix.suite }}', path: report}
+  browser:
+    if: github.ref == 'refs/heads/verify/112204-unit-exclusion-v2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+        device: [desktop, tablet]
+        suite: [112204-v2-browser.mjs, 112204-v2-reset-browser.mjs, 112204-v2-fraction-regression.mjs]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: Verify exact target
+        run: |
+          git diff --exit-code 0220ed89768e92f5dd7ecbb22640963b31ec2b54 HEAD -- mathlab/
+          test "$(git hash-object mathlab/112204_mathlab.js)" = 4f46f8665f89e94cee0fcf069e2988e7fd4951d4
+          mkdir -p report
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - name: Run real browser suite
+        env:
+          BASE_URL: http://127.0.0.1:4173
+          MATHLAB_ENGINE: ${{ matrix.engine }}
+          MATHLAB_DEVICE: ${{ matrix.device }}
+          MATHLAB_ARTIFACT_DIR: report/browser
+        run: |
+          mkdir -p report/browser
+          python3 -m http.server 4173 --bind 127.0.0.1 > report/server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          for n in {1..30}; do curl -fsS "$BASE_URL/mathlab/index.html" >/dev/null && break; sleep 1; done
+          set -o pipefail
+          node "tests/${{ matrix.suite }}" 2>&1 | tee report/test.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'v2-${{ matrix.suite }}-${{ matrix.engine }}-${{ matrix.device }}', path: report}
