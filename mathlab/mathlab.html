@@ -1685,7 +1685,7 @@ $('appInfoOverlay').addEventListener('click',e=>{if(e.target===$('appInfoOverlay
 $('appInfoPanel').addEventListener('click',e=>e.stopPropagation());
 const MATERIAL_DATA_KEY=APP_CONFIG.materialId==='000000'?'mathlab_test_template_data':'mathlab_test_'+APP_CONFIG.materialId;
 const PROBLEM_STATUS={UNTOUCHED:'untouched',ATTEMPTED:'attempted',CLEAR:'clear',NO_MISS_CLEAR:'noMissClear'};
-function emptyLearningData(){return {practice:{problems:{},totalCorrect:0,totalIncorrect:0,lastUpdated:null},round:{currentRound:null,roundRecords:[],lastUpdated:null},exam:{summary:{examCount:0,clearCount:0,noMistakeClearCount:0,timeUpCount:0,bestTime:null,...(MATERIAL_DATA_KEY==='mathlab_test_112204'?{bestTimeEarly:null,bestTimeLate:null}:{}),averageCorrectCount:0,consecutiveCorrectRecord:0,currentConsecutiveCorrectCount:0},history:null,lastUpdated:null},badges:{learning:null,proficiency:null,mastery:null}};}
+function emptyLearningData(){return {practice:{problems:{},totalCorrect:0,totalIncorrect:0,lastUpdated:null},round:{currentRound:null,roundRecords:[],lastUpdated:null},exam:{summary:{examCount:0,clearCount:0,noMistakeClearCount:0,timeUpCount:0,bestTime:null,averageCorrectCount:0,consecutiveCorrectRecord:0,currentConsecutiveCorrectCount:0},history:null,lastUpdated:null},badges:{learning:null,proficiency:null,mastery:null}};}
 const unreadableLearningData=new WeakSet(),learningDataSnapshots=new WeakMap();
 function isPlainObject(value){return !!value&&typeof value==='object'&&!Array.isArray(value);}
 function nonNegativeNumber(value){return Number.isFinite(Number(value))&&Number(value)>=0?Number(value):0;}

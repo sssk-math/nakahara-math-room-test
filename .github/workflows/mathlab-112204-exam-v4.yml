@@ -292,7 +292,7 @@ jobs:
           git ls-tree -r HEAD mathlab/ | tee report/product-blobs.txt
           find mathlab -type f -print0 | sort -z | xargs -0 sha256sum | tee report/product-sha256.txt
           test "$(git hash-object mathlab/112204_mathlab.js)" = eddd2ca4d0ac4e6c9c22e35e27551e194b8800ad
-          test "$(git hash-object mathlab/mathlab.html)" = 7f289de244d785aab174b29492704d7a5e56badf
+          test "$(git hash-object mathlab/mathlab.html)" = 3034b50010d7c896cd31e5a3ec4e4c10dd4f4e85
           test "$(git diff --name-only 2ce675489a2a4596fd88e09106d3f61b0160d28d HEAD -- mathlab/ | sort | tr '\n' ' ')" = "mathlab/112204_mathlab.js mathlab/mathlab.html "
           git diff --exit-code 2ce675489a2a4596fd88e09106d3f61b0160d28d HEAD -- mathlab/mathlab_access.js mathlab/mathlab_badges.js mathlab/index.html 'mathlab/*_mathlab.js' mathlab/images ":(exclude)mathlab/112204_mathlab.js"
           node --check mathlab/112204_mathlab.js
