@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja">
 <head>
-<meta name="mathlab-version" content="5.37">
+<meta name="mathlab-version" content="5.38">
 <script>
 if(!/^(?:[1-3][1-5](?:0[1-9]|[12][0-9]|3[0-5])|6113|9999)$/.test(localStorage.getItem('mathlab_number')||'')){document.documentElement.style.visibility='hidden';location.replace('./index.html');}
 </script>
@@ -14,13 +14,13 @@ if(!/^(?:[1-3][1-5](?:0[1-9]|[12][0-9]|3[0-5])|6113|9999)$/.test(localStorage.ge
   -webkit-touch-callout:none;
 }
 html{
-  touch-action:pan-x pan-y pinch-zoom;
+  touch-action:manipulation;
 }
 input,textarea,[contenteditable="true"]{
   -webkit-user-select:text;
   user-select:text;
   -webkit-touch-callout:default;
-  touch-action:pan-x pan-y pinch-zoom;
+  touch-action:manipulation;
 }
 html,body{
   margin:0;
@@ -1493,7 +1493,7 @@ height: 46px;
 
 
 /* 共通操作制限：通常表示のみ選択・長押しメニューを禁止。パンとピンチは維持。 */
-html{touch-action:pan-x pan-y pinch-zoom}
+html{touch-action:manipulation}
 body{touch-action:manipulation}
 body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea,[contenteditable="true"],[contenteditable="true"] *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
@@ -3604,5 +3604,12 @@ addEventListener('pagehide',e=>{if(e.persisted){accessStage.inert=true;accessSta
  const editable=t=>t instanceof Element&&!!t.closest('input,textarea,[contenteditable="true"]');
  for(const type of ['selectstart','contextmenu','copy','cut','paste','dragstart'])document.addEventListener(type,e=>{if(!editable(e.target))e.preventDefault();},true);
  document.addEventListener('keydown',e=>{if(!editable(e.target)&&(e.ctrlKey||e.metaKey)&&['a','c','x','v'].includes(e.key.toLowerCase())){e.preventDefault();e.stopImmediatePropagation();}},true);
+})();
+/* Suppress native double-tap zoom, preserving pan and multi-touch pinch. */
+(()=>{let start=null,last=null;const reset=()=>{start=null;last=null;};
+document.addEventListener('touchstart',e=>{if(e.touches.length!==1){reset();return;}const t=e.touches[0];start={x:t.clientX,y:t.clientY,time:performance.now()};},{passive:true,capture:true});
+document.addEventListener('touchmove',e=>{if(!start||e.touches.length!==1||Math.hypot(e.touches[0].clientX-start.x,e.touches[0].clientY-start.y)>10)reset();},{passive:true,capture:true});
+document.addEventListener('touchcancel',reset,true);
+document.addEventListener('touchend',e=>{if(!start||e.touches.length||e.changedTouches.length!==1){reset();return;}const t=e.changedTouches[0],now=performance.now();if(now-start.time>300||Math.hypot(t.clientX-start.x,t.clientY-start.y)>10){reset();return;}if(last&&now-last.time<350&&Math.hypot(t.clientX-last.x,t.clientY-last.y)<24){if(e.cancelable)e.preventDefault();const target=e.target instanceof Element?e.target.closest('button,a,[role="button"]'):null;if(target&&!target.disabled&&target.getAttribute('aria-disabled')!=='true')target.click();last=null;}else last={x:t.clientX,y:t.clientY,time:now};start=null;},{passive:false,capture:true});
 })();
 </script></body></html>
