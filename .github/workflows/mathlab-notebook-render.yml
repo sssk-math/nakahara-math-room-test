@@ -1,0 +1,36 @@
+name: MathLAB notebook rendering verification
+on:
+  push:
+    branches: [verify/notebook-render-v1]
+  workflow_dispatch:
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - name: Notebook and existing browser regressions
+        env:
+          MATHLAB_ENGINE: ${{ matrix.engine }}
+          MATHLAB_ARTIFACT_DIR: report
+        run: |
+          mkdir -p report
+          python3 -m http.server 4173 --bind 127.0.0.1 > report/server.log 2>&1 &
+          trap 'kill $! || true' EXIT
+          for n in {1..30}; do curl -fsS http://127.0.0.1:4173/mathlab/index.html >/dev/null && break; sleep 1; done
+          node tests/mathlab-notebook-render.mjs
+          node tests/112204-exam-v3-browser.mjs
+          node tests/112101-v574-exam-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: notebook-${{ matrix.engine }}
+          path: report
