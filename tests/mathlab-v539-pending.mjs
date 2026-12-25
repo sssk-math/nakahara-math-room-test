@@ -47,7 +47,7 @@ async function type(p,value){
   while(s.length){
    const f=s.match(/^\(([0-9*]+)\)\/\(([0-9*]+)\)/);
    if(f){
-    const den=f[2].match(/^\d+/)[0];chars(den);send('frac');
+    const den=f[2].match(/^\d+/)[0];chars('('+den+')');send('frac');
     if(f[2].length>den.length){send('left');chars(f[2].slice(den.length));send('right')}
     chars(f[1]);send('right');s=s.slice(f[0].length);
    }else{send(s[0]);s=s.slice(1)}

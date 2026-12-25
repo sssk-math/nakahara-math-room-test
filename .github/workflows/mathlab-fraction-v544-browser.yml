@@ -1,0 +1,49 @@
+name: MathLAB v5.44 fraction input real browser
+on:
+  push:
+    branches: [verify/fraction-input-v544]
+  workflow_dispatch:
+jobs:
+  fraction-input:
+    if: github.ref == 'refs/heads/verify/fraction-input-v544'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+        device: [desktop, tablet]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Product code exactly matches the approved target
+        run: |
+          git diff --exit-code c0635127ca102695df0d69b9b5083f472814aefa HEAD -- mathlab/
+          test "$(git hash-object mathlab/mathlab.html)" = 35f92c757ecfafab5179a2518b36f63b0f3d7712
+          mkdir -p report
+          sha256sum mathlab/* > report/product-sha256.txt
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - name: Denominator-first UI regression in real browser
+        env:
+          BASE_URL: http://127.0.0.1:4173
+          MATHLAB_ENGINE: ${{ matrix.engine }}
+          MATHLAB_DEVICE: ${{ matrix.device }}
+          MATHLAB_ARTIFACT_DIR: report/browser
+        run: |
+          mkdir -p report/browser
+          python3 -m http.server 4173 --bind 127.0.0.1 > report/server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          for n in {1..30}; do curl -fsS "$BASE_URL/mathlab/index.html" >/dev/null && break; sleep 1; done
+          set -o pipefail
+          node tests/fraction-v544-browser.mjs 2>&1 | tee report/fraction-browser.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fraction-v544-${{ matrix.engine }}-${{ matrix.device }}
+          path: report
