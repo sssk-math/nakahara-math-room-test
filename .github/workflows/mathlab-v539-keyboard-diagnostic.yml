@@ -1,0 +1,48 @@
+name: MathLAB v5.39 keyboard focus diagnostic
+on:
+  push:
+    branches: [verify/mathlab-112204-v539]
+    paths:
+      - tests/keyboard-focus-diagnostic.mjs
+      - .github/workflows/mathlab-v539-keyboard-diagnostic.yml
+  workflow_dispatch:
+jobs:
+  focus-trace:
+    if: github.ref == 'refs/heads/verify/mathlab-112204-v539'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+        device: [desktop, tablet]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: No product changes
+        run: git diff --exit-code 4bf9d4b194347e8bde618f61950efb71195dd4df HEAD -- mathlab/
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - name: Diagnose actual focus, not a replacement acceptance test
+        env:
+          BASE_URL: http://127.0.0.1:4173
+          MATHLAB_ENGINE: ${{ matrix.engine }}
+          MATHLAB_DEVICE: ${{ matrix.device }}
+          MATHLAB_ARTIFACT_DIR: report/trace
+        run: |
+          mkdir -p report/trace
+          python3 -m http.server 4173 --bind 127.0.0.1 > report/server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          for n in {1..30}; do curl -fsS "$BASE_URL/mathlab/index.html" >/dev/null && break; sleep 1; done
+          set -o pipefail
+          node tests/keyboard-focus-diagnostic.mjs 2>&1 | tee report/test.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: keyboard-focus-${{ matrix.engine }}-${{ matrix.device }}
+          path: report

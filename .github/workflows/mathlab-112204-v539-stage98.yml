@@ -2,6 +2,16 @@ name: MathLAB 112204 v5.39 Stage 9-8 gate
 on:
   push:
     branches: [verify/mathlab-112204-v539]
+    paths:
+      - 'mathlab/**'
+      - 'tests/mathlab-*.mjs'
+      - 'tests/112204-v539-generation.cjs'
+      - 'tests/112204-v539-integration-*'
+      - 'tests/browser-smoke.mjs'
+      - 'scripts/**'
+      - 'pages/**'
+      - 'common/**'
+      - 'templates/**'
   workflow_dispatch:
 jobs:
   product-and-integration-unit:
