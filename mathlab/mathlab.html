@@ -1391,6 +1391,7 @@ img,a{-webkit-user-drag:none}
 @keyframes badge-mastery-in{0%{opacity:.25;transform:scale(.9);box-shadow:0 0 0 #ad83ff00}55%{opacity:1;transform:scale(1);box-shadow:0 0 42px #b390ff}100%{opacity:1;transform:scale(1);box-shadow:0 14px 45px #6142a366}}
 @media(prefers-reduced-motion:reduce){#badgeAwardDialog,#badgeAwardDialog[data-badge="mastery"]{animation:none}}
 </style></head><body>
+<script>window.MathJax={loader:{load:['[tex]/color']},tex:{packages:{'[+]':['color']}}};</script>
 <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script><div class="stage-wrap"><main class="stage" id="stage" aria-label="数学LAB開始画面" inert style="visibility:hidden">
 <a class="exit-room" id="exitRoom" href="index.html">退室</a><div class="version" id="versionDisplay"><span class="version-date" id="startDateDisplay"></span><span class="version-label" id="versionLabel"></span></div><div class="student" id="studentDisplay"></div><div class="app-title" id="appTitle"><span class="material-number" id="startMaterialNumber"></span><span id="startMaterialName"></span></div>
 <section class="menu" aria-label="メインメニュー">
@@ -1628,16 +1629,29 @@ function applyAppConfig(){
  $('appVersion').textContent=APP_CONFIG.version;
 }
 const KEY_NO='mathlab_number',KEY_NAME='mathlab_nickname';const $=id=>document.getElementById(id);
+// MathJax v3の拡張読込・初期描画完了後、すべての描画を同じ列で実行。
+// 判定・入力状態・タイマーはこのPromiseを待たない。
+let mathJaxWorkQueue=Promise.resolve();
+function waitForMathJaxReady(){
+ const prepared=()=>{const mj=window.MathJax;return mj?.startup?.promise?mj.startup.promise.then(()=>window.MathJax):Promise.resolve(typeof mj?.typesetPromise==='function'?mj:null);};
+ const mj=window.MathJax;if(mj?.startup?.promise||typeof mj?.typesetPromise==='function')return prepared();
+ const script=document.querySelector('script[src*="mathjax"]');if(!script||document.readyState==='complete')return Promise.resolve(null);
+ return new Promise(resolve=>{let timer;const done=()=>{clearTimeout(timer);script.removeEventListener('load',done);script.removeEventListener('error',done);resolve();};script.addEventListener('load',done,{once:true});script.addEventListener('error',done,{once:true});timer=setTimeout(done,10000);}).then(prepared);
+}
+function queueMathJax(work){
+ const task=mathJaxWorkQueue.then(async()=>work(await waitForMathJaxReady()));
+ mathJaxWorkQueue=task.catch(()=>{});return task;
+}
 function typesetMathIn(elements,onComplete){
  const targets=Array.from(elements||[]).filter(Boolean);
  if(!targets.length)return;
- const mj=window.MathJax;
- if(!mj)return;
- const run=()=>{
-  if(mj.typesetClear)mj.typesetClear(targets);
-  if(mj.typesetPromise)mj.typesetPromise(targets).then(()=>{if(onComplete)onComplete();}).catch(error=>console.warn('MathJaxの描画に失敗しました。',error));
- };
- if(mj.startup?.promise)mj.startup.promise.then(run).catch(()=>{});else run();
+ return queueMathJax(async mj=>{
+  const connected=targets.filter(el=>el.isConnected);
+  if(!mj?.typesetPromise||!connected.length)return;
+  if(mj.typesetClear)mj.typesetClear(connected);
+  await mj.typesetPromise(connected);
+  if(onComplete)onComplete();
+ }).catch(error=>console.warn('MathJaxの描画に失敗しました。',error));
 }
 document.addEventListener('DOMContentLoaded',()=>typesetMathIn([$('keypadAPage'),$('keypadBPage'),$('selectionGrid'),$('derivationHintBody'),$('derivationHintFormula')]));
 applyAppConfig();
@@ -1948,6 +1962,7 @@ function fitAnswerMath(editor){
   }
   editor.style.fontSize=low.toFixed(2)+'px';
 }
+let mathInputTypesetTargets=[];
 function renderMathInput(){
   const sequence=++mathRenderSequence;
   const renderSide=(side,editor)=>{
@@ -1955,14 +1970,26 @@ function renderMathInput(){
     const active=INPUT_MODE==='legacy'?side==='right':mathInputState.activeSide===side;
     const tex=active?mathListWithCursorTex(state.root,state.path):mathListToTex(state.root);
     editor.style.fontSize=ANSWER_FONT_BASE+'px';
-    if(window.MathJax?.typesetClear)MathJax.typesetClear([editor]);
-    editor.innerHTML='\\('+tex+'\\)';
+    // 世代ごとに独立した子要素を生成し、過去の描画が同じ入力欄を書き換えない。
+    // フォーカス先・入力状態・色指定・TeXの内容は従来と同じ。
+    const target=document.createElement('span');
+    const raw='\\('+tex+'\\)';
+    target.textContent=raw;
+    editor.replaceChildren(target);
+    return {editor,target,raw};
   };
-  renderSide('left',leftAnswerEditor);
-  renderSide('right',answerEditor);
-  if(window.MathJax?.typesetPromise)MathJax.typesetPromise([leftAnswerEditor,answerEditor]).then(()=>{
-    if(sequence===mathRenderSequence){fitAnswerMath(leftAnswerEditor);fitAnswerMath(answerEditor);}
-  }).catch(()=>{});
+  const sides=[renderSide('left',leftAnswerEditor),renderSide('right',answerEditor)];
+  const current=()=>sequence===mathRenderSequence&&sides.every(({editor,target})=>target.parentNode===editor);
+  queueMathJax(async mj=>{
+    if(!mj?.typesetPromise||!current())return;
+    const targets=sides.map(({target})=>target);
+    if(mj.typesetClear)mj.typesetClear([...mathInputTypesetTargets,...targets]);
+    mathInputTypesetTargets=targets;
+    // startupの自動描画対象になった場合にも、元のTeXを復元して確実に描画。
+    sides.forEach(({target,raw})=>target.textContent=raw);
+    await mj.typesetPromise(targets);
+    if(current()){fitAnswerMath(leftAnswerEditor);fitAnswerMath(answerEditor);}
+  }).catch(error=>console.warn('入力欄の数式描画に失敗しました。',error));
 }
 function setMathCursor(list,index,path){mathInputState.path=path.concat(index);renderMathInput();}
 const MAX_ANSWER_LENGTH=35;
@@ -2235,12 +2262,6 @@ function isDerivationNotebookEntryVisible(entry){
 // 直列実行し、古い問題の完了コールバックからスクロール/行高を変更しない。
 let notebookRenderSequence=0,notebookTypesetQueue=Promise.resolve(),notebookLastTypesetTargets=[],notebookMutationObserver=null,notebookResizeObserver=null;
 function stopNotebookLayoutObservers(){notebookMutationObserver?.disconnect();notebookResizeObserver?.disconnect();notebookMutationObserver=null;notebookResizeObserver=null;}
-function waitForNotebookMathJax(){
-  const mj=window.MathJax;if(mj?.startup?.promise||typeof mj?.typesetPromise==='function')return Promise.resolve(mj);
-  const script=document.querySelector('script[src*="mathjax"]');if(!script||document.readyState==='complete')return Promise.resolve(null);
-  // 対象scriptのみ待機し、失敗/遅延時でも判定・タイマー・UIを止めない。
-  return new Promise(resolve=>{let timer;const done=()=>{clearTimeout(timer);script.removeEventListener('load',done);script.removeEventListener('error',done);resolve(window.MathJax||null);};script.addEventListener('load',done,{once:true});script.addEventListener('error',done,{once:true});timer=setTimeout(done,10000);});
-}
 function setNotebookMath(element,tex){element.textContent='\\('+tex+'\\)';}
 function appendNotebookCalculationRow(entry){
   const row=document.createElement('div');
@@ -2325,18 +2346,13 @@ function renderNotebookRows(entries,{review=false,answer=null}={}){
   if(typeof MutationObserver==='function'){notebookMutationObserver=new MutationObserver(()=>{if(sequence!==notebookRenderSequence)return;for(const row of rows)for(const math of row.querySelectorAll('mjx-container'))notebookResizeObserver?.observe(math);scheduleLayout();});notebookMutationObserver.observe(rowRoot,{subtree:true,childList:true});}
   // 瞬時に行を表示し、MathJax完了後に拡張とスクロールを確定。
   requestAnimationFrame(()=>finish());
-  notebookTypesetQueue=notebookTypesetQueue.catch(()=>{}).then(async()=>{
-    if(sequence!==notebookRenderSequence)return;
-    const mj=targets.length?await waitForNotebookMathJax():window.MathJax;if(!mj||sequence!==notebookRenderSequence)return;
-    try{
-      if(mj.startup?.promise)await mj.startup.promise;
-      if(sequence!==notebookRenderSequence)return;
-      if(mj.typesetClear&&notebookLastTypesetTargets.length)mj.typesetClear(notebookLastTypesetTargets);
-      notebookLastTypesetTargets=targets;
-      if(mj.typesetPromise&&targets.length)await mj.typesetPromise(targets);
-    }catch(error){console.warn('ノートの数式描画に失敗しました。',error);}
+  notebookTypesetQueue=queueMathJax(async mj=>{
+    if(!mj||sequence!==notebookRenderSequence)return;
+    if(mj.typesetClear&&notebookLastTypesetTargets.length)mj.typesetClear(notebookLastTypesetTargets);
+    notebookLastTypesetTargets=targets;
+    if(mj.typesetPromise&&targets.length)await mj.typesetPromise(targets);
     if(sequence===notebookRenderSequence)requestAnimationFrame(()=>finish());
-  });
+  }).catch(error=>console.warn('ノートの数式描画に失敗しました。',error));
 }
 function renderDerivationNotebook(){
   renderNotebookRows(derivationNotebookEntries.filter(isDerivationNotebookEntryVisible));
@@ -2530,7 +2546,7 @@ function initMathInput(){
   });
   document.querySelectorAll('#practiceScreen [data-pad-switch]').forEach(key=>{
     key.setAttribute('role','button');key.setAttribute('tabindex','0');
-    const switchPad=()=>{activeKeypadPage=key.dataset.padSwitch;$('keypadAPage').hidden=activeKeypadPage!=='A';$('keypadBPage').hidden=activeKeypadPage!=='B';if(activeKeypadPage==='B'&&window.MathJax?.typesetPromise){MathJax.typesetPromise([$('keypadBPage')].filter(Boolean)).catch(()=>{});}};
+    const switchPad=()=>{activeKeypadPage=key.dataset.padSwitch;$('keypadAPage').hidden=activeKeypadPage!=='A';$('keypadBPage').hidden=activeKeypadPage!=='B';if(activeKeypadPage==='B'){typesetMathIn([$('keypadBPage')]);}};
     key.addEventListener('pointerdown',e=>e.preventDefault());
     key.addEventListener('click',switchPad);
     key.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();switchPad();}});
@@ -2828,14 +2844,13 @@ function resizeQuestionFractions(tex,size){
 const questionFormulaRequests=new WeakMap();
 function renderQuestionFormula(element,label){
   const token={};questionFormulaRequests.set(element,token);
-  const original=formatQuestionFormula(label),mj=window.MathJax;
+  const original=formatQuestionFormula(label);
   const current=()=>questionFormulaRequests.get(element)===token&&element.isConnected;
   element.style.visibility='hidden';
   element.replaceChildren();
-  if(!mj){element.textContent=original;return;}
-  async function draw(){
-    await mj.startup?.promise;
+  async function draw(mj){
     if(!current())return;
+    if(!mj?.tex2chtmlPromise){element.textContent=original;element.style.visibility='';return;}
     const box=element.closest('.question-formula-box');
     const probe=document.createElement('div');
     Object.assign(probe.style,{position:'absolute',visibility:'hidden',pointerEvents:'none',left:'0',top:'0',fontSize:'24px',lineHeight:'1.15',whiteSpace:'nowrap'});
@@ -2858,7 +2873,7 @@ function renderQuestionFormula(element,label){
       if(current()&&chosen){element.replaceChildren(chosen);element.style.visibility='';}
     }finally{probe.remove();}
   }
-  draw().catch(error=>{console.warn('出題数式の描画に失敗しました。',error);if(current()){element.textContent=original;typesetMathIn([element],()=>{if(current())element.style.visibility='';});}});
+  queueMathJax(draw).catch(error=>{console.warn('出題数式の描画に失敗しました。',error);if(current()){element.textContent=original;typesetMathIn([element],()=>{if(current())element.style.visibility='';});}});
 }
 function renderMaterialQuestion(){
   if(!HAS_MATERIAL_PRACTICE||!materialQuestion)return;
@@ -3250,7 +3265,8 @@ function renderProblemSelection(){
     else if(status===PROBLEM_STATUS.CLEAR)clearCount++;
   });
   $('selectionCount').innerHTML='<span class="perfect">★ '+perfectCount+'問</span>　<span class="mistake">☆ '+clearCount+'問</span>　／ 全'+QUESTIONS_PER_ROUND+'問';
-  if(window.MathJax?.typesetClear)window.MathJax.typesetClear([grid]);
+  const previousGridChildren=Array.from(grid.children);
+  if(previousGridChildren.length)queueMathJax(mj=>{if(mj?.typesetClear)mj.typesetClear(previousGridChildren);}).catch(()=>{});
   grid.replaceChildren();grid.classList.toggle('has-data',usable);
   $('selectionPage').textContent=usable?'ステージ'+currentRound.roundNumber:'—';
   $('selectionEmpty').textContent=usable?'':'教材データが接続されていません。問題データを確認してください。';

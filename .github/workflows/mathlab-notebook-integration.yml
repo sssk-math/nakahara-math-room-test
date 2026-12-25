@@ -192,6 +192,7 @@ jobs:
           - mathlab-badges-browser.mjs
           - mathlab-badge-images-browser.mjs
           - mathlab-mathjax-repeat.mjs
+          - mathlab-mathjax-startup-race.mjs
           - keyboard-focus-regression.mjs
     steps:
       - uses: actions/checkout@v4
@@ -205,6 +206,7 @@ jobs:
           BASE_URL: http://127.0.0.1:4173
           MATHLAB_ENGINE: ${{ matrix.engine }}
           MATHLAB_DEVICE: ${{ matrix.device }}
+          MATHLAB_REPEAT_COUNT: ${{ matrix.suite == 'mathlab-mathjax-repeat.mjs' && '10' || '5' }}
           MATHLAB_ARTIFACT_DIR: report/browser
         run: |
           mkdir -p report/browser
@@ -239,7 +241,7 @@ jobs:
           git ls-tree -r HEAD mathlab/ | tee report/product-blobs.txt
           find mathlab -type f -print0 | sort -z | xargs -0 sha256sum | tee report/product-sha256.txt
           test "$(git hash-object mathlab/112204_mathlab.js)" = 13601ca88dd79b1c1ec6abf5dcb1c775c2520afa
-          test "$(git hash-object mathlab/mathlab.html)" = 0f98ec54dcc3a042ec4e616850287a66fb50ae98
+          test "$(git hash-object mathlab/mathlab.html)" = 770973805a76b272339f7a7f532d7e35a1a7bc4c
           test "$(git diff --name-only bd057b9c0846ccc33362432341ca8ecee4055da1 HEAD -- mathlab/)" = mathlab/mathlab.html
           git diff --exit-code bd057b9c0846ccc33362432341ca8ecee4055da1 HEAD -- mathlab/mathlab_access.js 'mathlab/*_mathlab.js' mathlab/images
           node --check mathlab/112204_mathlab.js
