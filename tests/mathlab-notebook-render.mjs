@@ -22,7 +22,7 @@ async function open(){
    // closure probe at final reveal, preserving product bytes otherwise.
    const hook=`window.__notebookProbe={
      settled:async()=>{await notebookTypesetQueue;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));},
-     snap:()=>JSON.parse(JSON.stringify({q:materialQuestion,input:getMaterialAnswerText(),notes:derivationNotebookEntries,exam:examIsActive(),history:answerHistory})),
+     snap:()=>JSON.parse(JSON.stringify({q:materialQuestion,input:getMaterialAnswerText(),notes:derivationNotebookEntries,exam:examIsActive(),history:answerHistory,derivationStageIndex,derivationReviewVisible,currentStage,reachedStage,examWrong:examRuntime.incorrectCount,examIndex:examRuntime.index,examAnswers:examRuntime.answers})),
      exerciseFixture:(samples)=>{showView('practice','practice');derivationNotebookEntries=samples.map((v,i)=>{const nodes=reviewExpressionMathList(v);return {leftTex:'',rightTex:mathListToTex(nodes),hasEquals:false,hasFraction:notebookHasFraction(nodes),correct:i%4!==2,stageIndex:0,mode:'calculation'};});renderDerivationNotebook();},
      reviewFixture:(answers)=>{const q=window.MathLabMaterial.generateExam({roundNumber:1});const question=q.questions[q.questionOrder[0]];examShowReview({questions:[{question,answers},{question,answers:[]}]});}
    };\n`;
@@ -93,14 +93,33 @@ try{
   await click(L(p,'stepControlButton'));await rendered(p,'.review-answer-item',1,0);await measure(p,'.review-answer-item','unanswered review fixture',[{fraction:false,count:0,text:'本人の解答：未解答'}]);
  });
  await run('N05-live-exam-review',async p=>{
-  await menu(p,'検定に挑戦');await click(L(p,'judgeDerivationButton'));await p.waitForFunction(()=>window.__notebookProbe.snap().exam);
-  await submit(p,'999999');await rendered(p,'.note-row',1,2);await measure(p,'.note-row','live exam wrong',[{fraction:false,correct:false,count:2}]);
-  const q=await p.evaluate(()=>window.__notebookProbe.snap().q);const third=(q.sign<0?'-':'')+'('+q.num.join('*')+')/('+q.den.join('*')+')';
-  await submit(p,third);await p.waitForFunction(()=>window.__notebookProbe.snap().notes.length>=2);const notes=await p.evaluate(()=>window.__notebookProbe.snap().notes);
-  assert.equal(notes.at(-1).correct,true);const count=await p.locator('#derivationNotebook .note-row').count();await rendered(p,'.note-row',count,count*2);
-  await measure(p,'.note-row','live exam intermediate',count===1?[{fraction:true,correct:true,count:2}]:[{fraction:false,correct:false,count:2},{fraction:true,correct:true,count:2}]);await p.screenshot({path:path.join(out,'live-exam.png')});
-  await submit(p,q.answer);await p.clock.install();await p.clock.fastForward(301000);await L(p,'examResultDialog').waitFor();await click(p.getByRole('button',{name:'結果を見る',exact:true}));
+  // Install the clock before the exam creates deadlines. Time-limit behavior
+  // is independently tested; this case intentionally submits all three answers
+  // before advancing the clock to obtain the real saved review.
+  await p.clock.install();await menu(p,'検定に挑戦');await click(L(p,'judgeDerivationButton'));await p.waitForFunction(()=>window.__notebookProbe.snap().exam);
+  await submit(p,'999999');
+  const wrong=await p.evaluate(()=>window.__notebookProbe.snap());
+  assert.equal(wrong.examWrong,1);assert.equal(await L(p,'examLP').getAttribute('aria-label'),'LP 残り4');assert.equal(wrong.notes.length,1);assert.equal(wrong.notes[0].correct,false);assert.equal(wrong.history[0].result,'incorrect');assert.equal(wrong.examAnswers[0][0].result,'incorrect');assert.equal(wrong.examAnswers[0][0].isCorrect,false);
+  // Baseline 552dec4 also shows only correct lines, explicitly revealed
+  // lines, or erroneous lines at derivationStageIndex. At initial stage,
+  // currentStage=1, derivationStageIndex=0: wrong is retained but hidden.
+  assert.equal(wrong.notes[0].stageIndex,1);assert.equal(wrong.derivationStageIndex,0);assert.equal(wrong.derivationReviewVisible,false);
+  await rendered(p,'.note-row',0,0);assert.equal(await p.locator('#derivationNotebook .note-row').count(),0);
+  evidence.push({label:'live exam wrong retained but hidden (baseline rule)',notes:wrong.notes,history:wrong.history,examAnswers:wrong.examAnswers,derivationStageIndex:wrong.derivationStageIndex,LP:await L(p,'examLP').getAttribute('aria-label')});
+  const q=wrong.q;const third=(q.sign<0?'-':'')+'('+q.num.join('*')+')/('+q.den.join('*')+')';
+  await submit(p,third);const intermediate=await p.evaluate(()=>window.__notebookProbe.snap());
+  assert.equal(intermediate.notes.length,2);assert.equal(intermediate.notes.at(-1).correct,true);assert.equal(intermediate.history.at(-1).result,'intermediate');assert.equal(intermediate.examAnswers[0].at(-1).result,'intermediate');assert.equal(intermediate.derivationStageIndex,3);assert.equal(intermediate.examWrong,1);
+  // Same established visibility rule: stage1 wrong remains hidden at stage3;
+  // the one accepted fraction is rendered with both equality and expression.
+  assert.equal(intermediate.notes[0].stageIndex,1);assert.equal(intermediate.derivationReviewVisible,false);await rendered(p,'.note-row',1,2);
+  await measure(p,'.note-row','live exam intermediate',[{fraction:true,correct:true,count:2}]);await p.screenshot({path:path.join(out,'live-exam.png')});
+  await submit(p,q.answer);const after=await p.evaluate(()=>window.__notebookProbe.snap());assert.equal(after.examIndex,1);assert.equal(after.examAnswers[0].length,3);assert.deepEqual(after.examAnswers[0].map(x=>[x.value.replace(/×/g,'*'),x.result,x.isCorrect]),[['999999','incorrect',false],[third,'intermediate',true],[String(q.answer),'correct',true]]);
+  await p.clock.fastForward(301000);await L(p,'examResultDialog').waitFor();
+  const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('mathlab_test_112204')).exam.history);
+  assert.equal(saved.result,'timeUp');assert.equal(saved.incorrectCount,1);assert.deepEqual(saved.questions[0].answers,after.examAnswers[0]);assert.deepEqual(saved.questions[1].answers,[]);evidence.push({label:'live persisted exam answers',saved});
+  await click(p.getByRole('button',{name:'結果を見る',exact:true}));
   await rendered(p,'.review-answer-item',3,3);await measure(p,'.review-answer-item','live exam review',[{fraction:false,correct:false,count:1,text:'1回目：'},{fraction:true,correct:true,count:1,text:'2回目：'},{fraction:String(q.answer).includes('/'),correct:true,count:1,text:'3回目：'}]);
+  assert.equal(await p.locator('.review-answer-status').filter({hasText:'不正解'}).count(),1);
   await click(L(p,'stepControlButton'));await rendered(p,'.review-answer-item',1,0);await measure(p,'.review-answer-item','live exam unanswered',[{fraction:false,count:0,text:'本人の解答：未解答'}]);
  });
 }finally{await browser.close();fs.writeFileSync(path.join(out,'notebook-render-results.json'),JSON.stringify({engine,device,sourceHashes,results,evidence},null,2));console.log('TOTAL',results.filter(x=>x.status==='PASS').length,'/',results.length);if(results.length!==5||results.some(x=>x.status!=='PASS'))process.exitCode=1;}
