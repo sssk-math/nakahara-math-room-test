@@ -282,8 +282,10 @@
   function generateExam({previousExam,previousQuestionIds}={}){
     const rng=examStreams(),r1=buildLegacyRound(1),r2=buildLegacyRound(2);
     const previous=new Set(Array.isArray(previousQuestionIds)&&previousQuestionIds.length?previousQuestionIds.filter(x=>typeof x==='string'&&x.length):(Array.isArray(previousExam?.questions)?previousExam.questions:[]).map(x=>getQuestionIdentity(x?.question)).filter(Boolean));
-    const first=shuffle([1,2,3,4,5,6,7],rng.pattern).slice(0,3);
-    const pools=first.map(id=>r1.filter(q=>q.patternId===id)).concat([8,9,10,11,12,13,14].map(id=>r2.filter(q=>q.patternId===id)));
+    const first=shuffle([1,2,4,5,7],rng.pattern).slice(0,3);
+    const zeroId=pick([10,13],rng.pattern);
+    const second=[8,9,zeroId,11,12,14,14];
+    const pools=first.map(id=>r1.filter(q=>q.patternId===id)).concat(second.map(id=>r2.filter(q=>q.patternId===id)));
     const selected=chooseUniqueExam(pools,previous,rng.candidate).map(clone);
     const ordered=selected.slice(0,3).concat(shuffle(selected.slice(3),rng.order));
     const questions={},questionOrder=ordered.map((q,i)=>{const id='e'+String(i+1).padStart(3,'0');questions[id]=q;return id;});
