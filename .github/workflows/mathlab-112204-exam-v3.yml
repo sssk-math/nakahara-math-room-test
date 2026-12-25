@@ -142,6 +142,7 @@ jobs:
           - 112204-exam-v3-judgment.cjs
           - 112204-exam-v3-independent.cjs
           - 112204-exam-v3-search.cjs
+          - 112204-exam-v3-history-directed.cjs
           - 112204-exam-v3-exercise-search.cjs
           - 112204-exam-v3-exercise-bruteforce.cjs
           - 112204-v2-exact-boundary.cjs
