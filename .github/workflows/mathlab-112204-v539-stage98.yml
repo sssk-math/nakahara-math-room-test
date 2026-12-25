@@ -1,0 +1,131 @@
+name: MathLAB 112204 v5.42 Stage 9-8 gate
+on:
+  push:
+    branches: [verify/mathlab-112204-v542]
+  workflow_dispatch:
+jobs:
+  product-and-integration-unit:
+    if: github.ref == 'refs/heads/verify/mathlab-112204-v542'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Confirm exact integrated product and formal 112204 blob
+        run: |
+          git diff --exit-code 4dd34480eb72566f70ff375d5e8a6f971e1f15cb HEAD -- mathlab/
+          test "$(git hash-object mathlab/mathlab.html)" = 313504044f279e1dded7542c791fe8db21293b9b
+          test "$(git hash-object mathlab/112204_mathlab.js)" = 4c2a271c1ee67d18aaa2fd00f93b54e83f778d43
+          mkdir -p report
+          sha256sum mathlab/* > report/product-sha256.txt
+      - name: Node generation and integration
+        run: |
+          set -o pipefail
+          node tests/112204-v539-generation.cjs 2>&1 | tee report/generation.log
+          node tests/112204-v539-integration-state.cjs 2>&1 | tee report/integration.log
+          node tests/mathlab-access-unit.mjs 2>&1 | tee report/access-unit.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage98-integration-unit
+          path: report
+  legacy-unit:
+    if: github.ref == 'refs/heads/verify/mathlab-112204-v542'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Original comparator and six existing material regressions
+        run: |
+          mkdir -p "$RUNNER_TEMP/pre-pending/mathlab" report
+          for id in 112101 112102 112103 112201 112202 112203; do
+            git show "453b0181ab3ed77e378b56b503e83868cd24ffad:mathlab/${id}_mathlab.js" > "$RUNNER_TEMP/pre-pending/mathlab/${id}_mathlab.js"
+          done
+          set -o pipefail
+          PRE_ROOT="$RUNNER_TEMP/pre-pending" node tests/mathlab-v533-judge.mjs 2>&1 | tee report/judge.log
+          node tests/mathlab-v533-pending-unit.mjs 2>&1 | tee report/pending-unit.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage98-legacy-unit
+          path: report
+  browser:
+    if: github.ref == 'refs/heads/verify/mathlab-112204-v542'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        suite:
+          - mathlab-access-browser.mjs
+          - mathlab-v539-access-extra.mjs
+          - 112204-v539-integration-browser.mjs
+          - mathlab-v539-pending.mjs
+          - mathlab-v539-regression.mjs
+          - mathlab-v539-t08.mjs
+          - mathlab-v539-t14-extra.mjs
+          - browser-smoke.mjs
+          - platform-v542-regression.mjs
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Build existing pages for original browser-smoke coverage
+        if: matrix.suite == 'browser-smoke.mjs'
+        run: node scripts/build-pages.mjs
+      - name: Run browser suite
+        env:
+          BASE_URL: http://127.0.0.1:4173
+          MATHLAB_ARTIFACT_DIR: report/browser
+        run: |
+          mkdir -p report/browser
+          python3 -m http.server 4173 --bind 127.0.0.1 > report/server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          for n in {1..30}; do curl -fsS "$BASE_URL/mathlab/index.html" >/dev/null && break; sleep 1; done
+          set -o pipefail
+          node "tests/${{ matrix.suite }}" 2>&1 | tee report/test.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage98-${{ matrix.suite }}
+          path: report
+
+  latest-main-smoke-node20:
+    if: github.ref == 'refs/heads/verify/mathlab-112204-v542'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/build-pages.mjs
+      - name: Run latest-main original browser smoke on Node 20
+        run: |
+          mkdir -p report
+          python3 -m http.server 4173 --bind 127.0.0.1 > report/server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          for n in {1..30}; do curl -fsS http://127.0.0.1:4173/mathlab/index.html >/dev/null && break; sleep 1; done
+          set -o pipefail
+          node tests/browser-smoke.mjs 2>&1 | tee report/test.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: latest-main-smoke-node20
+          path: report
