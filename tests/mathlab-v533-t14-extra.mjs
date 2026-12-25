@@ -33,7 +33,7 @@ const cases=[
   const first=await grades.first().boundingBox();
   assert.equal(Math.round(band.height),36);assert.equal(Math.round(first.height),116);
   await grades.first().click();await visible(p,'#unitView');
-  assert.equal(await p.locator('#unitHeading').innerText(),'1年生　単元選択');
+  assert.equal(await p.locator('#unitHeading').innerText(),'第1学年\n単元選択');
   const unitCards=p.locator('#unitChoices .room');
   assert.deepEqual(await unitCards.locator('.number').allTextContents(),Array.from({length:7},(_,i)=>'第'+(i+1)+'単元'));
   assert.deepEqual(await unitCards.locator('.status').allTextContents(),['入室','入室','入室','準備中','準備中','準備中','準備中']);
