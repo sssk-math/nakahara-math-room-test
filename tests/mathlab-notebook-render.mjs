@@ -48,7 +48,7 @@ async function measure(p,selector,label,expected){
  },selector);
  evidence.push({label,...x});assert.equal(x.rows.length,expected.length);assert.match(x.background,/repeating-linear-gradient/);assert.match(x.background,/27px/);
  for(let i=0;i<x.rows.length;i++){
-  const r=x.rows[i],e=expected[i],min=e.fraction?54:27;assert.equal(r.fraction,e.fraction,JSON.stringify(r));assert.ok(r.minHeight>=min-0.5,JSON.stringify(r));const cssHeight=r.row.height/x.scale;assert.ok(cssHeight>=min-0.5,JSON.stringify(r));assert.ok(Math.abs(cssHeight/27-Math.round(cssHeight/27))<0.1,JSON.stringify(r));if(!e.fraction&&r.mathExtent.every(m=>m.height/x.scale<=21))assert.ok(Math.abs(cssHeight-27)<=1,JSON.stringify(r));
+  const r=x.rows[i],e=expected[i],min=e.fraction?54:27;assert.equal(r.fraction,e.fraction,JSON.stringify(r));assert.ok(r.minHeight>=min-0.5,JSON.stringify(r));const cssHeight=r.row.height/x.scale;assert.ok(cssHeight>=min-0.5,JSON.stringify(r));assert.ok(Math.abs(cssHeight/27-Math.round(cssHeight/27))<0.1,JSON.stringify(r));if(!e.fraction&&r.mathExtent.every(m=>m.height/x.scale<=21))assert.ok(Math.abs(cssHeight-27)<=1,JSON.stringify(r));assert.ok(Math.abs(cssHeight-min)<=0.5,JSON.stringify({expectedCSSHeight:min,actualCSSHeight:cssHeight,row:r}));
   if(e.correct!==undefined){assert.equal(r.correct,e.correct);assert.equal(r.incorrect,!e.correct);assert.equal(r.color,e.correct?'rgb(34, 34, 34)':'rgb(220, 38, 38)');}
   if(e.text)assert.ok(r.text.includes(e.text),JSON.stringify(r));
   if(e.count!==undefined)assert.equal(r.math.length,e.count);
