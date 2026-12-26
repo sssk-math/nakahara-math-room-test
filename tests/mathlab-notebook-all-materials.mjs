@@ -49,6 +49,12 @@ async function geometry(p,selector,expected){
  return a;
 }
 const noteRows='#derivationNotebook .note-row',reviewRows='#derivationNotebook .review-answer-item';
+async function checkNewRecord(p,label,expected){
+ const row=p.locator('#examResultDialog').getByText(label,{exact:true}).locator('..');
+ const badge=row.getByText('👑NEW RECORD！',{exact:true});assert.equal(await badge.count(),expected?1:0);
+ if(expected){const style=await badge.evaluate(e=>({color:getComputedStyle(e).color,weight:getComputedStyle(e).fontWeight}));assert.equal(style.color,'rgb(220, 38, 38)');assert.equal(style.weight,'700');}
+}
+
 function visibleNotes(s){return s.notes.filter(e=>!s.examActive||e.correct||s.review||e.stageIndex===s.stage).map(e=>({correct:e.correct,fraction:e.hasFraction}));}
 async function captureNote(p){const s=await snap(p);return geometry(p,noteRows,visibleNotes(s));}
 async function checkOther(p,id){assert.equal(await p.evaluate(k=>localStorage.getItem(k),otherKey(id)),'{"noteRegressionSentinel":"unchanged"}');}
@@ -79,7 +85,7 @@ try{
    }
    await submit(p,String(s.q.answer));
   }
-  assert(seen,'no real exam with accepted intermediate');await L(p,'examResultDialog').waitFor();const saved=(await snap(p)).raw,d=JSON.parse(saved);assert.equal(d.exam.history.result,'clear');assert.equal(d.exam.history.incorrectCount,1);assert.deepEqual(d.exam.history.questionIdentities,start.examIds);assert.deepEqual(d.practice,original);assert.equal(d.exam.history.questions.length,n);
+  assert(seen,'no real exam with accepted intermediate');await L(p,'examResultDialog').waitFor();const saved=(await snap(p)).raw,d=JSON.parse(saved);assert.equal(d.exam.history.result,'clear');assert.equal(d.exam.history.incorrectCount,1);assert.deepEqual(d.exam.history.questionIdentities,start.examIds);assert.deepEqual(d.practice,original);assert.equal(d.exam.history.questions.length,n);await checkNewRecord(p,'クリアタイム',true);await checkNewRecord(p,'連続正解数（累積）',true);await p.screenshot({path:path.join(OUT,id+'-first-record-dialog.png')});
   await click(p.getByRole('button',{name:'結果を見る',exact:true}));for(let i=0;i<targetIndex;i++)await click(L(p,'stepControlButton'));
   const answers=d.exam.history.questions[targetIndex].answers;assert(answers.some(x=>x.isCorrect===false));assert(answers.some(x=>x.isCorrect===true&&x.result==='intermediate'));const e=answers.map((a,i)=>({correct:a.isCorrect,fraction:String(a.value).includes('/'),attempt:i+1}));const review=await geometry(p,reviewRows,e);
   for(let i=0;i<review.length;i++)assert(review[i].text.includes(answers[i].isCorrect?'正解':'不正解'));assert.equal((await snap(p)).raw,saved);
@@ -90,7 +96,7 @@ try{
  for(const id of ['112101','112204'])for(const kind of ['timeout-review','unanswered-review'])await run(id,kind,async p=>{
   await p.clock.install();await menu(p,'検定に挑戦');await click(L(p,'judgeDerivationButton'));await p.waitForFunction(()=>window.__noteObserve().examActive);
   if(kind==='timeout-review'){const row=id==='112204'?45000:30000;await p.clock.fastForward(row+1000);await p.clock.fastForward(row+1000);}else await p.clock.fastForward(301000);
-  await L(p,'examResultDialog').waitFor();const saved=(await snap(p)).raw,d=JSON.parse(saved);assert.equal(d.exam.history.result,kind==='timeout-review'?'rowTimeoutLimit':'timeUp');await click(p.getByRole('button',{name:'結果を見る',exact:true}));const answers=d.exam.history.questions[0].answers;let e;
+  await L(p,'examResultDialog').waitFor();const saved=(await snap(p)).raw,d=JSON.parse(saved);assert.equal(d.exam.history.result,kind==='timeout-review'?'rowTimeoutLimit':'timeUp');await checkNewRecord(p,'クリアタイム',false);await checkNewRecord(p,'連続正解数（累積）',false);await click(p.getByRole('button',{name:'結果を見る',exact:true}));const answers=d.exam.history.questions[0].answers;let e;
   if(kind==='timeout-review'){assert.equal(answers.filter(x=>x.result==='rowTimeout').length,2);e=answers.map((_,i)=>({correct:false,plain:true,attempt:i+1}));}else{assert.equal(answers.length,0);e=[{plain:true}];}
   const review=await geometry(p,reviewRows,e);assert(review.every(x=>x.text.includes(kind==='timeout-review'?'時間切れ':'未解答')));assert.equal((await snap(p)).raw,saved);return {clock:'Playwright clock fastForward',review,answers};
  });

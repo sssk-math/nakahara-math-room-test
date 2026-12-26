@@ -1,0 +1,39 @@
+name: MathLAB 112204 notebook focused preflight 5.98
+on:
+  workflow_dispatch:
+jobs:
+  notebook-preflight:
+    if: github.ref == 'refs/heads/verify/112204-exam-v4-integration'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+        device: [desktop, tablet]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - name: Focused real browser note layout and ink verification
+        env:
+          BASE_URL: http://127.0.0.1:4173
+          MATHLAB_ENGINE: ${{ matrix.engine }}
+          MATHLAB_DEVICE: ${{ matrix.device }}
+          MATHLAB_ARTIFACT_DIR: report/browser
+        run: |
+          mkdir -p report/browser
+          git rev-parse HEAD | tee report/candidate-commit.txt
+          find mathlab -type f -print0 | sort -z | xargs -0 sha256sum > report/product-sha256.txt
+          python3 -m http.server 4173 --bind 127.0.0.1 > report/server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          for n in {1..30}; do curl -fsS "$BASE_URL/mathlab/index.html" >/dev/null && break; sleep 1; done
+          set -o pipefail
+          node tests/mathlab-notebook-render.mjs 2>&1 | tee report/test.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'notebook-preflight-${{ matrix.engine }}-${{ matrix.device }}', path: report}

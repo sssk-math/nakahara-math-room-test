@@ -23,6 +23,23 @@ async function open(){
    const hook=`window.__notebookProbe={
      settled:async()=>{await notebookTypesetQueue;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));},
      snap:()=>JSON.parse(JSON.stringify({q:materialQuestion,input:getMaterialAnswerText(),notes:derivationNotebookEntries,exam:examIsActive(),history:answerHistory,derivationStageIndex,derivationReviewVisible,currentStage,reachedStage,examWrong:examRuntime.incorrectCount,examIndex:examRuntime.index,examAnswers:examRuntime.answers})),
+     naturalFixture:async(value,selector,base)=>{
+       const parsed=reviewExpressionMathList(value),tex=mathListToTex(parsed),row=document.querySelector(selector),cell=row.querySelector(selector==='.note-row'?'.note-right':'.review-answer-expression');
+       const probe=document.createElement('div');probe.dataset.naturalNotebookProbe='true';
+       Object.assign(probe.style,{position:'absolute',left:'0',top:'0',fontSize:base+'px',lineHeight:'1',whiteSpace:'nowrap',background:'#fff',zIndex:'1000',pointerEvents:'none',visibility:'hidden'});
+       row.closest('.notebook').append(probe);
+       // Independent normal MathJax typeset of original TeX, with no
+       // product fit function and no direct adaptive stylesheet mutation.
+       probe.textContent='\\\\('+tex+'\\\\)';
+       await MathJax.typesetPromise([probe]);
+       const output=probe.querySelector('mjx-container');
+       output.style.fontSize=base+'px';output.style.display='inline-block';
+       void probe.offsetHeight;if(document.fonts?.ready)await document.fonts.ready;
+       const rects=[output,...output.querySelectorAll('mjx-math,mjx-math *')].map(e=>e.getBoundingClientRect()).filter(r=>r.height>0&&r.width>0);
+       const scale=row.getBoundingClientRect().height/row.offsetHeight,height=(Math.max(...rects.map(r=>r.bottom))-Math.min(...rects.map(r=>r.top)))/scale;
+       const evidence={tex,nodeCount:countMathNodes(parsed),maxNodes:MAX_ANSWER_LENGTH,base,scale,heightCSS:height,availableCSS:52,topLevelFractions:[...output.querySelectorAll('mjx-mfrac')].filter(f=>!f.parentElement?.closest('mjx-mfrac')).map(f=>parseFloat(getComputedStyle(f).fontSize)),visibleRectangles:rects.length};
+       probe.style.visibility='visible';return evidence;
+     },
      exerciseFixture:(samples)=>{showView('practice','practice');derivationNotebookEntries=samples.map((v,i)=>{const nodes=reviewExpressionMathList(v);return {leftTex:'',rightTex:mathListToTex(nodes),hasEquals:false,hasFraction:notebookHasFraction(nodes),correct:i%4!==2,stageIndex:0,mode:'calculation'};});renderDerivationNotebook();},
      reviewFixture:(answers)=>{const q=window.MathLabMaterial.generateExam({roundNumber:1});const question=q.questions[q.questionOrder[0]];examShowReview({questions:[{question,answers},{question,answers:[]}]});}
    };\n`;
@@ -42,13 +59,46 @@ async function rendered(p,selector,rows,math){
 async function measure(p,selector,label,expected){
  const x=await p.locator('#derivationNotebook').evaluate((root,selector)=>{
   const box=e=>{const b=e.getBoundingClientRect();return {x:b.x,y:b.y,top:b.top,bottom:b.bottom,left:b.left,right:b.right,width:b.width,height:b.height};};
+  // Compare ALL raw DOM rectangles with actually painted rectangles.
+  // Never ignore a visible descendant. Only the explicitly identified
+  // assistive MathML subtree with absolute zero-area CSS clip is excluded.
+  const diagnostic=e=>{
+    const assistive=e.closest('mjx-assistive-mml'),css=assistive?getComputedStyle(assistive):null;
+    const match=css?.clip.match(/^rect\(\s*(-?\d*\.?\d+)px[,\s]+(-?\d*\.?\d+)px[,\s]+(-?\d*\.?\d+)px[,\s]+(-?\d*\.?\d+)px\s*\)$/);
+    const coords=match?.slice(1).map(Number);
+    const clipped=!!(assistive&&css&&['absolute','fixed'].includes(css.position)&&coords&&coords[1]<=coords[3]&&coords[2]<=coords[0]);
+    return {tag:e.localName,parent:e.parentElement?.localName,box:box(e),assistive:!!assistive,clipped,assistiveStyle:css?{position:css.position,clip:css.clip,clipPath:css.clipPath,overflow:css.overflow,visibility:css.visibility,display:css.display,ariaHidden:assistive.getAttribute('aria-hidden')}:null};
+  };
+  const fractionStructure=f=>{
+    const own=sel=>[...f.querySelectorAll(sel)].find(e=>e.closest('mjx-mfrac')===f);
+    const num=own('mjx-num'),den=own('mjx-den'),line=own('mjx-line');
+    const lineStyle=line?getComputedStyle(line):null;
+    let nestedDepth=0;for(let e=f.parentElement;e;e=e.parentElement)if(e.localName==='mjx-mfrac')nestedDepth++;
+    return {fraction:box(f),num:num?box(num):null,den:den?box(den):null,line:line?box(line):null,lineBorder:lineStyle?parseFloat(lineStyle.borderTopWidth):null,lineStyle:lineStyle?.borderTopStyle,lineColor:lineStyle?.borderTopColor,nestedDepth};
+  };
   const v=root.closest('.notebook'),style=getComputedStyle(v);
   const stage=document.getElementById('stage'),scale=stage.getBoundingClientRect().width/stage.offsetWidth;
-  return {scale,viewport:box(v),scroll:{top:v.scrollTop,height:v.scrollHeight,client:v.clientHeight},background:style.backgroundImage,rows:[...root.querySelectorAll(selector)].map(r=>{const css=getComputedStyle(r);return {row:box(r),math:[...r.querySelectorAll('mjx-container')].map(box),mathExtent:[...r.querySelectorAll('mjx-container,mjx-container *')].map(box).filter(m=>m.width>0&&m.height>0),minHeight:parseFloat(css.minHeight),fraction:r.classList.contains('fraction-row')||!!r.querySelector('mjx-mfrac'),color:css.color,correct:r.classList.contains('is-correct'),incorrect:r.classList.contains('is-incorrect'),text:r.innerText};})};
+  return {scale,viewport:box(v),scroll:{top:v.scrollTop,height:v.scrollHeight,client:v.clientHeight},background:style.backgroundImage,rows:[...root.querySelectorAll(selector)].map(r=>{const css=getComputedStyle(r);return {row:box(r),math:[...r.querySelectorAll('mjx-container')].map(box),mathExtent:[...r.querySelectorAll('mjx-container,mjx-container *')].map(diagnostic).filter(d=>!d.clipped).map(d=>d.box).filter(m=>m.width>0&&m.height>0),rawMathExtent:[...r.querySelectorAll('mjx-container,mjx-container *')].map(diagnostic).filter(d=>d.box.width>0&&d.box.height>0),minHeight:parseFloat(css.minHeight),fractionStructure:[...r.querySelectorAll('mjx-mfrac')].map(fractionStructure),renderingFonts:[...r.querySelectorAll('mjx-container')].map(m=>({font:parseFloat(getComputedStyle(m).fontSize),transform:m.style.transform,fractions:[...m.querySelectorAll('mjx-mfrac')].filter(f=>!f.parentElement?.closest('mjx-mfrac')).map(f=>({font:parseFloat(getComputedStyle(f).fontSize),style:f.style.fontSize})),ordinary:[...m.querySelectorAll('mjx-c')].filter(g=>!g.closest('mjx-mfrac')&&!g.closest('mjx-stretchy-v')&&!g.closest('mjx-mo')?.querySelector('mjx-stretchy-v')).map(g=>({font:parseFloat(getComputedStyle(g).fontSize),className:g.className}))})),fraction:r.classList.contains('fraction-row')||!!r.querySelector('mjx-mfrac'),color:css.color,correct:r.classList.contains('is-correct'),incorrect:r.classList.contains('is-incorrect'),text:r.innerText};})};
  },selector);
- evidence.push({label,...x});assert.equal(x.rows.length,expected.length);assert.match(x.background,/repeating-linear-gradient/);assert.match(x.background,/27px/);
+ evidence.push({label,...x});
+ if(label.includes('nested')){
+   const raw=x.rows.flatMap(r=>r.rawMathExtent.map(d=>({...d,row:r.row})));
+   const out=d=>d.box.top<d.row.top-1||d.box.bottom>d.row.bottom+1;
+   console.log('N06-ASSISTIVE-DIAGNOSTIC',JSON.stringify({label,visible:raw.filter(d=>!d.clipped).length,clipped:raw.filter(d=>d.clipped).length,clippedOut:raw.filter(d=>d.clipped&&out(d)).length,visibleOut:raw.filter(d=>!d.clipped&&out(d)).length,clippedExample:raw.find(d=>d.clipped&&out(d)),visibleExample:raw.find(d=>!d.clipped&&out(d))}));
+   for(const row of x.rows)for(const d of row.rawMathExtent.filter(d=>d.clipped))assert.ok(d.assistive&&d.assistiveStyle.ariaHidden!=='true'&&['absolute','fixed'].includes(d.assistiveStyle.position),JSON.stringify(d));
+ }
+ assert.equal(x.rows.length,expected.length);assert.match(x.background,/repeating-linear-gradient/);assert.match(x.background,/27px/);
  for(let i=0;i<x.rows.length;i++){
-  const r=x.rows[i],e=expected[i],min=e.fraction?54:27;assert.equal(r.fraction,e.fraction,JSON.stringify(r));assert.ok(r.minHeight>=min-0.5,JSON.stringify(r));const cssHeight=r.row.height/x.scale;assert.ok(cssHeight>=min-0.5,JSON.stringify(r));assert.ok(Math.abs(cssHeight/27-Math.round(cssHeight/27))<0.1,JSON.stringify(r));if(!e.fraction&&r.mathExtent.every(m=>m.height/x.scale<=21))assert.ok(Math.abs(cssHeight-27)<=1,JSON.stringify(r));
+  const r=x.rows[i],e=expected[i],min=e.fraction?54:27;assert.equal(r.fraction,e.fraction,JSON.stringify(r));assert.ok(r.minHeight>=min-0.5,JSON.stringify(r));const cssHeight=r.row.height/x.scale;assert.ok(cssHeight>=min-0.5,JSON.stringify(r));assert.ok(Math.abs(cssHeight/27-Math.round(cssHeight/27))<0.1,JSON.stringify(r));if(!e.fraction&&r.mathExtent.every(m=>m.height/x.scale<=21))assert.ok(Math.abs(cssHeight-27)<=1,JSON.stringify(r));assert.ok(Math.abs(cssHeight-min)<=0.5,JSON.stringify({expectedCSSHeight:min,actualCSSHeight:cssHeight,row:r}));const base=selector==='.note-row'?20:18;for(const m of r.renderingFonts){assert.equal(m.font,base,JSON.stringify(m));for(const g of m.ordinary)assert.ok(Math.abs(g.font-base)<.1,JSON.stringify(g));for(const f of m.fractions)assert.ok(f.font<=base+.1&&f.font>0,JSON.stringify(f));}
+  if(e.fraction&&r.math.length){
+   assert(r.fractionStructure.length>0,JSON.stringify(r));
+   for(const f of r.fractionStructure){
+    assert(f.num&&f.den&&f.line,JSON.stringify(f));
+    assert(f.num.width>0&&f.num.height>0&&f.den.width>0&&f.den.height>0&&f.line.width>0,JSON.stringify(f));
+    assert(f.lineBorder>0&&!['none','hidden'].includes(f.lineStyle)&&f.lineColor!=='transparent'&&f.lineColor!=='rgba(0, 0, 0, 0)',JSON.stringify(f));
+    assert(f.num.bottom<=f.den.top+1&&f.line.top>=f.num.top-1&&f.line.bottom<=f.den.bottom+1,JSON.stringify(f));
+   }
+  }
   if(e.correct!==undefined){assert.equal(r.correct,e.correct);assert.equal(r.incorrect,!e.correct);assert.equal(r.color,e.correct?'rgb(34, 34, 34)':'rgb(220, 38, 38)');}
   if(e.text)assert.ok(r.text.includes(e.text),JSON.stringify(r));
   if(e.count!==undefined)assert.equal(r.math.length,e.count);
@@ -57,7 +107,7 @@ async function measure(p,selector,label,expected){
  }
  return x;
 }
-async function run(id,fn){let o;try{o=await open();await fn(o.p);assert.deepEqual(o.errors,[]);results.push({id,status:'PASS'});console.log('PASS',id);await o.p.screenshot({path:path.join(out,id+'-PASS.png')});}catch(e){results.push({id,status:'FAIL',error:String(e.stack||e),errors:o?.errors||[]});console.error('FAIL',id,e.message);if(o)await o.p.screenshot({path:path.join(out,id+'-FAIL.png')}).catch(()=>{});}finally{if(o)await o.c.close();}}
+async function run(id,fn){if(process.env.MATHLAB_NOTEBOOK_DIAGNOSTIC==='N06'&&!id.startsWith('N06'))return;let o;try{o=await open();await fn(o.p);assert.deepEqual(o.errors,[]);results.push({id,status:'PASS'});console.log('PASS',id);await o.p.screenshot({path:path.join(out,id+'-PASS.png')});}catch(e){results.push({id,status:'FAIL',error:String(e.stack||e),errors:o?.errors||[]});console.error('FAIL',id,e.message);if(o)await o.p.screenshot({path:path.join(out,id+'-FAIL.png')}).catch(()=>{});}finally{if(o)await o.c.close();}}
 async function submit(p,text){
  if((await L(p,'backControlButton').innerText()).trim()==='全消去')await click(L(p,'backControlButton'));
  let key=String(text);const f=key.match(/^(-?)\(([^)]+)\)\/\(([^)]+)\)$/);if(f)key=f[1]+'('+f[3]+')/'+f[2];
@@ -122,4 +172,56 @@ try{
   assert.equal(await p.locator('.review-answer-status').filter({hasText:'不正解'}).count(),1);
   await click(L(p,'stepControlButton'));await rendered(p,'.review-answer-item',1,0);await measure(p,'.review-answer-item','live exam unanswered',[{fraction:false,count:0,text:'本人の解答：未解答'}]);
  });
-}finally{await browser.close();fs.writeFileSync(path.join(out,'notebook-render-results.json'),JSON.stringify({engine,device,sourceHashes,results,evidence},null,2));console.log('TOTAL',results.filter(x=>x.status==='PASS').length,'/',results.length);if(results.length!==5||results.some(x=>x.status!=='PASS'))process.exitCode=1;}
+ async function verifySelective(p,selector,nested,base,label,expected,mustShrink=false){
+  const initial=await p.evaluate(({nested,selector,base})=>window.__notebookProbe.naturalFixture(nested,selector,base),{nested,selector,base});
+  try{await p.locator('[data-natural-notebook-probe="true"]').screenshot({path:path.join(out,label+'-initial-unscaled.png')});}
+  finally{await p.locator('[data-natural-notebook-probe="true"]').evaluate(e=>{MathJax.typesetClear([e]);e.remove();});}
+  assert.ok(initial.nodeCount<=initial.maxNodes,JSON.stringify(initial));
+  assert.ok(initial.topLevelFractions.every(f=>Math.abs(f-base)<.1),JSON.stringify(initial));
+  const need=initial.heightCSS>initial.availableCSS;
+  if(mustShrink)assert.ok(need,JSON.stringify({label,initial,need}));
+  const m=await measure(p,selector,label,expected);
+  const structures=m.rows[0].fractionStructure;
+  assert.equal(structures.length,mustShrink?15:3,JSON.stringify(structures));
+  assert.equal(Math.max(...structures.map(f=>f.nestedDepth)),mustShrink?3:1,JSON.stringify(structures));
+  const actual=m.rows[0].renderingFonts.flatMap(x=>x.fractions.map(f=>f.font));
+  assert(actual.length>0);
+  if(need)assert(actual.some(f=>f<base-.1),JSON.stringify({label,initial,actual,need}));
+  else assert(actual.every(f=>Math.abs(f-base)<.1),JSON.stringify({label,initial,actual,need}));
+  evidence.push({label:label+' independent initial and fitted',initial,need,actual,finalHeightCSS:(Math.max(...m.rows[0].mathExtent.map(r=>r.bottom))-Math.min(...m.rows[0].mathExtent.map(r=>r.top)))/m.scale});
+  console.log('SELECTIVE-FIT',JSON.stringify({label,initial,need,actual}));
+  await p.screenshot({path:path.join(out,label+'-actual-fitted.png')});
+  await p.evaluate(async()=>{
+    const additional=document.createElement('div');
+    additional.style.cssText='position:absolute;visibility:hidden;top:0;left:0';
+    additional.textContent='\\(\\left(\\dfrac{\\dfrac{7}{11}}{\\dfrac{13}{17}}\\right)\\)';document.body.append(additional);
+    try{await MathJax.typesetPromise([additional]);if(document.fonts?.ready)await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));}
+    finally{MathJax.typesetClear([additional]);additional.remove();}
+  });
+  const after=await measure(p,selector,label+'-after-additional-typeset',expected);
+  assert.deepEqual(after.rows[0].renderingFonts.flatMap(x=>x.fractions.map(f=>f.font)),actual);
+  await p.screenshot({path:path.join(out,label+'-after-additional-typeset.png')});
+ }
+ await run('N06-fixed-rows-selective-nested-fraction-fit',async p=>{
+  // Keep the original two-level fixture and all strict visible geometry
+  // checks. Prove the need for reduction independently rather than forcing
+  // reduction for a fraction that is naturally small enough.
+  const nested='7+((7)/(5))/((5)/(7))';
+  await p.evaluate(s=>window.__notebookProbe.exerciseFixture(s),[nested,'7+5',nested]);await rendered(p,'.note-row',3,6);
+  await verifySelective(p,'.note-row',nested,20,'nested-N06-practice',[{fraction:true,correct:true,count:2},{fraction:false,correct:true,count:2},{fraction:true,correct:false,count:2}]);
+  const answers=[{value:nested,isCorrect:true},{value:'7+5',isCorrect:false},{value:nested,isCorrect:true}];
+  await p.evaluate(a=>window.__notebookProbe.reviewFixture(a),answers);await rendered(p,'.review-answer-item',3,3);
+  await verifySelective(p,'.review-answer-item',nested,18,'nested-N06-review',[{fraction:true,correct:true,count:1},{fraction:false,correct:false,count:1},{fraction:true,correct:true,count:1}]);
+ });
+ await run('N07-deep-fraction-required-selective-fit',async p=>{
+  // A legal 33-node expression: 15 fraction nodes, 16 digit leaves,
+  // and the two ordinary glyphs 7+. It stays below the 35-node limit.
+  let part='(7)/(5)';for(let depth=2;depth<=4;depth++)part='('+part+')/('+part+')';
+  const nested='7+'+part;
+  await p.evaluate(s=>window.__notebookProbe.exerciseFixture(s),[nested,'7+5',nested]);await rendered(p,'.note-row',3,6);
+  await verifySelective(p,'.note-row',nested,20,'nested-N07-practice',[{fraction:true,correct:true,count:2},{fraction:false,correct:true,count:2},{fraction:true,correct:false,count:2}],true);
+  const answers=[{value:nested,isCorrect:true},{value:'7+5',isCorrect:false},{value:nested,isCorrect:true}];
+  await p.evaluate(a=>window.__notebookProbe.reviewFixture(a),answers);await rendered(p,'.review-answer-item',3,3);
+  await verifySelective(p,'.review-answer-item',nested,18,'nested-N07-review',[{fraction:true,correct:true,count:1},{fraction:false,correct:false,count:1},{fraction:true,correct:true,count:1}],true);
+ });
+}finally{await browser.close();fs.writeFileSync(path.join(out,'notebook-render-results.json'),JSON.stringify({engine,device,sourceHashes,results,evidence},null,2));console.log('TOTAL',results.filter(x=>x.status==='PASS').length,'/',results.length);if(results.length!==(process.env.MATHLAB_NOTEBOOK_DIAGNOSTIC==='N06'?1:7)||results.some(x=>x.status!=='PASS'))process.exitCode=1;}
