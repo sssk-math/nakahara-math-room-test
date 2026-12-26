@@ -1,0 +1,34 @@
+name: MathLAB v5.99 independent CI failure audit
+on:
+  push:
+    branches: [verify/112204-v599-ci-audit]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Retrieve every page of exact candidate CI jobs
+        run: |
+          set -euo pipefail
+          mkdir -p audit
+          gh api --paginate 'repos/${{ github.repository }}/actions/runs/51883996017/jobs?per_page=100' --jq '.jobs[]' | jq -s '.' > audit/all-jobs.json
+          jq -r 'group_by(.conclusion)[] | "\(.[0].conclusion): \(length)"' audit/all-jobs.json
+          jq -r '.[] | select(.conclusion != "success") | [.id,.name,.conclusion] | @tsv' audit/all-jobs.json | tee audit/non-success.tsv
+          test "$(jq length audit/all-jobs.json)" -eq 90
+          while IFS=$'\t' read -r id name conclusion; do
+            echo "::group::$id $name ($conclusion)"
+            gh run view 51883996017 --job "$id" --log-failed > "audit/$id.log" || true
+            tail -n 120 "audit/$id.log"
+            echo "::endgroup::"
+          done < audit/non-success.tsv
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v599-ci-full-failure-audit
+          path: audit
