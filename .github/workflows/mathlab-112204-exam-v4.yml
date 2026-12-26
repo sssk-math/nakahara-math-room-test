@@ -293,7 +293,7 @@ jobs:
           git ls-tree -r HEAD mathlab/ | tee report/product-blobs.txt
           find mathlab -type f -print0 | sort -z | xargs -0 sha256sum | tee report/product-sha256.txt
           test "$(git hash-object mathlab/112204_mathlab.js)" = eddd2ca4d0ac4e6c9c22e35e27551e194b8800ad
-          test "$(git hash-object mathlab/mathlab.html)" = 01824033a779d6de5cb65bbb8e21a8b1481e96c7
+          test "$(git hash-object mathlab/mathlab.html)" = af1b2885277eeaaa0b71078a4a942aa1f486e002
           test "$(git diff --name-only 318449d23a9960e441cab2d9074a01dd91da807a HEAD -- mathlab/ | sort | tr '\n' ' ')" = "mathlab/112204_mathlab.js mathlab/mathlab.html "
           git diff --exit-code 318449d23a9960e441cab2d9074a01dd91da807a HEAD -- mathlab/mathlab_access.js mathlab/mathlab_badges.js mathlab/index.html 'mathlab/*_mathlab.js' mathlab/images ":(exclude)mathlab/112204_mathlab.js"
           MATHLAB_ARTIFACT_DIR=report python3 tests/112204-exam-v4-integration-preservation.py 2>&1 | tee report/integration-preservation.log
