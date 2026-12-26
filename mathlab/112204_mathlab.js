@@ -1260,5 +1260,6 @@ function getForcedHint(ctx={}){
  // In normal operation the only numeric forced target is 3.
  return ctx.forceTarget===3?hints[3]:'';
 }
-root.MathLabMaterial=Object.freeze({...generation,allowedInputKeys:Object.freeze([...'0123456789+-*()','frac','left','right']),judgeInput,getForcedStage,getNormalHint,getForcedHint});
+function getForcedModel(ctx={}){const q=ctx.question;if(!q||ctx.mode==='exam')return '';const e=expected(q);if(!e)return '';const sign=e.sign<0?'-':'';return ctx.forceTarget==='final'?sign+(e.answerD===1n?String(e.answerN):'('+e.answerN+')/('+e.answerD+')'):sign+'('+e.a.join('*')+')/('+e.b.join('*')+')';}
+root.MathLabMaterial=Object.freeze({getForcedModel,...generation,allowedInputKeys:Object.freeze([...'0123456789+-*()','frac','left','right']),judgeInput,getForcedStage,getNormalHint,getForcedHint});
 })(globalThis);

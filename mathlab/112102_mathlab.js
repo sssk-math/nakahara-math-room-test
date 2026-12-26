@@ -150,7 +150,8 @@ function getForcedHint({question,forceTarget,acceptedSteps=[],reachedStage=0,mod
   const target=forceTarget??getForcedStage({question,acceptedSteps,reachedStage,mode});
   return target==='final'?'式を計算して、答えを入力しよう。':getIntermediateExpressionHint(question);
 }
-root.MathLabMaterial={learningStageEnd:1,learningClearRate:0.8,prerequisiteMaterials:["112101"],judgeInput,getForcedStage,getNormalHint,getForcedHint,getQuestionIdentity,
+function getForcedModel(ctx={}){const q=ctx.question;if(!q||ctx.mode==='exam')return '';return ctx.forceTarget==='final'?String(q.answer):getIntermediateExpression(q);}
+root.MathLabMaterial={getForcedModel,learningStageEnd:1,learningClearRate:0.8,prerequisiteMaterials:["112101"],judgeInput,getForcedStage,getNormalHint,getForcedHint,getQuestionIdentity,
  materialId:MATERIAL_ID,materialType:'calculation',materialName:MATERIAL_NAME,
  intermediateExpressionPrompt:'ひく数の符号を反対にして、かっこを外そう。',
  supportsExam:true,supportsStageNavigation:true,

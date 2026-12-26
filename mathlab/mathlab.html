@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja">
 <head>
-<meta name="mathlab-version" content="5.66">
+<meta name="mathlab-version" content="5.67">
 <script>
 if(!/^(?:[1-3][1-5](?:0[1-9]|[12][0-9]|3[0-5])|6113|9999)$/.test(localStorage.getItem('mathlab_number')||'')){document.documentElement.style.visibility='hidden';location.replace('./index.html');}
 </script>
@@ -1594,7 +1594,7 @@ function hasStrictMaterialContract(a){
  const methods=['generateRound','isCompatibleRound','getQuestionLabel','judgeInput','getForcedStage','getNormalHint','getForcedHint','getQuestionIdentity'];
  const e=a?.examConfig;
  const validExamConfig=e===undefined||(e!==null&&typeof e==='object'&&!Array.isArray(e)&&Number.isInteger(e.questionCount)&&e.questionCount>=1&&e.questionCount<=10&&Number.isInteger(e.totalTimeSeconds)&&e.totalTimeSeconds>0&&Number.isInteger(e.rowTimeSeconds)&&e.rowTimeSeconds>0&&e.rowTimeSeconds<=e.totalTimeSeconds&&Number.isInteger(e.rowTimeoutLimit)&&e.rowTimeoutLimit>=1&&e.rowTimeoutLimit<=2&&['cumulative','consecutive'].includes(e.rowTimeoutMode));
- return !!a&&validExamConfig&&methods.every(name=>typeof a[name]==='function')&&Number.isInteger(a.learningStageEnd)&&a.learningStageEnd>=0&&a.learningStageEnd<=5&&typeof a.supportsExam==='boolean'&&typeof a.supportsStageNavigation==='boolean'&&(!a.supportsExam||typeof a.generateExam==='function')&&['getInitialStage','getOperationHint','validateQuestion'].every(name=>a[name]===undefined||typeof a[name]==='function');
+ return !!a&&validExamConfig&&methods.every(name=>typeof a[name]==='function')&&Number.isInteger(a.learningStageEnd)&&a.learningStageEnd>=0&&a.learningStageEnd<=5&&typeof a.supportsExam==='boolean'&&typeof a.supportsStageNavigation==='boolean'&&(!a.supportsExam||typeof a.generateExam==='function')&&['getInitialStage','getOperationHint','validateQuestion','validateExamQuestion','getForcedModel','getIncorrectStage'].every(name=>a[name]===undefined||typeof a[name]==='function');
 }
 let materialConfig=null;
 if(materialId!=='000000'){
@@ -2727,7 +2727,7 @@ const SUPPORTS_MATERIAL_EXAM=!!(materialConfig&&materialConfig.supportsExam===tr
 const SUPPORTS_STAGE_NAVIGATION=!!(materialConfig&&materialConfig.supportsStageNavigation===true);
 const HAS_MATERIAL_PRACTICE=!!(materialConfig&&typeof materialConfig.judgeInput==='function');
 let materialQuestionIndex=-1,materialQuestionId=null,materialQuestion=null;
-let acceptedSteps=[],acceptedStageSteps=[],answerHistory=[],stageIncorrectCount=0,reachedStage=0,currentStage=1,forceTarget=null;
+let acceptedSteps=[],acceptedStageSteps=[],answerHistory=[],stageIncorrectCount=0,reachedStage=0,currentStage=1,forceTarget=null,wrongStageCounts={};
 let normalHintState="",forcedHintState="",operationHintState="";
 let materialIncorrectCount=0,materialQuestionLocked=false,materialJudging=false,materialRetryingClear=false,materialStepMode=false,materialStepCompleted=false,materialInputStarted=false,materialStepControlsActive=false,materialStepModeUsed=false,materialIntermediateExpression='',materialIntermediateExpressionTex='';
 function getMaterialAdapter(){
@@ -2742,7 +2742,8 @@ function validateGeneratedQuestions(generated,count,exam=false,expectedRoundNumb
    if(typeof id!=='string'||!id||!Object.prototype.hasOwnProperty.call(generated.questions,id)||!isPlainObject(generated.questions[id]))throw Error('問題データが不足しています。');
    const q=generated.questions[id],label=adapter.getQuestionLabel(q),key=adapter.getQuestionIdentity(q);
    const validAnswer=typeof q.answer==='number'?Number.isFinite(q.answer):typeof q.answer==='string'&&q.answer.trim().length>0;
-   if(adapter.validateQuestion?adapter.validateQuestion(q)!==true:!validAnswer)throw Error('問題の解答情報が不正です。');
+   const validator=exam&&adapter.validateExamQuestion?adapter.validateExamQuestion:adapter.validateQuestion;
+   if(validator?validator(q,{exam,stage:generated.examStage})!==true:!validAnswer)throw Error('問題の解答情報が不正です。');
    if(typeof label!=='string'||!label.trim()||typeof key!=='string'||!key.trim())throw Error('問題データ・識別情報が不正です。');
    return key;
  });
@@ -3049,7 +3050,7 @@ function classifyMaterialInput(input){
  const result=materialConfig.judgeInput(materialJudgeContext(input));
  if(!isPlainObject(result)||!['incorrect','intermediate','correct','pending'].includes(result.result)||(['incorrect','pending'].includes(result.result)?result.stage!==null:(!Number.isInteger(result.stage)||result.stage<1)))throw Error('教材JSの判定結果が不正です。');
  if(result.result==='pending'){
-   if(examIsActive())throw Error('検定では判定保留を使用できません。');
+   if(examIsActive()&&!(materialConfig?.materialId==='112104'&&result.pendingReason==='range'))throw Error('検定では判定保留を使用できません。');
    return result;
  }
  if(forceTarget!==null&&result.result!=='incorrect'){
@@ -3058,15 +3059,21 @@ function classifyMaterialInput(input){
  }
  return result;
 }
-function getNewForceTarget(){
- if(examIsActive()||forceTarget!==null||stageIncorrectCount+1<2)return null;
+function getNewForceTarget(input){
+ if(examIsActive()||forceTarget!==null)return null;
+ if(materialConfig.getIncorrectStage){
+   const target=materialConfig.getIncorrectStage(materialJudgeContext(input));
+   if(target!=='final'&&(!Number.isInteger(target)||target<1))throw Error('教材JSの誤答段階が不正です。');
+   return (wrongStageCounts[target]||0)+1>=2?target:null;
+ }
+ if(stageIncorrectCount+1<2)return null;
  const ctx={...materialJudgeContext(''),stageIncorrectCount:stageIncorrectCount+1,materialIncorrectCount:materialIncorrectCount+1};
  const target=materialConfig.getForcedStage(ctx);
  if(target!=='final'&&(!Number.isInteger(target)||target<1))throw Error('教材JSの強制移行先が不正です。');
  return target;
 }
 function resetMaterialJudgment(){
- acceptedSteps=[];acceptedStageSteps=[];answerHistory=[];stageIncorrectCount=0;reachedStage=0;currentStage=1;forceTarget=null;
+ acceptedSteps=[];acceptedStageSteps=[];answerHistory=[];stageIncorrectCount=0;wrongStageCounts={};reachedStage=0;currentStage=1;forceTarget=null;
  normalHintState='';forcedHintState='';operationHintState='';
  if(materialQuestion){const n=materialConfig.getInitialStage?.(materialJudgeContext(''));if(Number.isInteger(n)&&n>=0){reachedStage=n;currentStage=n+1;}}
 }
@@ -3079,23 +3086,24 @@ function judgeMaterialAnswer(){
  let judged,newForceTarget;
  try{
    judged=classifyMaterialInput(input);
-   newForceTarget=judged.result==='incorrect'?getNewForceTarget():null;
+   newForceTarget=judged.result==='incorrect'?getNewForceTarget(input):null;
  }catch(error){console.error(error);if($('derivationHintHeading').textContent!=='判定保留：途中式から考えよう')showDerivationFeedback('判定を準備できませんでした。もう一度、判定しよう。');return null;}
  const result=judged.result;
  if(result==='pending'){
    $('derivationHintHeading').textContent='判定保留：途中式から考えよう';
    renderMaterialHints('',true);
+   if(judged.pendingReason==='range')$('derivationHintBody').textContent=judged.message;
    return result;
  }
  const correct=result!=='incorrect';
- const previousState={reachedStage,currentStage,forceTarget,stageIncorrectCount,materialQuestionLocked,derivationCompleted,derivationReviewVisible,materialIncorrectCount,historyLength:answerHistory.length,notebookLength:derivationNotebookEntries.length};
- const rollback=()=>{({reachedStage,currentStage,forceTarget,stageIncorrectCount,materialQuestionLocked,derivationCompleted,derivationReviewVisible,materialIncorrectCount}=previousState);answerHistory.length=previousState.historyLength;derivationNotebookEntries.length=previousState.notebookLength;pendingBadgeAward=null;};
+ const previousState={reachedStage,currentStage,forceTarget,stageIncorrectCount,materialQuestionLocked,derivationCompleted,derivationReviewVisible,materialIncorrectCount,wrongStageCounts:{...wrongStageCounts},historyLength:answerHistory.length,notebookLength:derivationNotebookEntries.length};
+ const rollback=()=>{({reachedStage,currentStage,forceTarget,stageIncorrectCount,materialQuestionLocked,derivationCompleted,derivationReviewVisible,materialIncorrectCount}=previousState);answerHistory.length=previousState.historyLength;derivationNotebookEntries.length=previousState.notebookLength;wrongStageCounts=previousState.wrongStageCounts;pendingBadgeAward=null;};
  answerHistory.push({input,result,stage:judged.stage});
  derivationNotebookEntries.push({leftTex:'',rightTex:mathListToTex(mathInputSides.right.root),hasEquals:false,hasFraction:notebookHasFraction(mathInputSides.right.root),correct,stageIndex:judged.stage===null?currentStage:judged.stage,mode:'calculation'});
  if(result==='intermediate'){
     acceptedSteps.push(input);acceptedStageSteps.push({input,stage:judged.stage});
     if(forceTarget===judged.stage){forceTarget=null;stageIncorrectCount=0;}
-    if(judged.stage>reachedStage){reachedStage=judged.stage;currentStage=reachedStage+1;if(forceTarget===null)stageIncorrectCount=0;}
+    if(judged.stage>reachedStage){for(const key of Object.keys(wrongStageCounts))if(key!=='final'&&Number(key)<=judged.stage)delete wrongStageCounts[key];reachedStage=judged.stage;currentStage=reachedStage+1;if(forceTarget===null)stageIncorrectCount=0;}
     derivationStageIndex=reachedStage;
     materialInputStarted=true;materialStepModeUsed=true;
     clearMathInput();mathInputState.activeSide='right';updateMaterialControls(false);
@@ -3111,10 +3119,27 @@ function judgeMaterialAnswer(){
     $('derivationHintFormula').textContent='';updateMaterialControls(true);
     answerEditor.blur();leftAnswerEditor.blur();
  }else{
-    materialIncorrectCount++;stageIncorrectCount++;if(!saveMaterialProgress(false)){rollback();return null;}
+    materialIncorrectCount++;stageIncorrectCount++;if(materialConfig.getIncorrectStage&&!examIsActive()){const target=materialConfig.getIncorrectStage(materialJudgeContext(input));wrongStageCounts[target]=(wrongStageCounts[target]||0)+1;}if(!saveMaterialProgress(false)){rollback();return null;}
     $('derivationHintHeading').textContent=examIsActive()?'違うみたいだよ。よく考えて。':'もう一度考えよう';
     if(newForceTarget!==null){forceTarget=newForceTarget;$('derivationHintHeading').textContent=forceTarget==='final'?'もう一度、答えを考えよう':'途中式を使って考えよう';}
     renderMaterialHints('もう一度入力して判定しよう。');
+    if(newForceTarget!==null&&!examIsActive()&&typeof materialConfig.getForcedModel==='function'){
+      const model=materialConfig.getForcedModel(materialJudgeContext(''));
+      if(typeof model==='string'&&model){
+        const modelList=reviewExpressionMathList(model);
+        const check=classifyMaterialInput(mathListToMaterialText(modelList));
+        if((newForceTarget==='final'&&check.result==='correct')||(check.result==='intermediate'&&check.stage===newForceTarget)){
+          renderDerivationNotebook();
+          mathInputSides.right.root=modelList;
+          mathInputSides.right.path=[mathInputSides.right.root.length];
+          mathInputState.activeSide='right';renderMathInput();
+          materialJudging=false;
+          const forcedResult=judgeMaterialAnswer();
+          if(forcedResult==='intermediate')$('derivationHintHeading').textContent='模範途中式を確認しよう';
+          return forcedResult;
+        }
+      }
+    }
  }
  renderDerivationNotebook();
  if(pendingBadgeAward){const award=pendingBadgeAward;pendingBadgeAward=null;showBadgeAward(award);}
@@ -3568,12 +3593,22 @@ function resolve112204ExamPhase(data){
  const count=window.MathLabBadges?.collectStars(data);
  return (stage2Record||completedCurrent)&&count?.valid&&count.starCount>=200?'late':'early';
 }
+function resolve112104ExamStage(data){
+ const round=data?.round?.currentRound;
+ if(!round||!Number.isInteger(round.roundNumber)||round.roundNumber<1||round.roundNumber>5)return 0;
+ // Stage advance is possible only after all 100 latest stars; past stages are completed.
+ let stage=round.roundNumber-1;
+ try{const counts=window.MathLabAccess.stageCounts(data,round.roundNumber);
+   if(counts.clearCount===100&&counts.starCount>=80)stage=round.roundNumber;
+ }catch(error){return 0;}
+ return stage;
+}
 function phaseBestTime(summary,phase){
  const v=summary?.[phase==='late'?'bestTimeLate':'bestTimeEarly'];
  return typeof v==='number'&&Number.isFinite(v)&&v>=0?v:null;
 }
 /* 共通検定エンジン */
-const examRuntime={active:false,examPhase:null,questions:null,questionIdentities:[],index:0,startedAt:0,deadline:0,rowDeadline:0,timerId:null,timerToken:0,incorrectCount:0,rowTimeoutCount:0,rowTimeoutStreak:0,correctCount:0,hadMistake:false,answers:[],finalCorrect:[],finished:false,saveRetryUsed:false,lastResult:null,lastSummary:null};
+const examRuntime={active:false,examPhase:null,examStage:null,questions:null,questionIdentities:[],index:0,startedAt:0,deadline:0,rowDeadline:0,timerId:null,timerToken:0,incorrectCount:0,rowTimeoutCount:0,rowTimeoutStreak:0,correctCount:0,hadMistake:false,answers:[],finalCorrect:[],finished:false,saveRetryUsed:false,lastResult:null,lastSummary:null};
 function examIsActive(){return SUPPORTS_MATERIAL_EXAM&&examRuntime.active&&!examRuntime.finished;}
 function examSettings(){return materialConfig?.examConfig??{questionCount:10,totalTimeSeconds:300,rowTimeSeconds:30,rowTimeoutLimit:2,rowTimeoutMode:'cumulative'};}
 function examTimeoutUsed(){return examSettings().rowTimeoutMode==='consecutive'?examRuntime.rowTimeoutStreak:examRuntime.rowTimeoutCount;}
@@ -3618,7 +3653,7 @@ function examLoadQuestion(index){
 }
 function resetExamEntryAfterFailure(){
  examStopTimer();
- Object.assign(examRuntime,{active:false,examPhase:null,questions:null,questionIdentities:[],index:0,startedAt:0,deadline:0,rowDeadline:0,rowTimeoutCount:0,rowTimeoutStreak:0,finished:false});
+ Object.assign(examRuntime,{active:false,examPhase:null,examStage:null,questions:null,questionIdentities:[],index:0,startedAt:0,deadline:0,rowDeadline:0,rowTimeoutCount:0,rowTimeoutStreak:0,finished:false});
  materialQuestion=null;materialQuestionId=null;materialQuestionIndex=-1;materialQuestionLocked=false;materialJudging=false;
  materialIncorrectCount=0;resetMaterialJudgment();materialInputStarted=false;materialStepControlsActive=false;
  resetDerivation();showView('practice','exam');
@@ -3633,15 +3668,18 @@ function startMaterialExam(){
  examStopTimer();
  const adapter=getMaterialAdapter(),data=loadLearningData();let generated,identities;
  const examPhase=materialConfig?.materialId==='112204'?resolve112204ExamPhase(data):null;
+ const examStage=materialConfig?.materialId==='112104'?resolve112104ExamStage(data):null;
+ if(examStage===0){resetExamEntryAfterFailure();$('derivationHintHeading').textContent='ステージ1を完了しよう';$('derivationHintBody').textContent='100問クリア・★80問以上で検定に挑戦できます。';return false;}
  try{
    if(!adapter||typeof adapter.generateExam!=='function')throw Error('検定の生成機能がありません。');
    const storedIds=data.exam.history?.questionIdentities;
    const previousQuestionIds=Array.isArray(storedIds)&&storedIds.length===examSettings().questionCount&&new Set(storedIds).size===examSettings().questionCount&&storedIds.every(x=>typeof x==='string'&&x.trim())?[...storedIds]:undefined;
-   generated=adapter.generateExam({previousExam:data.exam.history,previousQuestionIds,roundNumber:Number(data.round.currentRound?.roundNumber)||1,...(examPhase?{examPhase}:{})});
+   generated=adapter.generateExam({previousExam:data.exam.history,previousQuestionIds,roundNumber:Number(data.round.currentRound?.roundNumber)||1,...(examPhase?{examPhase}:{}),...(examStage?{stage:examStage}:{})});
+   if(examStage&&generated.examStage!==examStage)throw Error('検定対象ステージが不正です。');
    identities=validateGeneratedQuestions(generated,examSettings().questionCount,true);
  }catch(error){resetExamEntryAfterFailure();showGenerationFailure(error);return false;}
  const startedAt=Date.now();
- Object.assign(examRuntime,{active:true,examPhase,questions:generated,questionIdentities:identities,index:0,startedAt,deadline:startedAt+examSettings().totalTimeSeconds*1000,rowDeadline:startedAt+examSettings().rowTimeSeconds*1000,incorrectCount:0,rowTimeoutCount:0,rowTimeoutStreak:0,correctCount:0,hadMistake:false,answers:[],finalCorrect:[],finished:false,saveRetryUsed:false,lastResult:null,lastSummary:null});
+ Object.assign(examRuntime,{active:true,examPhase,examStage,questions:generated,questionIdentities:identities,index:0,startedAt,deadline:startedAt+examSettings().totalTimeSeconds*1000,rowDeadline:startedAt+examSettings().rowTimeSeconds*1000,incorrectCount:0,rowTimeoutCount:0,rowTimeoutStreak:0,correctCount:0,hadMistake:false,answers:[],finalCorrect:[],finished:false,saveRetryUsed:false,lastResult:null,lastSummary:null});
  renderExamPoints();examSetTimerText();examLoadQuestion(0);
  const timerToken=++examRuntime.timerToken;
  examRuntime.timerId=setInterval(()=>{if(timerToken!==examRuntime.timerToken||!examIsActive())return;const now=Date.now();examSetTimerText();if(now>=examRuntime.deadline){examFinish('timeUp');return;}if(examRuntime.rowDeadline&&now>=examRuntime.rowDeadline)examHandleRowTimeout();},100);
@@ -3658,7 +3696,7 @@ judgeMaterialAnswer=function(){
  const submitted=getMaterialAnswerText();
  if(!submitted)return originalJudgeMaterialAnswer();
  const result=originalJudgeMaterialAnswer();
- if(result===null)return;
+ if(result===null||result==='pending')return;
  const record=examRuntime.answers[examRuntime.index]||(examRuntime.answers[examRuntime.index]=[]);
  record.push({value:submitted,isCorrect:result!=='incorrect',result});
  if(result==='incorrect'){examRuntime.hadMistake=true;examRuntime.incorrectCount++;renderExamPoints(examRuntime.incorrectCount,examTimeoutUsed());if(examRuntime.incorrectCount>=5){examFinish('mistakeLimit');return;}if(examRuntime.incorrectCount===4)$('derivationHintBody').textContent='あと1回のミスで検定終了だよ。';examSetTimerText();return;}
@@ -3686,7 +3724,7 @@ function examBuildResult(resultType){
   questions.push({question:JSON.parse(JSON.stringify(examRuntime.questions.questions[id])),answers:(examRuntime.answers[i]||[]).map(a=>({value:a.value,isCorrect:a.isCorrect,result:a.result}))});
  }
  const d=new Date(),date=d.getFullYear()+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0');
- return {examDate:date,result:resultType,questions,questionIdentities:[...examRuntime.questionIdentities],incorrectCount:examRuntime.incorrectCount,rowTimeoutCount:examRuntime.rowTimeoutCount,...(materialConfig?.materialId==='112204'&&examRuntime.examPhase?{examPhase:examRuntime.examPhase}:{})};
+ return {examDate:date,result:resultType,questions,questionIdentities:[...examRuntime.questionIdentities],incorrectCount:examRuntime.incorrectCount,rowTimeoutCount:examRuntime.rowTimeoutCount,...(materialConfig?.materialId==='112204'&&examRuntime.examPhase?{examPhase:examRuntime.examPhase}:{}),...(materialConfig?.materialId==='112104'&&examRuntime.examStage?{examStage:examRuntime.examStage}:{})};
 }
 function examNewRecords(resultType,elapsedTime,streak,old){return {newBestTime:resultType==='clear'&&(old.bestTime==null||Math.floor(elapsedTime/100)<Math.floor(nonNegativeNumber(old.bestTime)/100)),newStreak:streak>nonNegativeNumber(old.consecutiveCorrectRecord)};}
 function examFinish(resultType){
@@ -3873,7 +3911,7 @@ function examShowAbortConfirmation(){
   saveExamData({...learningData.exam.summary,currentConsecutiveCorrectCount:0});
   examStopTimer();
   examRuntime.active=false;examRuntime.finished=true;
-  examRuntime.questions=null;examRuntime.questionIdentities=[];examRuntime.examPhase=null;examRuntime.index=0;examRuntime.startedAt=0;
+  examRuntime.questions=null;examRuntime.questionIdentities=[];examRuntime.examPhase=null;examRuntime.examStage=null;examRuntime.index=0;examRuntime.startedAt=0;
   examRuntime.deadline=0;examRuntime.rowDeadline=0;
   examResetTimerDisplays();
   examRuntime.incorrectCount=0;examRuntime.rowTimeoutCount=0;examRuntime.rowTimeoutStreak=0;examRuntime.correctCount=0;examRuntime.hadMistake=false;
