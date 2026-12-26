@@ -1,0 +1,59 @@
+name: MathLAB v5.99 deployed file verification
+on:
+  push:
+    branches: [verify/112204-v599-post-integration]
+permissions:
+  contents: read
+  pages: read
+  actions: read
+jobs:
+  compare-public:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TARGET: df17049ac814c9861c36a7743d0cb1dd07d3d96c
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: 'df17049ac814c9861c36a7743d0cb1dd07d3d96c'}
+      - name: Resolve actual Pages URL and compare all MathLAB files byte for byte
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p report/downloaded
+          if gh api "repos/${{ github.repository }}/pages" > report/pages.json; then
+            site=$(jq -r '.html_url // empty' report/pages.json)
+          else
+            site=''
+          fi
+          if [ -z "$site" ]; then
+            site='https://sssk-math.github.io/nakahara-math-room-test/'
+            echo "Default Pages URL fallback" > report/url-source.txt
+          else
+            echo "Pages API" > report/url-source.txt
+          fi
+          site="${site%/}"
+          echo "$site" | tee report/site.txt
+          printf 'path\texpected_blob\tactual_blob\tstatus\n' > report/compare.tsv
+          fail=0
+          while IFS= read -r p; do
+            mkdir -p "report/downloaded/$(dirname "$p")"
+            expected=$(git rev-parse "$TARGET:$p")
+            encoded=$(python3 -c 'import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1],safe="/"))' "$p")
+            if curl -fsSL --retry 1 --connect-timeout 10 --max-time 30 "$site/$encoded?verify=$TARGET" -o "report/downloaded/$p"; then
+              actual=$(git hash-object "report/downloaded/$p")
+              if [ "$expected" = "$actual" ]; then status=PASS; else status=MISMATCH; fail=1; fi
+            else
+              actual=UNAVAILABLE
+              status=FAIL
+              fail=1
+            fi
+            printf '%s\t%s\t%s\t%s\n' "$p" "$expected" "$actual" "$status" | tee -a report/compare.tsv
+          done < <(git ls-tree -r --name-only "$TARGET" mathlab)
+          awk -F '\t' 'NR>1 {n++; if ($4=="PASS") pass++} END {printf "PUBLIC FILES %d/%d PASS\\n",pass,n}' report/compare.tsv
+          exit "$fail"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v599-public-deployment-audit
+          path: report
