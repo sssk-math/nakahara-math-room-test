@@ -21,11 +21,11 @@ for(let stage=1;stage<=5;stage++){
  }
 }
 eq(learning,120);eq(seen.size,500);
-let examSets=0,examQuestions=0;
+let examSets=0,examQuestions=0;const signDraws=[];
 for(let stage=1;stage<=5;stage++)for(let seed=0;seed<30;seed++){
- const r=A.generateExam({stage,seed});eq(r.examStage,stage);eq(r.questionOrder.length,6);const identities=new Set();let two=0;
+ let draw;const r=A.generateExam({stage,seed,diagnostic:x=>{draw=x;}});eq(r.examStage,stage);ok(draw);signDraws.push({stage,seed,...draw});eq(r.questionOrder.length,6);const identities=new Set();let two=0;
  for(const id of r.questionOrder){const q=r.questions[id];ok(A.validateExamQuestion(q,{stage}));arithmetic(q);eq(q.learning,false);ok(!identities.has(q.identity));identities.add(q.identity);if(q.terms.length===2)two++;eq(verdict(q,{mode:'exam',roundNumber:stage,acceptedStageSteps:[]},q.answer).result,'correct');examQuestions++;}
- eq(two,[6,5,4,4,3][stage-1]);examSets++;
+ eq(two,[6,5,4,4,3][stage-1]);const three=r.questionOrder.map(id=>r.questions[id]).filter(q=>q.terms.length===3);eq(new Set(three.map(q=>q.operatorPattern)).size,three.length);ok(three.every(q=>q.negativeOperands!==0||q.answerSign===-1));eq(draw.threeInitial.length,three.length);eq(draw.threeAccepted.length,three.length);if(stage>=4){ok(['e+','e-'].includes(draw.schoolInitial));eq(r.questionOrder.map(id=>r.questions[id]).find(q=>q.signGroup==='e+'||q.signGroup==='e-').signGroup,draw.schoolAccepted);}examSets++;
 }
 const q={terms:[[1,2],[1,3]],operators:[1],lcm:6,converted:[3,2],sumNumerator:5,answerPair:[5,6],answer:'5/6',learning:true};
 const ctx={mode:'practice',question:q,acceptedStageSteps:[],acceptedSteps:[],reachedStage:0};
@@ -33,4 +33,4 @@ eq(A.judgeInput({...ctx,input:'(6)/(12)+(4)/(12)'}).result,'pending');
 eq(A.judgeInput({...ctx,mode:'exam',input:'(6)/(12)+(4)/(12)'}).result,'pending');
 eq(A.judgeInput({...ctx,mode:'exam',input:'(6)/(12)+(4)/(12)'}).pendingReason,'range');
 eq(A.getIncorrectStage({...ctx,input:'(1)/(6)+(1)/(6)'}),2);
-console.log(JSON.stringify({checks,formal:formal.length,learning,examSets,examQuestions,practiceHash:crypto.createHash('sha256').update(serial(formal)).digest('hex'),approvedSourceCompared:!!old}));
+console.log(JSON.stringify({checks,formal:formal.length,learning,examSets,examQuestions,practiceHash:crypto.createHash('sha256').update(serial(formal)).digest('hex'),approvedSourceCompared:!!old,signDraws}));

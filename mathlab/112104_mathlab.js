@@ -604,11 +604,38 @@ function drawExamSigns(template,stage,basic,r,work,diagnostic){
  const opPool=orders.map(op=>op.map(x=>x===1?'+':'-').join(''));
  const proposed=three.map(()=>({negativeOperands:weighted([0,1,2,3],negWeights,r),operatorPattern:opPool.splice(Math.floor(r()*opPool.length),1)[0]}));
  const initial=combos.find(c=>c.list.every((q,i)=>q.negativeOperands===proposed[i].negativeOperands&&q.operatorPattern===proposed[i].operatorPattern));
+ // If a mathematically equivalent presentation is unavailable, try the
+ // actual sampled structure in its exact numeric bucket. Keep all other
+ // required features. Draws that are algebraically impossible or whose
+ // bucket exhausts without a distinct candidate are then reselected.
+ let direct=initial?.list||null;
+ const used=new Set(qs.map(q=>q.identity));
+ if(!direct){
+   const next=[];
+   for(const [j,i] of three.entries()){
+      const old=qs[i],wanted=proposed[j];
+      used.delete(old.identity);
+      const operators=[...wanted.operatorPattern].map(x=>x==='+'?1:-1);
+      const algebraic=Array.from({length:8},(_,mask)=>[0,1,2].map(k=>mask&(1<<k)?-1:1)).some(signs=>{
+        if(signs.filter(s=>s<0).length!==wanted.negativeOperands||wanted.negativeOperands===0&&old.answerSign!==-1)return false;
+        const effective=signs.map((s,j)=>j?s*operators[j-1]:s);
+        return !effective.every(s=>s===1)&&!effective.every(s=>s===-1)||effective.every(s=>s===old.answerSign);
+      });
+      let v=representations[j].find(q=>q.negativeOperands===wanted.negativeOperands&&q.operatorPattern===wanted.operatorPattern&&!used.has(q.identity));
+      if(!v&&algebraic){
+         const config={stage,basic,patternId:old.patternId,denominatorClass:old.denominatorClass,TK:old.TK,negativeOperands:wanted.negativeOperands,operatorPattern:wanted.operatorPattern,reduction:old.reduction,answerType:old.answerType,answerSign:old.answerSign,searchBudget:work};
+         for(const q of C.candidates(config)){if(!used.has(q.identity)){v=q;break;}}
+      }
+      if(!v)break;
+      next.push(v);used.add(v.identity);
+   }
+   if(next.length===three.length)direct=next;
+ }
  // Exact conditioned redraw: the product of negative-count weights and
  // equal, non-repeating operation weights; no candidate-count weighting.
- const chosen=initial||weighted(combos,combos.map(c=>c.w),r);
- three.forEach((i,j)=>{qs[i]=chosen.list[j];});
- const result={threeInitial:proposed,threeAccepted:chosen.list.map(({negativeOperands,operatorPattern})=>({negativeOperands,operatorPattern})),threeRedraw:!initial,feasibleThreePresentations:combos.length};
+ const chosen=direct||weighted(combos,combos.map(c=>c.w),r).list;
+ three.forEach((i,j)=>{qs[i]=chosen[j];});
+ const result={threeInitial:proposed,threeAccepted:chosen.map(({negativeOperands,operatorPattern})=>({negativeOperands,operatorPattern})),threeRedraw:!direct,threeNumericRecovery:!!direct&&!initial,feasibleThreePresentations:combos.length};
  // S4/S5 each contain exactly one elementary two-term question. Make an
  // independent 50/50 addition/subtraction draw before the numerical search.
  if(stage>=4){
