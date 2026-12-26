@@ -27,7 +27,8 @@ function dateLabel(value){
 function initialGrade(id){return typeof id==="string"&&/^[1-3][1-5](?:0[1-9]|[12][0-9]|3[0-5])$/.test(id)?Number(id[0]):1;}
 function create({materials,getMember,show,back,isActive,interactionAllowed}){
  const view=document.getElementById("collectionView"),list=document.getElementById("collectionList"),label=document.getElementById("collectionGradeLabel"),empty=document.getElementById("collectionEmpty"),prev=document.getElementById("collectionGradePrev"),next=document.getElementById("collectionGradeNext");
- let grade=1,selected=-1,expanded=null,rows=[],epoch=0;
+ const dialog=document.getElementById("collectionDialog"),title=document.getElementById("collectionDialogTitle"),detail=document.getElementById("collectionDialogDetail"),dismiss=document.getElementById("collectionDialogClose");
+ let grade=1,selected=-1,opened=null,rows=[],epoch=0,previousScroll=0;
  const names=Object.freeze({learning:"修了バッジ",proficiency:"習熟バッジ",mastery:"制覇バッジ"});
  const colors=["#2474d2","#c43c3c","#7b42ba"];
  const labels=Object.freeze({"112":"正の数・負の数","122":"文字の式","132":"方程式","142":"比例と反比例","152":"平面図形","162":"空間図形","172":"データの活用"});
@@ -40,10 +41,10 @@ function create({materials,getMember,show,back,isActive,interactionAllowed}){
   if(b.top<t)list.scrollTop+=(b.top-t)/scale;
   else if(b.bottom>bot)list.scrollTop+=(b.bottom-bot)/scale;
  }
- function select(i,focus=true){
+ function select(i,focus=true,scroll=true){
   if(i<0||i>=rows.length)return;
   selected=i;for(let k=0;k<rows.length;k++){const row=rows[k].row;row.dataset.selected=String(k===i);row.tabIndex=k===i?0:-1;}
-  const row=rows[i].row;if(focus)row.focus({preventScroll:true});ensureVisible(row);
+  const row=rows[i].row;if(focus)row.focus({preventScroll:true});if(scroll)ensureVisible(row);
  }
  function detailCard(parent,{series,id,earned,name,condition,date,image,practice,color,known=true}){
   const card=add(parent,"div","collection-badge");card.dataset.series=series;card.dataset.badgeId=id;card.dataset.earned=String(earned);card.dataset.known=String(known);
@@ -52,7 +53,8 @@ function create({materials,getMember,show,back,isActive,interactionAllowed}){
   add(card,"div","collection-badge-date",earned?"獲得日："+dateLabel(date):known?"未獲得":"状態不明");
  }
  function makeDetails(item){
-  const detail=item.detail;detail.replaceChildren();
+  const before=detail.scrollTop;detail.replaceChildren();
+  title.textContent=item.id+"　"+item.name.textContent;
   if(item.error)add(detail,"div","collection-warning","一部の記録を確認できません。");
   const api=root.MathLabBadges,practice=item.practice;
   const sec=add(detail,"div","collection-series");add(sec,"h3","collection-series-title","演習");
@@ -77,13 +79,14 @@ function create({materials,getMember,show,back,isActive,interactionAllowed}){
    const n=part?.next,unknown=part?.levels?.some(lv=>lv.known===false);
    add(group,"div","collection-next",count===null?"回数・残数：不明":("累積 "+count+"回"+(unknown?"　次の目標：不明":n?"　次の目標 "+n.rank+"まで 残り "+n.remaining+"回":"　全等級達成！")));
   }
+  detail.scrollTop=before;
  }
  function paint(item){
   for(const slot of item.slots)slot.replaceChildren();
   const practice=item.practice,info=root.MathLabBadges?.info?.[practice?.highest];if(info)badgeImage(item.slots[0],info.image,info.name,true,true,info.color);
   EXAM.forEach((series,i)=>{const highest=item.exam?.series?.[series]?.highest;if(highest?.earned)badgeImage(item.slots[i+1],highest.image,EXAM_LABELS[series]+" "+highest.rank,true,false,colors[["sigma1","sigma2","sigma3"].indexOf(highest.id)]);});
   item.warning.hidden=!item.error;
-  if(!item.detail.hidden)makeDetails(item);
+  if(opened!==null&&rows[opened]===item)makeDetails(item);
  }
  async function read(item,ticket){
   // Read each exact environment/material key once. No write API or award evaluator.
@@ -98,16 +101,20 @@ function create({materials,getMember,show,back,isActive,interactionAllowed}){
   }
   paint(item);
  }
- function toggle(i){
-  if(i<0||i>=rows.length)return;
-  const before=list.scrollTop,was=expanded===i;
-  if(expanded!==null){const old=rows[expanded];old.detail.hidden=true;old.row.setAttribute("aria-expanded","false");}
-  expanded=was?null:i;
-  if(expanded!==null){const item=rows[i];makeDetails(item);item.detail.hidden=false;item.row.setAttribute("aria-expanded","true");}
-  list.scrollTop=before;select(i,true);
+ function openDetail(i){
+  if(opened!==null||!isActive()||!interactionAllowed()||i<0||i>=rows.length)return;
+  previousScroll=list.scrollTop;select(i,false,false);
+  opened=i;const item=rows[i];detail.dataset.materialId=item.id;detail.scrollTop=0;makeDetails(item);
+  view.inert=true;dialog.hidden=false;detail.scrollTop=0;dismiss.focus({preventScroll:true});
+ }
+ function closeDetail(restore=true){
+  if(opened===null)return;
+  const i=opened;opened=null;dialog.hidden=true;view.inert=false;
+  detail.replaceChildren();delete detail.dataset.materialId;title.textContent="";
+  if(restore){list.scrollTop=previousScroll;select(i,true,false);list.scrollTop=previousScroll;}
  }
  function render(){
-  const ticket=++epoch;selected=-1;expanded=null;rows=[];list.replaceChildren();
+  closeDetail(false);const ticket=++epoch;selected=-1;rows=[];list.replaceChildren();
   label.textContent="コレクション\n第"+grade+"学年";prev.disabled=grade===1;next.disabled=grade===3;
   const visible=models.filter(m=>Number(m.id[0])===grade);empty.hidden=visible.length!==0;
   if(!visible.length){list.append(empty);list.scrollTop=0;view.focus({preventScroll:true});return;}
@@ -115,28 +122,42 @@ function create({materials,getMember,show,back,isActive,interactionAllowed}){
   let unit="";
   for(const material of visible){
    const u=material.id.slice(0,3);if(u!==unit){unit=u;add(list,"h3","collection-unit","第"+u[1]+"単元"+(labels[u]?"　"+labels[u]:""));}
-   const row=add(list,"button","collection-row");row.type="button";row.dataset.materialId=material.id;row.setAttribute("aria-expanded","false");row.setAttribute("aria-controls","collection-detail-"+material.id);
+   const row=add(list,"button","collection-row");row.type="button";row.dataset.materialId=material.id;row.setAttribute("aria-haspopup","dialog");row.setAttribute("aria-controls","collectionDialog");
    add(row,"span","collection-material-number",material.id);
    const nameBox=add(row,"span","collection-material-name"),name=add(nameBox,"span","",material.name),warning=add(nameBox,"small","collection-warning collection-row-warning","記録確認不可");warning.hidden=true;
    const slots=["practice",...EXAM].map(series=>{const slot=add(row,"span","collection-summary-slot");slot.dataset.series=series;return slot;});
-   const detail=add(list,"div","collection-detail");detail.id="collection-detail-"+material.id;detail.dataset.materialId=material.id;detail.hidden=true;
-   const item={id:material.id,row,detail,name,warning,slots,practice:null,exam:null,error:false};const index=rows.push(item)-1;
-   row.addEventListener("click",()=>toggle(index));row.addEventListener("focus",()=>{if(selected!==index)select(index,false);});
+   const item={id:material.id,row,name,warning,slots,practice:null,exam:null,error:false};const index=rows.push(item)-1;
+   row.addEventListener("click",()=>openDetail(index));row.addEventListener("focus",()=>{if(opened===null&&selected!==index)select(index,false,false);});
    void read(item,ticket);
   }
   list.scrollTop=0;select(0);
  }
- function switchGrade(delta){const change=grade+delta;if(change<1||change>3)return;grade=change;render();}
- function close(){epoch++;rows=[];selected=-1;expanded=null;list.replaceChildren();list.scrollTop=0;back();}
+ function switchGrade(delta){if(opened!==null)return;const change=grade+delta;if(change<1||change>3)return;grade=change;render();}
+ function close(){closeDetail(false);epoch++;rows=[];selected=-1;list.replaceChildren();list.scrollTop=0;back();}
  function open(){grade=initialGrade(getMember());show();render();}
- prev.addEventListener("click",()=>switchGrade(-1));next.addEventListener("click",()=>switchGrade(1));document.getElementById("collectionBack").addEventListener("click",close);
+ prev.addEventListener("click",()=>switchGrade(-1));next.addEventListener("click",()=>switchGrade(1));document.getElementById("collectionBack").addEventListener("click",()=>{if(opened===null)close();});dismiss.addEventListener("click",()=>closeDetail());
  document.addEventListener("keydown",e=>{
-  if(!isActive()||!interactionAllowed()||e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(!isActive())return;
+  if(opened!==null){
+   // The collection below the shade is inert. Keep keyboard navigation inside the dialog.
+   if(e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;
+   if(["Enter","Backspace","Escape","Tab","ArrowLeft","ArrowRight","ArrowUp","ArrowDown","PageUp","PageDown","Home","End"].includes(e.key)){
+    e.preventDefault();e.stopImmediatePropagation();
+    if(e.repeat&&(e.key==="Enter"||e.key==="Backspace"))return;
+    if(["Enter","Backspace","Escape"].includes(e.key)){closeDetail();return;}
+    if(e.key==="Tab"){(document.activeElement===dismiss?detail:dismiss).focus({preventScroll:true});return;}
+    if(e.key==="ArrowUp"||e.key==="ArrowDown")detail.scrollTop+=e.key==="ArrowUp"?-40:40;
+    else if(e.key==="PageUp"||e.key==="PageDown")detail.scrollTop+=(e.key==="PageUp"?-1:1)*detail.clientHeight;
+    else if(e.key==="Home"||e.key==="End")detail.scrollTop=e.key==="Home"?0:detail.scrollHeight;
+   }
+   return;
+  }
+  if(!interactionAllowed()||e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;
   if(!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Enter","Backspace"].includes(e.key))return;
   e.preventDefault();e.stopImmediatePropagation();
-  if(e.key==="Backspace"){close();return;}
+  if(e.key==="Backspace"){if(!e.repeat)close();return;}
   if(e.key==="ArrowLeft"||e.key==="ArrowRight"){switchGrade(e.key==="ArrowLeft"?-1:1);return;}
-  if(e.key==="Enter"){if(selected>=0)toggle(selected);return;}
+  if(e.key==="Enter"){if(!e.repeat&&selected>=0)openDetail(selected);return;}
   if(e.key==="ArrowUp"&&selected>0)select(selected-1);else if(e.key==="ArrowDown"&&selected>=0&&selected<rows.length-1)select(selected+1);
  },true);
  return Object.freeze({open,close});
