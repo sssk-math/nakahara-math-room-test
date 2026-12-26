@@ -35,7 +35,7 @@ assert main==merged_main,(main,merged_main)
 
 prior=read(PRIOR); main_latest=read(NEW_MAIN); current=read('HEAD')
 assert current==pathlib.Path(FILE).read_text()
-assert '<meta name="mathlab-version" content="5.61">' in current
+assert '<meta name="mathlab-version" content="5.62">' in current
 # Latest main NEW RECORD helper and entire result dialog preserved exactly.
 new_records=span(main_latest,'function examNewRecords(','function examFinish(')
 new_dialog=span(main_latest,'function examShowResult(','function renderExamReviewQuestion(')
@@ -55,7 +55,7 @@ for start,end in [('function renderQuestionFormula(','function renderMaterialQue
 # Remove exactly the approved notebook region, latest main NEW RECORD UI,
 # and its narrowly scoped phase comparator. The remaining product must be
 # byte-identical to the prior integrated candidate.
-normalized=current.replace('<meta name="mathlab-version" content="5.61">','<meta name="mathlab-version" content="5.58">',1).replace(new_notebook,old_notebook,1).replace(new_records,'',1).replace(new_dialog,span(prior,'function examShowResult(','function renderExamReviewQuestion('),1)
+normalized=current.replace('<meta name="mathlab-version" content="5.62">','<meta name="mathlab-version" content="5.58">',1).replace(new_notebook,old_notebook,1).replace(new_records,'',1).replace(new_dialog,span(prior,'function examShowResult(','function renderExamReviewQuestion('),1)
 phase_line=" const recordComparison=splitBestTime?{...old,bestTime:phaseBestTime(old,examRuntime.examPhase)}:old;\n const newRecords=examNewRecords(resultType,elapsedTime,streak,recordComparison);\n"
 assert normalized.count(phase_line)==1
 normalized=normalized.replace(phase_line,'',1)

@@ -1,7 +1,5 @@
 name: MathLAB latest main rendering diagnostic (independent baseline)
 on:
-  push:
-    branches: [verify/112204-exam-v4-integration]
   workflow_dispatch:
 jobs:
   baseline:
