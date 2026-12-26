@@ -35,7 +35,7 @@ assert main==merged_main,(main,merged_main)
 
 prior=read(PRIOR); main_latest=read(NEW_MAIN); current=read('HEAD')
 assert current==pathlib.Path(FILE).read_text()
-assert '<meta name="mathlab-version" content="5.59">' in current
+assert '<meta name="mathlab-version" content="5.60">' in current
 # Latest main NEW RECORD helper and entire result dialog preserved exactly.
 new_records=span(main_latest,'function examNewRecords(','function examFinish(')
 new_dialog=span(main_latest,'function examShowResult(','function renderExamReviewQuestion(')
@@ -43,18 +43,19 @@ assert span(current,'function examNewRecords(','function examFinish(')==new_reco
 assert span(current,'function examShowResult(','function renderExamReviewQuestion(')==new_dialog
 # Confirm exact authorized notebook region only, and immutable rendering
 # functions added in earlier main (question/answer size, tenth formatting).
-old_notebook=span(prior,'function measureNotebookRows(','function renderNotebookRows(')
-new_notebook=span(current,'// Keep the ruled notebook\'s fixed 27/54 CSS-pixel row heights.','function renderNotebookRows(')
+old_notebook=span(prior,'function setNotebookMath(','function renderDerivationNotebook(')
+new_notebook=span(current,'const notebookMathSources=new WeakMap();','function renderDerivationNotebook(')
 assert 'height=(row.classList.contains(\'fraction-row\')?54:27)+\'px\'' in new_notebook
-assert "const base=row.classList.contains('review-answer-item')?18:20;" in new_notebook
-assert 'fitNotebookMath' in new_notebook and 'notebookMathExtent' in new_notebook
+assert "function notebookFontBase(row){return row.classList.contains('review-answer-item')?18:20;}" in new_notebook
+assert 'renderFittedNotebookMath' in new_notebook and 'notebookMathExtent' in new_notebook
+assert span(current,'function appendNotebookCalculationRow(','// Keep the ruled notebook')==span(prior,'function appendNotebookCalculationRow(','function measureNotebookRows(')
 for start,end in [('function renderQuestionFormula(','function renderMaterialQuestion('),('function fitAnswerMath(','let mathInputTypesetTargets='),('function examFormatTime(','function examFormatTimerDisplay(')]:
     assert span(current,start,end)==span(prior,start,end)==span(main_latest,start,end),start
 
 # Remove exactly the approved notebook region, latest main NEW RECORD UI,
 # and its narrowly scoped phase comparator. The remaining product must be
 # byte-identical to the prior integrated candidate.
-normalized=current.replace('<meta name="mathlab-version" content="5.59">','<meta name="mathlab-version" content="5.58">',1).replace(new_notebook,old_notebook,1).replace(new_records,'',1).replace(new_dialog,span(prior,'function examShowResult(','function renderExamReviewQuestion('),1)
+normalized=current.replace('<meta name="mathlab-version" content="5.60">','<meta name="mathlab-version" content="5.58">',1).replace(new_notebook,old_notebook,1).replace(new_records,'',1).replace(new_dialog,span(prior,'function examShowResult(','function renderExamReviewQuestion('),1)
 phase_line=" const recordComparison=splitBestTime?{...old,bestTime:phaseBestTime(old,examRuntime.examPhase)}:old;\n const newRecords=examNewRecords(resultType,elapsedTime,streak,recordComparison);\n"
 assert normalized.count(phase_line)==1
 normalized=normalized.replace(phase_line,'',1)

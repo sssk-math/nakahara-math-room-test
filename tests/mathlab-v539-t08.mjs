@@ -92,7 +92,7 @@ for(const id of ids){
  const errorNote=async()=>{assert.equal(await notes().last().evaluate(e=>e.classList.contains('is-incorrect')),true);};
  const acceptedNote=async()=>{assert.equal(await notes().last().evaluate(e=>e.classList.contains('is-correct')),true);};
  try{
-  await test(1,async()=>{await load();assert.equal(await page.locator('#startMaterialNumber').innerText(),id);assert.equal(await page.locator('meta[name="mathlab-version"]').getAttribute('content'),'5.59');await page.screenshot({path:path.join(OUT,id+'-start.png')});});
+  await test(1,async()=>{await load();assert.equal(await page.locator('#startMaterialNumber').innerText(),id);assert.equal(await page.locator('meta[name="mathlab-version"]').getAttribute('content'),'5.60');await page.screenshot({path:path.join(OUT,id+'-start.png')});});
   await test(2,async()=>{await prepare();assert.match(await page.locator('.question-label').innerText(),new RegExp(String((fixture.stage-1)*100+fixture.index+1).padStart(3,'0')));await page.screenshot({path:path.join(OUT,id+'-practice.png')});});
   await test(3,async()=>{await key('1');await key('2');await expectedTex('12');await page.locator('[data-pad-switch="B"]').click();assert.equal(await page.locator('#keypadBPage .key').count(),24);await page.locator('[data-pad-switch="A"]').click();});
   await test(4,async()=>{await clear();await keyboard('45');await expectedTex('45');});

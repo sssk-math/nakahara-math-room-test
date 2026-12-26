@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja">
 <head>
-<meta name="mathlab-version" content="5.59">
+<meta name="mathlab-version" content="5.60">
 <script>
 if(!/^(?:[1-3][1-5](?:0[1-9]|[12][0-9]|3[0-5])|6113|9999)$/.test(localStorage.getItem('mathlab_number')||'')){document.documentElement.style.visibility='hidden';location.replace('./index.html');}
 </script>
@@ -2286,7 +2286,8 @@ function isDerivationNotebookEntryVisible(entry){
 // 直列実行し、古い問題の完了コールバックからスクロール/行高を変更しない。
 let notebookRenderSequence=0,notebookTypesetQueue=Promise.resolve(),notebookLastTypesetTargets=[],notebookMutationObserver=null,notebookResizeObserver=null;
 function stopNotebookLayoutObservers(){notebookMutationObserver?.disconnect();notebookResizeObserver?.disconnect();notebookMutationObserver=null;notebookResizeObserver=null;}
-function setNotebookMath(element,tex){element.textContent='\\('+tex+'\\)';}
+const notebookMathSources=new WeakMap();
+function setNotebookMath(element,tex){notebookMathSources.set(element,tex);element.textContent='\\('+tex+'\\)';}
 function appendNotebookCalculationRow(entry){
   const row=document.createElement('div');
   const fraction=entry.hasFraction||/\\(?:d?frac|tfrac)\b/.test(String(entry.leftTex||'')+String(entry.rightTex||''));
@@ -2321,57 +2322,67 @@ function appendNotebookReviewRow(entry){
   const status=document.createElement('span');status.className='review-answer-status';status.textContent=entry.isCorrect?'正解':'不正解';
   row.append(number,expression,status);return row;
 }
-// Keep the ruled notebook's fixed 27/54 CSS-pixel row heights.  The
-// displayed MathJax extent, rather than an inline text line box, determines
-// if a fraction needs to be reduced and how the formula is centered.
-const notebookPartBaseSize=new WeakMap();
+// Keep the ruled notebook's fixed 27/54 CSS-pixel row heights.  Like
+// the question display, use fresh CHTML with the fraction scale set before
+// attachment: changing an already-typeset inline fraction is not reliable
+// across engines, especially WebKit. Ordinary numbers retain baseline em.
 function notebookMathExtent(output){
   const rects=[output,...output.querySelectorAll('*')].map(e=>e.getBoundingClientRect()).filter(r=>r.width>0&&r.height>0);
   if(!rects.length)return null;
   const top=Math.min(...rects.map(r=>r.top)),bottom=Math.max(...rects.map(r=>r.bottom));
   return {top,bottom,height:bottom-top};
 }
-function fitNotebookMath(row,output,rowBox,scale){
-  // Match the notebook/review font baseline, without MathJax's surrounding
-  // font compensation increasing an otherwise ordinary one-line formula.
-  const base=row.classList.contains('review-answer-item')?18:20;
-  output.style.fontSize=base+'px';
-  output.style.transform='';
-  const fractions=Array.from(output.querySelectorAll('mjx-mfrac')).filter(f=>!f.parentElement?.closest('mjx-mfrac'));
-  const delimiters=Array.from(output.querySelectorAll('mjx-mo')).filter(e=>e.querySelector('mjx-stretchy-v')&&!e.closest('mjx-mfrac'));
-  const parts=[...fractions,...delimiters];
-  for(const part of parts){
-    if(!notebookPartBaseSize.has(part))notebookPartBaseSize.set(part,part.style.fontSize);
-    part.style.fontSize=notebookPartBaseSize.get(part);
-  }
-  let extent=notebookMathExtent(output);
-  if(!extent)return;
-  const available=Math.max(0,rowBox.height-2*scale);
-  if(row.classList.contains('fraction-row')&&fractions.length&&available>0&&extent.height>available){
-    // Reduce only top-level fractions and their stretchy delimiters.  Whole
-    // numbers and ordinary operators retain the same baseline em.
-    const apply=ratio=>{
-      for(const part of parts)part.style.fontSize=(ratio*100)+'%';
-      return notebookMathExtent(output);
-    };
-    // Find a fitting lower bound, then choose the largest fitting ratio.
-    // Positive ratios preserve even unusually tall nested user-entered
-    // fractions; a fixed row is never expanded or its text clipped.
-    let hi=1,lo=Math.max(1/64,Math.min(.95,available/extent.height));
-    let fitted=apply(lo);
-    while(fitted&&fitted.height>available&&lo>1/64){lo=Math.max(1/64,lo*.8);fitted=apply(lo);}
-    if(fitted&&fitted.height<=available){
-      for(let i=0;i<7;i++){
-        const mid=(lo+hi)/2,trial=apply(mid);
-        if(trial&&trial.height<=available)lo=mid;else hi=mid;
+function notebookFontBase(row){return row.classList.contains('review-answer-item')?18:20;}
+async function renderFittedNotebookMath(mj,row,cell,sequence){
+  const tex=notebookMathSources.get(cell);
+  if(typeof tex!=='string'||!mj?.tex2chtmlPromise)return false;
+  const current=()=>sequence===notebookRenderSequence&&row.isConnected&&cell.isConnected;
+  if(!current())return true;
+  const base=notebookFontBase(row);
+  const box=row.getBoundingClientRect(),scale=box.height/row.offsetHeight;
+  const available=(row.classList.contains('fraction-row')?52:25)*scale;
+  const probe=document.createElement('span');
+  Object.assign(probe.style,{position:'absolute',visibility:'hidden',pointerEvents:'none',left:'0',top:'0',fontSize:base+'px',lineHeight:'1',whiteSpace:'nowrap'});
+  probe.setAttribute('aria-hidden','true');
+  (row.closest('.notebook')||row).append(probe);
+  let chosen=null;
+  try{
+    const draw=async ratio=>{
+      const output=await mj.tex2chtmlPromise(tex,{display:false,em:base,ex:base/2,containerWidth:cell.clientWidth||row.clientWidth});
+      output.style.fontSize=base+'px';output.style.display='inline-block';
+      if(ratio<1){
+        for(const f of output.querySelectorAll('mjx-mfrac')){
+          if(!f.parentElement?.closest('mjx-mfrac'))f.style.fontSize=(ratio*100)+'%';
+        }
+        for(const d of output.querySelectorAll('mjx-mo')){
+          if(d.querySelector('mjx-stretchy-v')&&!d.closest('mjx-mfrac'))d.style.fontSize=(ratio*100)+'%';
+        }
       }
+      if(!current())return null;
+      probe.replaceChildren(output);
+      return {output,extent:notebookMathExtent(output),ratio};
+    };
+    let first=await draw(1);
+    if(!first||!current())return true;
+    chosen=first.output;
+    if(available>0&&first.extent?.height>available&&first.output.querySelector('mjx-mfrac')){
+      let hi=1,lo=Math.max(1/64,Math.min(.95,available/first.extent.height));
+      let fit=await draw(lo);
+      while(fit?.extent&&fit.extent.height>available&&lo>1/64&&current()){
+        lo=Math.max(1/64,lo*.8);fit=await draw(lo);
+      }
+      if(fit?.extent&&fit.extent.height<=available){
+        chosen=fit.output;
+        for(let i=0;i<6&&current();i++){
+          const mid=(lo+hi)/2,trial=await draw(mid);
+          if(trial?.extent&&trial.extent.height<=available){lo=mid;chosen=trial.output;}
+          else hi=mid;
+        }
+      }else if(fit)chosen=fit.output;
     }
-    extent=apply(lo)||extent;
-  }
-  // Align the actual displayed union vertically while leaving the existing
-  // horizontal column alignment and recorded expression fully unchanged.
-  const shift=((rowBox.top+rowBox.bottom)-(extent.top+extent.bottom))/(2*scale);
-  if(Number.isFinite(shift)&&Math.abs(shift)>.01)output.style.transform='translateY('+shift.toFixed(3)+'px)';
+    if(current()&&chosen)cell.replaceChildren(chosen);
+    return true;
+  }finally{probe.remove();}
 }
 function measureNotebookRows(rows){
   for(const row of rows){
@@ -2381,7 +2392,17 @@ function measureNotebookRows(rows){
     if(!row.isConnected||!row.offsetHeight)continue;
     const box=row.getBoundingClientRect(),scale=box.height/row.offsetHeight;
     if(!(scale>0))continue;
-    for(const output of row.querySelectorAll('mjx-container'))fitNotebookMath(row,output,box,scale);
+    for(const output of row.querySelectorAll('mjx-container')){
+      // CSS transforms do not reliably apply to MathJax's default inline
+      // CHTML box. Explicitly use an inline-block before measuring.
+      output.style.fontSize=notebookFontBase(row)+'px';
+      output.style.display='inline-block';
+      output.style.transform='';
+      const extent=notebookMathExtent(output);
+      if(!extent)continue;
+      const shift=((box.top+box.bottom)-(extent.top+extent.bottom))/(2*scale);
+      if(Number.isFinite(shift)&&Math.abs(shift)>.01)output.style.transform='translateY('+shift.toFixed(3)+'px)';
+    }
   }
 }
 function renderNotebookRows(entries,{review=false,answer=null}={}){
@@ -2416,7 +2437,20 @@ function renderNotebookRows(entries,{review=false,answer=null}={}){
     if(!mj||sequence!==notebookRenderSequence)return;
     if(mj.typesetClear&&notebookLastTypesetTargets.length)mj.typesetClear(notebookLastTypesetTargets);
     notebookLastTypesetTargets=targets;
-    if(mj.typesetPromise&&targets.length)await mj.typesetPromise(targets);
+    // Each row's mathematical cells have their own TeX source.  Plain text
+    // (unanswered/time-out) stays unchanged.  The review's separate correct
+    // answer box uses its existing typeset path.
+    const fallback=[];
+    for(const row of rows){
+      for(const cell of Array.from(row.children)){
+        if(!notebookMathSources.has(cell))continue;
+        try{if(!await renderFittedNotebookMath(mj,row,cell,sequence))fallback.push(cell);}
+        catch(error){console.warn('ノートの分数縮小に失敗しました。',error);fallback.push(cell);}
+        if(sequence!==notebookRenderSequence)return;
+      }
+    }
+    if(review&&answer!==null)fallback.push(targets.at(-1));
+    if(mj.typesetPromise&&fallback.length)await mj.typesetPromise(fallback);
     if(sequence===notebookRenderSequence)requestAnimationFrame(()=>finish());
   }).catch(error=>console.warn('ノートの数式描画に失敗しました。',error));
 }
