@@ -84,9 +84,22 @@ try{
   const box=page.locator('#practiceScreen .question-formula-box');
   const old=await box.getAttribute('style');
   try{
-   await box.evaluate(e=>{e.style.height='54px';e.style.flex='0 0 54px'});
-   await page.evaluate(()=>window.__render556.formula('7+(-\\frac{7}{5})'));await settle();
-   const m=await read(qSel,false);assert.equal(m.font,24);assert.equal(m.fractions.length,1);assert.ok(m.fractions[0].font>=18&&m.fractions[0].font<24,JSON.stringify(m));assert.equal(m.delimiters.length,2);for(const d of m.delimiters)assert.equal(d.style,m.fractions[0].style);const g=m.glyphs.find(g=>!g.frac&&String(g.className).split(/\s+/).includes('mjx-c37'));assert.equal(g?.font,24);within(m);return m;
+   // MathJax can use a fixed-size parenthesis glyph around an ordinary
+   // fraction, with no mjx-stretchy-v element. Use a nested fraction to
+   // exercise the actual stretchy delimiter branch. Measure a full-sized
+   // reference first, then constrain available height to 88% of that
+   // measured envelope (above the 18/24 = 75% minimum).
+   const label='7+\\left(\\dfrac{\\dfrac{7}{5}}{\\dfrac{5}{7}}\\right)';
+   await box.evaluate(e=>{e.style.height='220px';e.style.flex='0 0 220px'});
+   await page.evaluate(t=>window.__render556.formula(t),label);await settle();
+   const base=await read(qSel,false);evidence.push({id:'R03-full-size-fixture',metrics:base});
+   assert.equal(base.font,24);assert.equal(base.fractions.length,1);assert.equal(base.fractions[0].font,24);
+   assert.equal(base.delimiters.length,2,JSON.stringify(base));
+   const constrainedCSS=Math.floor(base.height/base.scaleY*.88)+14;
+   await box.evaluate((e,h)=>{e.style.height=h+'px';e.style.flex='0 0 '+h+'px'},constrainedCSS);
+   await page.evaluate(t=>window.__render556.formula(t),label);await settle();
+   const m=await read(qSel,false);evidence.push({id:'R03-constrained-fixture',metrics:m});
+   assert.equal(m.font,24);assert.equal(m.fractions.length,1);assert.ok(m.fractions[0].font>=18&&m.fractions[0].font<24,JSON.stringify(m));assert.equal(m.delimiters.length,2);for(const d of m.delimiters)assert.equal(d.style,m.fractions[0].style);const g=m.glyphs.find(g=>!g.frac&&String(g.className).split(/\s+/).includes('mjx-c37'));assert.equal(g?.font,24);within(m);return m;
   }finally{await box.evaluate((e,s)=>s===null?e.removeAttribute('style'):e.setAttribute('style',s),old);}
  });
  await run('R04-answer-mixed-em-normal',async()=>{
@@ -96,14 +109,18 @@ try{
  await run('R05-answer-width-and-scale-fit',async()=>{
   const side=page.locator('#answerEditor').locator('..'),old=await side.getAttribute('style');
   try{
-   await side.evaluate(e=>e.style.maxWidth='245px');await input('9*9*9*9*9*9*9*9*9*9');
+   // The first run measured a 292.7 CSS px envelope at 18px; an available
+   // 332 CSS px lies above that minimum and below the 24px ~390px envelope.
+   await side.evaluate(e=>e.style.maxWidth='340px');await input('9*9*9*9*9*9*9*9*9*9');
    const m=await read(answerSel,true);assert.ok(m.font>=18&&m.font<24,JSON.stringify(m));assert.equal(m.font,m.editorFont);within(m);return m;
   }finally{await side.evaluate((e,s)=>s===null?e.removeAttribute('style'):e.setAttribute('style',s),old);}
  });
  await run('R06-answer-height-and-scale-fit',async()=>{
   const side=page.locator('#answerEditor').locator('..'),old=await side.getAttribute('style');
   try{
-   await side.evaluate(e=>e.style.height='39px');await input('7+5/7');
+   // Measured envelope 40.97 CSS px at 18px, 53.97 CSS px at 24px.
+   // 47 CSS px exercises the feasible height-driven shrink branch.
+   await side.evaluate(e=>e.style.height='47px');await input('7+5/7');
    const m=await read(answerSel,true);assert.ok(m.font>=18&&m.font<24,JSON.stringify(m));assert.equal(m.font,m.editorFont);equalSeven(m);within(m);return m;
   }finally{await side.evaluate((e,s)=>s===null?e.removeAttribute('style'):e.setAttribute('style',s),old);}
  });

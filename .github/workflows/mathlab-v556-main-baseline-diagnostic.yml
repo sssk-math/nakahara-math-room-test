@@ -1,0 +1,54 @@
+name: MathLAB latest main rendering diagnostic (independent baseline)
+on:
+  push:
+    branches: [verify/112204-exam-v4-integration]
+  workflow_dispatch:
+jobs:
+  baseline:
+    if: github.ref == 'refs/heads/verify/112204-exam-v4-integration'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+        device: [desktop, tablet]
+        suite:
+          - mathlab-notebook-render.mjs
+          - mathlab-notebook-all-materials.mjs
+          - mathlab-v556-rendering.mjs
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: Isolate exact latest main product without changing remote main
+        run: |
+          # Copy only the test-only extra rendering fixture; all product files
+          # and both historical notebook suites come from latest main.
+          cp tests/mathlab-v556-rendering.mjs "$RUNNER_TEMP/mathlab-v556-rendering.mjs"
+          git checkout --detach f74b0de409b23cdf3a380265b0769264f1f7e133
+          cp "$RUNNER_TEMP/mathlab-v556-rendering.mjs" tests/mathlab-v556-rendering.mjs
+          git diff --exit-code f74b0de409b23cdf3a380265b0769264f1f7e133 -- mathlab/
+          mkdir -p report
+          git rev-parse HEAD | tee report/main-commit.txt
+          find mathlab -type f -print0 | sort -z | xargs -0 sha256sum > report/main-product-sha256.txt
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - name: Actual isolated baseline browser reproduction (no failure masking)
+        env:
+          BASE_URL: http://127.0.0.1:4173
+          MATHLAB_ENGINE: ${{ matrix.engine }}
+          MATHLAB_DEVICE: ${{ matrix.device }}
+          MATHLAB_ARTIFACT_DIR: report/browser
+        run: |
+          mkdir -p report/browser
+          python3 -m http.server 4173 --bind 127.0.0.1 > report/server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          for n in {1..30}; do curl -fsS "$BASE_URL/mathlab/index.html" >/dev/null && break; sleep 1; done
+          set -o pipefail
+          node "tests/${{ matrix.suite }}" 2>&1 | tee report/test.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'main-f74b0de-${{ matrix.suite }}-${{ matrix.engine }}-${{ matrix.device }}', path: report}
