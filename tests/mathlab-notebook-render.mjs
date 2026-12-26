@@ -42,11 +42,28 @@ async function rendered(p,selector,rows,math){
 async function measure(p,selector,label,expected){
  const x=await p.locator('#derivationNotebook').evaluate((root,selector)=>{
   const box=e=>{const b=e.getBoundingClientRect();return {x:b.x,y:b.y,top:b.top,bottom:b.bottom,left:b.left,right:b.right,width:b.width,height:b.height};};
+  // Compare ALL raw DOM rectangles with actually painted rectangles.
+  // Never ignore a visible descendant. Only the explicitly identified
+  // assistive MathML subtree with absolute zero-area CSS clip is excluded.
+  const diagnostic=e=>{
+    const assistive=e.closest('mjx-assistive-mml'),css=assistive?getComputedStyle(assistive):null;
+    const match=css?.clip.match(/^rect\(\s*(-?\d*\.?\d+)px[,\s]+(-?\d*\.?\d+)px[,\s]+(-?\d*\.?\d+)px[,\s]+(-?\d*\.?\d+)px\s*\)$/);
+    const coords=match?.slice(1).map(Number);
+    const clipped=!!(assistive&&css&&['absolute','fixed'].includes(css.position)&&coords&&coords[1]<=coords[3]&&coords[2]<=coords[0]);
+    return {tag:e.localName,parent:e.parentElement?.localName,box:box(e),assistive:!!assistive,clipped,assistiveStyle:css?{position:css.position,clip:css.clip,clipPath:css.clipPath,overflow:css.overflow,visibility:css.visibility,display:css.display,ariaHidden:assistive.getAttribute('aria-hidden')}:null};
+  };
   const v=root.closest('.notebook'),style=getComputedStyle(v);
   const stage=document.getElementById('stage'),scale=stage.getBoundingClientRect().width/stage.offsetWidth;
-  return {scale,viewport:box(v),scroll:{top:v.scrollTop,height:v.scrollHeight,client:v.clientHeight},background:style.backgroundImage,rows:[...root.querySelectorAll(selector)].map(r=>{const css=getComputedStyle(r);return {row:box(r),math:[...r.querySelectorAll('mjx-container')].map(box),mathExtent:[...r.querySelectorAll('mjx-container,mjx-container *')].map(box).filter(m=>m.width>0&&m.height>0),minHeight:parseFloat(css.minHeight),renderingFonts:[...r.querySelectorAll('mjx-container')].map(m=>({font:parseFloat(getComputedStyle(m).fontSize),transform:m.style.transform,fractions:[...m.querySelectorAll('mjx-mfrac')].filter(f=>!f.parentElement?.closest('mjx-mfrac')).map(f=>({font:parseFloat(getComputedStyle(f).fontSize),style:f.style.fontSize})),ordinary:[...m.querySelectorAll('mjx-c')].filter(g=>!g.closest('mjx-mfrac')&&!g.closest('mjx-stretchy-v')&&!g.closest('mjx-mo')?.querySelector('mjx-stretchy-v')).map(g=>({font:parseFloat(getComputedStyle(g).fontSize),className:g.className}))})),fraction:r.classList.contains('fraction-row')||!!r.querySelector('mjx-mfrac'),color:css.color,correct:r.classList.contains('is-correct'),incorrect:r.classList.contains('is-incorrect'),text:r.innerText};})};
+  return {scale,viewport:box(v),scroll:{top:v.scrollTop,height:v.scrollHeight,client:v.clientHeight},background:style.backgroundImage,rows:[...root.querySelectorAll(selector)].map(r=>{const css=getComputedStyle(r);return {row:box(r),math:[...r.querySelectorAll('mjx-container')].map(box),mathExtent:[...r.querySelectorAll('mjx-container,mjx-container *')].map(diagnostic).filter(d=>!d.clipped).map(d=>d.box).filter(m=>m.width>0&&m.height>0),rawMathExtent:[...r.querySelectorAll('mjx-container,mjx-container *')].map(diagnostic).filter(d=>d.box.width>0&&d.box.height>0),minHeight:parseFloat(css.minHeight),renderingFonts:[...r.querySelectorAll('mjx-container')].map(m=>({font:parseFloat(getComputedStyle(m).fontSize),transform:m.style.transform,fractions:[...m.querySelectorAll('mjx-mfrac')].filter(f=>!f.parentElement?.closest('mjx-mfrac')).map(f=>({font:parseFloat(getComputedStyle(f).fontSize),style:f.style.fontSize})),ordinary:[...m.querySelectorAll('mjx-c')].filter(g=>!g.closest('mjx-mfrac')&&!g.closest('mjx-stretchy-v')&&!g.closest('mjx-mo')?.querySelector('mjx-stretchy-v')).map(g=>({font:parseFloat(getComputedStyle(g).fontSize),className:g.className}))})),fraction:r.classList.contains('fraction-row')||!!r.querySelector('mjx-mfrac'),color:css.color,correct:r.classList.contains('is-correct'),incorrect:r.classList.contains('is-incorrect'),text:r.innerText};})};
  },selector);
- evidence.push({label,...x});assert.equal(x.rows.length,expected.length);assert.match(x.background,/repeating-linear-gradient/);assert.match(x.background,/27px/);
+ evidence.push({label,...x});
+ if(label.includes('nested')){
+   const raw=x.rows.flatMap(r=>r.rawMathExtent.map(d=>({...d,row:r.row})));
+   const out=d=>d.box.top<d.row.top-1||d.box.bottom>d.row.bottom+1;
+   console.log('N06-ASSISTIVE-DIAGNOSTIC',JSON.stringify({label,visible:raw.filter(d=>!d.clipped).length,clipped:raw.filter(d=>d.clipped).length,clippedOut:raw.filter(d=>d.clipped&&out(d)).length,visibleOut:raw.filter(d=>!d.clipped&&out(d)).length,clippedExample:raw.find(d=>d.clipped&&out(d)),visibleExample:raw.find(d=>!d.clipped&&out(d))}));
+   for(const row of x.rows)for(const d of row.rawMathExtent.filter(d=>d.clipped))assert.ok(d.assistive&&d.assistiveStyle.ariaHidden!=='true'&&['absolute','fixed'].includes(d.assistiveStyle.position),JSON.stringify(d));
+ }
+ assert.equal(x.rows.length,expected.length);assert.match(x.background,/repeating-linear-gradient/);assert.match(x.background,/27px/);
  for(let i=0;i<x.rows.length;i++){
   const r=x.rows[i],e=expected[i],min=e.fraction?54:27;assert.equal(r.fraction,e.fraction,JSON.stringify(r));assert.ok(r.minHeight>=min-0.5,JSON.stringify(r));const cssHeight=r.row.height/x.scale;assert.ok(cssHeight>=min-0.5,JSON.stringify(r));assert.ok(Math.abs(cssHeight/27-Math.round(cssHeight/27))<0.1,JSON.stringify(r));if(!e.fraction&&r.mathExtent.every(m=>m.height/x.scale<=21))assert.ok(Math.abs(cssHeight-27)<=1,JSON.stringify(r));assert.ok(Math.abs(cssHeight-min)<=0.5,JSON.stringify({expectedCSSHeight:min,actualCSSHeight:cssHeight,row:r}));const base=selector==='.note-row'?20:18;for(const m of r.renderingFonts){assert.equal(m.font,base,JSON.stringify(m));for(const g of m.ordinary)assert.ok(Math.abs(g.font-base)<.1,JSON.stringify(g));for(const f of m.fractions)assert.ok(f.font<=base+.1&&f.font>0,JSON.stringify(f));}
   if(e.correct!==undefined){assert.equal(r.correct,e.correct);assert.equal(r.incorrect,!e.correct);assert.equal(r.color,e.correct?'rgb(34, 34, 34)':'rgb(220, 38, 38)');}
@@ -57,7 +74,7 @@ async function measure(p,selector,label,expected){
  }
  return x;
 }
-async function run(id,fn){let o;try{o=await open();await fn(o.p);assert.deepEqual(o.errors,[]);results.push({id,status:'PASS'});console.log('PASS',id);await o.p.screenshot({path:path.join(out,id+'-PASS.png')});}catch(e){results.push({id,status:'FAIL',error:String(e.stack||e),errors:o?.errors||[]});console.error('FAIL',id,e.message);if(o)await o.p.screenshot({path:path.join(out,id+'-FAIL.png')}).catch(()=>{});}finally{if(o)await o.c.close();}}
+async function run(id,fn){if(process.env.MATHLAB_NOTEBOOK_DIAGNOSTIC==='N06'&&!id.startsWith('N06'))return;let o;try{o=await open();await fn(o.p);assert.deepEqual(o.errors,[]);results.push({id,status:'PASS'});console.log('PASS',id);await o.p.screenshot({path:path.join(out,id+'-PASS.png')});}catch(e){results.push({id,status:'FAIL',error:String(e.stack||e),errors:o?.errors||[]});console.error('FAIL',id,e.message);if(o)await o.p.screenshot({path:path.join(out,id+'-FAIL.png')}).catch(()=>{});}finally{if(o)await o.c.close();}}
 async function submit(p,text){
  if((await L(p,'backControlButton').innerText()).trim()==='全消去')await click(L(p,'backControlButton'));
  let key=String(text);const f=key.match(/^(-?)\(([^)]+)\)\/\(([^)]+)\)$/);if(f)key=f[1]+'('+f[3]+')/'+f[2];
@@ -135,4 +152,4 @@ try{
   m=await measure(p,'.review-answer-item','nested fraction review selective fit',[{fraction:true,correct:true,count:1},{fraction:false,correct:false,count:1},{fraction:true,correct:true,count:1}]);
   assert(m.rows[0].renderingFonts.some(x=>x.fractions.some(f=>f.font<18-.1)),JSON.stringify(m.rows[0].renderingFonts));
  });
-}finally{await browser.close();fs.writeFileSync(path.join(out,'notebook-render-results.json'),JSON.stringify({engine,device,sourceHashes,results,evidence},null,2));console.log('TOTAL',results.filter(x=>x.status==='PASS').length,'/',results.length);if(results.length!==6||results.some(x=>x.status!=='PASS'))process.exitCode=1;}
+}finally{await browser.close();fs.writeFileSync(path.join(out,'notebook-render-results.json'),JSON.stringify({engine,device,sourceHashes,results,evidence},null,2));console.log('TOTAL',results.filter(x=>x.status==='PASS').length,'/',results.length);if(results.length!==(process.env.MATHLAB_NOTEBOOK_DIAGNOSTIC==='N06'?1:6)||results.some(x=>x.status!=='PASS'))process.exitCode=1;}

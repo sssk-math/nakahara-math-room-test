@@ -1,4 +1,4 @@
-name: MathLAB 112204 exam v4 integration ver.5.95
+name: MathLAB 112204 exam v4 integration ver.5.96
 on:
   push:
     branches: [verify/112204-exam-v4-integration]
