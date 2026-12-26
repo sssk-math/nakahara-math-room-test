@@ -584,7 +584,50 @@ const C=require('./112104_generation_core'),S=require('./112104_stage_selection'
 const pick=(a,r)=>a[Math.floor(r()*a.length)];
 function weighted(a,w,r){let x=r()*w.reduce((s,n)=>s+n,0);return a[w.findIndex(n=>(x-=n)<0)];}
 const features=['patternId','denominatorClass','TK','signGroup','negativeOperands','operatorPattern','reduction','answerType','answerSign'];
-function generateExam({roundNumber,stage=roundNumber,seed}={}){
+// Draw the approved sign weights independently of numeric-candidate counts.
+// Equivalent three-term presentations retain the signed effective terms, all
+// answer/reduction/TK constraints and duplicate identities. Condition the
+// draw only on the feasible presentations of the selected certified witness.
+function drawExamSigns(template,stage,basic,r,work,diagnostic){
+ const qs=template.slice(), three=qs.map((q,i)=>q.terms.length===3?i:-1).filter(i=>i>=0);
+ const negWeights=[1,4,4,1],orders=[[1,1],[1,-1],[-1,1],[-1,-1]];
+ const representations=three.map(i=>orders.flatMap(operators=>{
+   work.tick();const q=qs[i],terms=q.terms.map(([n,d],j)=>[j?n*q.operators[j-1]*operators[j-1]:n,d]);
+   const v=C.evaluate({patternId:q.patternId,terms,operators},stage,{basic});
+   return v?[v]:[];
+ }));
+ const combos=[],rec=(i,used,list,w)=>{if(i===representations.length){combos.push({list,w});return;}
+   for(const q of representations[i])if(!used.has(q.operatorPattern)){used.add(q.operatorPattern);rec(i+1,used,[...list,q],w*negWeights[q.negativeOperands]);used.delete(q.operatorPattern);}
+ };
+ rec(0,new Set(),[],1);
+ if(!combos.length)throw Error('no feasible exam sign presentation');
+ const opPool=orders.map(op=>op.map(x=>x===1?'+':'-').join(''));
+ const proposed=three.map(()=>({negativeOperands:weighted([0,1,2,3],negWeights,r),operatorPattern:opPool.splice(Math.floor(r()*opPool.length),1)[0]}));
+ const initial=combos.find(c=>c.list.every((q,i)=>q.negativeOperands===proposed[i].negativeOperands&&q.operatorPattern===proposed[i].operatorPattern));
+ // Exact conditioned redraw: the product of negative-count weights and
+ // equal, non-repeating operation weights; no candidate-count weighting.
+ const chosen=initial||weighted(combos,combos.map(c=>c.w),r);
+ three.forEach((i,j)=>{qs[i]=chosen.list[j];});
+ const result={threeInitial:proposed,threeAccepted:chosen.list.map(({negativeOperands,operatorPattern})=>({negativeOperands,operatorPattern})),threeRedraw:!initial,feasibleThreePresentations:combos.length};
+ // S4/S5 each contain exactly one elementary two-term question. Make an
+ // independent 50/50 addition/subtraction draw before the numerical search.
+ if(stage>=4){
+   const index=qs.findIndex(q=>q.signGroup==='e+'||q.signGroup==='e-'),old=qs[index];
+   const wanted=pick(['e+','e-'],r);result.schoolInitial=wanted;result.schoolAccepted=old.signGroup;result.schoolReselection=false;
+   if(wanted!==old.signGroup){
+     const config={stage,basic,patternId:old.patternId,denominatorClass:old.denominatorClass,TK:old.TK,signGroup:wanted,reduction:old.reduction,answerType:old.answerType,answerSign:old.answerSign,searchBudget:work};
+     const used=new Set(qs.filter((_,i)=>i!==index).map(q=>q.identity));let replacement=null;
+     // Exhaust the mathematically valid bucket if no unused replacement
+     // exists. A search-budget exception still fails safely, not expands.
+     for(const q of C.candidates(config)){if(!used.has(q.identity)){replacement=q;break;}}
+     if(replacement){qs[index]=replacement;result.schoolAccepted=wanted;}
+     else result.schoolReselection=true;
+   }
+ }
+ if(typeof diagnostic==='function')diagnostic(result);
+ return qs;
+}
+function generateExam({roundNumber,stage=roundNumber,seed,diagnostic}={}){
  if(!Number.isInteger(stage)||stage<1||stage>5)throw RangeError('exam stage required');
  const r=seed===undefined?Math.random:C.rng(seed), work=C.budget(2000000), single=pick([1,2],r), ids=Array([5,4,3,3,2][stage-1]).fill(0).concat(single);
  const group=(p)=>r()<p?pick([4,5,6],r):pick([7,8,9],r);
@@ -604,8 +647,9 @@ function generateExam({roundNumber,stage=roundNumber,seed}={}){
    if(!proveBasicImpossible(stage,ids,dc,tc,work)){const e=Error('basic range feasibility not proven');e.code='SEARCH_LIMIT';throw e;}
    useBasic=false;
  }
- const template=pick(useBasic?basic:matches,r)[2].map(([patternId,terms,operators])=>C.evaluate({patternId,terms,operators},stage,{basic:useBasic}));
+ let template=pick(useBasic?basic:matches,r)[2].map(([patternId,terms,operators])=>C.evaluate({patternId,terms,operators},stage,{basic:useBasic}));
  if(template.some(q=>!q))throw Error('invalid exam witness');
+ template=drawExamSigns(template,stage,useBasic,r,work,diagnostic);
  const f=template.reduce((n,q)=>n+q.TK.length,0),freq=C.frequency(stage,{basic:useBasic,totals:[template.reduce((n,q)=>n+q.terms.length,0)-f,f,f]});
  const used=new Set(template.map(q=>q.identity));template.forEach(q=>freq.add(q));
  const qs=template.slice();for(const i of C.shuffle([0,1,2,3,4,5],String(r()))){const old=qs[i];used.delete(old.identity);freq.remove(old);let best=old,score=null;const [mi,mn,md]=C.limits(stage,useBasic);
@@ -654,11 +698,11 @@ function judge(q,input,state={},exam=false){const s=norm(input),need=!exam&&q.le
  if(need&&!done)return result('pending','common',{message:'先に通分した式を書こう。'});
  const canonical=ad===1n?String(an):`${an<0n?'-':''}(${an<0n?-an:an})/(${ad})`;
  if(s===canonical||s===q.answer||s===(ad===1n?String(an):`${an}/${ad}`))return result('correct','final');
- if(a[0].fraction&&d>1n&&n===0n&&an===0n&&done&&d<=BigInt(state.denominator??q.lcm)&&(!state.reductionDenominator||d<BigInt(state.reductionDenominator))){
+ if(a[0].fraction&&d>1n&&n===0n&&an===0n&&done&&d<=BigInt(state.denominator??q.lcm)&&BigInt(state.reductionDenominator??state.denominator??q.lcm)%d===0n&&(!state.reductionDenominator||d<BigInt(state.reductionDenominator))){
  const numerator=!state.computedNumerator&&d===BigInt(state.denominator??q.lcm);
  return result('step',numerator?'numerator':'reduction',{state:{...state,computedNumerator:true,reductionDenominator:String(d)}});
  }
- if(a[0].fraction&&d>1n&&n!==0n&&d%ad===0n&&d<=BigInt(state.denominator??q.lcm)&&(!state.reductionDenominator||d<BigInt(state.reductionDenominator))&&d!==ad){
+ if(a[0].fraction&&d>1n&&n!==0n&&d%ad===0n&&d<=BigInt(state.denominator??q.lcm)&&BigInt(state.reductionDenominator??state.denominator??q.lcm)%d===0n&&(!state.reductionDenominator||d<BigInt(state.reductionDenominator))&&d!==ad){
  const numerator=!state.computedNumerator&&d===BigInt(state.denominator??q.lcm);
  return result('step',numerator?'numerator':'reduction',{state:{...state,computedNumerator:true,reductionDenominator:String(d)}});
  }
@@ -678,7 +722,7 @@ function classifyWrong(q,input,state={}){
    if(!state.signDone&&q.terms.some((t,i)=>t[0]<0||i>0&&q.operators[i-1]===-1))return 'sign';
    return need?'common':null;
  }
- if(a.length===1&&a[0].fraction&&a[0].d===BigInt(state.denominator??q.lcm)&&q.answerPair[1]!==Number(a[0].d)&&q.answerPair[0]!==0)return 'numerator';
+ if(a.length===1&&a[0].fraction&&a[0].d===BigInt(state.denominator??q.lcm)&&q.answerPair[1]!==Number(a[0].d))return 'numerator';
  return 'final';
 }
 function hint(q,stage){return stage==='common'?'すべての項の分母をそろえよう。':stage==='sign'?'減法を加法になおそう。':'分母はそのままで分子を計算し、約分しよう。';}
