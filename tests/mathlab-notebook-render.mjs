@@ -44,11 +44,11 @@ async function measure(p,selector,label,expected){
   const box=e=>{const b=e.getBoundingClientRect();return {x:b.x,y:b.y,top:b.top,bottom:b.bottom,left:b.left,right:b.right,width:b.width,height:b.height};};
   const v=root.closest('.notebook'),style=getComputedStyle(v);
   const stage=document.getElementById('stage'),scale=stage.getBoundingClientRect().width/stage.offsetWidth;
-  return {scale,viewport:box(v),scroll:{top:v.scrollTop,height:v.scrollHeight,client:v.clientHeight},background:style.backgroundImage,rows:[...root.querySelectorAll(selector)].map(r=>{const css=getComputedStyle(r);return {row:box(r),math:[...r.querySelectorAll('mjx-container')].map(box),mathExtent:[...r.querySelectorAll('mjx-container,mjx-container *')].map(box).filter(m=>m.width>0&&m.height>0),minHeight:parseFloat(css.minHeight),fraction:r.classList.contains('fraction-row')||!!r.querySelector('mjx-mfrac'),color:css.color,correct:r.classList.contains('is-correct'),incorrect:r.classList.contains('is-incorrect'),text:r.innerText};})};
+  return {scale,viewport:box(v),scroll:{top:v.scrollTop,height:v.scrollHeight,client:v.clientHeight},background:style.backgroundImage,rows:[...root.querySelectorAll(selector)].map(r=>{const css=getComputedStyle(r);return {row:box(r),math:[...r.querySelectorAll('mjx-container')].map(box),mathExtent:[...r.querySelectorAll('mjx-container,mjx-container *')].map(box).filter(m=>m.width>0&&m.height>0),minHeight:parseFloat(css.minHeight),renderingFonts:[...r.querySelectorAll('mjx-container')].map(m=>({font:parseFloat(getComputedStyle(m).fontSize),transform:m.style.transform,fractions:[...m.querySelectorAll('mjx-mfrac')].filter(f=>!f.parentElement?.closest('mjx-mfrac')).map(f=>({font:parseFloat(getComputedStyle(f).fontSize),style:f.style.fontSize})),ordinary:[...m.querySelectorAll('mjx-c')].filter(g=>!g.closest('mjx-mfrac')&&!g.closest('mjx-stretchy-v')&&!g.closest('mjx-mo')?.querySelector('mjx-stretchy-v')).map(g=>({font:parseFloat(getComputedStyle(g).fontSize),className:g.className}))})),fraction:r.classList.contains('fraction-row')||!!r.querySelector('mjx-mfrac'),color:css.color,correct:r.classList.contains('is-correct'),incorrect:r.classList.contains('is-incorrect'),text:r.innerText};})};
  },selector);
  evidence.push({label,...x});assert.equal(x.rows.length,expected.length);assert.match(x.background,/repeating-linear-gradient/);assert.match(x.background,/27px/);
  for(let i=0;i<x.rows.length;i++){
-  const r=x.rows[i],e=expected[i],min=e.fraction?54:27;assert.equal(r.fraction,e.fraction,JSON.stringify(r));assert.ok(r.minHeight>=min-0.5,JSON.stringify(r));const cssHeight=r.row.height/x.scale;assert.ok(cssHeight>=min-0.5,JSON.stringify(r));assert.ok(Math.abs(cssHeight/27-Math.round(cssHeight/27))<0.1,JSON.stringify(r));if(!e.fraction&&r.mathExtent.every(m=>m.height/x.scale<=21))assert.ok(Math.abs(cssHeight-27)<=1,JSON.stringify(r));assert.ok(Math.abs(cssHeight-min)<=0.5,JSON.stringify({expectedCSSHeight:min,actualCSSHeight:cssHeight,row:r}));
+  const r=x.rows[i],e=expected[i],min=e.fraction?54:27;assert.equal(r.fraction,e.fraction,JSON.stringify(r));assert.ok(r.minHeight>=min-0.5,JSON.stringify(r));const cssHeight=r.row.height/x.scale;assert.ok(cssHeight>=min-0.5,JSON.stringify(r));assert.ok(Math.abs(cssHeight/27-Math.round(cssHeight/27))<0.1,JSON.stringify(r));if(!e.fraction&&r.mathExtent.every(m=>m.height/x.scale<=21))assert.ok(Math.abs(cssHeight-27)<=1,JSON.stringify(r));assert.ok(Math.abs(cssHeight-min)<=0.5,JSON.stringify({expectedCSSHeight:min,actualCSSHeight:cssHeight,row:r}));const base=selector==='.note-row'?20:18;for(const m of r.renderingFonts){assert.equal(m.font,base,JSON.stringify(m));for(const g of m.ordinary)assert.ok(Math.abs(g.font-base)<.1,JSON.stringify(g));for(const f of m.fractions)assert.ok(f.font<=base+.1&&f.font>0,JSON.stringify(f));}
   if(e.correct!==undefined){assert.equal(r.correct,e.correct);assert.equal(r.incorrect,!e.correct);assert.equal(r.color,e.correct?'rgb(34, 34, 34)':'rgb(220, 38, 38)');}
   if(e.text)assert.ok(r.text.includes(e.text),JSON.stringify(r));
   if(e.count!==undefined)assert.equal(r.math.length,e.count);
@@ -122,4 +122,17 @@ try{
   assert.equal(await p.locator('.review-answer-status').filter({hasText:'不正解'}).count(),1);
   await click(L(p,'stepControlButton'));await rendered(p,'.review-answer-item',1,0);await measure(p,'.review-answer-item','live exam unanswered',[{fraction:false,count:0,text:'本人の解答：未解答'}]);
  });
-}finally{await browser.close();fs.writeFileSync(path.join(out,'notebook-render-results.json'),JSON.stringify({engine,device,sourceHashes,results,evidence},null,2));console.log('TOTAL',results.filter(x=>x.status==='PASS').length,'/',results.length);if(results.length!==5||results.some(x=>x.status!=='PASS'))process.exitCode=1;}
+ await run('N06-fixed-rows-selective-nested-fraction-fit',async p=>{
+  // Long nested fraction uses the actual notebook parser and renderer.
+  // Ordinary whole-number glyphs must retain their baseline font while
+  // only the fraction becomes smaller to fit exactly two ruled lines.
+  const nested='7+((7)/(5))/((5)/(7))';
+  await p.evaluate(s=>window.__notebookProbe.exerciseFixture(s),[nested,'7+5',nested]);await rendered(p,'.note-row',3,6);
+  let m=await measure(p,'.note-row','nested fraction selective fit',[{fraction:true,correct:true,count:2},{fraction:false,correct:true,count:2},{fraction:true,correct:false,count:2}]);
+  assert(m.rows[0].renderingFonts.some(x=>x.fractions.some(f=>f.font<20-.1)),JSON.stringify(m.rows[0].renderingFonts));
+  const answers=[{value:nested,isCorrect:true},{value:'7+5',isCorrect:false},{value:nested,isCorrect:true}];
+  await p.evaluate(a=>window.__notebookProbe.reviewFixture(a),answers);await rendered(p,'.review-answer-item',3,3);
+  m=await measure(p,'.review-answer-item','nested fraction review selective fit',[{fraction:true,correct:true,count:1},{fraction:false,correct:false,count:1},{fraction:true,correct:true,count:1}]);
+  assert(m.rows[0].renderingFonts.some(x=>x.fractions.some(f=>f.font<18-.1)),JSON.stringify(m.rows[0].renderingFonts));
+ });
+}finally{await browser.close();fs.writeFileSync(path.join(out,'notebook-render-results.json'),JSON.stringify({engine,device,sourceHashes,results,evidence},null,2));console.log('TOTAL',results.filter(x=>x.status==='PASS').length,'/',results.length);if(results.length!==6||results.some(x=>x.status!=='PASS'))process.exitCode=1;}

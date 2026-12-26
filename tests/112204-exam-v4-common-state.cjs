@@ -60,4 +60,40 @@ test('E05','6問ノーミスクリア・履歴6・平均6・演習保持',()=>{s
 test('E06','LP5回・全体時間切れは各1回記録',()=>{setup('life');for(let i=0;i<5;i++)a.judge('999999');assert.equal(a.load().exam.history.result,'mistakeLimit');assert.equal(a.load().exam.history.incorrectCount,5);assert.equal(a.load().exam.history.questionIdentities.length,6);setup('total');a.advance(300000);assert.equal(a.load().exam.history.result,'timeUp');assert.equal(a.load().exam.history.questionIdentities.length,6);});
 test('E07','中断・生成失敗で旧結果保護、設定値で開始前復帰',()=>{setup('old');a.advance(300000);const old=C(a.load().exam);assert.equal(a.startExam(),true);a.abort();assert.deepEqual(C(a.load().exam.history),old.history);assert.equal(a.load().exam.lastUpdated,old.lastUpdated);assert.equal(a.load().exam.summary.examCount,old.summary.examCount);const before=a.raw();a.forceFailure();assert.equal(a.startExam(),false);assert.equal(a.raw(),before);assert.equal(a.exam().active,false);assert.match(a.failure(),/injected shortage/);assert.deepEqual(C(a.labels()),{question:'第 - 問／全 6 問',row:'45.0',total:'5:00'});});
 test('E08','既存112101は10問30秒、正答しても累積TPを維持',()=>{const w={window:{},Math,crypto:require('node:crypto').webcrypto};vm.runInNewContext(fs.readFileSync(path.join(dir,'mathlab/112101_mathlab.js'),'utf8'),w);a.reset('legacy');a.setAdapter(w.window.MathLabMaterial);assert.deepEqual(C(a.settings()),{questionCount:10,totalTimeSeconds:300,rowTimeSeconds:30,rowTimeoutLimit:2,rowTimeoutMode:'cumulative'});assert.equal(a.startExam(),true);assert.equal(a.exam().questions.questionOrder.length,10);a.advance(30000);a.judge(String(a.state().materialQuestion.answer));assert.equal(a.exam().index,1);assert.deepEqual(C(a.points()),['LP 残り5','TP 残り1']);a.advance(30000);assert.equal(a.load().exam.history.result,'rowTimeoutLimit');assert.equal(a.load().exam.history.rowTimeoutCount,2);assert.equal(a.load().exam.history.questionIdentities.length,10);});
+// Execute actual examFinish via the real shared judge with exact mock clock
+// values.  Each branch below independently checks the phase record and the
+// display-facing new-record flag, without relying on rounded wall time.
+const completedRecord=n=>({roundNumber:n,noMissClearCount:100,clearCount:0,completedAt:'2026-12-26T00:00:00.000Z'});
+function phaseSetup(phase,summary){
+ a.restoreAdapter();a.reset('record-'+phase);assert(a.stage(phase==='late'?3:1));
+ const d=a.load();if(phase==='late')d.round.roundRecords=[completedRecord(1),completedRecord(2)];Object.assign(d.exam.summary,summary);a.save(d);
+ assert(a.startExam());assert.equal(a.exam().examPhase,phase);
+}
+function actualClearAt(ms){a.advance(ms);const n=a.exam().questions.questionOrder.length;for(let i=0;i<n;i++)a.judge(String(a.state().materialQuestion.answer));assert.equal(a.load().exam.history.result,'clear');return {summary:a.load().exam.summary,stats:a.dialog().stats};}
+for(const phase of ['early','late'])for(const [tag,prior,elapsed,wanted,newStreak] of [
+ ['first',null,12345,true,true],
+ ['update',12400,12399,true,false],
+ ['same-displayed-tenth',12399,12301,false,false],
+ ['not-update',12300,12400,false,false],
+])test('NR-'+phase+'-'+tag,'phase best + common streak NEW RECORD exact tenth',()=>{
+ const field=phase==='late'?'bestTimeLate':'bestTimeEarly',other=phase==='late'?'bestTimeEarly':'bestTimeLate';
+ phaseSetup(phase,{bestTime:1,[field]:prior,[other]:1,consecutiveCorrectRecord:newStreak?0:1000});
+ const {summary,stats}=actualClearAt(elapsed);assert.equal(stats.elapsedTime,elapsed);assert.equal(stats.newBestTime,wanted);assert.equal(stats.newStreak,newStreak);
+ assert.equal(summary[field],prior==null?elapsed:Math.min(prior,elapsed));assert.equal(summary[other],1);assert.equal(summary.bestTime,1);
+ assert.equal(summary.consecutiveCorrectRecord,newStreak?6:1000);
+});
+test('NR-timeout','uncleared result cannot tag best time; common streak can still be new',()=>{
+ phaseSetup('late',{bestTime:1,bestTimeEarly:1,bestTimeLate:null,consecutiveCorrectRecord:0});a.advance(1000);a.judge(String(a.state().materialQuestion.answer));a.advance(300000);
+ const h=a.load().exam.history,stats=a.dialog().stats;assert.equal(h.result,'timeUp');assert.equal(stats.newBestTime,false);assert.equal(stats.newStreak,true);assert.equal(a.load().exam.summary.bestTimeLate,null);
+});
+test('NR-abort','abort cannot create new record or modify completed history',()=>{
+ phaseSetup('early',{bestTime:1,bestTimeEarly:1234,bestTimeLate:5678,consecutiveCorrectRecord:3});const before=C(a.load().exam);a.abort();const after=C(a.load().exam);assert.equal(after.summary.bestTimeEarly,before.summary.bestTimeEarly);assert.equal(after.summary.bestTimeLate,before.summary.bestTimeLate);assert.equal(after.summary.consecutiveCorrectRecord,before.summary.consecutiveCorrectRecord);assert.deepEqual(after.history,before.history);assert.equal(after.summary.examCount,before.summary.examCount);
+});
+for(const id of ['112101','112102','112103','112201','112202','112203'])test('NR-other-'+id,'other existing material single best time exact tenth and no extra phase fields',()=>{
+ const w={window:{},Math,crypto:require('node:crypto').webcrypto};vm.runInNewContext(fs.readFileSync(path.join(dir,'mathlab/'+id+'_mathlab.js'),'utf8'),w);
+ for(const [old,elapsed,wanted] of [[null,12345,true],[12400,12399,true],[12399,12301,false],[12300,12400,false]]){
+  a.reset('nr-'+id+'-'+elapsed);a.setAdapter(w.window.MathLabMaterial);const d=a.load();Object.assign(d.exam.summary,{bestTime:old,consecutiveCorrectRecord:1000});a.save(d);assert(a.startExam());assert.equal(a.exam().examPhase,null);
+  const {summary,stats}=actualClearAt(elapsed);assert.equal(stats.newBestTime,wanted);assert.equal(stats.newStreak,false);assert.equal(summary.bestTime,old==null?elapsed:Math.min(old,elapsed));assert.equal(Object.hasOwn(summary,'bestTimeEarly'),false);assert.equal(Object.hasOwn(summary,'bestTimeLate'),false);
+ }
+});
 const out=process.env.MATHLAB_ARTIFACT_DIR||path.join(dir,'report');fs.mkdirSync(out,{recursive:true});fs.writeFileSync(path.join(out,'exam-v4-common-state.json'),JSON.stringify({scope:'Actual common HTML functions extracted; generated real questions; mock UI/clock/storage. Not real browser.',passed:records.filter(r=>r.pass).length,total:records.length,records},null,2));console.log('EXAM V4 COMMON STATE',records.filter(r=>r.pass).length,'/',records.length);if(records.some(r=>!r.pass))process.exitCode=1;

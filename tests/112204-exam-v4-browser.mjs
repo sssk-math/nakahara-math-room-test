@@ -52,6 +52,13 @@ async function fixture(p,stage,stars,records=[],{badges,summary,completedAt,miss
  if(reload){await p.reload();await p.waitForFunction(()=>!!window.__integrationProbe&&!document.getElementById('stage').inert,{},{timeout:90000});}
 }
 async function noPhaseUI(p){const text=await p.locator('body').innerText();assert.doesNotMatch(text,/前期|後期|\bearly\b|\blate\b/i);}
+async function checkNewRecord(p,label,expected){
+ const row=p.locator('#examResultDialog').getByText(label,{exact:true}).locator('..');
+ const badge=row.getByText('👑NEW RECORD！',{exact:true});assert.equal(await badge.count(),expected?1:0);
+ if(expected){const css=await badge.evaluate(e=>({color:getComputedStyle(e).color,weight:getComputedStyle(e).fontWeight}));assert.equal(css.color,'rgb(220, 38, 38)');assert.equal(css.weight,'700');}
+}
+const checkBothRecords=async(p,time,streak)=>{await checkNewRecord(p,'クリアタイム',time);await checkNewRecord(p,'連続正解数（累積）',streak);};
+
 async function checkExam(p,phase,{entry=true}={}){
  if(entry)await examStart(p);else await judge(p);
  await p.waitForFunction(()=>window.__integrationProbe().exam);
@@ -87,17 +94,17 @@ try{
   await fixture(p,2,99,[complete(1)],{summary:{bestTime:1234}});await p.clock.install();let s=await checkExam(p,'early');
   // Simulate a different tab finishing the last practice problem while exam is active.
   await fixture(p,2,100,[complete(1),complete(2,99)],{completedAt:date,reload:false});assert.equal((await snap(p)).computedPhase,'late');assert.equal((await snap(p)).examPhase,'early');
-  let d=await finishClear(p,s,2000);const early=d.exam.summary.bestTimeEarly;assert.ok(early>=12000);assert.equal(d.exam.summary.bestTimeLate,null);assert.equal(d.exam.summary.bestTime,1234);assert.equal(d.exam.summary.examCount,1);assert.equal(d.exam.summary.clearCount,1);
+  let d=await finishClear(p,s,2000);await checkBothRecords(p,true,true);const early=d.exam.summary.bestTimeEarly;assert.ok(early>=12000);assert.equal(d.exam.summary.bestTimeLate,null);assert.equal(d.exam.summary.bestTime,1234);assert.equal(d.exam.summary.examCount,1);assert.equal(d.exam.summary.clearCount,1);
   // Previous record reviewed even after phase switched, no mutation.
-  await p.getByRole('button',{name:'結果を見る',exact:true}).click();await textContains(p,'#practiceScreen .question-label','第 1 問');for(let i=2;i<=6;i++)await click(p,'stepControlButton');assert.ok(await L(p,'stepControlButton').isDisabled());assert.deepEqual((await read(p)).exam,d.exam);await click(p,'backControlButton');await L(p,'examResultDialog').waitFor();
+  await p.getByRole('button',{name:'結果を見る',exact:true}).click();await textContains(p,'#practiceScreen .question-label','第 1 問');for(let i=2;i<=6;i++)await click(p,'stepControlButton');assert.ok(await L(p,'stepControlButton').isDisabled());assert.deepEqual((await read(p)).exam,d.exam);await click(p,'backControlButton');await L(p,'examResultDialog').waitFor();await checkBothRecords(p,true,true);
   await p.getByRole('button',{name:'再挑戦する',exact:true}).click();assert.equal((await snap(p)).exam,false);s=await checkExam(p,'late',{entry:false});
   const call=await p.evaluate(()=>window.__examCalls.at(-1));assert.deepEqual(call.previousQuestionIds,d.exam.history.questionIdentities);assert.equal(call.previousExam.examPhase,'early');assert.equal(s.examIds.filter(id=>d.exam.history.questionIdentities.includes(id)).length,0);
-  d=await finishClear(p,s,4000);assert.equal(d.exam.summary.bestTimeEarly,early);assert.ok(d.exam.summary.bestTimeLate>=24000);assert.equal(d.exam.summary.bestTime,1234);assert.equal(d.exam.summary.examCount,2);assert.equal(d.exam.summary.clearCount,2);assert.equal(d.exam.summary.noMistakeClearCount,2);assert.equal(d.exam.summary.averageCorrectCount,6);assert.equal(d.exam.summary.currentConsecutiveCorrectCount,12);
+  d=await finishClear(p,s,4000);await checkBothRecords(p,true,true);assert.equal(d.exam.summary.bestTimeEarly,early);assert.ok(d.exam.summary.bestTimeLate>=24000);assert.equal(d.exam.summary.bestTime,1234);assert.equal(d.exam.summary.examCount,2);assert.equal(d.exam.summary.clearCount,2);assert.equal(d.exam.summary.noMistakeClearCount,2);assert.equal(d.exam.summary.averageCorrectCount,6);assert.equal(d.exam.summary.currentConsecutiveCorrectCount,12);
   await p.getByRole('button',{name:'終了する',exact:true}).click();await menu(p,'学習記録');await L(p,'recordScreen').waitFor();assert.equal(await L(p,'recordBestTime').innerText(),fmt(d.exam.summary.bestTimeLate));await noPhaseUI(p);await p.screenshot({path:path.join(OUT,'late-record.png')});
  });
  await run('V06','legacy history used without fabricated phase; early best absent, abort/failure no result/date/count change',async p=>{
   await fixture(p,1,0,[],{summary:{bestTime:45000}});await menu(p,'学習記録');assert.equal(await L(p,'recordBestTime').innerText(),'—');await p.reload();await p.waitForFunction(()=>!!window.__integrationProbe);
-  await p.clock.install();let s=await checkExam(p,'early');await p.clock.fastForward(301000);let d=await examResult(p,'timeUp',s.examIds);assert.equal(d.exam.summary.bestTimeEarly,null);assert.equal(d.exam.summary.bestTimeLate,null);
+  await p.clock.install();let s=await checkExam(p,'early');await p.clock.fastForward(301000);let d=await examResult(p,'timeUp',s.examIds);await checkBothRecords(p,false,false);assert.equal(d.exam.summary.bestTimeEarly,null);assert.equal(d.exam.summary.bestTimeLate,null);
   await p.getByRole('button',{name:'終了する',exact:true}).click();
   // Simulate pre-v4 history: retain the real result and all six ids; only phase absent.
   await p.evaluate(k=>{const data=JSON.parse(localStorage.getItem(k));delete data.exam.history.examPhase;localStorage.setItem(k,JSON.stringify(data));},K);d=await read(p);
@@ -125,4 +132,14 @@ try{
   await menu(p,'学習記録');assert.equal(await L(p,'recordBestTime').innerText(),'1:01.0');await noPhaseUI(p);
   const d=await read(p);assert.equal(d.exam.summary.bestTime,999);assert.equal(d.exam.summary.bestTimeEarly,59999);assert.equal(d.exam.summary.bestTimeLate,61099);
  });
-}finally{await browser.close();fs.writeFileSync(path.join(OUT,'exam-v4-browser-results.json'),JSON.stringify({engine:ENGINE,device:DEVICE,sourceHashes,results,evidence},null,2));console.log('TOTAL',results.filter(r=>r.status==='PASS').length,'/',results.length);if(results.length!==13||results.some(r=>r.status!=='PASS'))process.exitCode=1;}
+ for(const phase of ['early','late'])await run('V12-'+phase,'phase NEW RECORD update and non-update; legacy/other phase and common streak untouched',async p=>{
+  const late=phase==='late',field=late?'bestTimeLate':'bestTimeEarly',other=late?'bestTimeEarly':'bestTimeLate',stage=late?3:1,records=late?[complete(1),complete(2)]:[];
+  await fixture(p,stage,0,records,{summary:{bestTime:1,[field]:120000,[other]:1,consecutiveCorrectRecord:1000}});
+  await p.clock.install();let s=await checkExam(p,phase),d=await finishClear(p,s,2000);await checkBothRecords(p,true,false);
+  assert(d.exam.summary[field]<120000);assert.equal(d.exam.summary[other],1);assert.equal(d.exam.summary.bestTime,1);assert.equal(d.exam.summary.consecutiveCorrectRecord,1000);
+  await p.getByRole('button',{name:'終了する',exact:true}).click();
+  await fixture(p,stage,0,records,{summary:{bestTime:1,[field]:1,[other]:1,consecutiveCorrectRecord:1000}});
+  s=await checkExam(p,phase);d=await finishClear(p,s,2000);await checkBothRecords(p,false,false);
+  assert.equal(d.exam.summary[field],1);assert.equal(d.exam.summary[other],1);assert.equal(d.exam.summary.bestTime,1);assert.equal(d.exam.summary.consecutiveCorrectRecord,1000);
+ });
+}finally{await browser.close();fs.writeFileSync(path.join(OUT,'exam-v4-browser-results.json'),JSON.stringify({engine:ENGINE,device:DEVICE,sourceHashes,results,evidence},null,2));console.log('TOTAL',results.filter(r=>r.status==='PASS').length,'/',results.length);if(results.length!==15||results.some(r=>r.status!=='PASS'))process.exitCode=1;}

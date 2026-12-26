@@ -1,4 +1,4 @@
-name: MathLAB 112204 exam v4 integration ver.5.93
+name: MathLAB 112204 exam v4 integration ver.5.94
 on:
   push:
     branches: [verify/112204-exam-v4-integration]
@@ -19,7 +19,7 @@ jobs:
         with: {node-version: '24'}
       - name: Verify exact target and prepare comparison source
         run: |
-          git diff --exit-code f74b0de409b23cdf3a380265b0769264f1f7e133 HEAD -- mathlab/ ":(exclude)mathlab/mathlab.html" ":(exclude)mathlab/112204_mathlab.js"
+          git diff --exit-code 318449d23a9960e441cab2d9074a01dd91da807a HEAD -- mathlab/ ":(exclude)mathlab/mathlab.html" ":(exclude)mathlab/112204_mathlab.js"
           mkdir -p report
           git show c5d3787314da01eed0f43e2a70aac9b1b5ed949e:mathlab/112204_mathlab.js > "$RUNNER_TEMP/old-112204.js"
           find mathlab -type f -print0 | sort -z | xargs -0 sha256sum > report/product-sha256.txt
@@ -131,7 +131,7 @@ jobs:
         run: |
           mkdir -p report
           set -o pipefail
-          git show f74b0de409b23cdf3a380265b0769264f1f7e133:mathlab/112204_mathlab.js > "$RUNNER_TEMP/main-112204.js"
+          git show 318449d23a9960e441cab2d9074a01dd91da807a:mathlab/112204_mathlab.js > "$RUNNER_TEMP/main-112204.js"
           MATHLAB_OLD_SOURCE="$RUNNER_TEMP/main-112204.js" node tests/112204-exam-v4-independent.cjs 2>&1 | tee report/generation.log
       - uses: actions/upload-artifact@v4
         if: always()
@@ -153,7 +153,7 @@ jobs:
         run: |
           mkdir -p report
           set -o pipefail
-          git show f74b0de409b23cdf3a380265b0769264f1f7e133:mathlab/112204_mathlab.js > "$RUNNER_TEMP/main-112204.js"
+          git show 318449d23a9960e441cab2d9074a01dd91da807a:mathlab/112204_mathlab.js > "$RUNNER_TEMP/main-112204.js"
           MATHLAB_OLD_SOURCE="$RUNNER_TEMP/main-112204.js" node tests/112204-exam-v4-independent.cjs 2>&1 | tee report/exercise500.log
       - uses: actions/upload-artifact@v4
         if: always()
@@ -208,7 +208,7 @@ jobs:
         run: |
           mkdir -p report
           set -o pipefail
-          git diff --exit-code f74b0de409b23cdf3a380265b0769264f1f7e133 HEAD -- mathlab/ ":(exclude)mathlab/mathlab.html" ":(exclude)mathlab/112204_mathlab.js"
+          git diff --exit-code 318449d23a9960e441cab2d9074a01dd91da807a HEAD -- mathlab/ ":(exclude)mathlab/mathlab.html" ":(exclude)mathlab/112204_mathlab.js"
           git show c5d3787314da01eed0f43e2a70aac9b1b5ed949e:mathlab/112204_mathlab.js > "$RUNNER_TEMP/old-112204.js"
           find mathlab -type f -print0 | sort -z | xargs -0 sha256sum > report/product-sha256.txt
       - name: Run actual material and compare with baseline
@@ -284,18 +284,18 @@ jobs:
         run: |
           mkdir -p report
           set -o pipefail
-          git diff --exit-code f74b0de409b23cdf3a380265b0769264f1f7e133 HEAD -- mathlab/ ":(exclude)mathlab/mathlab.html" ":(exclude)mathlab/112204_mathlab.js"
-          git merge-base --is-ancestor f74b0de409b23cdf3a380265b0769264f1f7e133 HEAD
+          git diff --exit-code 318449d23a9960e441cab2d9074a01dd91da807a HEAD -- mathlab/ ":(exclude)mathlab/mathlab.html" ":(exclude)mathlab/112204_mathlab.js"
+          git merge-base --is-ancestor 318449d23a9960e441cab2d9074a01dd91da807a HEAD
           test "$(git hash-object mathlab/images/badges/learning.png)" = c9efdecb0031966cc7d3ca8abdd46352a9553423
           test "$(git hash-object mathlab/images/badges/mastery.png)" = aff30d6afebf246849330c7f4ac21c1d2b141052
           test "$(git hash-object mathlab/images/badges/proficiency.png)" = 1aa773d2ed5630f798b7dfd96a0cff22e22db6ce
-          git diff --name-status f74b0de409b23cdf3a380265b0769264f1f7e133 HEAD -- mathlab/ | tee report/product-diff.txt
+          git diff --name-status 318449d23a9960e441cab2d9074a01dd91da807a HEAD -- mathlab/ | tee report/product-diff.txt
           git ls-tree -r HEAD mathlab/ | tee report/product-blobs.txt
           find mathlab -type f -print0 | sort -z | xargs -0 sha256sum | tee report/product-sha256.txt
           test "$(git hash-object mathlab/112204_mathlab.js)" = eddd2ca4d0ac4e6c9c22e35e27551e194b8800ad
-          test "$(git hash-object mathlab/mathlab.html)" = f5c7b6b2c52ca35264f3782c8c389bf68fcfd401
-          test "$(git diff --name-only f74b0de409b23cdf3a380265b0769264f1f7e133 HEAD -- mathlab/ | sort | tr '\n' ' ')" = "mathlab/112204_mathlab.js mathlab/mathlab.html "
-          git diff --exit-code f74b0de409b23cdf3a380265b0769264f1f7e133 HEAD -- mathlab/mathlab_access.js mathlab/mathlab_badges.js mathlab/index.html 'mathlab/*_mathlab.js' mathlab/images ":(exclude)mathlab/112204_mathlab.js"
+          test "$(git hash-object mathlab/mathlab.html)" = 0a17062701573181964fc7939fd83c8be81f8f6f
+          test "$(git diff --name-only 318449d23a9960e441cab2d9074a01dd91da807a HEAD -- mathlab/ | sort | tr '\n' ' ')" = "mathlab/112204_mathlab.js mathlab/mathlab.html "
+          git diff --exit-code 318449d23a9960e441cab2d9074a01dd91da807a HEAD -- mathlab/mathlab_access.js mathlab/mathlab_badges.js mathlab/index.html 'mathlab/*_mathlab.js' mathlab/images ":(exclude)mathlab/112204_mathlab.js"
           MATHLAB_ARTIFACT_DIR=report python3 tests/112204-exam-v4-integration-preservation.py 2>&1 | tee report/integration-preservation.log
           node --check mathlab/112204_mathlab.js
           node --check mathlab/mathlab_badges.js

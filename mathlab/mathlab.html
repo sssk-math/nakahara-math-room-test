@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja">
 <head>
-<meta name="mathlab-version" content="5.58">
+<meta name="mathlab-version" content="5.59">
 <script>
 if(!/^(?:[1-3][1-5](?:0[1-9]|[12][0-9]|3[0-5])|6113|9999)$/.test(localStorage.getItem('mathlab_number')||'')){document.documentElement.style.visibility='hidden';location.replace('./index.html');}
 </script>
@@ -2321,11 +2321,67 @@ function appendNotebookReviewRow(entry){
   const status=document.createElement('span');status.className='review-answer-status';status.textContent=entry.isCorrect?'正解':'不正解';
   row.append(number,expression,status);return row;
 }
+// Keep the ruled notebook's fixed 27/54 CSS-pixel row heights.  The
+// displayed MathJax extent, rather than an inline text line box, determines
+// if a fraction needs to be reduced and how the formula is centered.
+const notebookPartBaseSize=new WeakMap();
+function notebookMathExtent(output){
+  const rects=[output,...output.querySelectorAll('*')].map(e=>e.getBoundingClientRect()).filter(r=>r.width>0&&r.height>0);
+  if(!rects.length)return null;
+  const top=Math.min(...rects.map(r=>r.top)),bottom=Math.max(...rects.map(r=>r.bottom));
+  return {top,bottom,height:bottom-top};
+}
+function fitNotebookMath(row,output,rowBox,scale){
+  // Match the notebook/review font baseline, without MathJax's surrounding
+  // font compensation increasing an otherwise ordinary one-line formula.
+  const base=row.classList.contains('review-answer-item')?18:20;
+  output.style.fontSize=base+'px';
+  output.style.transform='';
+  const fractions=Array.from(output.querySelectorAll('mjx-mfrac')).filter(f=>!f.parentElement?.closest('mjx-mfrac'));
+  const delimiters=Array.from(output.querySelectorAll('mjx-mo')).filter(e=>e.querySelector('mjx-stretchy-v')&&!e.closest('mjx-mfrac'));
+  const parts=[...fractions,...delimiters];
+  for(const part of parts){
+    if(!notebookPartBaseSize.has(part))notebookPartBaseSize.set(part,part.style.fontSize);
+    part.style.fontSize=notebookPartBaseSize.get(part);
+  }
+  let extent=notebookMathExtent(output);
+  if(!extent)return;
+  const available=Math.max(0,rowBox.height-2*scale);
+  if(row.classList.contains('fraction-row')&&fractions.length&&available>0&&extent.height>available){
+    // Reduce only top-level fractions and their stretchy delimiters.  Whole
+    // numbers and ordinary operators retain the same baseline em.
+    const apply=ratio=>{
+      for(const part of parts)part.style.fontSize=(ratio*100)+'%';
+      return notebookMathExtent(output);
+    };
+    // Find a fitting lower bound, then choose the largest fitting ratio.
+    // Positive ratios preserve even unusually tall nested user-entered
+    // fractions; a fixed row is never expanded or its text clipped.
+    let hi=1,lo=Math.max(1/64,Math.min(.95,available/extent.height));
+    let fitted=apply(lo);
+    while(fitted&&fitted.height>available&&lo>1/64){lo=Math.max(1/64,lo*.8);fitted=apply(lo);}
+    if(fitted&&fitted.height<=available){
+      for(let i=0;i<7;i++){
+        const mid=(lo+hi)/2,trial=apply(mid);
+        if(trial&&trial.height<=available)lo=mid;else hi=mid;
+      }
+    }
+    extent=apply(lo)||extent;
+  }
+  // Align the actual displayed union vertically while leaving the existing
+  // horizontal column alignment and recorded expression fully unchanged.
+  const shift=((rowBox.top+rowBox.bottom)-(extent.top+extent.bottom))/(2*scale);
+  if(Number.isFinite(shift)&&Math.abs(shift)>.01)output.style.transform='translateY('+shift.toFixed(3)+'px)';
+}
 function measureNotebookRows(rows){
   for(const row of rows){
     const height=(row.classList.contains('fraction-row')?54:27)+'px';
     if(row.style.height!==height)row.style.height=height;
     if(row.style.minHeight!==height)row.style.minHeight=height;
+    if(!row.isConnected||!row.offsetHeight)continue;
+    const box=row.getBoundingClientRect(),scale=box.height/row.offsetHeight;
+    if(!(scale>0))continue;
+    for(const output of row.querySelectorAll('mjx-container'))fitNotebookMath(row,output,box,scale);
   }
 }
 function renderNotebookRows(entries,{review=false,answer=null}={}){
@@ -3616,6 +3672,7 @@ function examBuildResult(resultType){
  const d=new Date(),date=d.getFullYear()+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0');
  return {examDate:date,result:resultType,questions,questionIdentities:[...examRuntime.questionIdentities],incorrectCount:examRuntime.incorrectCount,rowTimeoutCount:examRuntime.rowTimeoutCount,...(materialConfig?.materialId==='112204'&&examRuntime.examPhase?{examPhase:examRuntime.examPhase}:{})};
 }
+function examNewRecords(resultType,elapsedTime,streak,old){return {newBestTime:resultType==='clear'&&(old.bestTime==null||Math.floor(elapsedTime/100)<Math.floor(nonNegativeNumber(old.bestTime)/100)),newStreak:streak>nonNegativeNumber(old.consecutiveCorrectRecord)};}
 function examFinish(resultType){
  if(!examRuntime.active||examRuntime.finished)return;
  examRuntime.finished=true;examRuntime.active=false;examStopTimer();$('practiceScreen').querySelector('.question-label').textContent='検定終了';
@@ -3638,7 +3695,9 @@ function examFinish(resultType){
  examRuntime.lastSummary=summary;
  const mistakeCount=examRuntime.answers.reduce((total,answers)=>total+(answers||[]).filter(answer=>!answer.isCorrect).length,0);
  const noMistakeQuestionCount=examRuntime.answers.reduce((total,answers,index)=>total+(examRuntime.finalCorrect[index]&&!(answers||[]).some(answer=>!answer.isCorrect)?1:0),0);
- const saved=saveExamData(summary,result);examShowResult(result,saved,{correctCount:examRuntime.correctCount,elapsedTime,mistakeCount,noMistakeQuestionCount,consecutiveCorrectCount:streak});
+ const recordComparison=splitBestTime?{...old,bestTime:phaseBestTime(old,examRuntime.examPhase)}:old;
+ const newRecords=examNewRecords(resultType,elapsedTime,streak,recordComparison);
+ const saved=saveExamData(summary,result);examShowResult(result,saved,{correctCount:examRuntime.correctCount,elapsedTime,mistakeCount,noMistakeQuestionCount,consecutiveCorrectCount:streak,...newRecords});
 }
 function examShowResult(result,saved,stats={}){
  let dialog=$('examResultDialog');if(dialog)dialog.remove();
@@ -3654,16 +3713,16 @@ function examShowResult(result,saved,stats={}){
   ['正解数',nonNegativeNumber(stats.correctCount)+' / '+questionCount+'問'],
   ['ノーミスクリア数',nonNegativeNumber(stats.noMistakeQuestionCount)+'問'],
   ['ミス回数',nonNegativeNumber(stats.mistakeCount)+'回'],
-  ['クリアタイム',isClear?elapsedText:'未クリア'],
+  ['クリアタイム',isClear?elapsedText:'未クリア',isClear&&stats.newBestTime],
   ['1問の平均クリアタイム',isClear?averageText:'未クリア'],
-  ['連続正解数（累積）',nonNegativeNumber(stats.consecutiveCorrectCount)+'問']
+  ['連続正解数（累積）',nonNegativeNumber(stats.consecutiveCorrectCount)+'問',stats.newStreak]
  ];
  const summary=document.createElement('div');summary.style.cssText='display:grid;grid-template-columns:1fr;gap:0;margin:0 auto 18px;max-width:430px;text-align:left;';
- rows.forEach(([label,value])=>{
+ rows.forEach(([label,value,newRecord])=>{
   const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:39px;padding:5px 4px;border-bottom:1px solid #dce6ef;font-size:16px;';
   const name=document.createElement('span');name.textContent=label;name.style.cssText='font-weight:750;color:#365875;';
   const number=document.createElement('strong');number.textContent=value;number.style.cssText='font-size:19px;font-weight:850;color:#164f88;white-space:nowrap;font-variant-numeric:tabular-nums;';
-  row.append(name,number);summary.append(row);
+  if(newRecord){const group=document.createElement('span');group.style.cssText='display:inline-flex;align-items:center;justify-content:flex-end;gap:8px;white-space:nowrap;';const badge=document.createElement('span');badge.textContent='👑NEW RECORD！';badge.style.cssText='color:#dc2626;font-size:14px;font-weight:700;white-space:nowrap;';group.append(badge,number);row.append(name,group);}else row.append(name,number);summary.append(row);
  });
  const actions=document.createElement('div');actions.style.cssText='display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:18px;';
  const review=document.createElement('button');review.textContent='結果を見る';review.style.cssText='width:100%;height:52px;border:0;border-radius:12px;background:linear-gradient(135deg,#278fd0,#1767a8);color:#fff;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 4px 0 #124e7d;';review.addEventListener('click',()=>{dialog.close();dialog.remove();examShowReview(result,{type:'result',saved,stats});});
