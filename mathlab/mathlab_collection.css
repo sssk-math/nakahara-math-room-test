@@ -1,0 +1,37 @@
+/* Independent read-only collection. The three grade cards retain their existing layout. */
+#gradeView .collection-entry{grid-column:2;grid-row:2;height:58px;margin-top:14px;align-self:start;justify-content:center}
+#gradeView .collection-entry .name{font-size:19px}
+#collectionView{height:100%;min-height:0;display:grid;grid-template-rows:60px minmax(0,1fr) 48px;gap:7px}
+.collection-header{display:grid;grid-template-columns:60px 1fr 60px;align-items:center;gap:12px;padding:0 4px}
+.collection-header h2{white-space:pre-line;font-size:24px;line-height:27px;margin:0;color:#164f88;text-shadow:0 1px 2px #fff}
+.collection-grade-arrow,.collection-back{font:inherit;font-weight:800;color:#234764;background:#fff;border:2px solid #247fc4;border-radius:10px;cursor:pointer;min-height:38px}
+.collection-grade-arrow:disabled{opacity:.35;cursor:default}
+.collection-grade-arrow:focus-visible,.collection-back:focus-visible{outline:3px solid #124d86;outline-offset:-4px}
+#collectionList{min-height:0;overflow:auto;overscroll-behavior:contain;overflow-anchor:none;scrollbar-gutter:stable;touch-action:pan-y;padding:3px 3px 6px;scroll-padding:3px}
+.collection-unit{font-size:15px;font-weight:800;margin:9px 4px 5px;color:#164f88}
+.collection-row{width:100%;min-height:64px;display:grid;grid-template-columns:79px minmax(0,1fr) repeat(4,55px);align-items:center;gap:5px;padding:4px 8px;margin:0 0 5px;border:2px solid #8fb5d1;border-radius:9px;background:#fff;color:#234764;text-align:left;font:inherit;cursor:pointer;touch-action:pan-y}
+.collection-row[data-selected=true]{outline:3px solid #124d86;outline-offset:-4px}
+.collection-row[aria-expanded=true]{background:#eaf6ff;border-color:#247fc4}
+.collection-material-number{font-weight:800;text-align:center;font-size:15px}
+.collection-material-name{font-weight:750;font-size:16px;line-height:1.2;overflow-wrap:anywhere}
+.collection-summary-slot{height:50px;width:50px;display:grid;place-items:center}
+.collection-badge-image{display:block;object-fit:contain;aspect-ratio:1;width:100%;height:100%}
+.collection-detail{background:#fffdf7;border:1px solid #b9cfe3;border-radius:8px;margin:0 0 10px;padding:10px 12px;color:#214c70}
+.collection-warning{color:#a43d31;font-weight:700;font-size:13px;margin:2px 0 7px}
+.collection-series+ .collection-series{border-top:1px solid #d7e2eb;margin-top:10px;padding-top:8px}
+.collection-series-title{font-size:15px;margin:0 0 3px;font-weight:850;text-align:left;color:#164f88}
+.collection-badges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.collection-badge{min-width:0;text-align:center;font-size:12px;line-height:1.4;padding:2px 1px}
+.collection-badge-image-box{width:64px;height:64px;margin:0 auto 3px;display:grid;place-items:center}
+.collection-badge-name{font-weight:800}
+.collection-next{font-size:13px;text-align:center;font-weight:700;margin:4px 0}
+.collection-progress{height:13px;position:relative;background:#e1e8ef;border-radius:6px;margin:9px 12px 18px}
+.collection-progress-fill{position:absolute;height:100%;left:0;top:0;background:#247fc4;border-radius:6px}
+.collection-progress-mark{position:absolute;top:-2px;height:17px;width:1px;background:#476480}
+.collection-progress-mark span{position:absolute;top:17px;left:0;transform:translateX(-50%);font-size:10px;white-space:nowrap}
+.collection-progress-mark:last-child span{transform:translateX(-100%)}
+#collectionEmpty{font-size:17px;font-weight:750;text-align:center;margin:50px 0;color:#526c81}
+.collection-footer{display:flex;align-items:center;justify-content:center}
+.collection-back{width:160px;height:40px}
+
+.collection-row-warning{display:block;font-size:10px;margin:2px 0 0}.collection-columns{display:grid;grid-template-columns:79px minmax(0,1fr) repeat(4,55px);gap:5px;padding:2px 10px;text-align:center;font-size:11px;font-weight:800;color:#164f88}.collection-columns span:nth-child(2){text-align:left}

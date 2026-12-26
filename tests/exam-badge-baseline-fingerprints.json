@@ -1,0 +1,82 @@
+[
+  {
+    "id": "112101",
+    "sourceSHA256": "b4527d11bdcc3edd4bb1194cf033285ddfe2731b8cb06ad419e4f2c6390514cb",
+    "rounds": 5,
+    "exercises": 500,
+    "examSets": 20,
+    "examQuestions": 200,
+    "judgeProbes": 3500,
+    "fingerprint": "f34bfaf2aef5afabe975ba1280f0b21d8be16139b9d24a48b3b29ee9e4dfa5dc"
+  },
+  {
+    "id": "112102",
+    "sourceSHA256": "3e1b4fb15a416aceb3cddf65ef86778469e65fdc959df06068e1f8399acab0a3",
+    "rounds": 5,
+    "exercises": 500,
+    "examSets": 20,
+    "examQuestions": 200,
+    "judgeProbes": 3500,
+    "fingerprint": "dfc357da7d9707c641939488103508f489d11ae751e147e77a206317a3da6baa"
+  },
+  {
+    "id": "112103",
+    "sourceSHA256": "3d5fb5b7be3115649e9ea226e40c189f2042c34d17af9530f3f434e6b6034a3b",
+    "rounds": 5,
+    "exercises": 500,
+    "examSets": 20,
+    "examQuestions": 200,
+    "judgeProbes": 3500,
+    "fingerprint": "8097dfcb751943f24198e24ce97dd8f8eaf3fc30c43eead0a151a67471368967"
+  },
+  {
+    "id": "112104",
+    "sourceSHA256": "3fe3027e710ad26e0e7906a114824f10bd989b5b0a44faa42fa740dad10cec87",
+    "rounds": 5,
+    "exercises": 500,
+    "examSets": 20,
+    "examQuestions": 120,
+    "judgeProbes": 3100,
+    "fingerprint": "ee700fe79777901eb2badaea6d7463fce1d64f2d90014edd0485b63ccbf158d3"
+  },
+  {
+    "id": "112201",
+    "sourceSHA256": "0393eefeaa0f48014e32f27f2eec1097d48b96cc9e92624b15c803885d4857e2",
+    "rounds": 5,
+    "exercises": 500,
+    "examSets": 20,
+    "examQuestions": 200,
+    "judgeProbes": 3500,
+    "fingerprint": "b9027c2a3e02af3f917411a8c52a79bc3ad5b8f9815ff7aa6d068f262025d2aa"
+  },
+  {
+    "id": "112202",
+    "sourceSHA256": "2816fadfa31ff25efdf2daa340d65718009ebf7886f4b1201100c201acd28738",
+    "rounds": 5,
+    "exercises": 500,
+    "examSets": 20,
+    "examQuestions": 200,
+    "judgeProbes": 4349,
+    "fingerprint": "ee8bff6983a15db2ab386c4c63184a434f2475df2106d8e327573633c18d9e31"
+  },
+  {
+    "id": "112203",
+    "sourceSHA256": "ea1e0bfc74d43a33efd1000626c3c9d2d5a7fe28930a79db08173320b724ddb9",
+    "rounds": 5,
+    "exercises": 500,
+    "examSets": 20,
+    "examQuestions": 200,
+    "judgeProbes": 6146,
+    "fingerprint": "fbd7f28b6868121a1d43c45e6543df73599812bcb2da776b063f46f3f1a53a56"
+  },
+  {
+    "id": "112204",
+    "sourceSHA256": "8bc411fc7ea14dea999b97fb657d680f9f8722d22c5449cd7bd384129f62f99b",
+    "rounds": 5,
+    "exercises": 500,
+    "examSets": 20,
+    "examQuestions": 120,
+    "judgeProbes": 3720,
+    "fingerprint": "4a04738cf3eebcf08282da9a52ea1f40681c5e70bcdc4e5676b738dd551b9f1c"
+  }
+]
