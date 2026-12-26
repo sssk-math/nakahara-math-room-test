@@ -3,7 +3,7 @@ const __dirname=path.dirname(fileURLToPath(import.meta.url));
 const root=path.resolve(__dirname,'../mathlab'),html=fs.readFileSync(path.join(root,'mathlab.html'),'utf8');
 const cut=(a,b)=>{const i=html.indexOf(a),j=html.indexOf(b,i+1);assert(i>=0&&j>i,a);return html.slice(i,j)};
 const c={console};c.window=c;vm.createContext(c);
-for(const f of ['mathlab_access.js','mathlab_badges.js','112101_mathlab.js'])vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),c);
+for(const f of ['mathlab_access.js','mathlab_badges.js','mathlab_exam_badges.js','112101_mathlab.js'])vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),c);
 const scripts=[
 cut('function emptyLearningData()','/* 先生用'),
 cut('function isUsableMaterialRound(','function ensureMaterialRound('),

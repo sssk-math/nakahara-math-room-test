@@ -1,0 +1,44 @@
+name: MathLAB exam badge and collection checks
+on:
+  push:
+    branches: [verify/exam-badge-collection-v1]
+  workflow_dispatch:
+jobs:
+  badge-unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: mkdir -p report && node tests/exam-badges-unit.cjs "$PWD" report/exam-badges-unit.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: exam-badge-unit, path: report}
+  adapter-preservation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: |
+          mkdir -p report
+          node tests/exam-badge-adapter-fingerprint.cjs "$PWD" report/candidate-adapter-fingerprints.json
+          diff -u tests/exam-badge-baseline-fingerprints.json report/candidate-adapter-fingerprints.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: adapter-preservation, path: report}
+  badge-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save playwright mathjax@3.2.2
+      - run: npx playwright install --with-deps chromium
+      - run: CANDIDATE="$PWD" OUT="$PWD/report" node tests/exam-badge-independent-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: exam-badge-browser, path: report}
