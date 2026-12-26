@@ -28,11 +28,12 @@ async function open(){
        const probe=document.createElement('div');probe.dataset.naturalNotebookProbe='true';
        Object.assign(probe.style,{position:'absolute',left:'0',top:'0',fontSize:base+'px',lineHeight:'1',whiteSpace:'nowrap',background:'#fff',zIndex:'1000',pointerEvents:'none',visibility:'hidden'});
        row.closest('.notebook').append(probe);
-       const output=await MathJax.tex2chtmlPromise(tex,{display:false,em:base,ex:base/2,containerWidth:cell.clientWidth||row.clientWidth});
-       output.style.fontSize=base+'px';output.style.display='inline-block';probe.replaceChildren(output);
-       // Independent documented conversion procedure, not the product fitter.
-       document.getElementById('MJX-CHTML-styles')?.remove();
-       document.head.appendChild(MathJax.chtmlStylesheet());
+       // Independent normal MathJax typeset of original TeX, with no
+       // product fit function and no direct adaptive stylesheet mutation.
+       probe.textContent='\\\\('+tex+'\\\\)';
+       await MathJax.typesetPromise([probe]);
+       const output=probe.querySelector('mjx-container');
+       output.style.fontSize=base+'px';output.style.display='inline-block';
        void probe.offsetHeight;if(document.fonts?.ready)await document.fonts.ready;
        const rects=[output,...output.querySelectorAll('mjx-math,mjx-math *')].map(e=>e.getBoundingClientRect()).filter(r=>r.height>0&&r.width>0);
        const scale=row.getBoundingClientRect().height/row.offsetHeight,height=(Math.max(...rects.map(r=>r.bottom))-Math.min(...rects.map(r=>r.top)))/scale;
@@ -174,7 +175,7 @@ try{
  async function verifySelective(p,selector,nested,base,label,expected,mustShrink=false){
   const initial=await p.evaluate(({nested,selector,base})=>window.__notebookProbe.naturalFixture(nested,selector,base),{nested,selector,base});
   try{await p.locator('[data-natural-notebook-probe="true"]').screenshot({path:path.join(out,label+'-initial-unscaled.png')});}
-  finally{await p.locator('[data-natural-notebook-probe="true"]').evaluate(e=>e.remove());}
+  finally{await p.locator('[data-natural-notebook-probe="true"]').evaluate(e=>{MathJax.typesetClear([e]);e.remove();});}
   assert.ok(initial.nodeCount<=initial.maxNodes,JSON.stringify(initial));
   assert.ok(initial.topLevelFractions.every(f=>Math.abs(f-base)<.1),JSON.stringify(initial));
   const need=initial.heightCSS>initial.availableCSS;
