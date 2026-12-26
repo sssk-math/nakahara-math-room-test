@@ -1764,7 +1764,7 @@ function saveLearningData(data,{notify=true,preserveOriginal=false,expectedRaw=n
   const existingBadges=normalizedBadges(record.value),newBadges=normalizedBadges(data);
   const badges=resetBadges?empty.badges:Object.fromEntries(['learning','proficiency','mastery'].map(key=>[key,existingBadges[key]??newBadges[key]??null]));
   const examBadgeAPI=window.MathLabExamBadges;
-  const examBadges=resetExamBadges?examBadgeAPI.empty():examBadgeAPI.normalize(examCommit?data.examBadges:record.value?.examBadges);
+  const examBadges=resetExamBadges?examBadgeAPI.empty():resetBadges?record.value?.examBadges:examBadgeAPI.normalize(examCommit?data.examBadges:record.value?.examBadges);
   const safe={
     ...record.value,
     practice:{...empty.practice,...p,problems:isPlainObject(p.problems)?p.problems:{},totalCorrect:nonNegativeNumber(p.totalCorrect),totalIncorrect:nonNegativeNumber(p.totalIncorrect)},
@@ -3541,7 +3541,7 @@ function makeBadgeIcon(key,earned){
 }
 function makeExamBadgeIcon(series,level){
  const icon=document.createElement('span');icon.className='exam-badge-icon'+(level.earned?' badge-earned':'');icon.dataset.series=series;icon.dataset.rank=level.id;
- const img=document.createElement('img');img.src=level.image;img.alt=window.MathLabExamBadges.labels[series]+level.rank+(level.earned?' 獲得済み':' 未獲得');icon.append(img);return icon;
+ const img=document.createElement('img');img.src=level.image;img.alt=window.MathLabExamBadges.labels[series]+level.rank+(level.earned?' 獲得済み':level.known===false?' 状態不明':' 未獲得');icon.append(img);return icon;
 }
 function renderExamBadges(){
  const record=rawLearningData(),state=window.MathLabExamBadges.inspect(record.ok?record.value:{exam:{summary:null}});
@@ -3842,7 +3842,7 @@ function commitPendingExamSave(){
 function notifyPendingExamAwards(){
  const pending=examRuntime.pendingSave;
  if(!pending?.saved||pending.notified)return;
- pending.notified=true;showExamBadgeAward(pending.awards);
+ pending.notified=true;if(pending.awards.length)showExamBadgeAward(pending.awards);
 }
 function examShowResult(result,saved,stats={}){
  if(examRuntime.pendingSave?.result===result)saved=examRuntime.pendingSave.saved;

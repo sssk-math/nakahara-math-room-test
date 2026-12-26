@@ -45,11 +45,11 @@ function create({materials,getMember,show,back,isActive,interactionAllowed}){
   selected=i;for(let k=0;k<rows.length;k++){const row=rows[k].row;row.dataset.selected=String(k===i);row.tabIndex=k===i?0:-1;}
   const row=rows[i].row;if(focus)row.focus({preventScroll:true});ensureVisible(row);
  }
- function detailCard(parent,{series,id,earned,name,condition,date,image,practice,color}){
-  const card=add(parent,"div","collection-badge");card.dataset.series=series;card.dataset.badgeId=id;card.dataset.earned=String(earned);
+ function detailCard(parent,{series,id,earned,name,condition,date,image,practice,color,known=true}){
+  const card=add(parent,"div","collection-badge");card.dataset.series=series;card.dataset.badgeId=id;card.dataset.earned=String(earned);card.dataset.known=String(known);
   badgeImage(add(card,"div","collection-badge-image-box"),image,name,earned,practice,color);
   add(card,"div","collection-badge-name",name);add(card,"div","collection-badge-condition",condition);
-  add(card,"div","collection-badge-date",earned?"獲得日："+dateLabel(date):"未獲得");
+  add(card,"div","collection-badge-date",earned?"獲得日："+dateLabel(date):known?"未獲得":"状態不明");
  }
  function makeDetails(item){
   const detail=item.detail;detail.replaceChildren();
@@ -59,7 +59,7 @@ function create({materials,getMember,show,back,isActive,interactionAllowed}){
   const grid=add(sec,"div","collection-badges");
   for(const [i,k] of PRACTICE.entries()){
    const rec=practice?.badges?.[k],info=api?.info?.[k],threshold=practice?.thresholds?.[k];
-   detailCard(grid,{series:"practice",id:k,earned:rec!=null,name:info?.name||names[k],condition:Number.isInteger(threshold)?"★ "+threshold+"問":"条件：不明",date:rec?.earnedAt,image:info?.image,practice:true,color:info?.color||colors[i]});
+   detailCard(grid,{series:"practice",id:k,earned:rec!=null,name:info?.name||names[k],condition:Number.isInteger(threshold)?"★ "+threshold+"問":"条件：不明",date:rec?.earnedAt,known:rec!=null||practice?.valid===true,image:info?.image,practice:true,color:info?.color||colors[i]});
   }
   if(practice?.valid&&Number.isInteger(practice.starCount)&&practice.thresholds){
    add(sec,"div","collection-next","累積★ "+practice.starCount+"／500問");
@@ -71,11 +71,11 @@ function create({materials,getMember,show,back,isActive,interactionAllowed}){
   for(const series of EXAM){
    const group=add(detail,"div","collection-series");add(group,"h3","collection-series-title",EXAM_LABELS[series]);
    const table=add(group,"div","collection-badges"),part=item.exam?.series?.[series];
-   const levels=part?.levels||[10,50,100].map((threshold,i)=>({id:"sigma"+(i+1),rank:["ΣⅠ","ΣⅡ","ΣⅢ"][i],threshold,earned:false,image:"images/badges/exam/unearned.svg"}));
-   for(const [i,lv] of levels.entries())detailCard(table,{series,id:lv.id,earned:lv.earned===true,name:EXAM_LABELS[series]+" "+lv.rank,condition:lv.threshold+"回",date:lv.earnedDate,image:lv.earned?lv.image:"images/badges/exam/unearned.svg",practice:false,color:colors[i]});
+   const levels=part?.levels||[10,50,100].map((threshold,i)=>({id:"sigma"+(i+1),rank:["ΣⅠ","ΣⅡ","ΣⅢ"][i],threshold,earned:false,known:false,image:"images/badges/exam/unearned.svg"}));
+   for(const [i,lv] of levels.entries())detailCard(table,{series,id:lv.id,earned:lv.earned===true,name:EXAM_LABELS[series]+" "+lv.rank,condition:lv.threshold+"回",date:lv.earnedDate,known:lv.known!==false,image:lv.earned?lv.image:"images/badges/exam/unearned.svg",practice:false,color:colors[i]});
    const count=part?.valid===true&&Number.isInteger(part.count)?part.count:null;
-   const n=part?.next;
-   add(group,"div","collection-next",count===null?"回数・残数：不明":("累積 "+count+"回"+(n?"　次の目標 "+n.rank+"まで 残り "+n.remaining+"回":"　全等級達成！")));
+   const n=part?.next,unknown=part?.levels?.some(lv=>lv.known===false);
+   add(group,"div","collection-next",count===null?"回数・残数：不明":("累積 "+count+"回"+(unknown?"　次の目標：不明":n?"　次の目標 "+n.rank+"まで 残り "+n.remaining+"回":"　全等級達成！")));
   }
  }
  function paint(item){
@@ -94,7 +94,7 @@ function create({materials,getMember,show,back,isActive,interactionAllowed}){
   if(metadata?.materialName)item.name.textContent=metadata.materialName;
   if(rawOkay){
    try{if(!root.MathLabBadges?.inspect)throw Error();item.practice=root.MathLabBadges.inspect(data,metadata?.learningStageEnd);if(!item.practice.valid||!item.practice.thresholds)item.error=true;}catch(_){item.error=true;}
-   try{if(!root.MathLabExamBadges?.inspect)throw Error();item.exam=root.MathLabExamBadges.inspect(data);if(!item.exam?.valid||EXAM.some(s=>item.exam.series?.[s]?.valid!==true))item.error=true;}catch(_){item.error=true;}
+   try{if(!root.MathLabExamBadges?.inspect)throw Error();item.exam=root.MathLabExamBadges.inspect(data);if(!item.exam?.valid||EXAM.some(s=>item.exam.series?.[s]?.valid!==true||item.exam.series?.[s]?.levels?.some(lv=>lv.known===false)))item.error=true;}catch(_){item.error=true;}
   }
   paint(item);
  }
