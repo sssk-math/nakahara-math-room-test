@@ -35,7 +35,15 @@ assert main==merged_main,(main,merged_main)
 
 prior=read(PRIOR); main_latest=read(NEW_MAIN); current=read('HEAD')
 assert current==pathlib.Path(FILE).read_text()
-assert '<meta name="mathlab-version" content="5.63">' in current
+assert '<meta name="mathlab-version" content="5.64">' in current
+# Exact teacher-authorized layout-only revision relative to accepted CI candidate.
+layout_base=read('35712063238bc9481fffbbd917f635e6a26404a2')
+layout_expected=layout_base.replace('<meta name="mathlab-version" content="5.63">','<meta name="mathlab-version" content="5.64">',1).replace('grid-template-rows: 98px 340px 90px;','grid-template-rows: 120px 318px 90px;',1).replace('#practiceScreen .question-formula-box {\nheight: 68px;','#practiceScreen .question-formula-box {\nheight: 90px;',1)
+assert current==layout_expected,'unexpected change outside authorized layout/version'
+assert 'grid-template-rows: 120px 318px 90px;' in current
+assert '#practiceScreen .answer-input {\n  height: 90px;' in current
+# Normalize only the authorized CSS delta for the historical merge proof.
+current=current.replace('grid-template-rows: 120px 318px 90px;','grid-template-rows: 98px 340px 90px;',1).replace('#practiceScreen .question-formula-box {\nheight: 90px;','#practiceScreen .question-formula-box {\nheight: 68px;',1)
 # Latest main NEW RECORD helper and entire result dialog preserved exactly.
 new_records=span(main_latest,'function examNewRecords(','function examFinish(')
 new_dialog=span(main_latest,'function examShowResult(','function renderExamReviewQuestion(')
@@ -55,7 +63,7 @@ for start,end in [('function renderQuestionFormula(','function renderMaterialQue
 # Remove exactly the approved notebook region, latest main NEW RECORD UI,
 # and its narrowly scoped phase comparator. The remaining product must be
 # byte-identical to the prior integrated candidate.
-normalized=current.replace('<meta name="mathlab-version" content="5.63">','<meta name="mathlab-version" content="5.58">',1).replace(new_notebook,old_notebook,1).replace(new_records,'',1).replace(new_dialog,span(prior,'function examShowResult(','function renderExamReviewQuestion('),1)
+normalized=current.replace('<meta name="mathlab-version" content="5.64">','<meta name="mathlab-version" content="5.58">',1).replace(new_notebook,old_notebook,1).replace(new_records,'',1).replace(new_dialog,span(prior,'function examShowResult(','function renderExamReviewQuestion('),1)
 phase_line=" const recordComparison=splitBestTime?{...old,bestTime:phaseBestTime(old,examRuntime.examPhase)}:old;\n const newRecords=examNewRecords(resultType,elapsedTime,streak,recordComparison);\n"
 assert normalized.count(phase_line)==1
 normalized=normalized.replace(phase_line,'',1)
@@ -74,6 +82,6 @@ assert git('rev-parse',f'{APPROVED}:mathlab/112204_mathlab.js').strip()==git('re
 assert set(git('diff','--name-only',NEW_MAIN,'HEAD','--','mathlab/').splitlines())=={'mathlab/112204_mathlab.js',FILE}
 subprocess.run(['git','merge-base','--is-ancestor',NEW_MAIN,'HEAD'],check=True)
 out=pathlib.Path(os.environ.get('MATHLAB_ARTIFACT_DIR','report'));out.mkdir(parents=True,exist_ok=True)
-report={'main':NEW_MAIN,'priorMain':BASE_MAIN,'priorPhaseCandidate':APPROVED,'priorIntegration':PRIOR,'oldMain':OLD_MAIN,'candidate':git('rev-parse','HEAD').strip(),'phaseHunks':len(phase),'priorMainHunks':len(main),'latestMainHunks':len(latest_changes),'priorPhaseDiffExact':True,'priorMainDiffExact':True,'latestMainNewRecordsHelperExact':True,'latestMainResultDialogExact':True,'questionAnswerResizeAndTenthsExact':True,'phaseRecordComparatorOnly':True,'approvedNotebookRegionOnly':True,'allOtherCodeByteIdentical':True,'productChangedFiles':['mathlab/112204_mathlab.js',FILE],'HTMLBlob':git('rev-parse',f'HEAD:{FILE}').strip(),'materialBlob':git('rev-parse','HEAD:mathlab/112204_mathlab.js').strip(),'status':'PASS'}
+report={'main':NEW_MAIN,'priorMain':BASE_MAIN,'priorPhaseCandidate':APPROVED,'priorIntegration':PRIOR,'oldMain':OLD_MAIN,'candidate':git('rev-parse','HEAD').strip(),'phaseHunks':len(phase),'priorMainHunks':len(main),'latestMainHunks':len(latest_changes),'priorPhaseDiffExact':True,'priorMainDiffExact':True,'latestMainNewRecordsHelperExact':True,'latestMainResultDialogExact':True,'questionAnswerResizeAndTenthsExact':True,'phaseRecordComparatorOnly':True,'approvedNotebookRegionOnly':True,'authorizedLayoutOnly':True,'allOtherCodeByteIdentical':True,'productChangedFiles':['mathlab/112204_mathlab.js',FILE],'HTMLBlob':git('rev-parse',f'HEAD:{FILE}').strip(),'materialBlob':git('rev-parse','HEAD:mathlab/112204_mathlab.js').strip(),'status':'PASS'}
 (out/'integration-preservation.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
 print(json.dumps(report,ensure_ascii=False))

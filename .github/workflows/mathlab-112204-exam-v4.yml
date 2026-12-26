@@ -1,4 +1,4 @@
-name: MathLAB 112204 exam v4 integration ver.5.98
+name: MathLAB 112204 exam v4 integration ver.5.99
 on:
   push:
     branches: [verify/112204-exam-v4-integration]
@@ -258,6 +258,7 @@ jobs:
           BASE_URL: http://127.0.0.1:4173
           MATHLAB_ENGINE: ${{ matrix.engine }}
           MATHLAB_DEVICE: ${{ matrix.device }}
+          MATHLAB_LAYOUT_90_CHECK: '1'
           MATHLAB_REPEAT_COUNT: ${{ matrix.suite == 'mathlab-mathjax-repeat.mjs' && '10' || '5' }}
           MATHLAB_ARTIFACT_DIR: report/browser
         run: |
@@ -293,7 +294,7 @@ jobs:
           git ls-tree -r HEAD mathlab/ | tee report/product-blobs.txt
           find mathlab -type f -print0 | sort -z | xargs -0 sha256sum | tee report/product-sha256.txt
           test "$(git hash-object mathlab/112204_mathlab.js)" = eddd2ca4d0ac4e6c9c22e35e27551e194b8800ad
-          test "$(git hash-object mathlab/mathlab.html)" = c4cae08f0d3949d71f1332c01ce74d394049de87
+          test "$(git hash-object mathlab/mathlab.html)" = 29ccdc72cb31557cc80b7222a7ab3a68f2059040
           test "$(git diff --name-only 318449d23a9960e441cab2d9074a01dd91da807a HEAD -- mathlab/ | sort | tr '\n' ' ')" = "mathlab/112204_mathlab.js mathlab/mathlab.html "
           git diff --exit-code 318449d23a9960e441cab2d9074a01dd91da807a HEAD -- mathlab/mathlab_access.js mathlab/mathlab_badges.js mathlab/index.html 'mathlab/*_mathlab.js' mathlab/images ":(exclude)mathlab/112204_mathlab.js"
           MATHLAB_ARTIFACT_DIR=report python3 tests/112204-exam-v4-integration-preservation.py 2>&1 | tee report/integration-preservation.log

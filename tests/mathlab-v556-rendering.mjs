@@ -13,6 +13,7 @@ const source=fs.readFileSync(new URL('../mathlab/mathlab.html',import.meta.url),
 const sha=crypto.createHash('sha256').update(source).digest('hex');
 const viewport=tablet?{width:768,height:512}:{width:1200,height:800};
 const results=[],evidence=[];
+const checkLayout90=process.env.MATHLAB_LAYOUT_90_CHECK==='1';
 const context=await browser.newContext({viewport,hasTouch:tablet,isMobile:tablet,deviceScaleFactor:1});
 const page=await context.newPage(),errors=[];
 page.setDefaultTimeout(30000);page.on('pageerror',e=>errors.push(String(e.stack||e)));
@@ -124,6 +125,18 @@ try{
    const m=await read(answerSel,true);assert.ok(m.font>=18&&m.font<24,JSON.stringify(m));assert.equal(m.font,m.editorFont);equalSeven(m);within(m);return m;
   }finally{await side.evaluate((e,s)=>s===null?e.removeAttribute('style'):e.setAttribute('style',s),old);}
  });
+ if(checkLayout90)await run('R08-question-answer-equal-height-problem200',async()=>{
+  const sizes=await page.locator('#practiceScreen .left-content').evaluate(el=>{
+   const q=el.querySelector('.question-formula-box'),a=el.querySelector('.answer-input'),n=el.querySelector('.notebook');
+   return {left:el.offsetHeight,question:q.offsetHeight,answer:a.offsetHeight,notebook:n.offsetHeight,questionVisual:q.getBoundingClientRect().height,answerVisual:a.getBoundingClientRect().height};
+  });
+  assert.equal(sizes.left,540);assert.equal(sizes.question,90);assert.equal(sizes.answer,90);assert.equal(sizes.notebook,318);
+  assert.ok(Math.abs(sizes.questionVisual-sizes.answerVisual)<.1,JSON.stringify(sizes));
+  await page.evaluate(()=>window.__render556.formula('(-\\frac{3}{8})\\times6\\div\\frac{7}{9}\\times(-7)'));await settle();
+  const m=await read(qSel,false);assert.equal(m.font,24);assert.equal(m.fractions.length,2);
+  for(const frac of m.fractions){assert.equal(frac.style,'');assert.equal(frac.font,24);}
+  within(m);return {sizes,formula:m};
+ });
  await run('R07-actual-resize-refit',async()=>{
   await page.setViewportSize(tablet?{width:540,height:360}:{width:960,height:640});await input('7+5/7');
   const m=await read(answerSel,true);assert.equal(m.font,24);equalSeven(m);within(m);assert.ok(tablet?m.scaleX<.7:m.scaleX>.99&&m.scaleX<1.01);return m;
@@ -132,5 +145,5 @@ try{
 }finally{
  await browser.close();fs.writeFileSync(path.join(OUT,'rendering-v556-results.json'),JSON.stringify({engine,device,viewport,sourceSHA256:sha,results,evidence,errors},null,2));
  console.log('TOTAL',results.filter(r=>r.status==='PASS').length,'/',results.length);
- if(results.length!==7||results.some(r=>r.status!=='PASS')||errors.length)process.exitCode=1;
+ if(results.length!==(checkLayout90?8:7)||results.some(r=>r.status!=='PASS')||errors.length)process.exitCode=1;
 }
