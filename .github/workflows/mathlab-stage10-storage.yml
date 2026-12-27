@@ -13,6 +13,7 @@ jobs:
       - run: node --test mathlab/tests/stage10-storage-*.test.cjs
       - run: node tests/mathlab-stage10-storage-audit.cjs
   storage-browser:
+    timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
