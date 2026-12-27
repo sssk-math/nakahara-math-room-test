@@ -268,8 +268,32 @@ await menu(p);await p.locator('#learningSaveFailureDialog').waitFor({state:'visi
  }));
  for(const viewport of [{width:960,height:640},{width:1024,height:768}])await test('B21 actual 5-term four-bracket MathJax '+viewport.width+' notebook/input geometry and final manual answer','real MathJax3.2.2, actual formal long arithmetic',async()=>{
  const c=await browser.newContext({viewport,hasTouch:true});try{
- const q=generatedRounds[5].questions.find(x=>x.terms.length===5&&x.attrs.brackets.length===4&&x.terms.some(t=>Math.abs(t[0])>=10));assert.ok(q);const p=await setup(c,base,{raw:record(MATERIAL,{round:5,clear:q.number-401,stars:q.number-401}),mathJax:true});await p.locator('[data-menu="問題演習"]').tap();await view(p,'selection');await p.locator('#selectionGrid button').nth(q.number-401).tap();await view(p,'practice');await p.waitForFunction(()=>window.MathJax?.version==='3.2.2'&&document.querySelector('#practiceScreen .question-formula mjx-container'));await p.evaluate(()=>document.fonts.ready);let first=steps(q)[0];assert.equal(first.stage,1);await p.locator('#answerEditor').focus();for(const k of first.value)await p.keyboard.press(k);await p.locator('#judgeDerivationButton').tap();await p.locator('#derivationNotebook .note-row.is-correct').waitFor({state:'visible'});await p.waitForFunction(()=>document.querySelector('#derivationNotebook .note-row.is-correct mjx-container'));await p.evaluate(()=>document.fonts.ready);
- const geometry=await p.evaluate(()=>{const R=e=>e.getBoundingClientRect(),within=(a,b)=>a.left>=b.left-.75&&a.right<=b.right+.75&&a.top>=b.top-.75&&a.bottom<=b.bottom+.75,stage=R(document.querySelector('#stage')),q=R(document.querySelector('.question-formula mjx-container')),row=R(document.querySelector('#derivationNotebook .note-row.is-correct')),math=R(document.querySelector('#derivationNotebook .note-row.is-correct mjx-container'));return {version:MathJax.version,formula:within(q,stage),notebook:within(math,row),q:{w:q.width,h:q.height},row:{w:row.width,h:row.height},math:{w:math.width,h:math.height}}});assert.ok(geometry.formula&&geometry.notebook);
+ const q=generatedRounds[5].questions.find(x=>x.terms.length===5&&x.attrs.brackets.length===4&&x.terms.some(t=>Math.abs(t[0])>=10));assert.ok(q);const p=await setup(c,base,{raw:record(MATERIAL,{round:5,clear:q.number-401,stars:q.number-401}),mathJax:true});await p.locator('[data-menu="問題演習"]').tap();await view(p,'selection');await p.locator('#selectionGrid button').nth(q.number-401).tap();await view(p,'practice');await p.waitForFunction(()=>window.MathJax?.version==='3.2.2'&&document.querySelector('#practiceScreen .question-formula mjx-container'));await p.evaluate(()=>document.fonts.ready);let first=steps(q)[0];assert.equal(first.stage,1);await p.locator('#answerEditor').focus();for(const k of first.value)await p.keyboard.press(k);await p.locator('#judgeDerivationButton').tap();await p.locator('#derivationNotebook .note-row.is-correct').waitFor({state:'visible'});// Wait for the actual MathJax right expression AND equals and the product's
+ // post-typeset notebook fit pass. This is an independent completion marker,
+ // not a wait for passing geometry. A persistent overflow must still fail.
+ await p.waitForFunction(()=>{
+   const f=document.querySelector('#practiceScreen .question-formula'),r=document.querySelector('#derivationNotebook .note-row.is-correct');
+   const eq=r?.querySelector('.note-equals mjx-container'),rhs=r?.querySelector('.note-right mjx-container');
+   return !!(f&&getComputedStyle(f).visibility==='visible'&&f.querySelector('mjx-container mjx-math')&&
+     eq?.querySelector('mjx-math')&&rhs?.querySelector('mjx-math')&&
+     eq.style.display==='inline-block'&&rhs.style.display==='inline-block'&&
+     eq.style.fontSize==='20px'&&rhs.style.fontSize==='20px');
+ },null,{timeout:15000});
+ const geometry=await p.evaluate(async()=>{
+   await document.fonts.ready;
+   const R=e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,w:r.width,h:r.height}};
+   const within=(a,b)=>a.left>=b.left-.75&&a.right<=b.right+.75&&a.top>=b.top-.75&&a.bottom<=b.bottom+.75;
+   const ink=e=>{const rs=[e,...e.querySelectorAll('mjx-math,mjx-c,mjx-mo,mjx-mn,mjx-mfrac,mjx-stretchy-v')].map(R).filter(r=>r.w>0&&r.h>0),left=Math.min(...rs.map(r=>r.left)),right=Math.max(...rs.map(r=>r.right)),top=Math.min(...rs.map(r=>r.top)),bottom=Math.max(...rs.map(r=>r.bottom));return {left,right,top,bottom,w:right-left,h:bottom-top}};
+   const capture=()=>{const f=document.querySelector('#practiceScreen .question-formula'),qr=f.querySelector('mjx-container'),row=document.querySelector('#derivationNotebook .note-row.is-correct'),eq=row.querySelector('.note-equals mjx-container'),rhs=row.querySelector('.note-right mjx-container');return {stage:R(document.querySelector('#stage')),box:R(f.closest('.question-formula-box')),q:R(qr),qInk:ink(qr),row:R(row),eq:R(eq),eqInk:ink(eq),math:R(rhs),mathInk:ink(rhs),rightBox:R(row.querySelector('.note-right')),eqTransform:eq.style.transform,rhsTransform:rhs.style.transform,fontStatus:document.fonts.status,formulaVisibility:getComputedStyle(f).visibility,glyphCount:rhs.querySelectorAll('mjx-c').length}};
+   const frames=[];for(let i=0;i<5;i++){await new Promise(resolve=>requestAnimationFrame(resolve));frames.push(capture())}
+   const last=frames.at(-1),prev=frames.at(-2);
+   const stable=['stage','box','q','qInk','row','eq','eqInk','math','mathInk','rightBox'].every(k=>['left','right','top','bottom'].every(a=>Math.abs(last[k][a]-prev[k][a])<=.25));
+   return {version:MathJax.version,stable,formula:within(last.q,last.stage)&&within(last.qInk,last.stage)&&within(last.qInk,last.box),notebook:within(last.eq,last.row)&&within(last.eqInk,last.row)&&within(last.math,last.row)&&within(last.mathInk,last.row)&&within(last.mathInk,last.rightBox),...last,frames};
+ });
+ console.log('B21 actual stable geometry',viewport.width,JSON.stringify(geometry));
+ assert.ok(geometry.stable,'MathJax geometry did not stabilize after fit completion');
+ assert.ok(geometry.glyphCount>4,'actual right-hand five-term expression did not render');
+ assert.ok(geometry.formula&&geometry.notebook,JSON.stringify(geometry));
  await p.locator('#answerEditor').focus();for(let k=0;k<24;k++)await p.keyboard.press('Backspace');for(const k of String(exact(q)))await p.keyboard.press(k);await p.locator('#judgeDerivationButton').tap();await waitRaw(p,'r.practice.totalCorrect==='+q.number);return geometry
  }finally{await c.close()}
  });
