@@ -40,7 +40,7 @@ async function withContext(browser,fn){let c=await browser.newContext({viewport:
  const diagnostics=[];for(const p of c.pages())try{diagnostics.push(await p.evaluate(()=>{
  const safe=f=>{try{return f()}catch(e){return String(e)}};
  const text=s=>document.querySelector(s)?.textContent;const raw=Object.fromEntries(Object.keys(localStorage).filter(k=>k.startsWith('mathlab_test_')).map(k=>[k,safe(()=>{const r=JSON.parse(localStorage.getItem(k));return {correct:r.practice?.totalCorrect,incorrect:r.practice?.totalIncorrect,current:r.round?.currentRound?.progress?.q001}})]));
- return {url:location.href,activeElement:document.activeElement?.id,input:text('#answerEditor'),inputHTML:document.querySelector('#answerEditor')?.innerHTML,heading:text('#derivationHintHeading'),hint:text('#derivationHintBody'),dialog:text('#learningSaveFailureDialog'),generationDialog:text('#generationFailureDialog'),state:{view:document.querySelector('#stage')?.dataset.view,exam:document.querySelector('#practiceScreen')?.dataset.examState,verdict:document.querySelector('#derivationHintHeading')?.dataset.verdict,judgeDisabled:document.querySelector('#judgeDerivationButton')?.disabled},labels:document.querySelector('#practiceScreen .question-label')?.textContent,rows:[...document.querySelectorAll('#derivationNotebook .note-row')].map(r=>({text:r.textContent,class:r.className,model:r.dataset.model})),actualCalls:window.stage105Audit?.judgment?.filter(x=>x.method==='judge').map(x=>({input:x.ctx.input,mode:x.ctx.mode,phase:x.ctx.phase,reached:x.ctx.reachedStage,current:x.ctx.currentStage,force:x.ctx.forceTarget,stageMiss:x.ctx.stageIncorrectCount,miss:x.ctx.materialIncorrectCount})),raw};
+ return {url:location.href,activeElement:document.activeElement?.id,input:text('#answerEditor'),inputHTML:document.querySelector('#answerEditor')?.innerHTML,heading:text('#derivationHintHeading'),hint:text('#derivationHintBody'),dialog:text('#learningSaveFailureDialog'),generationDialog:text('#generationFailureDialog'),state:{view:document.querySelector('#stage')?.dataset.view,exam:document.querySelector('#practiceScreen')?.dataset.examState,verdict:document.querySelector('#derivationHintHeading')?.dataset.verdict,judgeDisabled:document.querySelector('#judgeDerivationButton')?.disabled},labels:document.querySelector('#practiceScreen .question-label')?.textContent,rows:[...document.querySelectorAll('#derivationNotebook .note-row')].map(r=>({text:r.textContent,class:r.className,model:r.dataset.model})),clicks:window.stage105Audit?.keyClicks?.slice(-12),events:window.stage105Audit?.pointerEvents?.slice(-45),actualCalls:window.stage105Audit?.judgment?.filter(x=>x.method==='judge').map(x=>({input:x.ctx.input,mode:x.ctx.mode,phase:x.ctx.phase,reached:x.ctx.reachedStage,current:x.ctx.currentStage,force:x.ctx.forceTarget,stageMiss:x.ctx.stageIncorrectCount,miss:x.ctx.materialIncorrectCount})),raw};
  }))}catch(err){diagnostics.push(String(err))};
  e.diagnostics=diagnostics;console.error('DIAGNOSTICS',JSON.stringify(diagnostics));throw e;
  }finally{await c.close()}}
@@ -52,7 +52,8 @@ async function setup(c,base,{id='112101',member='1111',raw=record(id),scenario='
    if(!sessionStorage.getItem('stage105-fixture')){localStorage.setItem('mathlab_number',member);localStorage.setItem('mathlab_nickname','isolated fixture');if(raw!==null)localStorage.setItem(key,raw);localStorage.setItem('mathlab_test_'+(id==='112204'?'112203':'112204'),'synthetic other');localStorage.setItem('mathlab_'+id,'production sentinel');sessionStorage.setItem('stage105-fixture','1')}
    const nativeNow=performance.now.bind(performance);window.__clockOffset=0;
    if(controlled)Object.defineProperty(performance,'now',{configurable:true,value:()=>nativeNow()+window.__clockOffset});
-   window.stage105Audit={created:0,terminated:0,requests:[],responses:[],states:[],noticesFailed:0,writeCalls:[]};
+   window.stage105Audit={created:0,terminated:0,requests:[],responses:[],states:[],noticesFailed:0,writeCalls:[],pointerEvents:[],keyClicks:[]};
+   for(const kind of ['pointerdown','pointerup','click','keydown'])document.addEventListener(kind,e=>{const el=e.target?.closest?.('[data-math-key]'),hit=Number.isFinite(e.clientX)?document.elementFromPoint(e.clientX,e.clientY):null;const arr=stage105Audit.pointerEvents;arr.push({type:kind,key:e.key,target:e.target?.outerHTML?.slice(0,200),mathKey:el?.dataset.mathKey,x:e.clientX,y:e.clientY,hit:hit?.outerHTML?.slice(0,160),active:document.activeElement?.id,input:document.querySelector('#answerEditor')?.textContent});if(arr.length>140)arr.shift()},true);
    if(faultNotice){
       const set=Storage.prototype.setItem;
       Storage.prototype.setItem=function(k,v){if(k===key){try{const a=JSON.parse(this.getItem(k)),b=JSON.parse(v);if(a?.examPhaseNotice&&b?.examPhaseNotice&&Object.keys(b.examPhaseNotice).some(x=>b.examPhaseNotice[x]&&!a.examPhaseNotice[x])){stage105Audit.noticesFailed++;throw new DOMException('injected notice save fault','QuotaExceededError')}}catch(e){if(e.name==='QuotaExceededError')throw e}}return set.apply(this,arguments)}
@@ -80,7 +81,12 @@ async function enter(p,{teacherPhase=null,notice=false}={}){
  await waitState(p,'entry')
 }
 async function active(p,opts={}){await enter(p,opts);await begin(p);await waitState(p,'active')}
-async function typeAnswer(p,value){for(const k of String(value))await p.locator('[data-math-key='+JSON.stringify(k)+']').first().click()}
+async function typeAnswer(p,value){for(const k of String(value)){
+ const key=p.locator('[data-math-key='+JSON.stringify(k)+']').first();
+ const pre=await key.evaluate(el=>{const r=el.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2,hit=document.elementFromPoint(x,y);return {rect:{x:r.x,y:r.y,w:r.width,h:r.height},hit:hit?.outerHTML?.slice(0,200),aria:el.getAttribute('aria-disabled'),pointer:getComputedStyle(el).pointerEvents,active:document.activeElement?.id,input:document.querySelector('#answerEditor')?.textContent}});
+ await key.click();
+ await p.evaluate(({k,pre})=>{stage105Audit.keyClicks.push({key:k,pre,post:document.querySelector('#answerEditor')?.textContent});if(stage105Audit.keyClicks.length>40)stage105Audit.keyClicks.shift()},{k,pre});
+ }}
 const judge=p=>p.locator('#judgeDerivationButton').click();
 async function abortConfirm(p,yes=true){await back(p);await p.locator('#examAbortDialog').waitFor({state:'visible'});await p.locator(yes?'#examAbortConfirm':'#examAbortCancel').click();await waitState(p,yes?'entry':'active')}
 const expectPoint=(d,lp,tp)=>{assert.equal(d.lp,'LP 残り'+lp);assert.equal(d.tp,'TP 残り'+tp)};
@@ -122,6 +128,13 @@ async function expectStopped(p){await waitState(p,'entry');let d=await displays(
  async function practiceSetup(c,id='112101',round=1){
    return setup(c,base,{id,member:'9999',raw:record(id,{round,clear:0,stars:0})});
  }
+ await test('actual keypad pointer 0-9 and physical 3 each insert exactly once','native pointer and keyboard UI',()=>withContext(browser,async c=>{
+  const p=await practiceSetup(c);await practice(p);let observations=[];
+  const normalize=s=>s.replace(/^\\\(/,'').replace(/\\\)$/,'').replace(/\\color\{[^}]*\}\{\\vert\}/g,'').replace(/\s/g,'');
+  for(const k of '0123456789'){await p.locator('#answerEditor').focus();for(let i=0;i<2;i++)await p.keyboard.press('Backspace');await typeAnswer(p,k);observations.push({key:k,actual:normalize(await p.locator('#answerEditor').textContent())})}
+  await p.locator('#answerEditor').focus();for(let i=0;i<2;i++)await p.keyboard.press('Backspace');await p.keyboard.press('3');observations.push({key:'physical3',actual:normalize(await p.locator('#answerEditor').textContent())});
+  assert.deepEqual(observations,[...'0123456789'].map(k=>({key:k,actual:k})).concat({key:'physical3',actual:'3'}));return observations
+ }));
  await test('empty and ignored leave input/history/record untouched; format and mathematics are real misses','native HTML+IDB',()=>withContext(browser,async c=>{
    const p=await practiceSetup(c);await practice(p);let b=await read(p),n=(await calls(p,'judge')).length;
    await judge(p);assert.equal((await calls(p,'judge')).length,n);assert.equal(await rows(p).count(),0);assert.equal(await read(p),b);
