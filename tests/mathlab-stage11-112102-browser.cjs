@@ -166,8 +166,27 @@ const reset=async(p,scope)=>{await p.locator('[data-reset-scope="'+scope+'"]').c
  await test('B08 previous schema/mismatched generation raw remains protected without automatic reset','actual formal product',()=>withContext(browser,async c=>{
   let r=JSON.parse(record(MATERIAL));r.round.currentRound.generationVersion=Math.max(0,r.round.currentRound.generationVersion-1);const raw=JSON.stringify(r),p=await setup(c,base,{raw,member:'9999'});const b=await read(p);if(await p.locator('#learningSaveFailureDialog').isVisible())await p.locator('#learningSaveFailureDialog').getByRole('button',{name:'閉じる'}).click();await p.locator('[data-menu="問題演習"]').click();await p.locator('#learningSaveFailureDialog').waitFor({state:'visible'});assert.equal(await read(p),b);assert.equal((await getAudit(p)).writeCalls.filter(x=>x.done).length,0);return 'previous generated record protected'
  }));
- for(const id of ['112103','112104','112201','112202','112203','112204'])await test('B09 '+id+' unconnected actual legacy product material formal exam safety stop','actual product (not synthetic adapter)',()=>withContext(browser,async c=>{
-  const p=await setup(c,base,{id,member:'9999',raw:null});const b=await read(p,id);await menu(p);await p.locator('#learningSaveFailureDialog').waitFor({state:'visible'});assert.notEqual(await p.locator('#practiceScreen').getAttribute('data-exam-state'),'active');assert.equal((await getAudit(p)).created,0);assert.equal(await read(p,id),b);return id
+ for(const id of ['112103','112104','112201','112202','112203','112204'])await test('B09 '+id+(id==='112103'?' newly connected actual formal product Worker success':' unconnected actual legacy product material formal exam safety stop'),'actual product (not synthetic adapter)',()=>withContext(browser,async c=>{
+  const p=await setup(c,base,{id,member:'9999',raw:null});const b=await read(p,id);
+  // Newly connected 112103 uses the real Worker and formal early set.
+  // The ordinary examination-entry boundary must not persist a result.
+  if(id==='112103'){
+   const beforeAll=await allRaw(p);await active(p,{teacherPhase:'early'});const set=await actualExam(p),a=await getAudit(p);
+   assert.equal(a.created,1);assert.equal(a.requests.length,1);assert.equal(a.responses.length,1);assert.equal(set.material,id);assert.equal(set.mode,'exam');assert.equal(set.phase,'early');assert.equal(set.questions.length,8);
+   assert.equal(await p.evaluate(({r,s})=>MathLabMaterial.validate(r,s).ok,{r:a.requests[0].request,s:set}),true);
+   const counts=Array(9).fill(0),keys=new Set,answers=new Set;let totalTerms=0;
+   for(const [i,q] of set.questions.entries()){
+    assert.equal(q.number,i+1);assert.ok([3,4].includes(q.terms.length));assert.equal(q.ops.length,q.terms.length-1);
+    assert.ok(q.ops.every(o=>o==='+'||o==='-'));assert.ok(q.terms.every(t=>t.length===2&&t[1]===1&&Number.isInteger(t[0])&&Math.abs(t[0])>=1&&Math.abs(t[0])<=9));
+    const terms=q.terms.map(t=>t[0]),clean=terms.map((v,j)=>j&&q.ops[j-1]==='-'?-v:v),answer=clean.reduce((a,b)=>a+b,0);
+    const fam=q.ops.every(o=>o==='+')?0:q.ops.every(o=>o==='-')?1:2,pattern=(terms.length-3)*3+fam;
+    assert.equal(q.id,String(pattern));assert.deepEqual(q.attrs.brackets,terms.flatMap((v,j)=>v<0?[j]:[]));assert.deepEqual(q.answer,[answer,1]);
+    const k=[...clean].sort((x,y)=>x-y).join(',');assert.ok(!keys.has(k));keys.add(k);assert.ok(!answers.has(Math.abs(answer)));answers.add(Math.abs(answer));counts[pattern]++;totalTerms+=terms.length;
+   }
+   assert.deepEqual(counts,[2,2,2,0,1,1,0,0,0]);assert.equal(totalTerms,26);assert.ok(answers.has(0));
+   expectPoint(await displays(p),5,3);assert.equal(await read(p,id),b);assert.deepEqual(await allRaw(p),beforeAll);assert.equal(a.writeCalls.filter(x=>x.formal&&x.done).length,0);return {id,formalConnected:true,questions:8,seed:set.seed};
+  }
+  await menu(p);await p.locator('#learningSaveFailureDialog').waitFor({state:'visible'});assert.notEqual(await p.locator('#practiceScreen').getAttribute('data-exam-state'),'active');assert.equal((await getAudit(p)).created,0);assert.equal(await read(p,id),b);return id
  }));
  for(const viewport of [{width:960,height:640},{width:1024,height:768}])await test('B10 actual 112102 MathJax '+viewport.width+' geometry/touch/physical keyboard','actual MathJax3.2.2, product material',async()=>{
   const c=await browser.newContext({viewport,hasTouch:true});try{const p=await setup(c,base,{raw:record(MATERIAL,{clear:0,stars:0}),mathJax:true});await p.locator('[data-menu="問題演習"]').tap();await view(p,'selection');await p.locator('#selectionGrid button').first().tap();await view(p,'practice');await p.waitForFunction(()=>window.MathJax?.version==='3.2.2'&&document.querySelector('#practiceScreen .question-formula mjx-container'));await p.evaluate(()=>document.fonts.ready);let q=generatedRounds[1].questions[0];for(const k of String(exact(q)))await p.locator('[data-math-key='+JSON.stringify(k)+']').first().tap();await p.locator('#judgeDerivationButton').tap();await waitRaw(p,'r.practice.totalCorrect===1');const geo=await p.evaluate(()=>{const R=e=>e.getBoundingClientRect(),s=R(document.querySelector('#stage')),q=R(document.querySelector('.question-formula mjx-container'));return {mathJax:MathJax.version,formula:q.width>0&&q.height>0&&q.left>=s.left-.5&&q.right<=s.right+.5,keys:[...document.querySelectorAll('.key mjx-container')].length}});assert.ok(geo.formula&&geo.keys>0);return geo}finally{await c.close()}

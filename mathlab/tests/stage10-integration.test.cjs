@@ -57,8 +57,29 @@ test('W01 actual Worker valid but 3000ms receipt invalid, no adoption',async()=>
  const m=metadata('112104'),t=transport(m,{held:true});try{const c=C.create(),p=c.start(C.examRequest(m,'early'),m,()=>true);await t.instances[0].job;A.equal(t.received(),1);t.tick(3000);t.instances[0].reply();A.deepEqual(await p,{ok:false,code:'TIMEOUT'});A.equal(c.busy(),false);A.equal(t.instances[0].terminated,1);}finally{t.restore()}
 });
 test('Worker wrong generationVersion forged response rejects',async()=>{const m=metadata('112104');A.equal((await generation(m,'early',{mutate:x=>x.result.set.generationVersion++})).code,'VALIDATION_FAILURE')});
-for(const id of Object.keys(layout))test(id+(['112101','112102'].includes(id)?' connected formal material actual Worker success and independent check':' unconnected former material Worker safe failure'),async()=>{
- if(!['112101','112102'].includes(id)){const m=metadata(id),g=await generation(m,'early',{actual:true});A.equal(g.ok,false);A.ok(['WORKER_FAILED','INVALID_SETTINGS'].includes(g.code));return;}
+for(const id of Object.keys(layout))test(id+(['112101','112102','112103'].includes(id)?' connected formal material actual Worker success and independent check':' unconnected former material Worker safe failure'),async()=>{
+ if(!['112101','112102','112103'].includes(id)){const m=metadata(id),g=await generation(m,'early',{actual:true});A.equal(g.ok,false);A.ok(['WORKER_FAILED','INVALID_SETTINGS'].includes(g.code));return;}
+ if(id==='112103'){
+  // Formal 112103: actual Worker with the actual material metadata; verify
+  // the exact educational fixed early set independently from its validator.
+  const actual=require('../112103_mathlab.js'),m=actual.metadata;
+  A.equal(E.metadataValid(m),true);A.equal(m.materialId,id);A.equal(m.learningStageEnd,1);A.deepEqual(m.prerequisiteMaterials,['112101','112102']);
+  A.deepEqual(m.examConfig.phases,['early','late']);A.equal(m.examConfig.questionCount,8);A.equal(m.examConfig.rowTimeSeconds,30);A.equal(m.examConfig.tpLimit,3);
+  const g=await generation(m,'early',{actual:true});A.equal(g.ok,true,JSON.stringify(g));A.equal(g.set.questions.length,8);A.equal(g.set.generationVersion,m.generationVersion);A.equal(g.set.problemSetId,m.problemSetId);
+  const request={material:id,mode:'exam',phase:'early',seed:g.set.seed,count:8,previous:[]};A.equal(actual.validate(request,g.set).ok,true);
+  const counts=Array(9).fill(0),keys=new Set,answers=new Set,sign=[0,0,0];let sameSign=0,totalTerms=0;
+  for(const [i,q] of g.set.questions.entries()){
+   A.equal(q.number,i+1);A.ok([3,4].includes(q.terms.length));A.equal(q.ops.length,q.terms.length-1);A.ok(q.ops.every(o=>['+','-'].includes(o)));
+   A.ok(q.terms.every(t=>t.length===2&&t[1]===1&&Number.isInteger(t[0])&&Math.abs(t[0])>=1&&Math.abs(t[0])<=9));
+   const terms=q.terms.map(t=>t[0]),clean=terms.map((v,j)=>j&&q.ops[j-1]==='-'?-v:v),answer=clean.reduce((a,b)=>a+b,0),n=terms.length;
+   const fam=q.ops.every(o=>o==='+')?0:q.ops.every(o=>o==='-')?1:2,expectedId=(n-3)*3+fam;
+   A.equal(q.id,String(expectedId));A.deepEqual(q.answer,[answer,1]);A.equal(E.exact(q),true);A.deepEqual(q.attrs.brackets,terms.flatMap((v,j)=>v<0?[j]:[]));
+   const neg=terms.filter(v=>v<0).length;A.ok(neg>=1&&neg<n);A.ok(Math.abs(answer)<=99);A.ok(clean.filter(v=>v>0).reduce((a,b)=>a+b,0)<=99);A.ok(Math.abs(clean.filter(v=>v<0).reduce((a,b)=>a+b,0))<=99);
+   const key=[...clean].sort((a,b)=>a-b).join(',');A.ok(!keys.has(key));keys.add(key);A.ok(!answers.has(Math.abs(answer)));answers.add(Math.abs(answer));
+   counts[expectedId]++;sign[Math.sign(answer)+1]++;sameSign+=Number(clean.every(v=>v>0)||clean.every(v=>v<0));totalTerms+=n;
+  }
+  A.deepEqual(counts,[2,2,2,0,1,1,0,0,0]);A.equal(totalTerms,26);A.equal(sameSign,1);A.equal(sign[1],1);A.deepEqual([sign[0],sign[2]].sort(),[3,4]);return;
+ }
  // Formerly unconnected 112101/112102 are now formal adapters. Preserve actual
  // worker execution in the same separate VM; transport/clock remain simulated.
  const actual=require('../'+id+'_mathlab.js'),m=actual.metadata,addition=id==='112101';

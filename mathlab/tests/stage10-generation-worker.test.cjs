@@ -90,24 +90,32 @@ test('engine import and material import failures correlated, no throw detail',as
   await h.post(msg());failure(h,'WORKER_FAILED');assert.equal(h.closed(),1);
  }
 });
-test('actual two connected formal materials succeed and six window-dependent unconnected materials fail safely; no mock adoption',async()=>{
+test('actual three connected formal materials succeed and five window-dependent unconnected materials fail safely; no mock adoption',async()=>{
  for(const [material,count] of [['112101',10],['112102',10],['112103',8],['112104',6],['112201',10],['112202',8],['112203',6],['112204',6]]){
   const h=harness(null,{actual:true}),r=request({material,count});await h.post(msg(r));
   assert.equal(h.messages.length,1);assert.equal(h.messages[0].token,1);assert.equal(h.closed(),1);
   assert.deepEqual(h.imports,['mathlab_engine.js',material+'_mathlab.js']);
   const result=h.messages[0].result;
-  if(!['112101','112102'].includes(material)){
+  if(!['112101','112102','112103'].includes(material)){
    assert.equal(result.ok,false);assert.ok(['WORKER_FAILED','INVALID_SETTINGS'].includes(result.code));continue;
   }
-  // Formal 112101/112102 use actual product Worker/engine/material scripts (VM
+  // Formal 112101/112102/112103 use actual product Worker/engine/material scripts (VM
   // transport only). Re-check independently with exact addition/subtraction, and call
   // the material's independent validator again in its own realm.
-  assert.equal(result.ok,true,JSON.stringify(result));assert.equal(result.set.questions.length,10);
+  assert.equal(result.ok,true,JSON.stringify(result));assert.equal(result.set.questions.length,count);
   assert.equal(result.set.material,material);assert.equal(result.set.mode,'exam');assert.equal(result.set.phase,'early');assert.equal(result.set.seed,r.seed);
   for(const [i,q] of result.set.questions.entries()){
-   assert.equal(q.number,i+1);assert.deepEqual(q.ops,[material==='112101'?'+':'-']);assert.equal(q.terms.length,2);
+   assert.equal(q.number,i+1);
    assert.ok(q.terms.every(t=>t.length===2&&t[1]===1&&Number.isSafeInteger(t[0])&&Math.abs(t[0])>=1&&Math.abs(t[0])<=9));
-   assert.deepEqual(q.answer,[q.terms[0][0]+(material==='112101'?q.terms[1][0]:-q.terms[1][0]),1]);
+   if(material==='112103'){
+    assert.ok([3,4].includes(q.terms.length));assert.equal(q.ops.length,q.terms.length-1);assert.ok(q.ops.every(o=>o==='+'||o==='-'));
+    const terms=q.terms.map(t=>t[0]),clean=terms.map((v,j)=>j&&q.ops[j-1]==='-'?-v:v);
+    assert.deepEqual(q.answer,[clean.reduce((a,b)=>a+b,0),1]);
+    const fam=q.ops.every(o=>o==='+')?0:q.ops.every(o=>o==='-')?1:2;assert.equal(q.id,String((terms.length-3)*3+fam));
+   }else{
+    assert.deepEqual(q.ops,[material==='112101'?'+':'-']);assert.equal(q.terms.length,2);
+    assert.deepEqual(q.answer,[q.terms[0][0]+(material==='112101'?q.terms[1][0]:-q.terms[1][0]),1]);
+   }
   }
   h.ctx.verifyArgs=JSON.stringify([r,result.set]);assert.equal(vm.runInContext('MathLabMaterial.validate(...JSON.parse(verifyArgs)).ok',h.ctx),true);
  }

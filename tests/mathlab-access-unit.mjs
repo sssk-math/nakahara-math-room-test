@@ -46,7 +46,21 @@ const cases=[
  ['missing record',()=>{data.delete('mathlab_test_112101');return check('112102',false,'locked')}],
  ['corrupt record',()=>{data.set('mathlab_test_112101','{');return check('112102',false,'error')}],
  ['load failure',()=>check('112102',false,'error',async()=>{throw Error('load failure')})],
- ['invalid metadata',()=>check('112102',false,'error',async id=>({...configs[id],learningStageEnd:0}))]
+ ['invalid metadata',async()=>{
+  // Isolate metadata rejection from the preceding deliberately corrupted
+  // prerequisite raw. Formal nested metadata is authoritative; mutate it
+  // in the original VM realm, with a valid nested control of the same shape.
+  data.delete('mathlab_test_112101');
+  context.metadataFixture=configs['112102'];
+  const valid=vm.runInContext('({...metadataFixture,metadata:{...metadataFixture.metadata}})',context);
+  const invalid=vm.runInContext('({...metadataFixture,metadata:{...metadataFixture.metadata,learningStageEnd:6}})',context);
+  await check('112102',false,'locked',async id=>id==='112102'?valid:configs[id]);
+  await check('112102',false,'error',async id=>id==='112102'?invalid:configs[id]);
+  // Retain the old top-level invalid field check on a still-legacy adapter.
+  context.metadataFixture=configs['112201'];
+  const legacyInvalid=vm.runInContext('({...metadataFixture,learningStageEnd:0})',context);
+  await check('112201',false,'error',async id=>id==='112201'?legacyInvalid:configs[id]);
+ }]
 ];
 let failed=0;
 for(const [name,run] of cases){try{await run();console.log('PASS',name)}catch(e){failed++;console.error('FAIL',name,e)}}
