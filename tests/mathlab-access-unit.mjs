@@ -19,7 +19,7 @@ const loader=async id=>{if(!configs[id])throw Error('missing');return configs[id
 const check=async(id,allowed,reason,custom=loader)=>{const r=await access.evaluate(id,{storage,loader:custom});assert.equal(r.allowed,allowed);assert.equal(r.reason,reason);return r};
 async function record(id,stage,stars,clears=100){
  let q;
- if(id==='112101'){
+ if(['112101','112102'].includes(id)){
   context.formalFixtureAdapter=configs[id];context.formalFixtureStage=stage;
   const generated=await vm.runInContext('MathLABEngine.generateRound({roundNumber:formalFixtureStage},formalFixtureAdapter)',context);
   assert.equal(generated.ok,true,JSON.stringify(generated));assert.equal(generated.set.questions.length,100);

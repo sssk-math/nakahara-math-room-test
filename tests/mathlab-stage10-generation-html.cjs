@@ -32,8 +32,8 @@ async function main(){
  const base='http://127.0.0.1:'+server.address().port,exe=process.env.CHROMIUM_PATH;
  for(const scenario of testModes){
   // 112101 is formally connected; the legacy safety-stop remains on the
-  // still-unconnected 112102, with teacher access bypass only.
-  const target=scenario==='legacy'?'112102':'112101',key='mathlab_test_'+target,member=scenario==='legacy'?'9999':'1111';
+  // still-unconnected 112103, with teacher access bypass only.
+  const target=scenario==='legacy'?'112103':'112101',key='mathlab_test_'+target,member=scenario==='legacy'?'9999':'1111';
   const browser=await chromium.launch({...(exe?{executablePath:exe}:{}),args:['--no-sandbox','--disable-dev-shm-usage',...(exe?['--single-process','--disable-gpu','--disable-software-rasterizer','--no-zygote','--disable-gpu-compositing']:[])]});
   try{
    const c=await browser.newContext({viewport:{width:960,height:640}}),p=await c.newPage();
@@ -60,7 +60,7 @@ async function main(){
    }
    await p.locator('[data-menu="検定に挑戦"]').click();
    if(scenario==='legacy'){
-    assert.equal(await p.evaluate(()=>window.MathLabMaterial?.materialId==='112102'&&typeof window.MathLabMaterial.generateRound==='function'&&typeof window.MathLabMaterial.generateExam==='function'&&!(typeof window.MathLabMaterial.generate==='function'&&typeof window.MathLabMaterial.validate==='function')),true);
+    assert.equal(await p.evaluate(()=>window.MathLabMaterial?.materialId==='112103'&&typeof window.MathLabMaterial.generateRound==='function'&&typeof window.MathLabMaterial.generateExam==='function'&&!(typeof window.MathLabMaterial.generate==='function'&&typeof window.MathLabMaterial.validate==='function')),true);
     await p.waitForSelector('#learningSaveFailureDialog');
     assert.notEqual(await p.locator('#stage').getAttribute('data-view'),'practice');
     assert.equal((await p.evaluate(()=>workerAudit)).created,0);
