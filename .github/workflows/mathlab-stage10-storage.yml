@@ -1,7 +1,7 @@
 name: MathLAB stage 10 storage safety
 on:
   push:
-    branches: [mathlab-stage10]
+    branches: [mathlab-stage10, mathlab-stage11]
 jobs:
   storage-unit:
     runs-on: ubuntu-latest

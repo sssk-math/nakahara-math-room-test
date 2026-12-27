@@ -3308,7 +3308,7 @@ function renderMaterialQuestion(firstFormula=null){
   const questionFormula=$('practiceScreen').querySelector('.question-formula');
   if(firstFormula){questionFormulaRequests.delete(questionFormula);questionFormula.replaceChildren(...Array.from(firstFormula.childNodes));questionFormula.style.visibility='';}else renderQuestionFormula(questionFormula,usesGenerationContract?window.MathLABEngine.getQuestionLabel(getMaterialAdapter(),materialQuestion,{mode:examIsActive()?'exam':'practice',phase:examIsActive()?examRuntime.examPhase:practiceJudgmentRound??selectionRound}):window.MathLabMaterial.getQuestionLabel(materialQuestion));
   $('derivationHintHeading').textContent=examIsActive()?'検定に挑戦！':'ノーミスクリアに挑戦！';
-  renderMaterialHints('途中式または答えを入力しよう。');
+  renderMaterialHints('途中式または答えを入力しよう。',false,usesGenerationContract);
   answerEditor.style.color='#222';answerEditor.style.pointerEvents='auto';answerEditor.style.opacity='1';
   $('practiceScreen').dataset.inputMode='calculation';$('practiceScreen').classList.remove('has-equals');
   mathInputState.activeSide='right';
@@ -3349,13 +3349,13 @@ async function saveMaterialProgress(correct,expectedRaw){
 function materialJudgeContext(input){
  return {question:materialQuestion,input,acceptedSteps:[...acceptedSteps],acceptedStageSteps:acceptedStageSteps.map(x=>({...x})),answerHistory:answerHistory.map(x=>({...x})),roundNumber:examIsActive()?(usesGenerationContract?null:2):(practiceJudgmentRound??selectionRound),mode:examIsActive()?'exam':'practice',...(usesGenerationContract?{phase:examIsActive()?examRuntime.examPhase:null}:{}),reachedStage,currentStage,stageIncorrectCount,materialIncorrectCount,forceTarget};
 }
-function renderMaterialHints(operation='',pending=false){
+function renderMaterialHints(operation='',pending=false,preferOperation=false){
  const adapter=getMaterialAdapter(),context=materialJudgeContext('');
  if(pending)context.pending=true;
  function safeHint(name){
    try{if(examIsActive())return '';const value=usesGenerationContract?window.MathLABEngine[name](adapter,context):adapter?.[name]?.(context);return typeof value==='string'?value:'';}catch(error){console.error(error);return '';}
  }
- operationHintState=pending?'':(operation||safeHint('getOperationHint'));
+ operationHintState=pending?'':(preferOperation?(safeHint('getOperationHint')||operation):(operation||safeHint('getOperationHint')));
  normalHintState='';forcedHintState='';
  if(!examIsActive()){
    if(forceTarget!==null)forcedHintState=safeHint('getForcedHint');
@@ -4433,7 +4433,7 @@ async function judgeNewPracticeAnswer(){
   if(result==='intermediate'){
    materialInputStarted=true;materialStepModeUsed=true;
    clearMathInput();mathInputState.activeSide='right';updateMaterialControls(false);
-   $('derivationHintHeading').textContent='いいね！';renderMaterialHints('次の途中式または答えを入力しよう。');materialJudging=false;activateMathInput();
+   $('derivationHintHeading').textContent='いいね！';renderMaterialHints('次の途中式または答えを入力しよう。',false,usesGenerationContract);materialJudging=false;activateMathInput();
   }else if(result==='correct'){
    materialRetryingClear=false;
    $('derivationHintHeading').textContent=materialIncorrectCount===0?'ノーミスクリア！★を獲得！':'正解！';

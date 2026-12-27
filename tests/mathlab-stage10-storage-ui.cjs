@@ -39,8 +39,13 @@ const ids=['112101','112102','112103','112104','112201','112202','112203','11220
    const after=await p.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);assert.equal(after.practice.resetEpoch,before.practice.resetEpoch);assert.deepEqual(after.exam,before.exam);
    if(id==='112101'){
     const firstId=before.round.currentRound.questionOrder[0],q=before.round.currentRound.questions[firstId];
-    assert(Number.isInteger(q.answer),'known integer answer');
-    for(const digit of String(q.answer))await p.locator('[data-math-key='+JSON.stringify(digit)+']').first().click();
+    // 112101 is now the formal adapter: exact reduced pair, independently
+    // check integer addition from the generated statement before UI entry.
+    assert(Array.isArray(q.answer)&&q.answer.length===2&&Number.isInteger(q.answer[0])&&q.answer[1]===1,'formal integer answer pair');
+    assert.equal(q.terms.length,2);assert.deepEqual(q.ops,['+']);
+    assert.ok(q.terms.every(t=>Array.isArray(t)&&t.length===2&&Number.isInteger(t[0])&&t[1]===1));
+    const numericAnswer=q.terms[0][0]+q.terms[1][0];assert.deepEqual(q.answer,[numericAnswer,1]);
+    for(const digit of String(numericAnswer))await p.locator('[data-math-key='+JSON.stringify(digit)+']').first().click();
     await p.locator('#judgeDerivationButton').click();
     await p.waitForFunction(({key,firstId})=>JSON.parse(localStorage.getItem(key))?.round?.currentRound?.progress?.[firstId]?.isCleared===true,{key,firstId});
     const completed=await p.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);assert.equal(completed.practice.resetEpoch,before.practice.resetEpoch);assert.deepEqual(completed.exam,before.exam);

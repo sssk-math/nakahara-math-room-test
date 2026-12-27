@@ -1,7 +1,7 @@
 name: MathLAB stage 10 badges and collection
 on:
   push:
-    branches: [mathlab-stage10]
+    branches: [mathlab-stage10, mathlab-stage11]
 jobs:
   badges-contract:
     runs-on: ubuntu-latest

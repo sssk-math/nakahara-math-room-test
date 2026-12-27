@@ -1,7 +1,7 @@
 name: MathLAB stage 10 teacher manual reset
 on:
   push:
-    branches: [mathlab-stage10]
+    branches: [mathlab-stage10, mathlab-stage11]
 jobs:
   reset-contract:
     runs-on: ubuntu-latest

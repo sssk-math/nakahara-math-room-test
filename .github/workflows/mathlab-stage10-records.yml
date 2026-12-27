@@ -1,7 +1,7 @@
 name: MathLAB stage 10 learning records and exam results
 on:
   push:
-    branches: [mathlab-stage10]
+    branches: [mathlab-stage10, mathlab-stage11]
 jobs:
   records-unit:
     runs-on: ubuntu-latest

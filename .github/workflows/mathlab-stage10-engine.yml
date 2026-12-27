@@ -1,7 +1,7 @@
 name: MathLAB stage 10 engine
 on:
   push:
-    branches: [mathlab-stage10]
+    branches: [mathlab-stage10, mathlab-stage11]
 jobs:
   engine:
     runs-on: ubuntu-latest

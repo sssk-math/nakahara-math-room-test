@@ -3,7 +3,7 @@
 const fs=require('fs'),path=require('path'),http=require('http'),{chromium}=require('playwright'),assert=require('assert');
 const root=path.resolve(__dirname,'../mathlab'),schema=require(path.join(root,'mathlab_storage_schema.js'));
 const fixture=fs.readFileSync(path.join(__dirname,'fixtures/mathlab-generation-material.js'),'utf8');
-const key='mathlab_test_112101',meta={materialId:'112101',generationVersion:1,problemSetId:'isolated-worker-fixture'};
+const meta={materialId:'112101',generationVersion:1,problemSetId:'isolated-worker-fixture'};
 const testModes=['slowgen','valFail','timeoutgen','cancel','conflict','legacy','newPractice'];
 const html=fs.readFileSync(path.join(root,'mathlab.html'));
 const runtimeAdapter=fs.readFileSync(path.join(__dirname,'fixtures/mathlab-exam-runtime-adapter.js'),'utf8');
@@ -31,13 +31,16 @@ async function main(){
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const base='http://127.0.0.1:'+server.address().port,exe=process.env.CHROMIUM_PATH;
  for(const scenario of testModes){
+  // 112101 is formally connected; the legacy safety-stop remains on the
+  // still-unconnected 112102, with teacher access bypass only.
+  const target=scenario==='legacy'?'112102':'112101',key='mathlab_test_'+target,member=scenario==='legacy'?'9999':'1111';
   const browser=await chromium.launch({...(exe?{executablePath:exe}:{}),args:['--no-sandbox','--disable-dev-shm-usage',...(exe?['--single-process','--disable-gpu','--disable-software-rasterizer','--no-zygote','--disable-gpu-compositing']:[])]});
   try{
    const c=await browser.newContext({viewport:{width:960,height:640}}),p=await c.newPage();
    await c.route('**/*',r=>r.request().url().startsWith(base)?r.continue():r.abort());
    const raw=['legacy','newPractice'].includes(scenario)?null:syntheticRecord();
-   await p.addInitScript(({key,raw})=>{
-    localStorage.setItem('mathlab_number','1111');if(raw!==null)localStorage.setItem(key,raw);
+   await p.addInitScript(({key,raw,member})=>{
+    localStorage.setItem('mathlab_number',member);if(raw!==null)localStorage.setItem(key,raw);
     const Native=window.Worker;window.workerAudit={created:0,terminated:0,requests:[],responses:[],states:[]};
     window.addEventListener('DOMContentLoaded',()=>{const screen=document.querySelector('#practiceScreen');new MutationObserver((records)=>{for(const r of records){workerAudit.states.push({old:r.oldValue,value:screen.dataset.generationState,overall:document.querySelector('#examElapsedDisplay').textContent,row:document.querySelector('#rowTimerDisplay').textContent,lp:document.querySelector('#examLP').getAttribute('aria-label'),tp:document.querySelector('#examTP').getAttribute('aria-label'),spent:document.querySelectorAll('#examLP .is-spent,#examTP .is-spent').length});}}).observe(screen,{attributes:true,attributeOldValue:true,attributeFilter:['data-generation-state']});});
     window.Worker=class extends Native{
@@ -45,8 +48,8 @@ async function main(){
      terminate(){workerAudit.terminated++;return super.terminate();}
      postMessage(message,...rest){workerAudit.requests.push(message);return super.postMessage(message,...rest);}
     };
-   },{key,raw});
-   await p.goto(base+'/fx/'+scenario+'/mathlab.html?material=112101',{waitUntil:'domcontentloaded'});
+   },{key,raw,member});
+   await p.goto(base+'/fx/'+scenario+'/mathlab.html?material='+target,{waitUntil:'domcontentloaded'});
    await p.waitForFunction(()=>document.querySelector('#stage')?.style.visibility==='visible',null,{timeout:15000});
    const before=await p.evaluate(key=>localStorage.getItem(key),key);
    if(scenario==='newPractice'){
@@ -57,6 +60,7 @@ async function main(){
    }
    await p.locator('[data-menu="検定に挑戦"]').click();
    if(scenario==='legacy'){
+    assert.equal(await p.evaluate(()=>window.MathLabMaterial?.materialId==='112102'&&typeof window.MathLabMaterial.generateRound==='function'&&typeof window.MathLabMaterial.generateExam==='function'&&!(typeof window.MathLabMaterial.generate==='function'&&typeof window.MathLabMaterial.validate==='function')),true);
     await p.waitForSelector('#learningSaveFailureDialog');
     assert.notEqual(await p.locator('#stage').getAttribute('data-view'),'practice');
     assert.equal((await p.evaluate(()=>workerAudit)).created,0);

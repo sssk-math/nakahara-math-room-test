@@ -1,7 +1,7 @@
 name: MathLAB stage 10 final common integration
 on:
   push:
-    branches: [mathlab-stage10]
+    branches: [mathlab-stage10, mathlab-stage11]
 jobs:
   integration-contract:
     runs-on: ubuntu-latest
