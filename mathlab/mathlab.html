@@ -1589,6 +1589,8 @@ img,a{-webkit-user-drag:none}
 <script src="./mathlab_exam_badges.js"></script>
 <script src="./mathlab_storage_gate.js"></script>
 <script src="./mathlab_storage_schema.js"></script>
+<script src="./mathlab_engine.js"></script>
+<script src="./mathlab_generation_control.js"></script>
 <script>
 (async()=>{
 if(!/^(?:[1-3][1-5](?:0[1-9]|[12][0-9]|3[0-5])|6113|9999)$/.test(localStorage.getItem('mathlab_number')||''))return;
@@ -1603,14 +1605,17 @@ function returnToPlatform(){location.replace('./index.html');}
 document.getElementById('directAccessClose').addEventListener('click',returnToPlatform);
 document.addEventListener('keydown',e=>{if(accessDialog.style.display==='grid'){e.stopImmediatePropagation();if(e.key==='Escape'){e.preventDefault();returnToPlatform();}else if(e.key==='Tab'){e.preventDefault();document.getElementById('directAccessClose').focus();}}},true);
 let accessEpoch=0;
-async function verifyDirectAccess(reveal=false){const epoch=++accessEpoch;accessStage.inert=true;accessStage.style.visibility='hidden';let result;try{if(!window.MathLabAccess.validMember(localStorage.getItem('mathlab_number')))result={allowed:false,reason:'unregistered'};else result=materialId==='000000'?{allowed:true}:await window.MathLabAccess.evaluate(materialId);}catch(e){result={allowed:false,reason:'error'};}if(epoch!==accessEpoch)return false;if(result.reason==='unregistered'){returnToPlatform();return false;}if(!result.allowed){showDirectAccess(result);return false;}accessDialog.style.display='none';if(reveal){accessStage.inert=false;accessStage.style.visibility='visible';}return true;}
+async function verifyDirectAccess(reveal=false){const epoch=++accessEpoch;accessStage.inert=true;accessStage.style.visibility='hidden';let result;try{if(!window.MathLabAccess.validMember(localStorage.getItem('mathlab_number')))result={allowed:false,reason:'unregistered'};else result=materialId==='000000'?{allowed:true}:await window.MathLabAccess.evaluate(materialId,usesGenerationContract?{loader:id=>id===materialId?Promise.resolve(materialConfig):window.MathLabAccess.loadMaterial(id)}:{});}catch(e){result={allowed:false,reason:'error'};}if(epoch!==accessEpoch)return false;if(result.reason==='unregistered'){returnToPlatform();return false;}if(!result.allowed){showDirectAccess(result);return false;}accessDialog.style.display='none';if(reveal){accessStage.inert=false;accessStage.style.visibility='visible';}return true;}
 function hasStrictMaterialContract(a){
  const methods=['generateRound','isCompatibleRound','getQuestionLabel','judgeInput','getForcedStage','getNormalHint','getForcedHint','getQuestionIdentity'];
  const e=a?.examConfig;
  const validExamConfig=e===undefined||(e!==null&&typeof e==='object'&&!Array.isArray(e)&&Number.isInteger(e.questionCount)&&e.questionCount>=1&&e.questionCount<=10&&Number.isInteger(e.totalTimeSeconds)&&e.totalTimeSeconds>0&&Number.isInteger(e.rowTimeSeconds)&&e.rowTimeSeconds>0&&e.rowTimeSeconds<=e.totalTimeSeconds&&Number.isInteger(e.rowTimeoutLimit)&&e.rowTimeoutLimit>=1&&e.rowTimeoutLimit<=2&&['cumulative','consecutive'].includes(e.rowTimeoutMode));
  return !!a&&validExamConfig&&methods.every(name=>typeof a[name]==='function')&&Number.isInteger(a.learningStageEnd)&&a.learningStageEnd>=0&&a.learningStageEnd<=5&&typeof a.supportsExam==='boolean'&&typeof a.supportsStageNavigation==='boolean'&&(!a.supportsExam||typeof a.generateExam==='function')&&['getInitialStage','getOperationHint','validateQuestion','validateExamQuestion','getForcedModel','getIncorrectStage'].every(name=>a[name]===undefined||typeof a[name]==='function');
 }
-let materialConfig=null;
+let materialConfig=null,materialDefinition=null,usesGenerationContract=false,loadedGenerationMetadata=null;
+function hasNewGenerationContract(adapter){
+ return !!adapter&&window.MathLABEngine?.metadataValid(adapter.metadata)===true&&adapter.metadata.materialId===materialId&&['generate','validate','judgeInput','getQuestionLabel','getQuestionIdentity','getForcedStage','getNormalHint','getForcedHint','getForcedModel'].every(name=>typeof adapter[name]==='function');
+}
 if(materialId!=='000000'){
   await new Promise((resolve,reject)=>{
     const script=document.createElement('script');
@@ -1619,10 +1624,14 @@ if(materialId!=='000000'){
     script.onerror=()=>reject(new Error('教材JSを読み込めません: '+script.src));
     document.head.appendChild(script);
   });
-  materialConfig=window.MathLabMaterial;
-  if(!hasStrictMaterialContract(materialConfig)||materialConfig.materialId!==materialId||!['calculation','equation'].includes(materialConfig.materialType)){
+  materialDefinition=window.MathLabMaterial;
+  // A declared new contract must validate; never fall back to its old API.
+  usesGenerationContract=materialDefinition?.metadata!==undefined;
+  materialConfig=usesGenerationContract?{...materialDefinition,...materialDefinition.metadata,materialType:materialDefinition.materialType||'calculation'}:materialDefinition;
+  if((usesGenerationContract?!hasNewGenerationContract(materialDefinition):!hasStrictMaterialContract(materialConfig))||materialConfig.materialId!==materialId||!['calculation','equation'].includes(materialConfig.materialType)){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
+  if(usesGenerationContract)loadedGenerationMetadata=JSON.stringify(materialDefinition.metadata);
 }
 if(!await verifyDirectAccess())return;
 if(/^\d{6}$/.test(materialId)&&materialId!=='000000')document.getElementById('exitRoom').href='index.html?unit='+materialId.slice(0,3);
@@ -1947,12 +1956,12 @@ async function executeLearningDataReset(){
   const data=loadLearningData(),empty=emptyLearningData();
   if(pendingResetScope==='practice'){
     let generated;
-    try{generated=getMaterialAdapter().generateRound({roundNumber:1});validateGeneratedQuestions(generated,QUESTIONS_PER_ROUND,false,1);}
+    try{generated=await generateRoundForUI(1);validateGeneratedQuestions(generated,QUESTIONS_PER_ROUND,false,1);}
     catch(error){closeResetConfirmation();$('resetStatus').textContent='問題を準備できませんでした。記録を保護しました。';showGenerationFailure(error);return;}
     data.practice=empty.practice;
     data.round=empty.round;
     data.badges=empty.badges;
-    data.round.currentRound={roundNumber:1,questions:generated.questions,questionOrder:generated.questionOrder,progress:{},currentQuestionIndex:0,noMissClearCount:0,clearCount:0,generationVersion:generated.generationVersion,problemSetId:generated.problemSetId};
+    data.round.currentRound={roundNumber:1,questions:generated.questions,questionOrder:generated.questionOrder,progress:{},currentQuestionIndex:0,noMissClearCount:0,clearCount:0,generationVersion:generated.generationVersion,problemSetId:generated.problemSetId,...(usesGenerationContract?{seed:generated.seed,plan:generated.plan}:{})};
   }else if(pendingResetScope==='exam'){
     data.exam=empty.exam;
     data.examBadges=empty.examBadges;
@@ -2819,8 +2828,9 @@ function initMathInput(){
   updateDerivationStageUI();
 }
 
-let currentView='start';
+let currentView='start',practiceGenerationBusy=false,pendingExamPreparation=null,examPreparationSequence=0;
 function showView(view, mode='practice'){
+  if(pendingExamPreparation&&(view!=='practice'||mode!=='exam'))cancelExamPreparation(false);
   if(currentView==='practice'&&view!=='practice'){answerEditor.blur();leftAnswerEditor.blur();}
   if(view!=='practice')delete $('practiceScreen').dataset.examEntry;
   if(view==='practice'){
@@ -2862,11 +2872,51 @@ let normalHintState="",forcedHintState="",operationHintState="";
 let materialIncorrectCount=0,materialQuestionLocked=false,materialJudging=false,materialRetryingClear=false,materialStepMode=false,materialStepCompleted=false,materialInputStarted=false,materialStepControlsActive=false,materialStepModeUsed=false,materialIntermediateExpression='',materialIntermediateExpressionTex='';
 function getMaterialAdapter(){
  const a=window.MathLabMaterial;
- return a===materialConfig&&hasStrictMaterialContract(a)?a:null;
+ try{return a===materialDefinition&&(usesGenerationContract?hasNewGenerationContract(a)&&JSON.stringify(a.metadata)===loadedGenerationMetadata:hasStrictMaterialContract(a))?a:null;}catch{return null;}
+}
+function generationBasis(activity,phase=null){
+ const record=rawLearningData(),adapter=getMaterialAdapter(),member=localStorage.getItem(KEY_NO);
+ if(!record.ok||!adapter||!storageReady||storageWritePending||storageWriteBlocked||storageGate?.status().readOnly||!window.MathLabAccess.validMember(member))throw Error('INVALID_SETTINGS');
+ const metadata=usesGenerationContract?JSON.stringify(adapter.metadata):JSON.stringify({materialId:adapter.materialId,generationVersion:adapter.generationVersion,problemSetId:adapter.problemSetId});
+ return {activity,phase,raw:record.raw,member,metadata,accessEpoch,practiceEpoch:record.value?.practice?.resetEpoch??null,examEpoch:record.value?.exam?.resetEpoch??null};
+}
+function sameGenerationBasis(basis){
+ try{
+  const now=generationBasis(basis.activity,basis.phase);
+  return Object.keys(basis).every(key=>now[key]===basis[key]);
+ }catch{return false;}
+}
+function projectVerifiedRound(set){
+ const questionOrder=set.questions.map(q=>'q'+String(q.number).padStart(3,'0'));
+ return {roundNumber:set.phase,generationVersion:set.generationVersion,problemSetId:set.problemSetId,seed:set.seed,plan:set.plan,questions:Object.fromEntries(set.questions.map((q,i)=>[questionOrder[i],q])),questionOrder};
+}
+function verifiedRoundContract(round,adapter){
+ if(!round||!Array.isArray(round.questionOrder)||!isPlainObject(round.questions)||!isPlainObject(round.plan))return false;
+ const set={material:materialId,mode:'practice',phase:round.roundNumber,seed:round.seed,generationVersion:round.generationVersion,problemSetId:round.problemSetId,questions:round.questionOrder.map(k=>round.questions[k]),plan:round.plan};
+ return window.MathLABEngine.isCompatibleRound(set,adapter.metadata)&&set.questions.every((q,i)=>round.questionOrder[i]==='q'+String(q.number).padStart(3,'0'));
+}
+async function generateRoundForUI(roundNumber){
+ const adapter=getMaterialAdapter();
+ if(!adapter)throw Error('INVALID_SETTINGS');
+ // Old exercise path remains explicitly legacy; it is never an exam fallback.
+ if(!usesGenerationContract)return adapter.generateRound({roundNumber});
+ if(practiceGenerationBusy)throw Error('STALE_RESPONSE');
+ const basis=generationBasis('practice',roundNumber);
+ practiceGenerationBusy=true;
+ try{
+  const result=await window.MathLABEngine.generateRound({roundNumber},adapter);
+  if(!result?.ok)throw Error(result?.code||'VALIDATION_FAILURE');
+  if(!sameGenerationBasis(basis))throw Error('STALE_RESPONSE');
+  return projectVerifiedRound(result.set);
+ }finally{practiceGenerationBusy=false;}
 }
 function validateGeneratedQuestions(generated,count,exam=false,expectedRoundNumber=null){
  const adapter=getMaterialAdapter();
  if(!adapter||!isPlainObject(generated)||!isPlainObject(generated.questions)||!Array.isArray(generated.questionOrder)||generated.questionOrder.length!==count||Object.keys(generated.questions).length!==count||new Set(generated.questionOrder).size!==count)throw Error('問題データの構成が正しくありません。');
+ if(usesGenerationContract){
+   if(exam||generated.roundNumber!==expectedRoundNumber||!verifiedRoundContract(generated,adapter))throw Error('VALIDATION_FAILURE');
+   return generated.questionOrder.map(id=>window.MathLABEngine.getQuestionIdentity(adapter,generated.questions[id],{mode:'practice',phase:expectedRoundNumber}));
+ }
  if(!exam&&(!adapter.isCompatibleRound(generated)||generated.roundNumber!==expectedRoundNumber))throw Error('ステージの生成識別情報が不正です。');
  const keys=generated.questionOrder.map(id=>{
    if(typeof id!=='string'||!id||!Object.prototype.hasOwnProperty.call(generated.questions,id)||!isPlainObject(generated.questions[id]))throw Error('問題データが不足しています。');
@@ -2899,7 +2949,9 @@ async function ensureMaterialRoundSafely(){
 function isUsableMaterialRound(currentRound){
   if(!isPlainObject(currentRound)||!isPlainObject(currentRound.questions)||!Array.isArray(currentRound.questionOrder)||currentRound.questionOrder.length!==QUESTIONS_PER_ROUND)return false;
   const adapter=getMaterialAdapter();
-  if(!adapter||typeof adapter.isCompatibleRound!=='function'||!adapter.isCompatibleRound(currentRound))return false;
+  if(!adapter)return false;
+  if(usesGenerationContract)return verifiedRoundContract(currentRound,adapter);
+  if(typeof adapter.isCompatibleRound!=='function'||!adapter.isCompatibleRound(currentRound))return false;
   return new Set(currentRound.questionOrder).size===QUESTIONS_PER_ROUND&&currentRound.questionOrder.every(id=>typeof id==='string'&&isPlainObject(currentRound.questions[id]));
 }
 async function ensureMaterialRound(){
@@ -2917,9 +2969,9 @@ async function ensureMaterialRound(){
   }
   const roundNumber=pending||(current&&Number.isInteger(current.roundNumber)&&current.roundNumber>0?current.roundNumber:1);
   if(roundNumber>MAX_ROUNDS)throw new Error('周回上限（'+MAX_ROUNDS+'周・'+MAX_TOTAL_QUESTIONS+'問）に達しているため、新しい問題は生成しません。');
-  const generated=adapter.generateRound({roundNumber});
+  const generated=await generateRoundForUI(roundNumber);
   validateGeneratedQuestions(generated,QUESTIONS_PER_ROUND,false,roundNumber);
-  data.round.currentRound={roundNumber,questions:generated.questions,questionOrder:generated.questionOrder,progress:{},currentQuestionIndex:0,noMissClearCount:0,clearCount:0,generationVersion:generated.generationVersion,problemSetId:generated.problemSetId};
+  data.round.currentRound={roundNumber,questions:generated.questions,questionOrder:generated.questionOrder,progress:{},currentQuestionIndex:0,noMissClearCount:0,clearCount:0,generationVersion:generated.generationVersion,problemSetId:generated.problemSetId,...(usesGenerationContract?{seed:generated.seed,plan:generated.plan}:{})};
   data.round.pendingRoundNumber=null;data.round.lastUpdated=new Date().toISOString();
   if(!await saveLearningData(data,{notify:false}))throw new Error('生成した100問を保存できませんでした。');
   selectionRound=roundNumber;selectionIndex=0;return true;
@@ -3065,7 +3117,7 @@ function renderQuestionFormula(element,label){
   // MathJax不在・読込失敗でも従来どおり問題内容を即座に保持する。
   const script=document.querySelector('script[src*="mathjax"]');
   if(script?.dataset.loadFailed==='true'||(!window.MathJax?.startup?.promise&&typeof window.MathJax?.tex2chtmlPromise!=='function'))element.textContent=original;
-  if(script?.dataset.loadFailed==='true'){element.style.visibility='';return;}
+  if(script?.dataset.loadFailed==='true'){element.style.visibility='';return Promise.resolve();}
   async function draw(mj){
     if(!current())return;
     if(!mj?.tex2chtmlPromise){element.textContent=original;element.style.visibility='';return;}
@@ -3102,7 +3154,7 @@ function renderQuestionFormula(element,label){
       if(current()&&chosen){element.replaceChildren(chosen);element.style.visibility='';}
     }finally{probe.remove();}
   }
-  queueMathJax(draw).catch(error=>{console.warn('出題数式の描画に失敗しました。',error);if(current()){element.textContent=original;typesetMathIn([element],()=>{if(current())element.style.visibility='';});}});
+  return queueMathJax(draw).catch(error=>{console.warn('出題数式の描画に失敗しました。',error);if(current()){element.textContent=original;return typesetMathIn([element],()=>{if(current())element.style.visibility='';});}});
 }
 function renderMaterialQuestion(){
   if(!HAS_MATERIAL_PRACTICE||!materialQuestion)return;
@@ -3161,7 +3213,7 @@ async function saveMaterialProgress(correct){
   return true;
 }
 function materialJudgeContext(input){
- return {question:materialQuestion,input,acceptedSteps:[...acceptedSteps],acceptedStageSteps:acceptedStageSteps.map(x=>({...x})),answerHistory:answerHistory.map(x=>({...x})),roundNumber:examIsActive()?2:selectionRound,mode:examIsActive()?'exam':'practice',reachedStage,currentStage,stageIncorrectCount,materialIncorrectCount,forceTarget};
+ return {question:materialQuestion,input,acceptedSteps:[...acceptedSteps],acceptedStageSteps:acceptedStageSteps.map(x=>({...x})),answerHistory:answerHistory.map(x=>({...x})),roundNumber:examIsActive()?(usesGenerationContract?null:2):selectionRound,mode:examIsActive()?'exam':'practice',...(usesGenerationContract?{phase:examIsActive()?examRuntime.examPhase:null}:{}),reachedStage,currentStage,stageIncorrectCount,materialIncorrectCount,forceTarget};
 }
 function renderMaterialHints(operation='',pending=false){
  const adapter=getMaterialAdapter(),context=materialJudgeContext('');
@@ -3314,7 +3366,7 @@ function reviewExpressionMathList(answer){
   };
   return parse(value);
 }
-function reviewAnswerMathList(answer){return reviewExpressionMathList(answer);}
+function reviewAnswerMathList(answer){if(usesGenerationContract&&Array.isArray(answer)&&answer.length===2){const [n,d]=answer;answer=d===1?String(n):(n<0?'-':'')+'('+Math.abs(n)+')/('+d+')';}return reviewExpressionMathList(answer);}
 async function startMaterialQuestion(index,retryNow=false){
   if(storageWritePending||!allowActivityWrite('practice'))return;
   if(!rawLearningData().ok){showLearningSaveFailure('保存データを読み取れないため、記録を保護しました。');return;}
@@ -3371,7 +3423,11 @@ function isMaterialRoundAllPerfect(round){
 function createMaterialPastStageRound(roundNumber){
   const adapter=getMaterialAdapter();
   if(!SUPPORTS_STAGE_NAVIGATION||!adapter||!Number.isInteger(roundNumber)||roundNumber<1)return null;
+  if(usesGenerationContract)return generateRoundForUI(roundNumber).then(generated=>makePastStageProjection(generated,roundNumber));
   const generated=adapter.generateRound({roundNumber});
+  return makePastStageProjection(generated,roundNumber);
+}
+function makePastStageProjection(generated,roundNumber){
   validateGeneratedQuestions(generated,QUESTIONS_PER_ROUND,false,roundNumber);
   const progress={};
   generated.questionOrder.forEach(id=>{progress[id]={isCleared:true,hasFirstAttemptMistake:false,latestClearNoMiss:true};});
@@ -3455,10 +3511,10 @@ async function advanceMaterialStage(currentStage,dialog=null,next=null){
     const latest=loadLearningData(),latestRound=latest.round.currentRound;
     if(Number(latestRound?.roundNumber)!==currentStage||!isMaterialRoundAllPerfect(latestRound)){if(dialog){dialog.close();dialog.remove();}return;}
     try{
-      const generated=getMaterialAdapter().generateRound({roundNumber:nextStage});
+      const generated=await generateRoundForUI(nextStage);
       validateGeneratedQuestions(generated,QUESTIONS_PER_ROUND,false,nextStage);
       addCompletedRoundRecord(latest,latestRound);
-      latest.round.currentRound={roundNumber:nextStage,questions:generated.questions,questionOrder:generated.questionOrder,progress:{},currentQuestionIndex:0,noMissClearCount:0,clearCount:0,generationVersion:generated.generationVersion,problemSetId:generated.problemSetId};
+      latest.round.currentRound={roundNumber:nextStage,questions:generated.questions,questionOrder:generated.questionOrder,progress:{},currentQuestionIndex:0,noMissClearCount:0,clearCount:0,generationVersion:generated.generationVersion,problemSetId:generated.problemSetId,...(usesGenerationContract?{seed:generated.seed,plan:generated.plan}:{})};
       latest.round.pendingRoundNumber=null;latest.round.lastUpdated=new Date().toISOString();
       if(!await saveLearningData(latest,{notify:false}))throw Error('次のステージを保存できませんでした。');
       badgeStageNoticeRound=null;viewingPastRoundNumber=null;if(dialog){dialog.close();dialog.remove();}selectionRound=nextStage;selectionIndex=0;showView('selection');updateSelectionFocus();
@@ -3508,11 +3564,11 @@ function getProblemSelectionFocusIndex(currentRound){
   }
   return focusIndex;
 }
-function renderProblemSelection(){
+async function renderProblemSelection(){
   const grid=$('selectionGrid'),adapter=getMaterialAdapter(),data=loadLearningData(),activeRound=data.round.currentRound;
   let isPastView=viewingPastRoundNumber!==null&&viewingPastRoundNumber<(Number(activeRound?.roundNumber)||1);
   let currentRound=activeRound;
-  if(isPastView){try{currentRound=createMaterialPastStageRound(viewingPastRoundNumber);}catch(error){viewingPastRoundNumber=null;isPastView=false;showGenerationFailure(error);}}
+  if(isPastView){try{const target=viewingPastRoundNumber,result=createMaterialPastStageRound(target);currentRound=usesGenerationContract?await result:result;if(currentView!=='selection'||viewingPastRoundNumber!==target)return;}catch(error){viewingPastRoundNumber=null;isPastView=false;showGenerationFailure(error);}}
   const usable=!!adapter&&isUsableMaterialRound(currentRound);
   selectionRound=usable?Number(currentRound.roundNumber)||1:1;
   selectionIndex=usable?(isPastView?0:getProblemSelectionFocusIndex(currentRound)):0;
@@ -3787,7 +3843,7 @@ function phaseBestTime(summary,phase){
 /* 共通検定エンジン */
 const examRuntime={active:false,pendingSave:null,examPhase:null,examStage:null,questions:null,questionIdentities:[],index:0,startedAt:0,deadline:0,rowDeadline:0,timerId:null,timerToken:0,incorrectCount:0,rowTimeoutCount:0,rowTimeoutStreak:0,correctCount:0,hadMistake:false,answers:[],finalCorrect:[],finished:false,saveRetryUsed:false,lastResult:null,lastSummary:null};
 function examIsActive(){return SUPPORTS_MATERIAL_EXAM&&examRuntime.active&&!examRuntime.finished;}
-function examSettings(){return materialConfig?.examConfig??{questionCount:10,totalTimeSeconds:300,rowTimeSeconds:30,rowTimeoutLimit:2,rowTimeoutMode:'cumulative'};}
+function examSettings(){const e=materialConfig?.examConfig;return usesGenerationContract?{...e,rowTimeoutLimit:e.tpLimit}:e??{questionCount:10,totalTimeSeconds:300,rowTimeSeconds:30,rowTimeoutLimit:2,rowTimeoutMode:'cumulative'};}
 function examTimeoutUsed(){return examSettings().rowTimeoutMode==='consecutive'?examRuntime.rowTimeoutStreak:examRuntime.rowTimeoutCount;}
 function examResetConsecutiveTimeouts(){
  if(examSettings().rowTimeoutMode==='consecutive'){examRuntime.rowTimeoutStreak=0;renderExamPoints(examRuntime.incorrectCount,0);}
@@ -3839,32 +3895,143 @@ function resetExamEntryAfterFailure(){
  examResetTimerDisplays();
  $('derivationHintHeading').textContent='今のキミの実力は？';$('derivationHintBody').textContent=examChallengeText();$('derivationHintFormula').textContent='';
 }
-function startMaterialExam(){
- if(!SUPPORTS_MATERIAL_EXAM||examRuntime.active||storageWritePending)return false;
- // Storage foundation only: both phase-based exam generation and schema-2 result commits must be connected before enabling a start.
- const phaseResultEngineReady=false;
- if(!phaseResultEngineReady){showLearningSaveFailure('新検定の保存形式との接続が完了していないため、検定を開始できません。既存の記録は保護しています。');return false;}
- if(!rawLearningData().ok){showLearningSaveFailure('保存データを読み取れないため、記録を保護しました。');return false;}
- examStopTimer();
- const adapter=getMaterialAdapter(),data=loadLearningData();let generated,identities;
- const examPhase=materialConfig?.materialId==='112204'?resolve112204ExamPhase(data):null;
- const examStage=materialConfig?.materialId==='112104'?resolve112104ExamStage(data):null;
- if(examStage===0){resetExamEntryAfterFailure();$('derivationHintHeading').textContent='ステージ1を完了しよう';$('derivationHintBody').textContent='100問クリア・★80問以上で検定に挑戦できます。';return false;}
- try{
-   if(!adapter||typeof adapter.generateExam!=='function')throw Error('検定の生成機能がありません。');
-   const storedIds=data.exam.history?.questionIdentities;
-   const previousQuestionIds=Array.isArray(storedIds)&&storedIds.length===examSettings().questionCount&&new Set(storedIds).size===examSettings().questionCount&&storedIds.every(x=>typeof x==='string'&&x.trim())?[...storedIds]:undefined;
-   generated=adapter.generateExam({previousExam:data.exam.history,previousQuestionIds,roundNumber:Number(data.round.currentRound?.roundNumber)||1,...(examPhase?{examPhase}:{}),...(examStage?{stage:examStage}:{})});
-   if(examStage&&generated.examStage!==examStage)throw Error('検定対象ステージが不正です。');
-   identities=validateGeneratedQuestions(generated,examSettings().questionCount,true);
- }catch(error){resetExamEntryAfterFailure();showGenerationFailure(error);return false;}
- const startedAt=Date.now();
- Object.assign(examRuntime,{active:true,pendingSave:null,examPhase,examStage,questions:generated,questionIdentities:identities,index:0,startedAt,deadline:startedAt+examSettings().totalTimeSeconds*1000,rowDeadline:startedAt+examSettings().rowTimeSeconds*1000,incorrectCount:0,rowTimeoutCount:0,rowTimeoutStreak:0,correctCount:0,hadMistake:false,answers:[],finalCorrect:[],finished:false,saveRetryUsed:false,lastResult:null,lastSummary:null});
- renderExamPoints();examSetTimerText();examLoadQuestion(0);
- const timerToken=++examRuntime.timerToken;
- examRuntime.timerId=setInterval(()=>{if(timerToken!==examRuntime.timerToken||!examIsActive())return;const now=Date.now();examSetTimerText();if(now>=examRuntime.deadline){examFinish('timeUp');return;}if(examRuntime.rowDeadline&&now>=examRuntime.rowDeadline)examHandleRowTimeout();},100);
+// 10-4: the adopted VerifiedSet is held only in an initial-render preparation.
+// 10-5 consumes {set,basis,firstFormula,renderReady} after a last basis check;
+// until the phase-aware runtime is installed this entry ends safely.
+let verifiedExamPreparation=null;
+function clearVerifiedExamPreparation(){
+ if(verifiedExamPreparation?.holder){
+  questionFormulaRequests.delete(verifiedExamPreparation.formula);
+  verifiedExamPreparation.holder.remove();
+ }
+ verifiedExamPreparation=null;
+ delete $('practiceScreen').dataset.generationState;
+}
+async function prepareVerifiedExamForRuntime(set,basis,teacherPhase){
+ if(!isCurrentExamPreparation(basis,teacherPhase))throw Error('STALE_RESPONSE');
+ const adapter=getMaterialAdapter(),screen=$('practiceScreen'),box=screen.querySelector('.question-formula-box');
+ const holder=document.createElement('div'),formula=document.createElement('div');
+ holder.setAttribute('aria-hidden','true');
+ Object.assign(holder.style,{position:'absolute',inset:'0',opacity:'0',pointerEvents:'none'});
+ formula.className='question-formula';holder.append(formula);box.append(holder);
+ const state={set,basis,holder,formula,renderReady:false};
+ verifiedExamPreparation=state;screen.dataset.generationState='initial-render';
+ $('derivationHintHeading').textContent='問題を表示準備中…';$('derivationHintBody').textContent='';
+ // Draw in a hidden projection. No question, countdown, LP/TP or storage
+ // is committed while MathJax and initial layout are pending.
+ const label=window.MathLABEngine.getQuestionLabel(adapter,set.questions[0],{mode:'exam',phase:basis.phase});
+ await renderQuestionFormula(formula,label);
+ if(verifiedExamPreparation!==state||!isCurrentExamPreparation(basis,teacherPhase))throw Error('STALE_RESPONSE');
+ state.renderReady=true;screen.dataset.generationState='render-ready';
+ return {set,basis,firstFormula:formula,renderReady:true};
+}
+function beginPhaseAwareExamRuntime(_prepared){
+ // Deliberate 10-5 connection point; do not reuse the legacy exam runtime.
+ return false;
+}
+const generationController=window.MathLABGenerationControl?.create({
+ onPreparing:()=>{if(pendingExamPreparation){$('derivationHintHeading').textContent='問題を準備中…';$('derivationHintBody').textContent='';}},
+ onSettled:()=>{}
+});
+function generationPhase(metadata,record,member,teacherPhase){
+ if(member==='9999')return metadata.examConfig.phases.includes(teacherPhase)?teacherPhase:null;
+ const counts=window.MathLabAccess.stageCounts(record,1);
+ if(counts.clearCount!==100||counts.starCount<80)return null;
+ const cumulative=window.MathLabBadges.collectStars(record);
+ if(!cumulative.valid)return null;
+ let phase='early';
+ const stamp=r=>[r?.completedAt,r?.completedDate].some(x=>typeof x==='string'&&Number.isFinite(Date.parse(x)));
+ for(const transition of metadata.examConfig.transitions){
+  const n=transition.completedStage;
+  const old=record.round?.roundRecords?.find(r=>r.roundNumber===n);
+  const current=record.round?.currentRound;
+  const completed=(old&&stamp(old)&&old.noMissClearCount+old.clearCount===100)||(current?.roundNumber===n&&stamp(current)&&isMaterialRoundAllPerfect(current));
+  if(completed&&cumulative.starCount>=transition.cumulativeStars)phase=transition.phase;else break;
+ }
+ return phase;
+}
+function setExamPreparationLocked(locked){
+ const screen=$('practiceScreen');
+ if(locked){
+  screen.dataset.generationPending='true';screen.dataset.generationState='generating';
+  $('judgeDerivationButton').disabled=true;$('stepControlButton').disabled=true;
+  $('backControlButton').disabled=false;answerEditor.blur();leftAnswerEditor.blur();
+  examResetTimerDisplays();
+ }else{
+  delete screen.dataset.generationPending;
+  if(currentView==='practice'&&screen.dataset.examEntry==='true')setExamEntryControls(true);
+ }
+}
+function cancelExamPreparation(returnToEntry=true){
+ if(!pendingExamPreparation)return false;
+ pendingExamPreparation=null;++examPreparationSequence;
+ generationController?.cancel();clearVerifiedExamPreparation();
+ setExamPreparationLocked(false);
+ if(returnToEntry)resetExamEntryAfterFailure();
  return true;
 }
+function isCurrentExamPreparation(basis,teacherPhase){
+ if(!pendingExamPreparation||pendingExamPreparation.basis!==basis||currentView!=='practice'||$('practiceScreen').dataset.examEntry!=='true'||!sameGenerationBasis(basis))return false;
+ try{
+  const record=rawLearningData(),adapter=getMaterialAdapter(),checked=inspectStorage(record.raw);
+  return checked.exam?.writable===true&&(basis.member==='9999'||checked.practice?.writable===true)&&generationPhase(adapter.metadata,record.value,basis.member,teacherPhase)===basis.phase;
+ }catch{return false;}
+}
+async function startMaterialExam(teacherPhase=null){
+ if(!SUPPORTS_MATERIAL_EXAM||examRuntime.active||storageWritePending||pendingExamPreparation||generationController?.busy())return false;
+ if(!usesGenerationContract||!generationController){showLearningSaveFailure('新検定の生成・保存形式との接続が完了していないため、検定を開始できません。既存の記録は保護しています。');return false;}
+ let basis,request,metadata;
+ try{
+  const adapter=getMaterialAdapter(),record=rawLearningData(),checked=inspectStorage(record.raw);
+  const member=localStorage.getItem(KEY_NO);
+  if(!record.ok||!adapter||!checked.exam?.writable||(member!=='9999'&&!checked.practice?.writable))throw Error('INVALID_SETTINGS');
+  metadata=JSON.parse(JSON.stringify(adapter.metadata));
+  const phase=generationPhase(metadata,record.value,member,teacherPhase);
+  if(!phase)throw Error('INVALID_PHASE');
+  // Non-early notification confirmation is a future runtime responsibility.
+  // A missing confirmation is not interpreted as permission to begin.
+  if(phase!=='early'&&record.value.examPhaseNotice?.[phase]!==true)throw Error('INVALID_PHASE');
+  basis=generationBasis('exam',phase);
+  const history=checked.exam.historyValid?record.value.exam.history:null;
+  const previous=history?.phase===phase?history.questions.map(item=>item.question):[];
+  request=window.MathLABGenerationControl.examRequest(metadata,phase,previous);
+ }catch(error){resetExamEntryAfterFailure();showGenerationFailure(error);return false;}
+ const sequence=++examPreparationSequence;
+ pendingExamPreparation={sequence,basis};
+ examStopTimer();setExamPreparationLocked(true);
+ try{
+  const generationDeadline=performance.now()+3000;
+  const result=await generationController.start(request,metadata,()=>isCurrentExamPreparation(basis,teacherPhase));
+  if(!pendingExamPreparation||pendingExamPreparation.sequence!==sequence)return false;
+  if(!result?.ok)throw Error(result?.code||'VALIDATION_FAILURE');
+  if(!isCurrentExamPreparation(basis,teacherPhase))throw Error('STALE_RESPONSE');
+  if(performance.now()>=generationDeadline)throw Error('TIMEOUT');
+  const prepared=await prepareVerifiedExamForRuntime(result.set,basis,teacherPhase);
+  if(!prepared?.renderReady||!isCurrentExamPreparation(basis,teacherPhase))throw Error('STALE_RESPONSE');
+  if(!beginPhaseAwareExamRuntime(prepared))throw Error('INVALID_SETTINGS');
+  return true;
+ }catch(error){
+  if(pendingExamPreparation?.sequence===sequence){pendingExamPreparation=null;clearVerifiedExamPreparation();setExamPreparationLocked(false);resetExamEntryAfterFailure();showGenerationFailure(error);}
+  return false;
+ }finally{
+  if(pendingExamPreparation?.sequence===sequence){pendingExamPreparation=null;clearVerifiedExamPreparation();setExamPreparationLocked(false);}
+ }
+}
+// During a preparation only an explicit return/cancel is accepted. No keypad,
+// judge, review, navigation, or stage mutation may consume time or records.
+for(const type of ['click','keydown','pointerdown','touchstart','beforeinput']){
+ document.addEventListener(type,event=>{
+  if(practiceGenerationBusy){event.preventDefault();event.stopImmediatePropagation();return;}
+  if(!pendingExamPreparation)return;
+  const back=event.target?.closest?.('#backControlButton');
+  const cancel=type==='keydown'&&(event.key==='Escape'||event.key==='Backspace')||type==='click'&&back;
+  if(cancel){event.preventDefault();event.stopImmediatePropagation();cancelExamPreparation(true);return;}
+  if(back&&(type==='pointerdown'||type==='touchstart'))return;
+  event.preventDefault();event.stopImmediatePropagation();
+ },{capture:true,passive:false});
+}
+addEventListener('pagehide',()=>cancelExamPreparation(false));
+addEventListener('storage',event=>{if(pendingExamPreparation&&(event.key===null||event.key===MATERIAL_DATA_KEY||event.key===KEY_NO))cancelExamPreparation(true);});
 const originalSaveMaterialProgress=saveMaterialProgress;
 saveMaterialProgress=async function(correct){if(examIsActive())return true;return originalSaveMaterialProgress(correct);};
 const originalJudgeMaterialAnswer=judgeMaterialAnswer;
