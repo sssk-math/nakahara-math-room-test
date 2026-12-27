@@ -40,7 +40,7 @@ async function withContext(browser,fn){let c=await browser.newContext({viewport:
  const diagnostics=[];for(const p of c.pages())try{diagnostics.push(await p.evaluate(()=>{
  const safe=f=>{try{return f()}catch(e){return String(e)}};
  const text=s=>document.querySelector(s)?.textContent;const raw=Object.fromEntries(Object.keys(localStorage).filter(k=>k.startsWith('mathlab_test_')).map(k=>[k,safe(()=>{const r=JSON.parse(localStorage.getItem(k));return {correct:r.practice?.totalCorrect,incorrect:r.practice?.totalIncorrect,current:r.round?.currentRound?.progress?.q001}})]));
- return {url:location.href,activeElement:document.activeElement?.id,input:safe(()=>getMaterialAnswerText()),inputHTML:document.querySelector('#answerEditor')?.innerHTML,heading:text('#derivationHintHeading'),hint:text('#derivationHintBody'),dialog:text('#learningSaveFailureDialog'),generationDialog:text('#generationFailureDialog'),judgment:safe(()=>practiceJudgment?.snapshot()),state:safe(()=>({materialJudging,storageWritePending,materialQuestionLocked,currentView})),labels:document.querySelector('#practiceScreen .question-label')?.textContent,rows:[...document.querySelectorAll('#derivationNotebook .note-row')].map(r=>({text:r.textContent,class:r.className,model:r.dataset.model})),actualCalls:window.stage105Audit?.judgment?.filter(x=>x.method==='judge').map(x=>({input:x.ctx.input,mode:x.ctx.mode,phase:x.ctx.phase,reached:x.ctx.reachedStage,current:x.ctx.currentStage,force:x.ctx.forceTarget,stageMiss:x.ctx.stageIncorrectCount,miss:x.ctx.materialIncorrectCount})),raw};
+ return {url:location.href,activeElement:document.activeElement?.id,input:text('#answerEditor'),inputHTML:document.querySelector('#answerEditor')?.innerHTML,heading:text('#derivationHintHeading'),hint:text('#derivationHintBody'),dialog:text('#learningSaveFailureDialog'),generationDialog:text('#generationFailureDialog'),state:{view:document.querySelector('#stage')?.dataset.view,exam:document.querySelector('#practiceScreen')?.dataset.examState,verdict:document.querySelector('#derivationHintHeading')?.dataset.verdict,judgeDisabled:document.querySelector('#judgeDerivationButton')?.disabled},labels:document.querySelector('#practiceScreen .question-label')?.textContent,rows:[...document.querySelectorAll('#derivationNotebook .note-row')].map(r=>({text:r.textContent,class:r.className,model:r.dataset.model})),actualCalls:window.stage105Audit?.judgment?.filter(x=>x.method==='judge').map(x=>({input:x.ctx.input,mode:x.ctx.mode,phase:x.ctx.phase,reached:x.ctx.reachedStage,current:x.ctx.currentStage,force:x.ctx.forceTarget,stageMiss:x.ctx.stageIncorrectCount,miss:x.ctx.materialIncorrectCount})),raw};
  }))}catch(err){diagnostics.push(String(err))};
  e.diagnostics=diagnostics;console.error('DIAGNOSTICS',JSON.stringify(diagnostics));throw e;
  }finally{await c.close()}}
@@ -97,10 +97,27 @@ async function expectStopped(p){await waitState(p,'entry');let d=await displays(
  const waitBad=(p,n,id='112101')=>p.waitForFunction(({k,n})=>JSON.parse(localStorage.getItem(k)).practice.totalIncorrect===n,{k:examKey(id),n},{timeout:5000});
  const submit=async(p,x)=>{
    await replace(p,x);
-   assert.equal(await p.evaluate(()=>getMaterialAnswerText()),String(x),'actual UI input before judge');
-   const n=(await calls(p,'judge')).length;await judge(p);
-   await p.waitForFunction(n=>((window.stage105Audit.judgment||[]).filter(x=>x.method==='judge').length>n)&&!materialJudging&&!storageWritePending,n,{timeout:5000});
-   assert.equal((await calls(p,'judge')).at(-1).ctx.input,String(x),'actual judge input');
+   // External MathJax is blocked in this fixture; observe the rendered TeX
+   // instead of peeking into private application state. Only plain integers
+   // are entered through this helper. Fraction input is verified separately.
+   const entered=await p.locator('#answerEditor').textContent();
+   const plain=entered.replace(/^\\\(/,'').replace(/\\\)$/,'').replace(/\\color\{[^}]*\}\{\\vert\}/g,'').replace(/\s/g,'');
+   assert.equal(plain,String(x),'actual UI input before judge');
+   const n=(await calls(p,'judge')).length,previous=await p.locator('#derivationHintHeading').getAttribute('data-verdict');
+   const before=await p.evaluate(()=>Object.fromEntries(Object.keys(localStorage).filter(k=>k.startsWith('mathlab_test_')).map(k=>[k,localStorage.getItem(k)])));
+   await judge(p);
+   await p.waitForFunction(n=>(window.stage105Audit.judgment||[]).filter(x=>x.method==='judge').length>n,n,{timeout:5000});
+   const last=(await calls(p,'judge')).at(-1);assert.equal(last.ctx.input,String(x),'actual judge input');
+   const expected=last.verdict;
+   if(last.ctx.mode==='practice'&&['correct','incorrect'].includes(expected?.result)){
+     await p.waitForFunction(before=>!!document.querySelector('#learningSaveFailureDialog')||Object.keys(before).some(k=>localStorage.getItem(k)!==before[k]),before,{timeout:5000});
+   }
+   if(expected?.result!=='ignored'){
+     await p.waitForFunction(({result,previous})=>!!document.querySelector('#learningSaveFailureDialog')||document.querySelector('#derivationHintHeading')?.dataset.verdict===result||result==='correct'&&document.querySelector('#practiceScreen')?.dataset.mode==='exam'&&!document.querySelector('#derivationHintHeading')?.dataset.verdict,{result:expected?.result,previous},{timeout:5000});
+   }
+   // Allow the synchronous rendering/async save continuation to complete
+   // without a fixed sleep. Actual result assertions remain in each case.
+   await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
  };
  async function practiceSetup(c,id='112101',round=1){
    return setup(c,base,{id,member:'9999',raw:record(id,{round,clear:0,stars:0})});

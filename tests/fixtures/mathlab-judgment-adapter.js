@@ -29,4 +29,6 @@ a.judgeInput=c=>{
  }
  return {result:'incorrect',stage:null,reason:'math'};
 };
+const actualJudge=a.judgeInput;
+a.judgeInput=c=>{const result=actualJudge(c);if(g.stage105Audit){const entry=g.stage105Audit.judgment?.at(-1);if(entry?.method==='judge')entry.verdict=structuredClone(result)}return result};
 })(globalThis);
