@@ -38,7 +38,7 @@ async function main(){
    await p.addInitScript(({key,raw})=>{
     localStorage.setItem('mathlab_number','1111');if(raw!==null)localStorage.setItem(key,raw);
     const Native=window.Worker;window.workerAudit={created:0,terminated:0,requests:[],responses:[],states:[]};
-    window.addEventListener('DOMContentLoaded',()=>{const screen=document.querySelector('#practiceScreen');new MutationObserver((records)=>{for(const r of records){workerAudit.states.push({old:r.oldValue,value:screen.dataset.generationState,overall:document.querySelector('#examElapsedDisplay').textContent,row:document.querySelector('#rowTimerDisplay').textContent});}}).observe(screen,{attributes:true,attributeOldValue:true,attributeFilter:['data-generation-state']});});
+    window.addEventListener('DOMContentLoaded',()=>{const screen=document.querySelector('#practiceScreen');new MutationObserver((records)=>{for(const r of records){workerAudit.states.push({old:r.oldValue,value:screen.dataset.generationState,overall:document.querySelector('#examElapsedDisplay').textContent,row:document.querySelector('#rowTimerDisplay').textContent,lp:document.querySelector('#examLP').getAttribute('aria-label'),tp:document.querySelector('#examTP').getAttribute('aria-label'),spent:document.querySelectorAll('#examLP .is-spent,#examTP .is-spent').length});}}).observe(screen,{attributes:true,attributeOldValue:true,attributeFilter:['data-generation-state']});});
     window.Worker=class extends Native{
      constructor(...args){super(...args);workerAudit.created++;this.addEventListener('message',e=>workerAudit.responses.push(e.data));}
      terminate(){workerAudit.terminated++;return super.terminate();}
@@ -56,6 +56,8 @@ async function main(){
    }
    await p.locator('[data-menu="検定に挑戦"]').click();
    const initial=await p.locator('#examElapsedDisplay').innerText(),row=await p.locator('#rowTimerDisplay').innerText();
+   const lp=await p.locator('#examLP').getAttribute('aria-label'),tp=await p.locator('#examTP').getAttribute('aria-label');
+   assert.equal(initial,'5:00');assert.equal(await p.locator('#examLP .is-spent,#examTP .is-spent').count(),0);
    await p.locator('#judgeDerivationButton').click();
    if(scenario==='legacy'){
     await p.waitForSelector('#learningSaveFailureDialog');assert.equal((await p.evaluate(()=>workerAudit)).created,0);
@@ -66,15 +68,15 @@ async function main(){
     await p.keyboard.press('Enter');
     if(scenario==='slowgen'||scenario==='timeoutgen'){
      await p.waitForFunction(()=>document.querySelector('#derivationHintHeading').textContent==='問題を準備中…',null,{timeout:2000});
-     assert.equal(await p.locator('#examElapsedDisplay').innerText(),initial);assert.equal(await p.locator('#rowTimerDisplay').innerText(),row);
+     assert.equal(await p.locator('#examElapsedDisplay').innerText(),initial);assert.equal(await p.locator('#rowTimerDisplay').innerText(),row);assert.equal(await p.locator('#examLP').getAttribute('aria-label'),lp);assert.equal(await p.locator('#examTP').getAttribute('aria-label'),tp);assert.equal(await p.locator('#examLP .is-spent,#examTP .is-spent').count(),0);
     }
     if(scenario==='cancel'){await p.keyboard.press('Backspace');await p.waitForFunction(()=>workerAudit.terminated===1);await p.waitForTimeout(700);assert.equal(await p.locator('#generationFailureDialog').count(),0);
      await p.locator('#judgeDerivationButton').click();await p.waitForSelector('#generationFailureDialog',{timeout:8000});
      const a=await p.evaluate(()=>workerAudit);assert.equal(a.created,2);assert.equal(a.terminated,2);assert.notEqual(a.requests[0].request.seed,a.requests[1].request.seed);
     }
     else if(scenario==='conflict'){await p.evaluate(key=>{const r=JSON.parse(localStorage.getItem(key));r.marker='external';localStorage.setItem(key,JSON.stringify(r));},key);await p.waitForSelector('#generationFailureDialog');assert.equal(JSON.parse(await p.evaluate(key=>localStorage.getItem(key),key)).marker,'external');}
-    else{await p.waitForSelector('#generationFailureDialog',{timeout:8000});const a=await p.evaluate(()=>workerAudit);assert.equal(a.created,1);assert.equal(a.terminated,1);if(scenario==='slowgen'){assert.equal(a.responses[0].result.ok,true);assert.ok(a.states.some(x=>x.old==='initial-render'||x.value==='initial-render'));assert.ok(a.states.some(x=>x.old==='render-ready'||x.value==='render-ready'));assert.ok(a.states.filter(x=>['initial-render','render-ready'].includes(x.old)||['initial-render','render-ready'].includes(x.value)).every(x=>x.overall===initial&&x.row===row));assert.equal(await p.locator('#practiceScreen[data-generation-state]').count(),0);}}
-    assert.equal((await p.evaluate(()=>workerAudit)).created,scenario==='cancel'?2:1);assert.equal(await p.locator('#examElapsedDisplay').innerText(),initial);assert.equal(await p.locator('#rowTimerDisplay').innerText(),row);
+    else{await p.waitForSelector('#generationFailureDialog',{timeout:8000});const a=await p.evaluate(()=>workerAudit);assert.equal(a.created,1);assert.equal(a.terminated,1);if(scenario==='slowgen'){assert.equal(a.responses[0].result.ok,true);assert.ok(a.states.some(x=>x.old==='initial-render'||x.value==='initial-render'));assert.ok(a.states.some(x=>x.old==='render-ready'||x.value==='render-ready'));assert.ok(a.states.filter(x=>['initial-render','render-ready'].includes(x.old)||['initial-render','render-ready'].includes(x.value)).every(x=>x.overall===initial&&x.row===row&&x.lp===lp&&x.tp===tp&&x.spent===0));assert.equal(await p.locator('#practiceScreen[data-generation-state]').count(),0);}}
+    assert.equal((await p.evaluate(()=>workerAudit)).created,scenario==='cancel'?2:1);assert.equal(await p.locator('#examElapsedDisplay').innerText(),initial);assert.equal(await p.locator('#rowTimerDisplay').innerText(),row);assert.equal(await p.locator('#examLP').getAttribute('aria-label'),lp);assert.equal(await p.locator('#examTP').getAttribute('aria-label'),tp);assert.equal(await p.locator('#examLP .is-spent,#examTP .is-spent').count(),0);
    }
    if(scenario!=='conflict')assert.equal(await p.evaluate(key=>localStorage.getItem(key),key),before);
    console.log('PASS real HTML',scenario,JSON.stringify(await p.evaluate(()=>({created:workerAudit.created,terminated:workerAudit.terminated,response:workerAudit.responses[0]?.result?.ok??null}))));
