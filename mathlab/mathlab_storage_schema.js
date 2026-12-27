@@ -228,26 +228,78 @@
    }
    return wrong<=5&&timeout<=3&&unsubmitted<=1&&((h.result==='mistakeLimit')===(wrong===5))&&((h.result==='rowTimeoutLimit')===(timeout===3))&&(h.result!=='mistakeLimit'||last==='incorrect')&&(h.result!=='rowTimeoutLimit'||last==='rowTimeout')&&(h.result==='timeUp'?h.elapsedMs===300000:h.elapsedMs<300000)&&(!h.newBestTime||h.result==='clear'&&noMistake===count)&&correct===h.correctCount&&noMistake===h.noMistakeQuestionCount&&wrong===h.incorrectCount&&timeout===h.rowTimeoutCount&&(h.result==='clear'?correct===count:correct<count)&&(h.result!=='mistakeLimit'||wrong===5)&&(h.result!=='rowTimeoutLimit'||timeout===3);
  }
+ // Manual reset is allowed only for distinguishable activity containers.
+ // Missing old regions remain exactly missing on the opposite activity. A
+ // whole corrupt value, explicit non-object region, or unknown version
+ // cannot safely be interpreted as a fresh record.
+ function resettableData(raw,materialId,activity){
+   const parsed=inspect(raw,{materialId});
+   const data=parsed.data;
+   if(!data||own(data,'schemaVersion')&&data.schemaVersion!==2)throw Error('record is not safely resettable');
+   for(const k of ['practice','round','badges','exam','examBadges','examPhaseNotice']){
+     if(own(data,k)&&!plain(data[k]))throw Error('record regions cannot be safely separated');
+   }
+   if(plain(data.exam)&&own(data.exam,'schemaVersion')&&data.exam.schemaVersion!==2)throw Error('unknown exam schema');
+   // An absent envelope makes both activities legacy, even if one already
+   // contains a new-looking epoch/version. Stamping the envelope during the
+   // opposite reset must not silently activate that unconfirmed activity.
+   if(!own(data,'schemaVersion')&&((activity==='practice'&&data.exam?.schemaVersion===2)||(activity==='exam'&&epochOK(data.practice?.resetEpoch))))throw Error('AMBIGUOUS_ACTIVITY_VERSION');
+   return clone(data);
+ }
  function resetActivity(raw,activity,{materialId,epoch:requestedEpoch,randomBytes,verifiedRound,round:roundArg,generationVersion,problemSetId}={}){
    if(verifiedRound===undefined)verifiedRound=roundArg;
    if(!idOK(materialId)||!['practice','exam'].includes(activity))throw TypeError('invalid reset request');
-   const parsed=inspect(raw,{materialId});
-   // Do not invent or replace an unreadable/unknown-version record.
-   if(!parsed.data||own(parsed.data,'schemaVersion')&&parsed.data.schemaVersion!==2||activity==='exam'&&plain(parsed.data.exam)&&own(parsed.data.exam,'schemaVersion')&&parsed.data.exam.schemaVersion!==2)throw Error('record is not safely resettable');
-   const data=clone(parsed.data),epoch=pickEpoch(requestedEpoch,randomBytes);
+   const data=resettableData(raw,materialId,activity),epoch=pickEpoch(requestedEpoch,randomBytes);
    if(epoch===data.practice?.resetEpoch||epoch===data.exam?.resetEpoch)throw Error('resetEpoch must be renewed');
    if(activity==='practice'){
-     // The caller must supply the actual newly generated and independently
-     // verified S1 UI round; this module does not generate questions.
+     // Low-level UI projection compatibility (old synthetic fixtures). The
+     // product uses prepareResetCommit, which requires the verified set and
+     // independently checks canonical structure/seed/math before projection.
      if(!plain(verifiedRound)||verifiedRound.roundNumber!==1||validateRound({...round(),currentRound:verifiedRound},{generationVersion,problemSetId})!==null)throw Error('verified S1 round required');
-     if(Object.keys(verifiedRound.progress).length||verifiedRound.clearCount||verifiedRound.noMissClearCount)throw Error('S1 reset round must have no progress');
+     if(Object.keys(verifiedRound.progress).length||verifiedRound.currentQuestionIndex!==0||verifiedRound.clearCount||verifiedRound.noMissClearCount||verifiedRound.completedAt!=null||verifiedRound.completedDate!=null)throw Error('S1 reset round must have no progress');
      data.schemaVersion=2;data.practice=practice(epoch);data.round={...round(),currentRound:clone(verifiedRound)};data.badges=badges();
    }else{
-     // Preserve legacy practice without stamping its own epoch. top-level v2
+     // Preserve old practice without stamping its own epoch. top-level v2
      // identifies the envelope, not proof that practice is compatible.
      data.schemaVersion=2;data.exam=exam(materialId,epoch);data.examBadges=examBadges();
    }
-   data.examPhaseNotice=notice(materialId);return data;
+   // All approved notice flags reset. Preserve unrelated extensions of
+   // this shared container rather than deleting unknown fields.
+   const priorNotice={...(data.examPhaseNotice??{})};
+   for(const k of ['early','middle','late'])delete priorNotice[k];
+   data.examPhaseNotice={...priorNotice,...notice(materialId)};
+   return data;
+ }
+ // Candidate only: the teacher/scope/identity must be re-read by the caller
+ // inside the shared gate callback. No LocalStorage or asynchronous work here.
+ function prepareResetCommit(latestRaw,{materialId,activity,expectedRaw,member,expectedPracticeEpoch,expectedExamEpoch,metadata,verifiedSet,epoch,randomBytes}={}){
+   if(!idOK(materialId)||!['practice','exam'].includes(activity)||member!=='9999')throw Error('RESET_PERMISSION_OR_SCOPE');
+   if(typeof expectedRaw!=='string'||latestRaw!==expectedRaw)throw Error('RESET_SNAPSHOT');
+   const original=resettableData(latestRaw,materialId,activity);
+   if(expectedPracticeEpoch!==(original.practice?.resetEpoch??null)||expectedExamEpoch!==(original.exam?.resetEpoch??null))throw Error('RESET_EPOCH');
+   if(metadata!==undefined&&(!plain(metadata)||metadata.materialId!==materialId))throw Error('RESET_MATERIAL');
+   let verifiedRound,generationVersion,problemSetId;
+   if(activity==='practice'){
+     // The independent material validator ran before this gate. Here the
+     // verified canonical set must still match the frozen approved settings.
+     const E=root.MathLABEngine??(typeof require==='function'?require('./mathlab_engine.js'):null);
+     if(!E?.metadataValid(metadata)||metadata.materialId!==materialId||!plain(verifiedSet)||Object.keys(verifiedSet).length!==8||!['material','mode','phase','seed','generationVersion','problemSetId','questions','plan'].every(k=>own(verifiedSet,k)))throw Error('RESET_S1_REQUIRED');
+     generationVersion=metadata.generationVersion;problemSetId=metadata.problemSetId;
+     const req={material:materialId,mode:'practice',phase:1,seed:E.practiceSeed(metadata,1),count:100,previous:[]};
+     if(!E.structural(req,metadata,verifiedSet)||!verifiedSet.questions.every(q=>E.exact(q)&&uint(Number(q.id))&&Number(q.id)<MATERIALS[materialId].idCount))throw Error('RESET_S1_INVALID');
+     const questionOrder=verifiedSet.questions.map(q=>'q'+String(q.number).padStart(3,'0'));
+     verifiedRound={roundNumber:1,questions:Object.fromEntries(verifiedSet.questions.map((q,i)=>[questionOrder[i],{number:q.number,id:q.id,terms:clone(q.terms),ops:clone(q.ops),attrs:clone(q.attrs),answer:clone(q.answer)}])),questionOrder,
+      progress:{},currentQuestionIndex:0,noMissClearCount:0,clearCount:0,generationVersion,problemSetId,seed:verifiedSet.seed,plan:clone(verifiedSet.plan)};
+   }else if(verifiedSet!==undefined&&verifiedSet!==null)throw Error('RESET_EXAM_NO_S1');
+   const next=resetActivity(latestRaw,activity,{materialId,epoch,randomBytes,verifiedRound,generationVersion,problemSetId});
+   const raw=JSON.stringify(next),checked=inspect(raw,{materialId,generationVersion,problemSetId});
+   if(!checked[activity]?.writable)throw Error('RESET_CANDIDATE_INVALID');
+   return {raw,resetEpoch:next[activity].resetEpoch};
+ }
+ function prepareNewRecordCommit(latestRaw,opts={}){
+   if(latestRaw!==null)throw Error('NEW_RECORD_KEY_EXISTS');
+   const data=newRecord(opts);
+   return {raw:JSON.stringify(data),practiceEpoch:data.practice.resetEpoch,examEpoch:data.exam.resetEpoch};
  }
  function isSavedExam(raw,{materialId,examId,resetEpoch}={}){
    if(!idOK(materialId)||typeof examId!=='string'||!/^[0-9a-f]+$/.test(examId)||!epochOK(resetEpoch))return false;
@@ -293,5 +345,5 @@
    if(!check.exam.writable||!check.exam.historyValid||check.corrections.some(c=>c.path[0]!=='examPhaseNotice')||!isSavedExam(raw,{materialId,examId,resetEpoch}))throw Error('EXAM_COMMIT_VALIDATION');
    return {raw,alreadySaved:false};
  }
- return Object.freeze({SCHEMA_VERSION,MATERIALS,keyFor,phasesFor,inspect,newRecord,resetActivity,validDay,validTime,validHistory,isSavedExam,prepareExamCommit});
+ return Object.freeze({SCHEMA_VERSION,MATERIALS,keyFor,phasesFor,inspect,newRecord,resetActivity,prepareResetCommit,prepareNewRecordCommit,validDay,validTime,validHistory,isSavedExam,prepareExamCommit});
 });

@@ -1,4 +1,4 @@
-/* MathLAB common exam generation control. No material-specific configuration or storage writes. */
+/* MathLAB common generation control: exam and explicit manual reset S1. No storage writes. */
 (function(root){
 "use strict";
 const engine=()=>root.MathLABEngine;
@@ -7,6 +7,7 @@ const fail=code=>({ok:false,code});
 const plain=x=>x!==null&&typeof x==="object"&&(Object.getPrototypeOf(x)===Object.prototype||Object.getPrototypeOf(x)===null);
 const exactKeys=(x,keys)=>plain(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
 const copy=x=>JSON.parse(JSON.stringify(x));
+const freeze=x=>{if(x&&typeof x==="object"){Object.values(x).forEach(freeze);Object.freeze(x)}return x};
 const originalQuestions=qs=>qs.map(({number,id,terms,ops,answer,attrs})=>({number,id,terms,ops,answer,attrs}));
 const realCurrent=fn=>{try{return fn()===true}catch{return false}};
 function examRequest(metadata,phase,previous=[]){
@@ -16,6 +17,14 @@ function examRequest(metadata,phase,previous=[]){
  const bad=e.requestError(request,metadata);
  if(bad)throw new TypeError(bad);
  request.previous=originalQuestions(request.previous);
+ return request;
+}
+function practiceResetRequest(metadata){
+ const e=engine();
+ if(!e||!e.metadataValid(metadata))throw new TypeError("INVALID_SETTINGS");
+ const request={material:metadata.materialId,mode:"practice",phase:1,seed:e.practiceSeed(metadata,1),count:100,previous:[]};
+ const bad=e.requestError(request,metadata);
+ if(bad)throw new TypeError(bad);
  return request;
 }
 function create({onPreparing=()=>{},onSettled=()=>{}}={}){
@@ -34,14 +43,22 @@ function create({onPreparing=()=>{},onSettled=()=>{}}={}){
   job.resolve(result);
   try{onSettled(result)}catch{}
  }
- function start(request,metadata,isCurrent=()=>true){
+ function start(request,metadata,isCurrent){
   if(active)return Promise.resolve(fail("STALE_RESPONSE"));
   const e=engine();
-  if(!e||!e.metadataValid(metadata)||!metadata.supportsExam)return Promise.resolve(fail("INVALID_SETTINGS"));
+  if(!e||!e.metadataValid(metadata))return Promise.resolve(fail("INVALID_SETTINGS"));
   let r,m;
   try{
-   if(!exactKeys(request,["material","mode","phase","seed","count","previous"])||request.mode!=="exam")return Promise.resolve(fail("INVALID_REQUEST"));
-   if(typeof request.seed!=="string"||!/^[0-9a-f]{32}$/.test(request.seed))return Promise.resolve(fail("INVALID_REQUEST"));
+   if(!exactKeys(request,["material","mode","phase","seed","count","previous"])||!["exam","practice"].includes(request.mode))return Promise.resolve(fail("INVALID_REQUEST"));
+   if(request.mode==="exam"){
+    if(!metadata.supportsExam)return Promise.resolve(fail("INVALID_SETTINGS"));
+    if(isCurrent===undefined)isCurrent=()=>true;
+    if(typeof request.seed!=="string"||!/^[0-9a-f]{32}$/.test(request.seed))return Promise.resolve(fail("INVALID_REQUEST"));
+   }else{
+    if(typeof isCurrent!=="function")return Promise.resolve(fail("STALE_RESPONSE"));
+    if(request.phase!==1)return Promise.resolve(fail("INVALID_PHASE"));
+    if(request.seed!==e.practiceSeed(metadata,1))return Promise.resolve(fail("INVALID_SETTINGS"));
+   }
    r=copy(request);m=copy(metadata);
    const bad=e.requestError(r,m);if(bad)return Promise.resolve(fail(bad));
    r.previous=originalQuestions(r.previous);
@@ -50,11 +67,11 @@ function create({onPreparing=()=>{},onSettled=()=>{}}={}){
   if(typeof root.Worker!=="function"||!root.performance||typeof root.performance.now!=="function")return Promise.resolve(fail("WORKER_UNAVAILABLE"));
   return new Promise(resolve=>{
    const started=root.performance.now();
-   const job={token:++sequence,deadline:started+3000,worker:null,prepareTimer:null,deadlineTimer:null,
+   const job={token:++sequence,deadline:r.mode==="exam"?started+3000:null,worker:null,prepareTimer:null,deadlineTimer:null,
     fixedPhase:r.phase,request:r,settled:false,resolve};
    active=job;
    const live=()=>active===job&&!job.settled;
-   const expired=()=>root.performance.now()>=job.deadline;
+   const expired=()=>job.deadline!==null&&root.performance.now()>=job.deadline;
    const timeout=()=>{if(!live())return;if(expired())finish(job,fail("TIMEOUT"));else job.deadlineTimer=root.setTimeout(timeout,Math.max(0,job.deadline-root.performance.now()))};
    const prepare=()=>{
     if(!live())return;
@@ -65,7 +82,7 @@ function create({onPreparing=()=>{},onSettled=()=>{}}={}){
    };
    try{
     job.prepareTimer=root.setTimeout(prepare,300);
-    job.deadlineTimer=root.setTimeout(timeout,3000);
+    if(job.deadline!==null)job.deadlineTimer=root.setTimeout(timeout,3000);
     const worker=new root.Worker("mathlab_generation_worker.js");
     job.worker=worker;
     if(expired()){finish(job,fail("TIMEOUT"));return}
@@ -87,7 +104,12 @@ function create({onPreparing=()=>{},onSettled=()=>{}}={}){
       if(JSON.stringify(metadata)!==JSON.stringify(m)||!realCurrent(isCurrent)){finish(job,fail("STALE_RESPONSE"));return}
       // A delayed callback or expensive structural validation must never bypass the deadline.
       if(expired()){finish(job,fail("TIMEOUT"));return}
-      finish(job,{ok:true,set:result.set});
+      if(r.mode==="practice"){
+       // Reset candidate is detached from the incoming event and immutable
+       // until the separately authorized, snapshot-checked storage operation.
+       if(JSON.stringify(metadata)!==JSON.stringify(m)){finish(job,fail("STALE_RESPONSE"));return}
+       finish(job,{ok:true,set:freeze(copy(result.set))});
+      }else finish(job,{ok:true,set:result.set});
      }catch{finish(job,fail("VALIDATION_FAILURE"))}
     };
     worker.onerror=()=>{if(live())finish(job,fail(expired()?"TIMEOUT":"WORKER_FAILED"))};
@@ -102,6 +124,6 @@ function create({onPreparing=()=>{},onSettled=()=>{}}={}){
  }
  return Object.freeze({start,cancel(){if(active)finish(active,fail("STALE_RESPONSE"))},busy:()=>active!==null});
 }
-const api=Object.freeze({create,examRequest});
+const api=Object.freeze({create,examRequest,practiceResetRequest});
 if(typeof module==="object"&&module.exports)module.exports=api;else root.MathLABGenerationControl=api;
 })(globalThis);

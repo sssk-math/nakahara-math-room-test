@@ -1578,7 +1578,8 @@ img,a{-webkit-user-drag:none}
   <section class="reset-confirm-panel" role="alertdialog" aria-modal="true" aria-labelledby="resetConfirmTitle">
     <h2 id="resetConfirmTitle">初期化の確認</h2>
     <p>次の学習記録をすべて初期化します。</p>
-    <div class="reset-confirm-target" id="resetConfirmTarget"></div>
+    <div class="reset-confirm-target" id="resetConfirmTarget" style="white-space:pre-line"></div>
+    <p id="resetConfirmProgress" role="status" aria-live="polite"></p>
     <p>この操作は元に戻せません。実行してよろしいですか？</p>
     <div class="reset-confirm-actions">
       <button type="button" class="reset-cancel" id="resetCancel">キャンセル</button>
@@ -1714,7 +1715,7 @@ $('appInfoPanel').addEventListener('click',e=>e.stopPropagation());
 const MATERIAL_DATA_KEY=APP_CONFIG.materialId==='000000'?'mathlab_test_template_data':'mathlab_test_'+APP_CONFIG.materialId;
 const storageSchema=window.MathLabStorageSchema;
 let storageGate=null,storageReady=false,storageWritePending=false,storageWriteBlocked=false,storageUncertain=null,storageRecoverable=null;
-try{storageGate=window.MathLabStorageGate.create({storage:localStorage,indexedDB:window.indexedDB,BroadcastChannel:window.BroadcastChannel,events:window,timeoutMs:1500,onStatus:status=>{if(status.readOnly&&['CONFLICT','UNCERTAIN','UNAVAILABLE'].includes(status.code))queueMicrotask(()=>{try{if(pendingExamPreparation){cancelExamPreparation(true);showGenerationFailure(new Error('保存環境の変更により検定準備を停止しました。'),status.code==='CONFLICT');}else if(examIsActive())stopUnsafeExam();}catch{}});}});}catch(error){console.error(error);}
+try{storageGate=window.MathLabStorageGate.create({storage:localStorage,indexedDB:window.indexedDB,BroadcastChannel:window.BroadcastChannel,events:window,timeoutMs:1500,onStatus:status=>{if(status.readOnly&&['CONFLICT','UNCERTAIN','UNAVAILABLE'].includes(status.code))queueMicrotask(()=>{try{if(resetOperation&&resetOperation.phase!=='committing')invalidateResetPreparation(status.code);else if(pendingExamPreparation){cancelExamPreparation(true);showGenerationFailure(new Error('保存環境の変更により検定準備を停止しました。'),status.code==='CONFLICT');}else if(examIsActive())stopUnsafeExam();}catch{}});}});}catch(error){console.error(error);}
 const storageContext=()=>({materialId,generationVersion:materialConfig?.generationVersion,problemSetId:materialConfig?.problemSetId});
 const inspectStorage=raw=>storageSchema.inspect(raw,storageContext());
 async function initializeStorageGate(){
@@ -1803,7 +1804,7 @@ function showLearningSaveFailure(message='学習記録を保存できません�
     const ready=await storageGate.recheck();
     if(ready?.ok!==true)throw Error('recheck unavailable');
     const result=await storageGate.commit({key:pending.key,expectedRaw:pending.expectedRaw,recoveryRaw:pending.recoveryRaw,build:()=>{throw Error('recovery must not write');}});
-    if(result?.ok&&result.code==='ALREADY_SAVED'){storageUncertain=null;text.textContent='保存済みであることを確認しました。学習記録を再読込してください。';}
+    if(result?.ok&&result.code==='ALREADY_SAVED'){storageUncertain=null;if(typeof pending.onConfirmed==='function'&&pending.onConfirmed(result.raw??storageGate.read(pending.key))===true){text.textContent='初期化の保存済み結果を確認しました。';}else{text.textContent='保存済みであることを確認しました。学習記録を再読込してください。';}}
     else{text.textContent='保存結果を確定できませんでした。記録を変更しません。再読込してください。';}
    }catch(error){text.textContent='保存結果を確認できませんでした。記録を変更しません。再読込してください。';}
    finally{storageWritePending=false;}
@@ -1826,38 +1827,28 @@ function showLearningSaveFailure(message='学習記録を保存できません�
  }
  dialog.append(ok);document.body.append(dialog);dialog.showModal();
 }
-async function saveLearningData(data,{notify=true,preserveOriginal=false,expectedRaw,resetBadges=false,resetExamBadges=false,examCommit=false,activity='practice'}={}){
+async function saveLearningData(data,{notify=true,preserveOriginal=false,expectedRaw,examCommit=false,activity='practice'}={}){
  const fail=(message='学習記録を保存できませんでした。記録を保護しました。')=>{if(notify)showLearningSaveFailure(message);return false;};
  if(!storageReady||!storageGate||!storageSchema||storageGate.status().readOnly||storageWriteBlocked||storageWritePending||!isPlainObject(data))return fail('保存環境を確認できないため、記録を保護しました。再読込してください。');
  const record=rawLearningData();
  if(!record.ok||unreadableLearningData.has(data))return fail('保存データを読み取れないため、記録を保護しました。');
  const expected=expectedRaw!==undefined?expectedRaw:learningDataSnapshots.get(data);
  if(expected===undefined||expected!==record.raw){storageWriteBlocked=true;return fail('保存データが変更されたため、記録を保護しました。再読込してください。');}
- const resetScope=resetBadges?'practice':resetExamBadges?'exam':null;
- if(!resetScope&&(examCommit||activity==='exam'))return fail('新検定の保存形式との接続が完了していないため、記録を保護しました。');
+ if(examCommit||activity==='exam')return fail('新検定の保存形式との接続が完了していないため、記録を保護しました。');
  const check=inspectStorage(record.raw);
- if(!resetScope&&check.state!=='new'&&!check.practice?.writable)return fail('旧形式または不適合の演習記録を保護しました。');
+ if(check.state!=='new'&&!check.practice?.writable)return fail('旧形式または不適合の演習記録を保護しました。');
  let committedRaw;
  storageWritePending=true;
  try{
   const result=await storageGate.commit({key:MATERIAL_DATA_KEY,expectedRaw:expected,build:actual=>{
    if(actual!==expected)throw Error('storage conflict');
    let next;
-   if(resetScope){
-    if(localStorage.getItem(KEY_NO)!=='9999')throw Error('teacher permission');
-    next=storageSchema.resetActivity(actual,resetScope,{...storageContext(),verifiedRound:resetScope==='practice'?data.round.currentRound:undefined});
-    if(next?.ok===false)throw Error(next.reason||'reset rejected');
-    next=next?.data??next?.record??next;
-   }else{
-    const current=actual===null?storageSchema.newRecord(storageContext()):JSON.parse(actual);
-    if(!isPlainObject(current))throw Error('invalid original');
-    if(preserveOriginal){next={...current,badges:{...current.badges,...data.badges}};}
-    else{
-     next={...current,practice:{...current.practice,...data.practice,resetEpoch:current.practice.resetEpoch},round:{...current.round,...data.round}};
-    }
-    const verified=inspectStorage(JSON.stringify(next));
-    if(!verified.practice?.writable)throw Error('invalid practice update');
-   }
+   const current=actual===null?storageSchema.newRecord(storageContext()):JSON.parse(actual);
+   if(!isPlainObject(current))throw Error('invalid original');
+   if(preserveOriginal){next={...current,badges:{...current.badges,...data.badges}};}
+   else next={...current,practice:{...current.practice,...data.practice,resetEpoch:current.practice.resetEpoch},round:{...current.round,...data.round}};
+   const verified=inspectStorage(JSON.stringify(next));
+   if(!verified.practice?.writable)throw Error('invalid practice update');
    if(!isPlainObject(next))throw Error('invalid next record');
    committedRaw=JSON.stringify(next);return {raw:committedRaw};
   }});
@@ -1924,79 +1915,192 @@ async function saveExamData(summary,latestResult){
   return saveLearningData(data,{notify:latestResult===undefined,activity:'exam'});
 }
 
-/* 先生用：教材単位で問題演習・検定の記録を個別初期化する。 */
-let pendingResetScope=null;
+/* 先生用：対象を固定し、既存確認画面→独立検証→一括保存。
+ * A reset is authorized only by the explicit confirmation, never by entry,
+ * a legacy generation fallback, automatic retry, or a stale callback. */
+let pendingResetScope=null,resetOperation=null,resetSerial=0,resetWorker=null;
+function resetOverlayOpen(){return $('resetOverlay').classList.contains('open');}
+function resetConfirmOpen(){return $('resetConfirmOverlay').classList.contains('open');}
+function resetMetadata(adapter){
+ if(!adapter)return null;
+ return usesGenerationContract?JSON.parse(JSON.stringify(adapter.metadata)):{materialId:adapter.materialId,generationVersion:adapter.generationVersion,problemSetId:adapter.problemSetId};
+}
+function resetAuthorityReady(){
+ return localStorage.getItem(KEY_NO)==='9999'&&materialId!=='000000'&&storageReady&&!storageWritePending&&!storageWriteBlocked&&!storageGate?.status().readOnly&&
+  !practiceGenerationBusy&&!pendingExamPreparation&&!examIsActive()&&!hasUnsavedExam()&&!materialJudging;
+}
+function resetStatus(text){$('resetStatus').textContent=text;}
+function setResetPhase(phase,message=''){
+ $('resetConfirmOverlay').dataset.resetState=phase;$('resetConfirmProgress').textContent=message;
+ $('resetExecute').disabled=phase!=='confirming';$('resetCancel').disabled=phase==='committing';
+ for(const b of document.querySelectorAll('#resetOverlay button'))b.disabled=phase==='committing'||phase==='generating';
+}
+function resetOperationCurrent(op,{committing=false,actualRaw}={}){
+ try{
+  const adapter=getMaterialAdapter(),meta=resetMetadata(adapter),record=rawLearningData();
+  return resetOperation===op&&!op.abandoned&&op.token===resetSerial&&op.scope===pendingResetScope&&
+   resetOverlayOpen()&&resetConfirmOpen()&&localStorage.getItem(KEY_NO)==='9999'&&materialId===op.materialId&&
+   currentView===op.view&&accessEpoch===op.accessEpoch&&document.querySelector('meta[name="mathlab-version"]').content===op.configVersion&&
+   record.ok&&record.raw===op.raw&&(actualRaw===undefined||actualRaw===op.raw)&&
+   (record.value?.practice?.resetEpoch??null)===op.practiceEpoch&&(record.value?.exam?.resetEpoch??null)===op.examEpoch&&
+   JSON.stringify(meta)===op.metadataJson&&storageReady&&!storageWriteBlocked&&!storageGate?.status().readOnly&&
+   (committing||!storageWritePending)&&!hasUnsavedExam()&&!examIsActive()&&!pendingExamPreparation;
+ }catch{return false;}
+}
 function openResetWindow(){
-  if(localStorage.getItem(KEY_NO)!=='9999')return;
-  if(materialId==='000000')return;
-  $('resetStatus').textContent='';
-  $('resetMaterialLabel').textContent=APP_CONFIG.materialId+'　'+APP_CONFIG.materialName;
-  $('resetOverlay').classList.add('open');
-  $('resetOverlay').setAttribute('aria-hidden','false');
+ if(localStorage.getItem(KEY_NO)!=='9999'||materialId==='000000'||hasUnsavedExam()||examIsActive()||pendingExamPreparation||storageWritePending||materialJudging)return;
+ if(resetOverlayOpen())return;
+ resetStatus('');
+ $('resetMaterialLabel').textContent=APP_CONFIG.materialId+'　'+APP_CONFIG.materialName;
+ $('appInfoOverlay').inert=true;
+ $('resetOverlay').classList.add('open');$('resetOverlay').setAttribute('aria-hidden','false');
+ document.querySelector('#resetOverlay [data-reset-scope="practice"]')?.focus();
+}
+function closeResetConfirmation(message=''){
+ if(resetOperation?.phase==='committing')return false;
+ const op=resetOperation;
+ if(op){clearInterval(op.watch);resetOperation=null;++resetSerial;if(op.phase==='generating')resetWorker?.cancel();}
+ $('resetConfirmOverlay').classList.remove('open');$('resetConfirmOverlay').setAttribute('aria-hidden','true');
+ $('resetOverlay').inert=false;pendingResetScope=null;setResetPhase('idle');
+ // Restore existing buttons after closing the confirmation.
+ $('resetExecute').disabled=false;$('resetCancel').disabled=false;
+ if(message)resetStatus(message);
+ if(op&&resetOverlayOpen())document.querySelector('#resetOverlay [data-reset-scope="'+op.scope+'"]')?.focus();
+ return true;
 }
 function closeResetWindow(){
-  $('resetOverlay').classList.remove('open');
-  $('resetOverlay').setAttribute('aria-hidden','true');
-  closeResetConfirmation();
-}
-function closeResetConfirmation(){
-  $('resetConfirmOverlay').classList.remove('open');
-  $('resetConfirmOverlay').setAttribute('aria-hidden','true');
-  pendingResetScope=null;
+ if(!closeResetConfirmation())return;
+ $('resetOverlay').classList.remove('open');$('resetOverlay').setAttribute('aria-hidden','true');
+ $('appInfoOverlay').inert=false;
+ const creator=$('appInfoCreator');creator.setAttribute('tabindex','0');creator.focus({preventScroll:true});
 }
 function askResetConfirmation(scope){
-  if(localStorage.getItem(KEY_NO)!=='9999'||materialId==='000000')return;
-  if(scope!=='practice'&&scope!=='exam')return;
-  pendingResetScope=scope;
-  const label=scope==='practice'?'問題演習の記録（現在の進捗・現在のステージ・過去のステージ履歴すべて）':'検定の記録（検定回数・成績・直近の検定結果すべて）';
-  $('resetConfirmTarget').textContent=APP_CONFIG.materialId+' '+APP_CONFIG.materialName+'：'+label;
-  $('resetConfirmOverlay').classList.add('open');
-  $('resetConfirmOverlay').setAttribute('aria-hidden','false');
+ if(localStorage.getItem(KEY_NO)!=='9999'){if(resetOverlayOpen())closeResetWindow();return;}
+ if(!resetOverlayOpen()||resetConfirmOpen()||resetOperation||!['practice','exam'].includes(scope))return;
+ if(!resetAuthorityReady()){const message=storageGate?.status().code==='CONFLICT'?storageMessage(scope):'保存環境を確認できないため初期化できません。記録を保護しました。';resetStatus(message);if(storageUncertain||storageRecoverable)showLearningSaveFailure(message);return;}
+ const record=rawLearningData(),adapter=getMaterialAdapter(),metadata=resetMetadata(adapter);
+ if(!record.ok||!metadata){resetStatus('保存データを読み取れないため初期化できません。記録を保護しました。');return;}
+ if(record.raw===null){resetStatus('初期化する記録がありません。記録は変更しません。');return;}
+ pendingResetScope=scope;
+ resetOperation={token:++resetSerial,scope,materialId,raw:record.raw,practiceEpoch:record.value?.practice?.resetEpoch??null,examEpoch:record.value?.exam?.resetEpoch??null,metadata,metadataJson:JSON.stringify(metadata),view:currentView,accessEpoch,configVersion:document.querySelector('meta[name="mathlab-version"]').content,phase:'confirming',watch:null};
+ const phaseLabel=storageSchema.phasesFor(materialId).map(p=>({early:'前期',middle:'中期',late:'後期'})[p]).join('・');
+ const target=scope==='practice'?'問題演習の記録（現在・過去の全5ステージ、演習バッジ3種類、全区分移行通知）':'検定の記録（'+phaseLabel+'の累積成績、教材全体連続記録、直近結果、検定バッジ9種類、全区分移行通知）';
+ const protectedItems=scope==='practice'?'検定全区分の記録・検定バッジ':'演習の記録・演習バッジ・検定開放条件と区分';
+ $('resetConfirmTarget').textContent=APP_CONFIG.materialId+' '+APP_CONFIG.materialName+'：'+target+'\n保持する記録：'+protectedItems+'、他教材、メンバー情報、共通設定';
+ setResetPhase('confirming');$('resetOverlay').inert=true;
+ $('resetConfirmOverlay').classList.add('open');$('resetConfirmOverlay').setAttribute('aria-hidden','false');$('resetCancel').focus();
+}
+function invalidateResetPreparation(code='STALE_RESPONSE'){
+ if(!resetOperation||resetOperation.phase==='committing')return;
+ const message=code==='CONFLICT'?'数学LABは1つのタブで開いてください。ほかのタブを閉じ、記録を確認してください。初期化を中止しました。記録を保護しました。':'初期化前の設定または記録が変更されたため中止しました。記録を保護しました。';
+ closeResetConfirmation(message);if(localStorage.getItem(KEY_NO)!=='9999')closeResetWindow();
+}
+function resetSucceeded(scope,raw,epoch){
+ // Actual receipt only: no recomputation, no award evaluator and no save.
+ const record=rawLearningData();
+ if(!record.ok||record.raw!==raw||typeof epoch!=='string'||record.value?.[scope]?.resetEpoch!==epoch||localStorage.getItem(KEY_NO)!=='9999')return false;
+ noticeSession?.reset(materialId);selectedExamPhase=null;badgeStageNoticeRound=null;pendingBadgeAward=null;
+ practiceJudgment?.cancel();practiceJudgment=null;practiceJudgmentBasis=null;practiceJudgmentIdentity=null;++practiceJudgmentSequence;
+ materialPracticeEpoch=null;practiceJudgmentRound=null;viewingPastRoundNumber=null;
+ // Only ephemeral state is discarded; schema preserved the other activity's bytes.
+ if(examReviewState){examReviewState=null;$('practiceScreen').classList.remove('review-mode');delete $('practiceScreen').dataset.reviewMode;}
+ const phaseState=phaseRuntime?.snapshot();if(phaseState&&['stopped','interrupted','result'].includes(phaseState.state))phaseRuntime.returnBefore(phaseState.token);
+ clearVerifiedExamPreparation();discardExamUi();examRuntime.questionIdentities=null;examInputRevision=0;examInputRevisionValue='';
+ materialRetryingClear=false;materialStepMode=false;materialStepCompleted=false;materialStepModeUsed=false;
+ const screen=$('practiceScreen');delete screen.dataset.reviewMode;delete screen.dataset.examState;screen.classList.remove('review-mode');const prompt=screen.querySelector('.question-prompt');if(prompt)prompt.textContent='次の計算をしよう。';
+ const round=record.value?.round?.currentRound;selectionRound=Number(round?.roundNumber)||1;selectionIndex=Number(round?.currentQuestionIndex)||0;
+ resetOperation=null;++resetSerial;closeResetConfirmation();
+ if(currentView==='practice'||currentView==='selection')showView('start');
+ if(currentView==='records')renderLearningRecords();
+ resetStatus(scope==='practice'?'問題演習の記録を初期化しました。':'検定の記録を初期化しました。');
+ if(resetOverlayOpen())document.querySelector('#resetOverlay [data-reset-scope="'+scope+'"]')?.focus();
+ return true;
 }
 async function executeLearningDataReset(){
-  if(storageWritePending)return;
-  if(localStorage.getItem(KEY_NO)!=='9999'){closeResetWindow();return;}
-  if(materialId==='000000'||!pendingResetScope)return;
-  const originalRecord=rawLearningData();
-  if(!originalRecord.ok){$('resetStatus').textContent='保存データを読み取れないため初期化できません。記録を保護しました。';closeResetConfirmation();return;}
-  const resetScope=pendingResetScope;
-  const data=loadLearningData(),empty=emptyLearningData();
-  if(pendingResetScope==='practice'){
-    let generated;
-    try{generated=await generateRoundForUI(1);validateGeneratedQuestions(generated,QUESTIONS_PER_ROUND,false,1);}
-    catch(error){closeResetConfirmation();$('resetStatus').textContent='問題を準備できませんでした。記録を保護しました。';showGenerationFailure(error);return;}
-    data.practice=empty.practice;
-    data.round=empty.round;
-    data.badges=empty.badges;
-    data.round.currentRound={roundNumber:1,questions:generated.questions,questionOrder:generated.questionOrder,progress:{},currentQuestionIndex:0,noMissClearCount:0,clearCount:0,generationVersion:generated.generationVersion,problemSetId:generated.problemSetId,...(usesGenerationContract?{seed:generated.seed,plan:generated.plan}:{})};
-  }else if(pendingResetScope==='exam'){
-    data.exam=empty.exam;
-    data.examBadges=empty.examBadges;
-  }else return;
-  if(!await saveLearningData(data,{notify:false,expectedRaw:originalRecord.raw,resetBadges:resetScope==='practice',resetExamBadges:resetScope==='exam'})){$('resetStatus').textContent='初期化に失敗しました。保存容量を確認してください。';closeResetConfirmation();return;}
-  const completedScope=resetScope;
-  noticeSession?.reset(materialId);selectedExamPhase=null;
-  if(completedScope==='practice'){badgeStageNoticeRound=null;materialPracticeEpoch=null;materialQuestion=null;materialQuestionId=null;materialQuestionIndex=-1;materialQuestionLocked=false;resetMaterialJudgment();if(currentView==='practice'||currentView==='selection'){resetDerivation();showView('start');}}
-  closeResetConfirmation();
-  if(currentView==='records')renderLearningRecords();
-  $('resetStatus').textContent=completedScope==='practice'?'問題演習の記録を初期化しました。':'検定の記録を初期化しました。';
+ const op=resetOperation;if(!op||op.phase!=='confirming')return;
+ if(!resetOperationCurrent(op)){invalidateResetPreparation();return;}
+ let verifiedSet=null;
+ try{
+  if(op.scope==='practice'){
+   if(!usesGenerationContract){closeResetConfirmation('この教材は新しい問題生成・独立検証との接続が完了していないため、演習記録を初期化できません。記録を保護しました。');return;}
+   op.phase='generating';setResetPhase('generating','新しいステージ1の問題を準備しています。');$('resetCancel').focus();
+   if(!resetWorker)resetWorker=window.MathLABGenerationControl.create({onPreparing:()=>{if(resetOperation?.phase==='generating')$('resetConfirmProgress').textContent='問題を準備中…';},onSettled:()=>{}});
+   op.watch=setInterval(()=>{if(resetOperation===op&&!resetOperationCurrent(op))invalidateResetPreparation(storageGate?.status().code==='CONFLICT'?'CONFLICT':'STALE_RESPONSE');},100);
+   const request=window.MathLABGenerationControl.practiceResetRequest(op.metadata);
+   const result=await resetWorker.start(request,op.metadata,()=>resetOperationCurrent(op));
+   clearInterval(op.watch);op.watch=null;
+   if(resetOperation!==op)return;
+   if(!result?.ok||!resetOperationCurrent(op))throw Error(result?.code||'STALE_RESPONSE');
+   verifiedSet=result.set;
+   const projected=projectVerifiedRound(verifiedSet);validateGeneratedQuestions(projected,QUESTIONS_PER_ROUND,false,1);
+  }
+  if(!resetOperationCurrent(op)){invalidateResetPreparation();return;}
+  op.phase='committing';setResetPhase('committing','初期化を保存しています…');storageWritePending=true;
+  let candidate,committed;
+  try{
+   committed=await storageGate.commit({key:MATERIAL_DATA_KEY,expectedRaw:op.raw,build:latest=>{
+    if(!resetOperationCurrent(op,{committing:true,actualRaw:latest}))throw Error('STALE_RESPONSE');
+    candidate=storageSchema.prepareResetCommit(latest,{materialId,activity:op.scope,expectedRaw:op.raw,member:localStorage.getItem(KEY_NO),expectedPracticeEpoch:op.practiceEpoch,expectedExamEpoch:op.examEpoch,metadata:op.metadata,verifiedSet});
+    return {raw:candidate.raw};
+   }});
+  }finally{storageWritePending=false;}
+  if(committed?.ok){
+   try{if(candidate&&typeof candidate.raw==='string'&&committed.raw===candidate.raw&&resetSucceeded(op.scope,candidate.raw,candidate.resetEpoch))return;}catch(error){console.warn('reset receipt UI',error);}
+   storageWriteBlocked=true;resetOperation=null;++resetSerial;closeResetConfirmation('初期化の保存結果を確認できません。再読込して確認してください。');
+   showLearningSaveFailure('初期化の保存結果を確認できません。記録を変更せず再読込してください。');return;
+  }
+  // No auto-retry or compensating write. Uncertain means only exact receipt
+  // readback is permitted; a definite failure permits a new manual operation.
+  storageWriteBlocked=true;
+  if(committed?.code==='UNCERTAIN'&&typeof committed.raw==='string'){
+   storageUncertain={key:MATERIAL_DATA_KEY,expectedRaw:op.raw,recoveryRaw:committed.raw,onConfirmed:raw=>{
+    if(!candidate||raw!==committed.raw||raw!==candidate.raw||localStorage.getItem(KEY_NO)!=='9999'||materialId!==op.materialId)return false;
+    const confirmed=resetSucceeded(op.scope,raw,candidate.resetEpoch);
+    if(confirmed){storageReady=true;storageWriteBlocked=false;}
+    return confirmed;
+   }};
+   resetOperation=null;++resetSerial;closeResetConfirmation('初期化の保存結果を確認できません。記録を変更せず、保存結果を再確認してください。');
+   showLearningSaveFailure('初期化の保存結果を確認できません。記録を変更せず、保存結果を再確認できます。');
+  }else{
+   storageRecoverable={expectedRaw:op.raw};resetOperation=null;++resetSerial;closeResetConfirmation('初期化に失敗しました。元の記録を保護しました。');
+   showLearningSaveFailure(committed?.code==='CONFLICT'?storageMessage(op.scope):'初期化に失敗しました。元の記録を保護しました。保存環境と変更前の記録を再確認できます。');
+  }
+ }catch(error){
+  console.warn('manual reset stopped',error);clearInterval(op.watch);
+  if(resetOperation!==op)return;
+  if(op.phase==='committing'){storageWriteBlocked=true;storageRecoverable={expectedRaw:op.raw};resetOperation=null;++resetSerial;closeResetConfirmation('初期化の保存結果を確認できません。記録を保護しました。');showLearningSaveFailure('初期化に失敗しました。元の記録を保護しました。');}
+  else closeResetConfirmation('問題を準備できませんでした。初期化せず、元の記録を保護しました。');
+ }
 }
-$('appInfoCreator').addEventListener('click',()=>{
-  if(localStorage.getItem(KEY_NO)!=='9999')return;
-  openResetWindow();
-});
+$('appInfoCreator').addEventListener('click',openResetWindow);
 document.querySelectorAll('[data-reset-scope]').forEach(button=>button.addEventListener('click',()=>askResetConfirmation(button.dataset.resetScope)));
 $('resetClose').addEventListener('click',closeResetWindow);
-$('resetCancel').addEventListener('click',closeResetConfirmation);
+$('resetCancel').addEventListener('click',()=>closeResetConfirmation(resetOperation?.phase==='generating'?'初期化を中止しました。記録は変更していません。':''));
 $('resetExecute').addEventListener('click',executeLearningDataReset);
 $('resetOverlay').addEventListener('click',event=>{if(event.target===$('resetOverlay'))closeResetWindow();});
 $('resetConfirmOverlay').addEventListener('click',event=>{if(event.target===$('resetConfirmOverlay'))closeResetConfirmation();});
+for(const type of ['pointerdown','click','touchstart','beforeinput'])document.addEventListener(type,event=>{
+ if(!resetOverlayOpen()||$('learningSaveFailureDialog')?.open)return;
+ const modal=resetConfirmOpen()?$('resetConfirmOverlay'):$('resetOverlay');
+ if(!modal.contains(event.target)||resetOperation?.phase==='committing'||resetOperation?.phase==='generating'&&!event.target.closest?.('#resetCancel')){
+  event.preventDefault();event.stopImmediatePropagation();
+ }
+},{capture:true,passive:false});
 document.addEventListener('keydown',event=>{
-  if(event.key!=='Escape')return;
-  if($('resetConfirmOverlay').classList.contains('open'))closeResetConfirmation();
-  else if($('resetOverlay').classList.contains('open'))closeResetWindow();
-});
-
+ if(!resetOverlayOpen()||$('learningSaveFailureDialog')?.open)return;
+ event.preventDefault();event.stopImmediatePropagation();
+ if(event.isComposing||event.ctrlKey||event.metaKey||event.altKey||resetOperation?.phase==='committing')return;
+ if(event.key==='Escape'||event.key==='Backspace'){
+  if(resetConfirmOpen())closeResetConfirmation(resetOperation?.phase==='generating'?'初期化を中止しました。記録は変更していません。':'');else closeResetWindow();
+  return;
+ }
+ if(resetOperation?.phase==='generating')return; // repeated Enter never cancels or starts another operation
+ const modal=resetConfirmOpen()?$('resetConfirmOverlay'):$('resetOverlay'),buttons=[...modal.querySelectorAll('button:not(:disabled)')],idx=Math.max(0,buttons.indexOf(document.activeElement));
+ if(event.key==='Enter'&&!event.repeat){buttons[idx]?.click();return;}
+ if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Tab'].includes(event.key)){const direction=['ArrowLeft','ArrowUp'].includes(event.key)||event.key==='Tab'&&event.shiftKey?-1:1;buttons[Math.max(0,Math.min(buttons.length-1,idx+direction))]?.focus();}
+},true);
+addEventListener('storage',event=>{if(event.key!==null&&event.key!==MATERIAL_DATA_KEY&&event.key!==KEY_NO)return;if(resetOperation?.phase==='committing')resetOperation.abandoned=true;else{invalidateResetPreparation(event.key===MATERIAL_DATA_KEY?'CONFLICT':'STALE_RESPONSE');if(resetOverlayOpen()&&localStorage.getItem(KEY_NO)!=='9999')closeResetWindow();}});
+addEventListener('pagehide',()=>{if(resetOperation?.phase==='committing')resetOperation.abandoned=true;else if(resetOperation)invalidateResetPreparation();});
 
 /* 数式入力エンジン：文字列ではなく、分数・根号を含むノード構造で管理する。 */
 const answerEditor = $('answerEditor');
@@ -2851,7 +2955,7 @@ function initMathInput(){
 
 let currentView='start',practiceGenerationBusy=false,pendingExamPreparation=null,examPreparationSequence=0;
 function showView(view, mode='practice'){
-  if(hasUnsavedExam())return;
+  if(resetOperation||hasUnsavedExam())return;
   if(examIsActive()&&view!=='practice'){examShowAbortConfirmation();return;}
   if(pendingExamPreparation&&(view!=='practice'||mode!=='exam'))cancelExamPreparation(false);
   if(currentView==='practice'&&view!=='practice'){if(practiceJudgment){practiceJudgment.cancel();practiceJudgment=null;practiceJudgmentBasis=null;practiceJudgmentIdentity=null;++practiceJudgmentSequence;}answerEditor.blur();leftAnswerEditor.blur();}

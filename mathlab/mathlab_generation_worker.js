@@ -1,4 +1,4 @@
-/* One dedicated worker per accepted exam-generation request. No DOM or storage access. */
+/* One dedicated worker per accepted exam or manual practice-reset generation request. No DOM or storage access. */
 (function (scope) {
   'use strict';
   const fail = code => ({ok:false, code});
@@ -38,8 +38,15 @@
     if(!exactKeys(r,['material','mode','phase','seed','count','previous']))return 'INVALID_REQUEST';
     // Only a fixed relative file name may be constructed: no URL, slash, query or path fragment.
     if(typeof r.material!=='string'||!/^[0-9]{6}$/.test(r.material))return 'INVALID_MATERIAL';
-    if(r.mode!=='exam')return 'INVALID_MODE';
-    if(!phases.includes(r.phase))return 'INVALID_PHASE';
+    if(r.mode!=='exam'&&r.mode!=='practice')return 'INVALID_MODE';
+    if(r.mode==='practice'){
+      // Only initialization S1 is newly admitted; other practice generation
+      // stays on its existing generateRound route.
+      if(phases.includes(r.phase))return 'INVALID_MODE';
+      if(r.phase!==1)return 'INVALID_PHASE';
+      if(r.count!==100)return 'INVALID_COUNT';
+      if(!Array.isArray(r.previous)||r.previous.length!==0)return 'INVALID_REQUEST';
+    }else if(!phases.includes(r.phase))return 'INVALID_PHASE';
     if(!Number.isSafeInteger(r.count)||r.count<=0)return 'INVALID_COUNT';
     if(typeof r.seed!=='string'||!r.seed.length||r.seed.length>1024)return 'INVALID_SETTINGS';
     if(!Array.isArray(r.previous)||(r.previous.length!==0&&r.previous.length!==r.count))return 'INVALID_REQUEST';
@@ -74,6 +81,9 @@
         finish(token,fail('INVALID_SETTINGS'));return;
       }
       if(adapter.metadata.materialId!==r.material){finish(token,fail('INVALID_MATERIAL'));return;}
+      if(r.mode==='practice'&&r.seed!==engine.practiceSeed(adapter.metadata,1)){
+        finish(token,fail('INVALID_SETTINGS'));return;
+      }
       // execute independently validates request, generated mathematics and material conditions.
       result=await engine.execute(r,adapter);
       if(!plain(result)||typeof result.ok!=='boolean'||
