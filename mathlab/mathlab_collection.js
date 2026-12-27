@@ -61,14 +61,14 @@ function create({materials,getMember,show,back,isActive,interactionAllowed}){
   const grid=add(sec,"div","collection-badges");
   for(const [i,k] of PRACTICE.entries()){
    const rec=practice?.badges?.[k],info=api?.info?.[k],threshold=practice?.thresholds?.[k];
-   detailCard(grid,{series:"practice",id:k,earned:rec!=null,name:info?.name||names[k],condition:Number.isInteger(threshold)?"★ "+threshold+"問":"条件：不明",date:rec?.earnedAt,known:rec!=null||practice?.valid===true,image:info?.image,practice:true,color:info?.color||colors[i]});
+   detailCard(grid,{series:"practice",id:k,earned:rec!=null,name:info?.name||names[k],condition:Number.isInteger(threshold)?"★ "+threshold+"問":"条件：不明",date:rec?.earnedAt,known:rec!=null||practice?.known?.[k]===true,image:info?.image,practice:true,color:info?.color||colors[i]});
   }
   if(practice?.valid&&Number.isInteger(practice.starCount)&&practice.thresholds){
    add(sec,"div","collection-next","累積★ "+practice.starCount+"／500問");
    const track=add(sec,"div","collection-progress");track.setAttribute("role","progressbar");track.setAttribute("aria-valuemin","0");track.setAttribute("aria-valuemax","500");track.setAttribute("aria-valuenow",String(practice.starCount));track.setAttribute("aria-label","演習累積★");
    add(track,"div","collection-progress-fill").style.width=(practice.starCount/500*100)+"%";
    for(const n of new Set(Object.values(practice.thresholds))){const mark=add(track,"div","collection-progress-mark");mark.style.left=(n/500*100)+"%";add(mark,"span","",String(n));}
-   add(sec,"div","collection-next",practice.nextGoal?((api.info[practice.nextGoal.key]?.shortName||"次の目標")+"まで 残り★ "+practice.nextGoal.remaining+"問"):"制覇達成！");
+   add(sec,"div","collection-next",practice.nextGoal?((api.info[practice.nextGoal.key]?.shortName||"次の目標")+"まで 残り★ "+practice.nextGoal.remaining+"問"):practice.badges.mastery?"制覇達成！":"次の目標：不明");
   }else add(sec,"div","collection-next","累積★・残数：不明");
   for(const series of EXAM){
    const group=add(detail,"div","collection-series");add(group,"h3","collection-series-title",EXAM_LABELS[series]);
@@ -96,8 +96,8 @@ function create({materials,getMember,show,back,isActive,interactionAllowed}){
   if(ticket!==epoch||!isActive())return;
   if(metadata?.materialName)item.name.textContent=metadata.materialName;
   if(rawOkay){
-   try{if(!root.MathLabBadges?.inspect)throw Error();item.practice=root.MathLabBadges.inspect(data,metadata?.learningStageEnd);if(!item.practice.valid||!item.practice.thresholds)item.error=true;}catch(_){item.error=true;}
-   try{if(!root.MathLabExamBadges?.inspect)throw Error();item.exam=root.MathLabExamBadges.inspect(data);if(!item.exam?.valid||EXAM.some(s=>item.exam.series?.[s]?.valid!==true||item.exam.series?.[s]?.levels?.some(lv=>lv.known===false)))item.error=true;}catch(_){item.error=true;}
+   try{if(!root.MathLabBadges?.inspect)throw Error();item.practice=root.MathLabBadges.inspect(data,metadata?.learningStageEnd);if(!item.practice.valid||!item.practice.thresholds||PRACTICE.some(k=>item.practice.known?.[k]===false))item.error=true;}catch(_){item.error=true;}
+   try{if(!root.MathLabExamBadges?.inspect)throw Error();item.exam=root.MathLabExamBadges.inspect(data,{materialId:item.id});if(!item.exam?.valid||EXAM.some(s=>item.exam.series?.[s]?.valid!==true||item.exam.series?.[s]?.levels?.some(lv=>lv.known===false)))item.error=true;}catch(_){item.error=true;}
   }
   paint(item);
  }
@@ -118,7 +118,7 @@ function create({materials,getMember,show,back,isActive,interactionAllowed}){
   label.textContent="コレクション\n第"+grade+"学年";prev.disabled=grade===1;next.disabled=grade===3;
   const visible=models.filter(m=>Number(m.id[0])===grade);empty.hidden=visible.length!==0;
   if(!visible.length){list.append(empty);list.scrollTop=0;view.focus({preventScroll:true});return;}
-  const headings=add(list,"div","collection-columns");for(const t of ["教材番号","教材名","演習","受検","クリア","ノーミス"])add(headings,"span","",t);
+  const headings=add(list,"div","collection-columns");for(const t of ["教材","演習","受検","クリア","ノーミス"])add(headings,"span","",t);
   let unit="";
   for(const material of visible){
    const u=material.id.slice(0,3);if(u!==unit){unit=u;add(list,"h3","collection-unit","第"+u[1]+"単元"+(labels[u]?"　"+labels[u]:""));}

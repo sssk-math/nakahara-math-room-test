@@ -281,9 +281,10 @@
    }
    copyFields(data.exam.summary,nextExam.summary,streakFields);
    data.exam.history=clone(h);data.exam.lastUpdated=nextExam.lastUpdated;
+   const awardDate=new Date(Date.parse(h.examDate)+9*3600000).toISOString().slice(0,10);
    for(const k of series){
      const a=nextBadges[k],previous=old.view.examBadges[k];
-     if(!Array.isArray(a)||a.length!==3||a.some((v,i)=>!(v===null||validDay(v))||previous[i]!==null&&previous[i]!==v))throw Error('EXAM_COMMIT_BADGES');
+     if(!Array.isArray(a)||a.length!==3||[0,1,2].some(i=>!own(a,i)||!(a[i]===null||validDay(a[i]))||previous[i]!==null&&previous[i]!==a[i]||previous[i]===null&&a[i]!==null&&a[i]!==awardDate))throw Error('EXAM_COMMIT_BADGES');
      data.examBadges[k]=clone(a);
    }
    const raw=JSON.stringify(data),check=inspect(raw,{materialId});

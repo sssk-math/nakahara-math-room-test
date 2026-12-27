@@ -54,7 +54,7 @@
   if(detail.result==='timeUp')for(const s of Object.values(streaks))s.current=0;
   return streaks;
  }
- function prepareExamResult(latestRaw,{materialId,resetEpoch,result,badgeEvaluator=null}={}){
+ function prepareExamResult(latestRaw,{materialId,resetEpoch,result,badgeEvaluator}={}){
   const before=S.inspect(latestRaw,{materialId});
   if(!before.exam.writable||before.data.exam.resetEpoch!==resetEpoch)throw Error('EXAM_INCOMPATIBLE');
   if(!plain(result))throw Error('INVALID_FORMAL_OUTCOME');
@@ -62,6 +62,7 @@
    const h=clone(before.data.exam.history);
    return {raw:latestRaw,skip:true,alreadySaved:true,detail:h,awards:[],stats:{...inspectExam(latestRaw,{materialId,phase:h.phase}),newBestTime:h.newBestTime,newStreak:h.newStreak},newBestTime:h.newBestTime,newStreak:h.newStreak};
   }
+  if(before.data.exam.history?.examId===result.examId)throw Error('EXAM_RECEIPT_UNCERTAIN');
   const candidate=clone(before.view),exam=candidate.exam,phase=exam.phases[result.phase],overall=exam.summary;
   if(!phase||!S.phasesFor(materialId).includes(result.phase)||!S.validTime(result.examDate))throw Error('INVALID_FORMAL_OUTCOME');
   const clear=result.result==='clear',perfect=clear&&result.incorrectCount===0&&result.rowTimeoutCount===0;
@@ -78,14 +79,26 @@
   phase.lastExamAt=detail.examDate;phase.currentConsecutiveCorrectCount=streaks.phase.current;phase.consecutiveCorrectRecord=streaks.phase.max;
   overall.currentConsecutiveCorrectCount=streaks.material.current;overall.consecutiveCorrectRecord=streaks.material.max;
   exam.history=detail;exam.lastUpdated=detail.examDate;
-  // 10-7 applies only the approved formal-end memory corrections. The later
-  // 10-8 award evaluator can be passed explicitly; never call legacy awards.
+  // The new award evaluator is a pure part of the one formal save candidate.
+  // Explicit null remains available for preceding-stage synthetic contracts.
+  const evaluator=badgeEvaluator===undefined?(root.MathLabExamBadges?.evaluate??(typeof module==='object'&&module.exports?require('./mathlab_exam_badges.js').evaluate:null)):badgeEvaluator;
   let awards=[];
-  if(badgeEvaluator!==null){
-   if(typeof badgeEvaluator!=='function')throw Error('BADGE_EVALUATOR');
+  if(evaluator!==null){
+   if(typeof evaluator!=='function')throw Error('BADGE_EVALUATOR');
    const now=new Date(Date.parse(detail.examDate)+9*3600000).toISOString().slice(0,10);
-   const award=badgeEvaluator(clone(candidate),{previous:clone(before.view),now});
+   const award=evaluator(clone(candidate),{previous:clone(before.view),now,materialId});
    if(!plain(award)||!plain(award.examBadges)||!Array.isArray(award.awards)||!safeJSON(award))throw Error('BADGE_EVALUATOR');
+   const newSlots=[];
+   for(const series of ['attempt','clear','perfect']){
+    const arr=award.examBadges[series],prior=before.view.examBadges[series];
+    if(!Array.isArray(arr)||arr.length!==3)throw Error('BADGE_EVALUATOR');
+    for(let i=0;i<3;i++)if(prior[i]===null&&arr[i]!==null)newSlots.push({series,i,date:arr[i]});
+   }
+   if(newSlots.length!==award.awards.length||newSlots.some(({series,i,date},j)=>{
+    const a=award.awards[j],id='sigma'+(i+1);
+    return !plain(a)||a.series!==series||a.id!==id||a.earnedDate!==date||date!==now||a.threshold!==[10,50,100][i]||
+     a.rank!==['ΣⅠ','ΣⅡ','ΣⅢ'][i]||a.label!=={attempt:'受検',clear:'クリア',perfect:'ノーミス'}[series]||a.image!=='images/badges/exam/'+series+'_'+id+'.svg';
+   }))throw Error('BADGE_AWARD_MISMATCH');
    candidate.examBadges=award.examBadges;awards=clone(award.awards);
   }
   const out=S.prepareExamCommit(latestRaw,{materialId,resetEpoch,examId:detail.examId,exam,examBadges:candidate.examBadges});
@@ -160,11 +173,10 @@
   if(correct&&before?.valid&&typeof evaluator==='function'){
    const a=evaluator(clone(data),learningStageEnd,{mode:'progress',previousStarCount:before.starCount,now});
    if(!plain(a)||!plain(a.badges)||!safeJSON(a))throw Error('PRACTICE_BADGE_CANDIDATE');
-   for(const k of ['learning','proficiency','mastery']){
-    if(a.badges[k]!==null){data.badges[k]={...(data.badges[k]??{}),...a.badges[k]};}
-    else if(data.badges[k]===null)data.badges[k]=null;
+   if(a.writable===true&&a.changed===true){
+    for(const k of ['learning','proficiency','mastery'])if(data.badges[k]===null&&a.badges[k]!==null)data.badges[k]=clone(a.badges[k]);
+    award=clone(a);
    }
-   award=clone(a);
   }
   return {raw:verifyPracticeOutput(data,opts),award,completedStage,newlyCompleted,counts};
  }

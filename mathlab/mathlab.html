@@ -1419,7 +1419,7 @@ img,a{-webkit-user-drag:none}
 .record-exam-badge-row .record-stat-label{white-space:nowrap;font-size:clamp(12px,1.6vw,15px)}
 .record-exam-badge-icons{display:flex;gap:2px;justify-content:center;align-items:center}
 .exam-badge-icon{display:inline-grid;place-items:center;width:30px;height:30px;flex:0 0 auto;vertical-align:middle}
-.exam-badge-icon>img{width:100%;height:100%;object-fit:contain}
+.exam-badge-icon>img,.exam-badge-icon>svg{width:100%;height:100%;object-fit:contain}
 #examBadgeAwardDialog .exam-badge-awards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 #examBadgeAwardDialog .exam-badge-award-card{display:grid;justify-items:center;gap:2px;font-size:13px;font-weight:800}
 #examBadgeAwardDialog .exam-badge-icon{width:76px;height:76px}
@@ -1644,21 +1644,6 @@ if(materialId!=='000000'){
 }
 if(!await verifyDirectAccess())return;
 if(/^\d{6}$/.test(materialId)&&materialId!=='000000')document.getElementById('exitRoom').href='index.html?unit='+materialId.slice(0,3);
-document.addEventListener('keydown',e=>{
- const examBadgeDialog=document.getElementById('examBadgeAwardDialog');
- if(examBadgeDialog?.open){
-   e.stopImmediatePropagation();e.preventDefault();
-   if(e.key==='Enter'&&!e.repeat&&!e.isComposing)document.getElementById('examBadgeAwardConfirm')?.click();
-   return;
- }
- const dialog=document.getElementById('badgeAwardDialog');if(!dialog?.open)return;
- const buttons=[...dialog.querySelectorAll('button:not(:disabled)')];const index=buttons.indexOf(document.activeElement);
- e.stopImmediatePropagation();
- if(e.key==='Tab')return;
- e.preventDefault();
- if(e.key==='ArrowLeft'||e.key==='ArrowRight'){const step=e.key==='ArrowRight'?1:-1;buttons[(Math.max(0,index)+step+buttons.length)%buttons.length]?.focus();}
- else if(e.key==='Enter'&&!e.repeat&&!e.isComposing&&index>=0)buttons[index].click();
-},true);
 function combinedVersion(common,platform){const c=/^(\d+)\.(\d{2})$/.exec(common||''),p=/^(\d+)\.(\d{2})$/.exec(platform||'');if(!c||!p)return 'ver.--';const n=Number(c[1])*100+Number(c[2])+Number(p[2]);return 'ver.'+Math.floor(n/100)+'.'+String(n%100).padStart(2,'0');}
 const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.--'};
 let displayVersionRequest=0;
@@ -1868,7 +1853,7 @@ async function saveLearningData(data,{notify=true,preserveOriginal=false,expecte
     if(!isPlainObject(current))throw Error('invalid original');
     if(preserveOriginal){next={...current,badges:{...current.badges,...data.badges}};}
     else{
-     next={...current,practice:{...current.practice,...data.practice,resetEpoch:current.practice.resetEpoch},round:{...current.round,...data.round},badges:{...current.badges,...data.badges}};
+     next={...current,practice:{...current.practice,...data.practice,resetEpoch:current.practice.resetEpoch},round:{...current.round,...data.round}};
     }
     const verified=inspectStorage(JSON.stringify(next));
     if(!verified.practice?.writable)throw Error('invalid practice update');
@@ -1891,19 +1876,32 @@ async function saveLearningData(data,{notify=true,preserveOriginal=false,expecte
  finally{storageWritePending=false;}
 }
 async function reconcileMaterialBadgesOnEntry(){
-  const api=window.MathLabBadges,record=rawLearningData();
-  if(!record.ok){showLearningSaveFailure('保存データを読み取れないため、記録を保護しました。');return false;}
-  if(!api||record.value===null)return true;
-  if(!storageReady||!inspectStorage(record.raw).practice?.writable)return true;
-  // A previously saved, incompatible question set must remain byte-identical
-  // until the teacher decides on the existing manual reset. Do not award it
-  // retroactively or add even empty badge fields before compatibility is known.
-  const savedRound=record.value.round?.currentRound;
-  if(savedRound!=null&&!isUsableMaterialRound(savedRound))return true;
-  const result=api.evaluate(record.value,materialConfig?.learningStageEnd,{mode:'entry'});
-  if(JSON.stringify(record.value.badges)===JSON.stringify(result.badges))return true;
-  // Preserve the original record fields when merely backfilling badges.
-  return saveLearningData({...record.value,badges:result.badges},{preserveOriginal:true,expectedRaw:record.raw});
+ const api=window.MathLabBadges,record=rawLearningData();
+ if(!record.ok){showLearningSaveFailure('保存データを読み取れないため、記録を保護しました。');return false;}
+ if(!api||record.value===null||!storageReady||storageGate?.status().readOnly)return true;
+ if(!inspectStorage(record.raw).practice?.writable)return true;
+ const savedRound=record.value.round?.currentRound;
+ if(savedRound!=null&&!isUsableMaterialRound(savedRound))return true;
+ storageWritePending=true;
+ try{
+  const result=await storageGate.commit({key:MATERIAL_DATA_KEY,expectedRaw:record.raw,build:latest=>{
+   const checked=inspectStorage(latest),original=checked.data;
+   if(!checked.practice?.writable||!original||original.round?.currentRound!=null&&!isUsableMaterialRound(original.round.currentRound))return {skip:true};
+   const award=api.evaluate(original,materialConfig?.learningStageEnd,{mode:'entry'});
+   if(!award.writable||!award.changed)return {skip:true};
+   const badges={...original.badges};
+   for(const key of ['learning','proficiency','mastery'])if(badges[key]===null&&award.badges[key]!==null)badges[key]=award.badges[key];
+   const next={...original,badges},raw=JSON.stringify(next);
+   if(!inspectStorage(raw).practice?.writable)throw Error('INVALID_BADGE_RECONCILE');
+   return raw===latest?{skip:true}:{raw};
+  }});
+  if(result?.ok)return true;
+  storageWriteBlocked=true;
+  if(result?.code==='UNCERTAIN'&&typeof result.raw==='string')storageUncertain={key:MATERIAL_DATA_KEY,expectedRaw:record.raw,recoveryRaw:result.raw};
+  else storageRecoverable={expectedRaw:record.raw};
+  showLearningSaveFailure('演習バッジの記録を確認できません。元の記録を保護しました。保存環境を再確認してください。');return false;
+ }catch(error){console.error(error);storageWriteBlocked=true;showLearningSaveFailure();return false;}
+ finally{storageWritePending=false;}
 }
 function savePracticeProblem(problemId,status,correctDelta=0,incorrectDelta=0){
   if(!problemId||![PROBLEM_STATUS.UNTOUCHED,PROBLEM_STATUS.ATTEMPTED,PROBLEM_STATUS.CLEAR,PROBLEM_STATUS.NO_MISS_CLEAR].includes(status))return false;
@@ -3635,40 +3633,40 @@ function makeBadgeIcon(key,earned){
  return icon;
 }
 function makeExamBadgeIcon(series,level){
- const icon=document.createElement('span');icon.className='exam-badge-icon'+(level.earned?' badge-earned':'');icon.dataset.series=series;icon.dataset.rank=level.id;
- const img=document.createElement('img');img.src=level.image;img.alt=window.MathLabExamBadges.labels[series]+level.rank+(level.earned?' 獲得済み':level.known===false?' 状態不明':' 未獲得');icon.append(img);return icon;
+ const api=window.MathLabExamBadges,icon=document.createElement('span');icon.className='exam-badge-icon'+(level.earned?' badge-earned':'');icon.dataset.series=series;icon.dataset.rank=level.id;icon.dataset.known=String(level.known!==false);
+ const img=document.createElement('img'),label=api.labels[series]+level.rank+(level.earned?' 獲得済み':level.known===false?' 状態不明':' 未獲得');
+ img.alt=label;img.draggable=false;
+ img.addEventListener('error',()=>{
+  if(!icon.contains(img))return;
+  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),shape=document.createElementNS(ns,'path');
+  svg.setAttribute('viewBox','0 0 40 40');svg.setAttribute('role','img');svg.setAttribute('aria-label',label);
+  shape.setAttribute('d','M5 3H35V19Q35 31 20 38Q5 31 5 19Z');shape.setAttribute('fill',level.earned?(['#2474d2','#c43c3c','#7b42ba'][api.ranks.indexOf(level.id)]||'#7a8791'):'none');shape.setAttribute('stroke','#98a2ab');shape.setAttribute('stroke-width','1.5');
+  svg.append(shape);img.replaceWith(svg);
+ },{once:true});icon.append(img);img.src=level.image;return icon;
 }
 function renderExamBadges(){
  const record=rawLearningData(),api=window.MathLabExamBadges;
- let data=record.ok?record.value:{exam:{summary:null}};
- if(record.ok&&isPlainObject(record.value?.exam)&&owns(record.value.exam,'schemaVersion')){
-  // Array-form earned dates are projected to the existing badge display
-  // contract. The projection is never persisted or used for awards.
-  const checked=inspectStorage(record.raw);
-  if(checked.exam?.writable&&checked.exam.totals){
-   const projected={};
-   for(const series of api.series)projected[series]=Object.fromEntries(api.ranks.map((rank,i)=>{const date=checked.view.examBadges[series]?.[i];return [rank,typeof date==='string'?{earnedDate:date}:null];}));
-   data={exam:{summary:checked.exam.totals},examBadges:projected};
-  }else data={exam:{summary:null},examBadges:null};
- }
- const state=api.inspect(data);
+ const state=api.inspect(record.ok?record.value:{exam:{summary:null},examBadges:null},{materialId});
  for(const [series,id] of [['attempt','recordExamAttemptBadges'],['clear','recordExamClearBadges'],['perfect','recordExamPerfectBadges']]){
-   const box=$(id);box.replaceChildren(...state.series[series].levels.map(level=>makeExamBadgeIcon(series,level)));
+  const box=$(id);box.replaceChildren(...state.series[series].levels.map(level=>makeExamBadgeIcon(series,level)));
  }
 }
-function showExamBadgeAward(awards){
- if(!Array.isArray(awards)||awards.length===0||$('examBadgeAwardDialog'))return;
+function showExamBadgeAward(awards,onDone){
+ if(!Array.isArray(awards)||awards.length===0||$('examBadgeAwardDialog'))return false;
+ const api=window.MathLabExamBadges,ordered=awards.slice().sort((a,b)=>api.series.indexOf(a.series)-api.series.indexOf(b.series)||api.ranks.indexOf(a.id)-api.ranks.indexOf(b.id));
  const dialog=document.createElement('dialog');dialog.id='examBadgeAwardDialog';dialog.className='reset-confirm-panel';dialog.setAttribute('aria-labelledby','examBadgeAwardHeading');
  const title=document.createElement('h2');title.id='examBadgeAwardHeading';title.textContent='検定バッジ獲得！';
  const grid=document.createElement('div');grid.className='exam-badge-awards';
- for(const award of awards){
-   const card=document.createElement('div');card.className='exam-badge-award-card';card.append(makeExamBadgeIcon(award.series,{...award,earned:true}));
-   const label=document.createElement('span');label.textContent=award.label+' '+award.rank;card.append(label);grid.append(card);
+ for(const award of ordered){
+  const card=document.createElement('div');card.className='exam-badge-award-card';card.append(makeExamBadgeIcon(award.series,{...award,earned:true}));
+  const label=document.createElement('span');label.textContent=award.label+' '+award.rank;card.append(label);grid.append(card);
  }
  const actions=document.createElement('div');actions.className='badge-award-actions';
  const ok=document.createElement('button');ok.id='examBadgeAwardConfirm';ok.type='button';ok.textContent='OK';
- ok.addEventListener('click',()=>{dialog.close();dialog.remove();});
+ let closed=false;
+ ok.addEventListener('click',()=>{if(closed)return;closed=true;dialog.close();dialog.remove();onDone?.();});
  actions.append(ok);dialog.append(title,grid,actions);dialog.addEventListener('cancel',e=>e.preventDefault());document.body.append(dialog);dialog.showModal();ok.focus();
+ return true;
 }
 function renderMaterialBadges(data){
  const panel=$('recordBadges'),api=window.MathLabBadges;if(!panel)return;
@@ -3677,12 +3675,12 @@ function renderMaterialBadges(data){
  panel.hidden=false;const cards=$('recordBadgeCards');cards.replaceChildren();
  for(const key of ['learning','proficiency','mastery']){
    const earned=state.badges[key],card=document.createElement('div');card.className='record-badge-card'+(earned?' badge-earned':'');card.dataset.badge=key;
-   const name=document.createElement('span');name.textContent=badgeLabels[key];const date=document.createElement('span');date.className='record-badge-date';date.textContent=earned?(earned.earnedAt?formatRecordDate(earned.earnedAt):'不明'):'未獲得';
+   const name=document.createElement('span');name.textContent=badgeLabels[key];const date=document.createElement('span');date.className='record-badge-date';date.textContent=earned?(earned.earnedAt?formatRecordDate(earned.earnedAt):'不明'):state.known?.[key]===false?'状態不明':'未獲得';card.dataset.known=String(state.known?.[key]!==false);
    card.append(makeBadgeIcon(key,!!earned),name,date);cards.append(card);
  }
  const count=state.valid?state.starCount:null;
  $('recordBadgeCount').textContent='累積★ '+(count===null?'—':count)+'／500';
- $('recordBadgeProgress').setAttribute('aria-valuenow',String(count??0));$('recordBadgeProgressFill').style.width=((count??0)/500*100)+'%';
+ if(count===null){$('recordBadgeProgress').removeAttribute('aria-valuenow');$('recordBadgeProgress').setAttribute('aria-valuetext','不明');}else{$('recordBadgeProgress').setAttribute('aria-valuenow',String(count));$('recordBadgeProgress').removeAttribute('aria-valuetext');}$('recordBadgeProgressFill').style.width=((count??0)/500*100)+'%';
  const thresholds=$('recordBadgeThresholds');thresholds.replaceChildren();for(const key of ['learning','proficiency','mastery']){const item=document.createElement('span');item.textContent=badgeLabels[key]+' '+(state.thresholds?.[key]??'—')+'★';thresholds.append(item);}
  $('recordBadgeNext').textContent=state.badges.mastery?'制覇達成！':state.nextGoal?'次は'+badgeLabels[state.nextGoal.key]+'バッジ　あと★ '+state.nextGoal.remaining+'問':'次の目標を確認できません。';
 }
@@ -3709,6 +3707,23 @@ function showBadgeAward(award){
  }
  dialog.append(actions);document.body.append(dialog);dialog.addEventListener('cancel',e=>e.preventDefault());dialog.showModal();buttons[0].focus();
 }
+function openBadgeModal(){return [$('examBadgeAwardDialog'),$('badgeAwardDialog')].find(d=>d?.open);}
+for(const type of ['pointerdown','click','touchstart']){
+ document.addEventListener(type,event=>{const d=openBadgeModal();if(d&&!d.contains(event.target)){event.preventDefault();event.stopImmediatePropagation();}},{capture:true,passive:false});
+}
+document.addEventListener('keydown',event=>{
+ const d=openBadgeModal();if(!d)return;
+ event.preventDefault();event.stopImmediatePropagation();
+ if(event.isComposing||event.ctrlKey||event.metaKey||event.altKey)return;
+ const actions=[...d.querySelectorAll('.badge-award-actions button:not(:disabled)')];
+ if(!actions.length)return;
+ if(event.key==='Enter'&&!event.repeat){
+  const selected=d.id==='examBadgeAwardDialog'?actions[0]:actions.includes(document.activeElement)?document.activeElement:actions[0];selected.click();return;
+ }
+ if(d.id==='badgeAwardDialog'&&(event.key==='ArrowLeft'||event.key==='ArrowRight')&&actions.length>1){
+  const idx=Math.max(0,actions.indexOf(document.activeElement));actions[Math.max(0,Math.min(actions.length-1,idx+(event.key==='ArrowLeft'?-1:1)))].focus();
+ }
+},true);
 function recordCurrentExamPhase(raw){
  try{
   const adapter=getMaterialAdapter();
@@ -4146,7 +4161,7 @@ async function attemptSavePendingExam(manual=false){
   if(!pendingExamAuthorityValid(pending)){code='CONFLICT';return false;}
   const request={key:MATERIAL_DATA_KEY,expectedRaw:pending.basis.raw,receipt:pending.receipt,build:latest=>{
    if(pending.uncertain||!pendingExamAuthorityValid(pending))throw Error('STALE_RESPONSE');
-   const candidate=window.MathLabRecords.prepareExamResult(latest,{materialId,resetEpoch:pending.basis.examEpoch,result:pending.result,badgeEvaluator:null});
+   const candidate=window.MathLabRecords.prepareExamResult(latest,{materialId,resetEpoch:pending.basis.examEpoch,result:pending.result,badgeEvaluator:window.MathLabExamBadges.evaluate});
    pending.candidate=candidate;
    return candidate.skip?{skip:true}:{raw:candidate.raw};
   }};
@@ -4166,8 +4181,21 @@ async function attemptSavePendingExam(manual=false){
   pending.saved=true;pending.detail=detail;pending.uncertain=false;examRuntime.lastResult=detail;
   storageWriteBlocked=false;storageUncertain=null;storageRecoverable=null;saved=true;
   if(dialog){dialog.close();dialog.remove();}
-  const screen=$('practiceScreen');screen.dataset.examState='finished';
-  examShowResult(detail,true,stats);return true;
+  const screen=$('practiceScreen');
+  const showResult=()=>{screen.dataset.examState='finished';examShowResult(detail,true,stats);};
+  const originalAwards=pending.candidate?.detail?.examId===detail.examId?pending.candidate?.awards:[],awards=Array.isArray(originalAwards)?originalAwards:[];
+  // Receipt-only recovery never recomputes awards. A frozen candidate's dates
+  // must be present in the confirmed record before one notification is allowed.
+  let confirmedAwards=[];
+  try{
+   const state=window.MathLabExamBadges.inspect(JSON.parse(committed.raw??rawLearningData().raw),{materialId});
+   if(awards.every(a=>state.series[a.series]?.levels.some(l=>l.id===a.id&&l.earned&&l.earnedDate===a.earnedDate)))confirmedAwards=awards;
+  }catch(error){console.warn(error);}
+  if(confirmedAwards.length&&!pending.notificationShown){
+   pending.notificationShown=true;screen.dataset.examState='badge-notice';
+   try{if(showExamBadgeAward(confirmedAwards,showResult))return true;}catch(error){console.warn(error);const badgeDialog=$('examBadgeAwardDialog');badgeDialog?.remove();}
+  }
+  showResult();return true;
  }catch(error){console.error(error);return false;}
  finally{
   pending.inFlight=false;storageWritePending=false;
