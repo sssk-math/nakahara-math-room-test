@@ -1587,6 +1587,8 @@ img,a{-webkit-user-drag:none}
 <script src="./mathlab_access.js?v=1.01"></script>
 <script src="./mathlab_badges.js"></script>
 <script src="./mathlab_exam_badges.js"></script>
+<script src="./mathlab_storage_gate.js"></script>
+<script src="./mathlab_storage_schema.js"></script>
 <script>
 (async()=>{
 if(!/^(?:[1-3][1-5](?:0[1-9]|[12][0-9]|3[0-5])|6113|9999)$/.test(localStorage.getItem('mathlab_number')||''))return;
@@ -1707,13 +1709,40 @@ $('versionLabel').addEventListener('click',()=>{$('appInfoOverlay').classList.ad
 $('appInfoOverlay').addEventListener('click',e=>{if(e.target===$('appInfoOverlay'))closeAppInfo();});
 $('appInfoPanel').addEventListener('click',e=>e.stopPropagation());
 const MATERIAL_DATA_KEY=APP_CONFIG.materialId==='000000'?'mathlab_test_template_data':'mathlab_test_'+APP_CONFIG.materialId;
+const storageSchema=window.MathLabStorageSchema;
+let storageGate=null,storageReady=false,storageWritePending=false,storageWriteBlocked=false,storageUncertain=null,storageRecoverable=null;
+try{storageGate=window.MathLabStorageGate.create({storage:localStorage,indexedDB:window.indexedDB,BroadcastChannel:window.BroadcastChannel,events:window,timeoutMs:1500});}catch(error){console.error(error);}
+const storageContext=()=>({materialId,generationVersion:materialConfig?.generationVersion,problemSetId:materialConfig?.problemSetId});
+const inspectStorage=raw=>storageSchema.inspect(raw,storageContext());
+async function initializeStorageGate(){
+ try{const result=await storageGate?.ready();storageReady=result?.ok===true;return storageReady;}catch(error){storageReady=false;return false;}
+}
+function storageMessage(activity){
+ const record=rawLearningData();
+ if(storageGate?.status().code==='CONFLICT')return '数学LABは1つのタブで開いてください。ほかのタブを閉じ、記録を確認してください。';
+ if(!storageReady||storageGate?.status().readOnly||storageWriteBlocked||!record.ok)return '保存環境または記録を確認できないため、記録を保護しました。再読込してください。';
+ const check=inspectStorage(record.raw),scope=check[activity];
+ if(check.state==='new')return '';
+ return scope?.writable?'':'この記録は旧形式または不適合のため変更しません。先生の手動初期化が必要です。';
+}
+function allowActivityWrite(activity){const message=storageMessage(activity);if(message){showLearningSaveFailure(message);return false;}return true;}
+function practiceAttemptStillCurrent(){
+ const record=rawLearningData();
+ if(!record.ok||typeof materialPracticeEpoch!=='string'||record.value?.practice?.resetEpoch!==materialPracticeEpoch){
+  showLearningSaveFailure('問題開始後に演習記録が初期化・変更されたため、以前の解答は保存しません。再読込してください。');return false;
+ }
+ return true;
+}
+for(const type of ['click','keydown','pointerdown','touchstart','beforeinput']){
+ document.addEventListener(type,event=>{if(storageWritePending){event.preventDefault();event.stopImmediatePropagation();}}, {capture:true,passive:false});
+}
 const PROBLEM_STATUS={UNTOUCHED:'untouched',ATTEMPTED:'attempted',CLEAR:'clear',NO_MISS_CLEAR:'noMissClear'};
 function emptyLearningData(){return {practice:{problems:{},totalCorrect:0,totalIncorrect:0,lastUpdated:null},round:{currentRound:null,roundRecords:[],lastUpdated:null},exam:{summary:{examCount:0,clearCount:0,noMistakeClearCount:0,timeUpCount:0,bestTime:null,averageCorrectCount:0,consecutiveCorrectRecord:0,currentConsecutiveCorrectCount:0},history:null,lastUpdated:null},badges:{learning:null,proficiency:null,mastery:null},examBadges:window.MathLabExamBadges.empty()};}
 const unreadableLearningData=new WeakSet(),learningDataSnapshots=new WeakMap();
 function isPlainObject(value){return !!value&&typeof value==='object'&&!Array.isArray(value);}
 function nonNegativeNumber(value){return Number.isFinite(Number(value))&&Number(value)>=0?Number(value):0;}
 function rawLearningData(){
-  try{const raw=localStorage.getItem(MATERIAL_DATA_KEY);if(raw===null)return {ok:true,raw,value:null};const value=JSON.parse(raw);if(!isPlainObject(value))throw Error('invalid learning data');return {ok:true,raw,value};}
+  try{const raw=storageGate?storageGate.read(MATERIAL_DATA_KEY):localStorage.getItem(MATERIAL_DATA_KEY);if(raw===null)return {ok:true,raw,value:null};const value=JSON.parse(raw);if(!isPlainObject(value))throw Error('invalid learning data');return {ok:true,raw,value};}
   catch(error){return {ok:false,raw:null,value:null};}
 }
 function normalizedBadges(value){
@@ -1734,13 +1763,24 @@ function loadLearningData(){
   if(record.value===null){learningDataSnapshots.set(empty,record.raw);return empty;}
   const saved=record.value;
   const practice=isPlainObject(saved.practice)?saved.practice:{},round=isPlainObject(saved.round)?saved.round:{},exam=isPlainObject(saved.exam)?saved.exam:{},summary=isPlainObject(exam.summary)?exam.summary:{};
-  const roundData={...empty.round,...round};if(materialConfig?.discardLegacyGenerationHistory===true)delete roundData.generationHistory;
+  const roundData={...empty.round,...round};
   const data={
+    ...saved,
     practice:{...empty.practice,...practice,problems:isPlainObject(practice.problems)?practice.problems:{},totalCorrect:nonNegativeNumber(practice.totalCorrect),totalIncorrect:nonNegativeNumber(practice.totalIncorrect)},
     round:{...roundData,currentRound:isPlainObject(round.currentRound)?round.currentRound:null,roundRecords:Array.isArray(round.roundRecords)?round.roundRecords.filter(isPlainObject):[]},
     exam:{...empty.exam,...exam,summary:{...empty.exam.summary,...summary,examCount:savedExamCounter(summary,'examCount','attemptCount'),noMistakeClearCount:savedExamCounter(summary,'noMistakeClearCount','noMissClearCount'),averageCorrectCount:nonNegativeNumber(summary.averageCorrectCount),currentConsecutiveCorrectCount:nonNegativeNumber(summary.currentConsecutiveCorrectCount)},history:isPlainObject(exam.history)?exam.history:null},
     badges:normalizedBadges(saved),examBadges:window.MathLabExamBadges.normalize(saved.examBadges)
   };
+  // New-format exam records are readable but not compatible with the old
+  // review/phase UI. Keep their original bytes untouched; this is display only.
+  if(owns(exam,'schemaVersion')){
+   const schema=inspectStorage(record.raw),totals=schema.exam?.totals;
+   data.exam.history=null;
+   data.exam.lastUpdated=schema.exam?.writable?schema.view.exam.lastUpdated:null;
+   if(schema.exam?.writable&&totals){
+    data.exam.summary={...schema.view.exam.summary,...totals,averageCorrectCount:totals.examCount?totals.totalCorrect/totals.examCount:null,bestTime:null,timeUpCount:null};
+   }else data.exam.summary={};
+  }
   learningDataSnapshots.set(data,record.raw);return data;
 }
 function showLearningSaveFailure(message='学習記録を保存できませんでした。もう一度お試しください。'){
@@ -1750,49 +1790,93 @@ function showLearningSaveFailure(message='学習記録を保存できません�
   const text=document.createElement('p');text.textContent=message;
   const ok=document.createElement('button');ok.className='primary';ok.type='button';ok.textContent='閉じる';
   ok.addEventListener('click',()=>{dialog.close();dialog.remove();});dialog.addEventListener('cancel',e=>{e.preventDefault();ok.click();});
-  dialog.append(heading,text,ok);document.body.append(dialog);dialog.showModal();
+  dialog.append(heading,text);
+ if(storageUncertain){
+  const check=document.createElement('button');check.className='primary';check.type='button';check.textContent='保存結果を再確認';
+  check.addEventListener('click',async()=>{
+   if(storageWritePending||!storageUncertain)return;
+   const pending=storageUncertain;check.disabled=true;storageWritePending=true;
+   try{
+    const ready=await storageGate.recheck();
+    if(ready?.ok!==true)throw Error('recheck unavailable');
+    const result=await storageGate.commit({key:pending.key,expectedRaw:pending.expectedRaw,recoveryRaw:pending.recoveryRaw,build:()=>{throw Error('recovery must not write');}});
+    if(result?.ok&&result.code==='ALREADY_SAVED'){storageUncertain=null;text.textContent='保存済みであることを確認しました。学習記録を再読込してください。';}
+    else{text.textContent='保存結果を確定できませんでした。記録を変更しません。再読込してください。';}
+   }catch(error){text.textContent='保存結果を確認できませんでした。記録を変更しません。再読込してください。';}
+   finally{storageWritePending=false;}
+  });
+  dialog.append(check);
+ }else if(storageRecoverable){
+  const check=document.createElement('button');check.className='primary';check.type='button';check.textContent='保存環境を再確認';
+  check.addEventListener('click',async()=>{
+   if(storageWritePending||!storageRecoverable)return;
+   const pending=storageRecoverable;check.disabled=true;storageWritePending=true;
+   try{
+    const ready=await storageGate.recheck();
+    if(!ready?.ok||storageGate.status().readOnly||storageGate.read(MATERIAL_DATA_KEY)!==pending.expectedRaw)throw Error('original record changed');
+    storageRecoverable=null;storageReady=true;storageWriteBlocked=false;
+    text.textContent='保存環境と変更前の記録を確認しました。判定・操作を自分でもう一度行ってください。';
+   }catch(error){text.textContent='変更前の記録を確認できませんでした。記録を保護しました。再読込してください。';}
+   finally{storageWritePending=false;}
+  });
+  dialog.append(check);
+ }
+ dialog.append(ok);document.body.append(dialog);dialog.showModal();
 }
-function saveLearningData(data,{notify=true,preserveOriginal=false,expectedRaw=null,resetBadges=false,resetExamBadges=false,examCommit=false}={}){
-  const fail=(message)=>{if(notify)showLearningSaveFailure(message);return false;};
-  if(!isPlainObject(data))return fail();
-  const record=rawLearningData();
-  if(!record.ok||unreadableLearningData.has(data))return fail('保存データを読み取れないため、記録を保護しました。');
-  if(learningDataSnapshots.has(data)&&learningDataSnapshots.get(data)!==record.raw)return fail('保存データが変更されたため、記録を保護しました。');
-  if(preserveOriginal){if(record.raw!==expectedRaw)return fail('保存データが変更されたため、記録を保護しました。');try{localStorage.setItem(MATERIAL_DATA_KEY,JSON.stringify({...record.value,badges:data.badges}));return true;}catch(error){return fail();}}
-  const empty=emptyLearningData(),p=isPlainObject(data.practice)?data.practice:{},r=isPlainObject(data.round)?data.round:{},e=isPlainObject(data.exam)?data.exam:{};
-  const oldSummary=isPlainObject(e.summary)?e.summary:{};
-  const roundData={...empty.round,...r};if(materialConfig?.discardLegacyGenerationHistory===true)delete roundData.generationHistory;
-  const existingBadges=normalizedBadges(record.value),newBadges=normalizedBadges(data);
-  const badges=resetBadges?empty.badges:Object.fromEntries(['learning','proficiency','mastery'].map(key=>[key,existingBadges[key]??newBadges[key]??null]));
-  const examBadgeAPI=window.MathLabExamBadges;
-  const examBadges=resetExamBadges?examBadgeAPI.empty():resetBadges?record.value?.examBadges:examBadgeAPI.normalize(examCommit?data.examBadges:record.value?.examBadges);
-  const safe={
-    ...record.value,
-    practice:{...empty.practice,...p,problems:isPlainObject(p.problems)?p.problems:{},totalCorrect:nonNegativeNumber(p.totalCorrect),totalIncorrect:nonNegativeNumber(p.totalIncorrect)},
-    round:{...roundData,currentRound:isPlainObject(r.currentRound)?r.currentRound:null,roundRecords:Array.isArray(r.roundRecords)?r.roundRecords.filter(isPlainObject):[]},
-    exam:{...empty.exam,...e,summary:{...empty.exam.summary,...oldSummary,examCount:savedExamCounter(oldSummary,'examCount','attemptCount'),noMistakeClearCount:savedExamCounter(oldSummary,'noMistakeClearCount','noMissClearCount'),averageCorrectCount:nonNegativeNumber(oldSummary.averageCorrectCount),currentConsecutiveCorrectCount:nonNegativeNumber(oldSummary.currentConsecutiveCorrectCount)},history:isPlainObject(e.history)?e.history:null},
-    badges,examBadges
-  };
-  // Protect the original malformed exam area or series on unrelated saves.
-  // Valid counters are updated normally; invalid values are never coerced.
-  const priorExam=record.value?.exam,priorSummary=priorExam?.summary;
-  if(!resetExamBadges&&priorExam!==undefined&&!isPlainObject(priorExam))safe.exam=priorExam;
-  else if(!resetExamBadges&&priorSummary!==undefined&&!isPlainObject(priorSummary))safe.exam.summary=priorSummary;
-  else if(!resetExamBadges&&isPlainObject(priorSummary)){
-   for(const [primary,legacy] of [['examCount','attemptCount'],['clearCount',null],['noMistakeClearCount','noMissClearCount']]){
-    const field=owns(priorSummary,primary)?primary:(legacy&&owns(priorSummary,legacy)?legacy:null);
-    if(field&&!validExamCounter(priorSummary[field])){
-      safe.exam.summary[field]=priorSummary[field];
-      if(field!==primary&&!owns(priorSummary,primary))delete safe.exam.summary[primary];
+async function saveLearningData(data,{notify=true,preserveOriginal=false,expectedRaw,resetBadges=false,resetExamBadges=false,examCommit=false,activity='practice'}={}){
+ const fail=(message='学習記録を保存できませんでした。記録を保護しました。')=>{if(notify)showLearningSaveFailure(message);return false;};
+ if(!storageReady||!storageGate||!storageSchema||storageGate.status().readOnly||storageWriteBlocked||storageWritePending||!isPlainObject(data))return fail('保存環境を確認できないため、記録を保護しました。再読込してください。');
+ const record=rawLearningData();
+ if(!record.ok||unreadableLearningData.has(data))return fail('保存データを読み取れないため、記録を保護しました。');
+ const expected=expectedRaw!==undefined?expectedRaw:learningDataSnapshots.get(data);
+ if(expected===undefined||expected!==record.raw){storageWriteBlocked=true;return fail('保存データが変更されたため、記録を保護しました。再読込してください。');}
+ const resetScope=resetBadges?'practice':resetExamBadges?'exam':null;
+ if(!resetScope&&(examCommit||activity==='exam'))return fail('新検定の保存形式との接続が完了していないため、記録を保護しました。');
+ const check=inspectStorage(record.raw);
+ if(!resetScope&&check.state!=='new'&&!check.practice?.writable)return fail('旧形式または不適合の演習記録を保護しました。');
+ let committedRaw;
+ storageWritePending=true;
+ try{
+  const result=await storageGate.commit({key:MATERIAL_DATA_KEY,expectedRaw:expected,build:actual=>{
+   if(actual!==expected)throw Error('storage conflict');
+   let next;
+   if(resetScope){
+    if(localStorage.getItem(KEY_NO)!=='9999')throw Error('teacher permission');
+    next=storageSchema.resetActivity(actual,resetScope,{...storageContext(),verifiedRound:resetScope==='practice'?data.round.currentRound:undefined});
+    if(next?.ok===false)throw Error(next.reason||'reset rejected');
+    next=next?.data??next?.record??next;
+   }else{
+    const current=actual===null?storageSchema.newRecord(storageContext()):JSON.parse(actual);
+    if(!isPlainObject(current))throw Error('invalid original');
+    if(preserveOriginal){next={...current,badges:{...current.badges,...data.badges}};}
+    else{
+     next={...current,practice:{...current.practice,...data.practice,resetEpoch:current.practice.resetEpoch},round:{...current.round,...data.round},badges:{...current.badges,...data.badges}};
     }
+    const verified=inspectStorage(JSON.stringify(next));
+    if(!verified.practice?.writable)throw Error('invalid practice update');
    }
+   if(!isPlainObject(next))throw Error('invalid next record');
+   committedRaw=JSON.stringify(next);return {raw:committedRaw};
+  }});
+  if(result?.ok!==true){
+   storageWriteBlocked=true;
+   if(result?.code==='UNCERTAIN'&&typeof result.raw==='string'){
+    storageUncertain={key:MATERIAL_DATA_KEY,expectedRaw:expected,recoveryRaw:result.raw};
+    showLearningSaveFailure('保存結果を確認できません。記録を変更せず、保存結果を再確認できます。');return false;
+   }
+   storageRecoverable={expectedRaw:expected};
+   showLearningSaveFailure('保存に失敗しました。記録を保護しました。保存環境と変更前の記録を再確認できます。');return false;
   }
-  try{const serialized=JSON.stringify(safe);localStorage.setItem(MATERIAL_DATA_KEY,serialized);learningDataSnapshots.set(data,serialized);return true;}catch(error){return fail();}
+  learningDataSnapshots.set(data,committedRaw??expected);
+  return true;
+ }catch(error){console.error(error);storageWriteBlocked=true;return fail();}
+ finally{storageWritePending=false;}
 }
-function reconcileMaterialBadgesOnEntry(){
+async function reconcileMaterialBadgesOnEntry(){
   const api=window.MathLabBadges,record=rawLearningData();
   if(!record.ok){showLearningSaveFailure('保存データを読み取れないため、記録を保護しました。');return false;}
   if(!api||record.value===null)return true;
+  if(!storageReady||!inspectStorage(record.raw).practice?.writable)return true;
   // A previously saved, incompatible question set must remain byte-identical
   // until the teacher decides on the existing manual reset. Do not award it
   // retroactively or add even empty badge fields before compatibility is known.
@@ -1815,13 +1899,13 @@ function saveRoundData(currentRound,roundRecords){
   data.round.lastUpdated=new Date().toISOString();return saveLearningData(data);
 }
 
-function saveExamData(summary,latestResult){
+async function saveExamData(summary,latestResult){
   const data=loadLearningData();if(isPlainObject(summary))data.exam.summary={...data.exam.summary,...summary};
   if(latestResult!==undefined){
     data.exam.history=isPlainObject(latestResult)?latestResult:null;
     if(isPlainObject(latestResult))data.exam.lastUpdated=new Date().toISOString();
   }
-  return saveLearningData(data,{notify:latestResult===undefined});
+  return saveLearningData(data,{notify:latestResult===undefined,activity:'exam'});
 }
 
 /* 先生用：教材単位で問題演習・検定の記録を個別初期化する。 */
@@ -1853,11 +1937,13 @@ function askResetConfirmation(scope){
   $('resetConfirmOverlay').classList.add('open');
   $('resetConfirmOverlay').setAttribute('aria-hidden','false');
 }
-function executeLearningDataReset(){
+async function executeLearningDataReset(){
+  if(storageWritePending)return;
   if(localStorage.getItem(KEY_NO)!=='9999'){closeResetWindow();return;}
   if(materialId==='000000'||!pendingResetScope)return;
   const originalRecord=rawLearningData();
   if(!originalRecord.ok){$('resetStatus').textContent='保存データを読み取れないため初期化できません。記録を保護しました。';closeResetConfirmation();return;}
+  const resetScope=pendingResetScope;
   const data=loadLearningData(),empty=emptyLearningData();
   if(pendingResetScope==='practice'){
     let generated;
@@ -1871,9 +1957,9 @@ function executeLearningDataReset(){
     data.exam=empty.exam;
     data.examBadges=empty.examBadges;
   }else return;
-  if(!saveLearningData(data,{notify:false,resetBadges:pendingResetScope==='practice',resetExamBadges:pendingResetScope==='exam'})){$('resetStatus').textContent='初期化に失敗しました。保存容量を確認してください。';closeResetConfirmation();return;}
-  const completedScope=pendingResetScope;
-  if(completedScope==='practice')badgeStageNoticeRound=null;
+  if(!await saveLearningData(data,{notify:false,expectedRaw:originalRecord.raw,resetBadges:resetScope==='practice',resetExamBadges:resetScope==='exam'})){$('resetStatus').textContent='初期化に失敗しました。保存容量を確認してください。';closeResetConfirmation();return;}
+  const completedScope=resetScope;
+  if(completedScope==='practice'){badgeStageNoticeRound=null;materialPracticeEpoch=null;materialQuestion=null;materialQuestionId=null;materialQuestionIndex=-1;materialQuestionLocked=false;resetMaterialJudgment();if(currentView==='practice'||currentView==='selection'){resetDerivation();showView('start');}}
   closeResetConfirmation();
   if(currentView==='records')renderLearningRecords();
   $('resetStatus').textContent=completedScope==='practice'?'問題演習の記録を初期化しました。':'検定の記録を初期化しました。';
@@ -2758,7 +2844,7 @@ function updateCommonStudent(id){
   if(!no){el.textContent='';return}
   el.textContent=no==='9999'?'9999　MathLAB MASTER':no[0]+'年'+no[1]+'組'+no.slice(2)+'番'+(name?'　'+name:'');
 }
-document.querySelector('[data-menu="問題演習"]').addEventListener('click',()=>{if(!ensureMaterialRoundSafely())return;viewingPastRoundNumber=null;showView('selection')});
+document.querySelector('[data-menu="問題演習"]').addEventListener('click',async()=>{if(storageWritePending||!await ensureMaterialRoundSafely())return;viewingPastRoundNumber=null;showView('selection')});
 document.querySelector('[data-menu="検定に挑戦"]').addEventListener('click',()=>showView('practice','exam'));
 document.querySelector('[data-menu="学習記録"]').addEventListener('click',()=>{renderLearningRecords();showView('records')});
 // 演習問題一覧：教材JSが生成した問題データと出題順を共通HTMLで保存・復元する。
@@ -2770,7 +2856,7 @@ let selectionRound=1,selectionIndex=0,viewingPastRoundNumber=null;
 const SUPPORTS_MATERIAL_EXAM=!!(materialConfig&&materialConfig.supportsExam===true);
 const SUPPORTS_STAGE_NAVIGATION=!!(materialConfig&&materialConfig.supportsStageNavigation===true);
 const HAS_MATERIAL_PRACTICE=!!(materialConfig&&typeof materialConfig.judgeInput==='function');
-let materialQuestionIndex=-1,materialQuestionId=null,materialQuestion=null;
+let materialQuestionIndex=-1,materialQuestionId=null,materialQuestion=null,materialPracticeEpoch=null;
 let acceptedSteps=[],acceptedStageSteps=[],answerHistory=[],stageIncorrectCount=0,reachedStage=0,currentStage=1,forceTarget=null,wrongStageCounts={};
 let normalHintState="",forcedHintState="",operationHintState="";
 let materialIncorrectCount=0,materialQuestionLocked=false,materialJudging=false,materialRetryingClear=false,materialStepMode=false,materialStepCompleted=false,materialInputStarted=false,materialStepControlsActive=false,materialStepModeUsed=false,materialIntermediateExpression='',materialIntermediateExpressionTex='';
@@ -2805,9 +2891,10 @@ function showGenerationFailure(error){
  confirm.addEventListener('click',()=>{dialog.close();dialog.remove();});
  actions.append(confirm);dialog.append(heading,message,actions);document.body.append(dialog);dialog.addEventListener('cancel',e=>{e.preventDefault();dialog.close();dialog.remove();});dialog.showModal();
 }
-function ensureMaterialRoundSafely(){
+async function ensureMaterialRoundSafely(){
+ if(!allowActivityWrite('practice'))return false;
  if(!rawLearningData().ok){showLearningSaveFailure('保存データを読み取れないため、記録を保護しました。');return false;}
- try{if(!ensureMaterialRound())throw Error('教材JSの接続契約が不正です。');return true;}catch(error){showGenerationFailure(error);return false;}
+ try{if(!await ensureMaterialRound())throw Error('教材JSの接続契約が不正です。');return true;}catch(error){showGenerationFailure(error);return false;}
 }
 function isUsableMaterialRound(currentRound){
   if(!isPlainObject(currentRound)||!isPlainObject(currentRound.questions)||!Array.isArray(currentRound.questionOrder)||currentRound.questionOrder.length!==QUESTIONS_PER_ROUND)return false;
@@ -2815,7 +2902,7 @@ function isUsableMaterialRound(currentRound){
   if(!adapter||typeof adapter.isCompatibleRound!=='function'||!adapter.isCompatibleRound(currentRound))return false;
   return new Set(currentRound.questionOrder).size===QUESTIONS_PER_ROUND&&currentRound.questionOrder.every(id=>typeof id==='string'&&isPlainObject(currentRound.questions[id]));
 }
-function ensureMaterialRound(){
+async function ensureMaterialRound(){
   const adapter=getMaterialAdapter();
   if(!adapter)return false;
   const data=loadLearningData(),current=data.round.currentRound;
@@ -2834,7 +2921,7 @@ function ensureMaterialRound(){
   validateGeneratedQuestions(generated,QUESTIONS_PER_ROUND,false,roundNumber);
   data.round.currentRound={roundNumber,questions:generated.questions,questionOrder:generated.questionOrder,progress:{},currentQuestionIndex:0,noMissClearCount:0,clearCount:0,generationVersion:generated.generationVersion,problemSetId:generated.problemSetId};
   data.round.pendingRoundNumber=null;data.round.lastUpdated=new Date().toISOString();
-  if(!saveLearningData(data,{notify:false}))throw new Error('生成した100問を保存できませんでした。');
+  if(!await saveLearningData(data,{notify:false}))throw new Error('生成した100問を保存できませんでした。');
   selectionRound=roundNumber;selectionIndex=0;return true;
 }
 function isMaterialLatestNoMissClear(progress){
@@ -3031,8 +3118,9 @@ function renderMaterialQuestion(){
   updateMaterialControls(false);
 }
 let pendingBadgeAward=null;
-function saveMaterialProgress(correct){
+async function saveMaterialProgress(correct){
   pendingBadgeAward=null;
+  if(!practiceAttemptStillCurrent())return false;
   const api=window.MathLabBadges,original=api?rawLearningData():null;
   const before=original?.ok&&original.value?api.inspect(original.value,materialConfig?.learningStageEnd):null;
   const data=loadLearningData(),round=data.round.currentRound;
@@ -3068,7 +3156,7 @@ function saveMaterialProgress(correct){
     award=api.evaluate(data,materialConfig?.learningStageEnd,{mode:'progress',previousStarCount:before.starCount,now:data.practice.lastUpdated});
     data.badges=award.badges;
   }
-  if(!saveLearningData(data))return false;
+  if(!await saveLearningData(data))return false;
   if(award?.notification)pendingBadgeAward={...award,completedStage:complete?Number(round.roundNumber):null};
   return true;
 }
@@ -3121,8 +3209,9 @@ function resetMaterialJudgment(){
  normalHintState='';forcedHintState='';operationHintState='';
  if(materialQuestion){const n=materialConfig.getInitialStage?.(materialJudgeContext(''));if(Number.isInteger(n)&&n>=0){reachedStage=n;currentStage=n+1;}}
 }
-function judgeMaterialAnswer(){
- if(!HAS_MATERIAL_PRACTICE||materialQuestionLocked||materialJudging||!materialQuestion)return null;
+async function judgeMaterialAnswer(){
+ if(!HAS_MATERIAL_PRACTICE||materialQuestionLocked||materialJudging||storageWritePending||!materialQuestion)return null;
+ if(!examIsActive()&&(!allowActivityWrite('practice')||!practiceAttemptStillCurrent()))return null;
  const input=getMaterialAnswerText();
  if(!input){if($('derivationHintHeading').textContent!=='判定保留：途中式から考えよう')showDerivationFeedback('式または答えを入力してから判定しよう。');return null;}
  materialJudging=true;
@@ -3156,14 +3245,14 @@ function judgeMaterialAnswer(){
     activateMathInput();
  }else if(result==='correct'){
     reachedStage=Math.max(reachedStage,judged.stage);currentStage=reachedStage;forceTarget=null;stageIncorrectCount=0;
-    materialQuestionLocked=true;derivationCompleted=true;derivationReviewVisible=!examIsActive();if(!saveMaterialProgress(true)){rollback();return null;}materialRetryingClear=false;
+    materialQuestionLocked=true;derivationCompleted=true;derivationReviewVisible=!examIsActive();if(!await saveMaterialProgress(true)){rollback();return null;}materialRetryingClear=false;
     $('derivationHintHeading').textContent=examIsActive()?(materialIncorrectCount===0?'ノーミス正解！':'ナイス正解！'):(materialIncorrectCount===0?'ノーミスクリア！★を獲得！':'正解！');
     normalHintState='';forcedHintState='';operationHintState=examIsActive()?'次の問題に進もう。':(materialIncorrectCount===0?'次の問題に挑戦しよう。':'再挑戦して、ノーミスクリアを目指そう！');
     $('derivationHintBody').textContent=operationHintState;
     $('derivationHintFormula').textContent='';updateMaterialControls(true);
     answerEditor.blur();leftAnswerEditor.blur();
  }else{
-    materialIncorrectCount++;stageIncorrectCount++;if(materialConfig.getIncorrectStage&&!examIsActive()){const target=materialConfig.getIncorrectStage(materialJudgeContext(input));wrongStageCounts[target]=(wrongStageCounts[target]||0)+1;}if(!saveMaterialProgress(false)){rollback();return null;}
+    materialIncorrectCount++;stageIncorrectCount++;if(materialConfig.getIncorrectStage&&!examIsActive()){const target=materialConfig.getIncorrectStage(materialJudgeContext(input));wrongStageCounts[target]=(wrongStageCounts[target]||0)+1;}if(!await saveMaterialProgress(false)){rollback();return null;}
     $('derivationHintHeading').textContent=examIsActive()?'違うみたいだよ。よく考えて。':'もう一度考えよう';
     if(newForceTarget!==null){forceTarget=newForceTarget;$('derivationHintHeading').textContent=forceTarget==='final'?'もう一度、答えを考えよう':'途中式を使って考えよう';}
     renderMaterialHints('もう一度入力して判定しよう。');
@@ -3178,7 +3267,7 @@ function judgeMaterialAnswer(){
           mathInputSides.right.path=[mathInputSides.right.root.length];
           mathInputState.activeSide='right';renderMathInput();
           materialJudging=false;
-          const forcedResult=judgeMaterialAnswer();
+          const forcedResult=await judgeMaterialAnswer();
           if(forcedResult==='intermediate')$('derivationHintHeading').textContent='模範途中式を確認しよう';
           return forcedResult;
         }
@@ -3226,7 +3315,8 @@ function reviewExpressionMathList(answer){
   return parse(value);
 }
 function reviewAnswerMathList(answer){return reviewExpressionMathList(answer);}
-function startMaterialQuestion(index,retryNow=false){
+async function startMaterialQuestion(index,retryNow=false){
+  if(storageWritePending||!allowActivityWrite('practice'))return;
   if(!rawLearningData().ok){showLearningSaveFailure('保存データを読み取れないため、記録を保護しました。');return;}
   const data=loadLearningData(),round=data.round.currentRound,adapter=getMaterialAdapter();
   if(!adapter||!isUsableMaterialRound(round)||index<0||index>=round.questionOrder.length)return;
@@ -3234,8 +3324,8 @@ function startMaterialQuestion(index,retryNow=false){
     const previousStatus=getRoundProblemStatus(round,round.questionOrder[index-1]);
     if(previousStatus!==PROBLEM_STATUS.CLEAR&&previousStatus!==PROBLEM_STATUS.NO_MISS_CLEAR)return;
   }
-  round.currentQuestionIndex=index;data.round.lastUpdated=new Date().toISOString();if(!saveLearningData(data))return;
-  materialQuestionIndex=index;materialQuestionId=round.questionOrder[index];materialQuestion=round.questions[materialQuestionId];
+  round.currentQuestionIndex=index;data.round.lastUpdated=new Date().toISOString();if(!await saveLearningData(data))return;
+  materialPracticeEpoch=data.practice.resetEpoch;materialQuestionIndex=index;materialQuestionId=round.questionOrder[index];materialQuestion=round.questions[materialQuestionId];
   const progress=round.progress?.[materialQuestionId]||{hasFirstAttemptMistake:false,isCleared:false};
   materialRetryingClear=!!progress.isCleared&&!isMaterialLatestNoMissClear(progress);
   materialIncorrectCount=0;resetMaterialJudgment();materialInputStarted=false;materialStepControlsActive=false;materialStepModeUsed=false;
@@ -3358,7 +3448,8 @@ function ensureMaterialPastStageRecords(data){
   }
   return changed;
 }
-function advanceMaterialStage(currentStage,dialog=null,next=null){
+async function advanceMaterialStage(currentStage,dialog=null,next=null){
+ if(storageWritePending||!allowActivityWrite('practice'))return;
  const nextStage=currentStage+1;
     if(next)next.disabled=true;
     const latest=loadLearningData(),latestRound=latest.round.currentRound;
@@ -3369,7 +3460,7 @@ function advanceMaterialStage(currentStage,dialog=null,next=null){
       addCompletedRoundRecord(latest,latestRound);
       latest.round.currentRound={roundNumber:nextStage,questions:generated.questions,questionOrder:generated.questionOrder,progress:{},currentQuestionIndex:0,noMissClearCount:0,clearCount:0,generationVersion:generated.generationVersion,problemSetId:generated.problemSetId};
       latest.round.pendingRoundNumber=null;latest.round.lastUpdated=new Date().toISOString();
-      if(!saveLearningData(latest,{notify:false}))throw Error('次のステージを保存できませんでした。');
+      if(!await saveLearningData(latest,{notify:false}))throw Error('次のステージを保存できませんでした。');
       badgeStageNoticeRound=null;viewingPastRoundNumber=null;if(dialog){dialog.close();dialog.remove();}selectionRound=nextStage;selectionIndex=0;showView('selection');updateSelectionFocus();
     }catch(error){if(next)next.disabled=false;if(dialog){dialog.close();dialog.remove();}showGenerationFailure(error);}
 }
@@ -3397,9 +3488,10 @@ function advanceMaterialQuestion(){
   if(materialQuestionIndex+1>=QUESTIONS_PER_ROUND){showView('selection');selectionIndex=0;updateSelectionFocus();return;}
   startMaterialQuestion(materialQuestionIndex+1);
 }
-function leaveMaterialQuestion(){
+async function leaveMaterialQuestion(){
+  if(storageWritePending||!allowActivityWrite('practice')||!practiceAttemptStillCurrent())return;
   const data=loadLearningData();
-  if(data.round.currentRound){data.round.currentRound.currentQuestionIndex=materialQuestionIndex;if(!saveLearningData(data))return;}
+  if(data.round.currentRound){data.round.currentRound.currentQuestionIndex=materialQuestionIndex;if(!await saveLearningData(data))return;}
   selectionIndex=materialQuestionIndex;showView('selection');updateSelectionFocus();
 }
 function getProblemSelectionFocusIndex(currentRound){
@@ -3545,7 +3637,19 @@ function makeExamBadgeIcon(series,level){
  const img=document.createElement('img');img.src=level.image;img.alt=window.MathLabExamBadges.labels[series]+level.rank+(level.earned?' 獲得済み':level.known===false?' 状態不明':' 未獲得');icon.append(img);return icon;
 }
 function renderExamBadges(){
- const record=rawLearningData(),state=window.MathLabExamBadges.inspect(record.ok?record.value:{exam:{summary:null}});
+ const record=rawLearningData(),api=window.MathLabExamBadges;
+ let data=record.ok?record.value:{exam:{summary:null}};
+ if(record.ok&&isPlainObject(record.value?.exam)&&owns(record.value.exam,'schemaVersion')){
+  // Array-form earned dates are projected to the existing badge display
+  // contract. The projection is never persisted or used for awards.
+  const checked=inspectStorage(record.raw);
+  if(checked.exam?.writable&&checked.exam.totals){
+   const projected={};
+   for(const series of api.series)projected[series]=Object.fromEntries(api.ranks.map((rank,i)=>{const date=checked.view.examBadges[series]?.[i];return [rank,typeof date==='string'?{earnedDate:date}:null];}));
+   data={exam:{summary:checked.exam.totals},examBadges:projected};
+  }else data={exam:{summary:null},examBadges:null};
+ }
+ const state=api.inspect(data);
  for(const [series,id] of [['attempt','recordExamAttemptBadges'],['clear','recordExamClearBadges'],['perfect','recordExamPerfectBadges']]){
    const box=$(id);box.replaceChildren(...state.series[series].levels.map(level=>makeExamBadgeIcon(series,level)));
  }
@@ -3605,7 +3709,8 @@ function showBadgeAward(award){
 }
 function renderLearningRecords(){
   let data=loadLearningData();
-  if(ensureMaterialPastStageRecords(data)&&!saveLearningData(data))data=loadLearningData();
+  // Records are a read-only projection: do not save a display-only correction.
+  ensureMaterialPastStageRecords(data);
   renderMaterialBadges(data);
   const practice=data.practice,round=data.round,exam=data.exam,summary=exam.summary;
   const problems=Object.values(practice.problems||{});
@@ -3634,19 +3739,22 @@ function renderLearningRecords(){
     entry.append(button,detail);historyBox.append(entry);
   });
   $('recordLastDate').textContent='最新受験日：'+formatRecordDate(exam.lastUpdated);
-  const hasExam=nonNegativeNumber(summary.examCount??summary.attemptCount)>0;
-  $('recordAttempts').textContent=nonNegativeNumber(summary.examCount??summary.attemptCount)+'回';
-  $('recordClears').textContent=nonNegativeNumber(summary.clearCount)+'回';
-  $('recordPerfects').textContent=nonNegativeNumber(summary.noMistakeClearCount??summary.noMissClearCount)+'回';
+  const rawRecord=rawLearningData(),versionedExam=rawRecord.ok&&isPlainObject(rawRecord.value?.exam)&&owns(rawRecord.value.exam,'schemaVersion');
+ const invalidVersionedExam=versionedExam&&!inspectStorage(rawRecord.raw).exam?.writable;
+ const fmtCount=value=>invalidVersionedExam?'—':nonNegativeNumber(value)+'回';
+ const hasExam=nonNegativeNumber(summary.examCount??summary.attemptCount)>0;
+  $('recordAttempts').textContent=fmtCount(summary.examCount??summary.attemptCount);
+  $('recordClears').textContent=fmtCount(summary.clearCount);
+  $('recordPerfects').textContent=fmtCount(summary.noMistakeClearCount??summary.noMissClearCount);
   renderExamBadges();
-  $('recordTimeouts').textContent=nonNegativeNumber(summary.timeUpCount)+'回';
+  $('recordTimeouts').textContent=versionedExam?'—':nonNegativeNumber(summary.timeUpCount)+'回';
   const displayedBestTime=materialConfig?.materialId==='112204'?phaseBestTime(summary,resolve112204ExamPhase(data)):summary.bestTime;
   $('recordBestTime').textContent=displayedBestTime==null?'—':examFormatTime(displayedBestTime);
   $('recordAverage').textContent=summary.averageCorrectCount==null?'—':nonNegativeNumber(summary.averageCorrectCount).toFixed(1)+'問';
-  $('recordStreak').textContent=nonNegativeNumber(summary.consecutiveCorrectRecord)+'問';
+  $('recordStreak').textContent=invalidVersionedExam?'—':nonNegativeNumber(summary.consecutiveCorrectRecord)+'問';
   const latest=exam.history;$('recordLatestResult').disabled=!latest;$('recordLatestResult').onclick=()=>showLatestExamResult(latest);
   showLatestExamResult(null);
-  $('recordDataNote').textContent='保存された学習データを表示しています。記録がない項目は「—」または「0回」と表示します。';
+  $('recordDataNote').textContent=versionedExam?'新形式の検定記録は閲覧専用です。区分別タイム・振り返りは新検定画面に接続するまで表示しません。':'保存された学習データを表示しています。記録がない項目は「—」または「0回」と表示します。';
 }
 
 /* 112204 only: phase is determined by persisted completion evidence, not the
@@ -3732,7 +3840,10 @@ function resetExamEntryAfterFailure(){
  $('derivationHintHeading').textContent='今のキミの実力は？';$('derivationHintBody').textContent=examChallengeText();$('derivationHintFormula').textContent='';
 }
 function startMaterialExam(){
- if(!SUPPORTS_MATERIAL_EXAM||examRuntime.active)return false;
+ if(!SUPPORTS_MATERIAL_EXAM||examRuntime.active||storageWritePending)return false;
+ // Storage foundation only: both phase-based exam generation and schema-2 result commits must be connected before enabling a start.
+ const phaseResultEngineReady=false;
+ if(!phaseResultEngineReady){showLearningSaveFailure('新検定の保存形式との接続が完了していないため、検定を開始できません。既存の記録は保護しています。');return false;}
  if(!rawLearningData().ok){showLearningSaveFailure('保存データを読み取れないため、記録を保護しました。');return false;}
  examStopTimer();
  const adapter=getMaterialAdapter(),data=loadLearningData();let generated,identities;
@@ -3755,16 +3866,16 @@ function startMaterialExam(){
  return true;
 }
 const originalSaveMaterialProgress=saveMaterialProgress;
-saveMaterialProgress=function(correct){if(examIsActive())return true;return originalSaveMaterialProgress(correct);};
+saveMaterialProgress=async function(correct){if(examIsActive())return true;return originalSaveMaterialProgress(correct);};
 const originalJudgeMaterialAnswer=judgeMaterialAnswer;
-judgeMaterialAnswer=function(){
+judgeMaterialAnswer=async function(){
  if(!examIsActive())return originalJudgeMaterialAnswer();
  if(Date.now()>=examRuntime.deadline){examFinish('timeUp');return;}
  if(examRuntime.rowDeadline&&Date.now()>=examRuntime.rowDeadline){examHandleRowTimeout();return;}
  if(materialJudging||materialQuestionLocked)return;
  const submitted=getMaterialAnswerText();
  if(!submitted)return originalJudgeMaterialAnswer();
- const result=originalJudgeMaterialAnswer();
+ const result=await originalJudgeMaterialAnswer();
  if(result===null||result==='pending')return;
  const record=examRuntime.answers[examRuntime.index]||(examRuntime.answers[examRuntime.index]=[]);
  record.push({value:submitted,isCorrect:result!=='incorrect',result});
@@ -3796,7 +3907,7 @@ function examBuildResult(resultType){
  return {examDate:date,result:resultType,questions,questionIdentities:[...examRuntime.questionIdentities],incorrectCount:examRuntime.incorrectCount,rowTimeoutCount:examRuntime.rowTimeoutCount,...(materialConfig?.materialId==='112204'&&examRuntime.examPhase?{examPhase:examRuntime.examPhase}:{}),...(materialConfig?.materialId==='112104'&&examRuntime.examStage?{examStage:examRuntime.examStage}:{})};
 }
 function examNewRecords(resultType,elapsedTime,streak,old){return {newBestTime:resultType==='clear'&&(old.bestTime==null||Math.floor(elapsedTime/100)<Math.floor(nonNegativeNumber(old.bestTime)/100)),newStreak:streak>nonNegativeNumber(old.consecutiveCorrectRecord)};}
-function examFinish(resultType){
+async function examFinish(resultType){
  if(!examRuntime.active||examRuntime.finished)return;
  examRuntime.finished=true;examRuntime.active=false;examStopTimer();$('practiceScreen').querySelector('.question-label').textContent='検定終了';
  examRuntime.rowDeadline=0;
@@ -3830,14 +3941,14 @@ function examFinish(resultType){
  const grant=window.MathLabExamBadges.evaluate(data,{now:window.MathLabExamBadges.dateInJapan(),previous:prior});
  data.examBadges=grant.examBadges;
  examRuntime.pendingSave={data,awards:grant.awards,structural,result,saved:false,notified:false};
- const saved=commitPendingExamSave();examShowResult(result,saved,{correctCount:examRuntime.correctCount,elapsedTime,mistakeCount,noMistakeQuestionCount,consecutiveCorrectCount:streak,...newRecords});
+ const saved=await commitPendingExamSave();examShowResult(result,saved,{correctCount:examRuntime.correctCount,elapsedTime,mistakeCount,noMistakeQuestionCount,consecutiveCorrectCount:streak,...newRecords});
  notifyPendingExamAwards();
 }
-function commitPendingExamSave(){
+async function commitPendingExamSave(){
  const pending=examRuntime.pendingSave;
  if(!pending||!pending.structural)return false;
  if(pending.saved)return true;
- pending.saved=saveLearningData(pending.data,{notify:false,examCommit:true});
+ pending.saved=await saveLearningData(pending.data,{notify:false,examCommit:true});
  return pending.saved;
 }
 function notifyPendingExamAwards(){
@@ -3879,7 +3990,7 @@ function examShowResult(result,saved,stats={}){
  if(!saved){
    const warning=document.createElement('p');warning.id='examResultSaveWarning';warning.style.cssText='color:#b42318;font-weight:700;text-align:center;';warning.textContent='記録を保存できませんでした。検定バッジも未確定です。再保存できます。';
    const retry=document.createElement('button');retry.id='examResultSaveRetry';retry.textContent='再保存';retry.className='action primary-action';
-   retry.addEventListener('click',()=>{if(examRuntime.pendingSave?.result!==result)return;const ok=commitPendingExamSave();warning.textContent=ok?'保存しました。':'再保存に失敗しました。記録・検定バッジは未確定です。';retry.disabled=ok;if(ok)notifyPendingExamAwards();});dialog.append(warning,retry);
+   retry.addEventListener('click',async()=>{if(storageWritePending||examRuntime.pendingSave?.result!==result)return;const ok=await commitPendingExamSave();warning.textContent=ok?'保存しました。':'再保存に失敗しました。記録・検定バッジは未確定です。';retry.disabled=ok;if(ok)notifyPendingExamAwards();});dialog.append(warning,retry);
  }
  dialog.append(actions);document.body.append(dialog);dialog.addEventListener('cancel',e=>e.preventDefault());dialog.showModal();
 }
@@ -4001,11 +4112,11 @@ function examShowAbortConfirmation(){
  const cancel=document.createElement('button');cancel.type='button';cancel.textContent='キャンセル';cancel.className='reset-cancel';
  const abort=document.createElement('button');abort.type='button';abort.textContent='中断する';abort.className='reset-confirm-execute';
  cancel.addEventListener('click',()=>{dialog.close();dialog.remove();});
- abort.addEventListener('click',()=>{
+ abort.addEventListener('click',async()=>{
   dialog.close();dialog.remove();
   if(!examIsActive())return;
   const learningData=loadLearningData();
-  saveExamData({...learningData.exam.summary,currentConsecutiveCorrectCount:0});
+  if(!await saveExamData({...learningData.exam.summary,currentConsecutiveCorrectCount:0}))return;
   examStopTimer();
   examRuntime.active=false;examRuntime.finished=true;
   examRuntime.questions=null;examRuntime.questionIdentities=[];examRuntime.examPhase=null;examRuntime.examStage=null;examRuntime.index=0;examRuntime.startedAt=0;
@@ -4080,13 +4191,14 @@ document.addEventListener('keydown',e=>{
   }
 });
 document.querySelectorAll('[data-menu="数学の小部屋"]').forEach(b=>b.addEventListener('click',()=>{}));
-if(APP_CONFIG.materialId!=='000000'&&reconcileMaterialBadgesOnEntry())ensureMaterialRoundSafely();
+if(APP_CONFIG.materialId!=='000000'){await initializeStorageGate();if(storageReady&&await reconcileMaterialBadgesOnEntry()&&!storageMessage('practice'))await ensureMaterialRoundSafely();}
 initMathInput();
 displayStudent();
 function fit(){const width=document.documentElement.clientWidth||innerWidth;const height=document.documentElement.clientHeight||innerHeight;const scale=Math.min(width/960,height/640);const stage=$('stage');stage.style.left=`${width/2}px`;stage.style.top=`${height/2}px`;stage.style.transform=`translate(-50%,-50%) scale(${scale})`}addEventListener('resize',fit);addEventListener('orientationchange',fit);fit();
 accessStage.inert=false;accessStage.style.visibility='visible';
 addEventListener('pageshow',e=>{if(e.persisted)verifyDirectAccess(true);});
 addEventListener('pagehide',e=>{if(e.persisted){accessStage.inert=true;accessStage.style.visibility='hidden';}});
+addEventListener('pagehide',e=>{if(!e.persisted)storageGate?.close();});
 })().catch(error=>{
   console.error(error);
   const message=document.createElement('div');

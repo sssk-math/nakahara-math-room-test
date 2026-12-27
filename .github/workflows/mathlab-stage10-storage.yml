@@ -1,0 +1,39 @@
+name: MathLAB stage 10 storage safety
+on:
+  push:
+    branches: [mathlab-stage10]
+jobs:
+  storage-unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test mathlab/tests/stage10-storage-*.test.cjs
+      - run: node tests/mathlab-stage10-storage-audit.cjs
+  storage-browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/mathlab-stage10-storage-browser.cjs --json stage10-storage-browser.json
+      - run: node tests/mathlab-stage10-storage-ui.cjs
+        if: always()
+      - run: node tests/mathlab-stage10-storage-profile.cjs
+        if: always()
+      - run: node tests/mathlab-stage10-storage-practice.cjs
+        if: always()
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage10-storage-browser-results
+          path: |
+            stage10-storage-browser.json
+            stage10-storage-ui.json
+            stage10-storage-profile.json
+          if-no-files-found: warn
