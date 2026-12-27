@@ -57,8 +57,47 @@ test('W01 actual Worker valid but 3000ms receipt invalid, no adoption',async()=>
  const m=metadata('112104'),t=transport(m,{held:true});try{const c=C.create(),p=c.start(C.examRequest(m,'early'),m,()=>true);await t.instances[0].job;A.equal(t.received(),1);t.tick(3000);t.instances[0].reply();A.deepEqual(await p,{ok:false,code:'TIMEOUT'});A.equal(c.busy(),false);A.equal(t.instances[0].terminated,1);}finally{t.restore()}
 });
 test('Worker wrong generationVersion forged response rejects',async()=>{const m=metadata('112104');A.equal((await generation(m,'early',{mutate:x=>x.result.set.generationVersion++})).code,'VALIDATION_FAILURE')});
-for(const id of Object.keys(layout))test(id+(['112101','112102','112103'].includes(id)?' connected formal material actual Worker success and independent check':' unconnected former material Worker safe failure'),async()=>{
- if(!['112101','112102','112103'].includes(id)){const m=metadata(id),g=await generation(m,'early',{actual:true});A.equal(g.ok,false);A.ok(['WORKER_FAILED','INVALID_SETTINGS'].includes(g.code));return;}
+function check112104Early(questions,A){
+ const gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a),keys=new Set,answers=new Set;
+ let plus=0,ff=0,integers=0,T=0,K=0,positive=0,negative=0;
+ const den={A:0,B:0,C:0,D:0},R=[0,0,0,0],patterns=[];
+ A.equal(questions.length,6);
+ for(const [i,q] of questions.entries()){
+  A.equal(q.number,i+1);A.equal(q.terms.length,2);A.equal(q.ops.length,1);const op=q.ops[0];A.ok(op==='+'||op==='-');plus+=Number(op==='+');
+  const [[a,b],[c,d]]=q.terms;
+  A.ok(q.terms.every(([n,m])=>Number.isSafeInteger(n)&&Number.isSafeInteger(m)&&n!==0&&m>=1&&m<=9&&Math.abs(n)<=(m===1?5:9)&&gcd(n,m)===1));
+  A.notEqual(Math.abs(a)*d,Math.abs(c)*b);
+  const shape=b===1?'IF':d===1?'FI':'FF';A.ok(b!==1||d!==1);A.equal(q.id,String(({FF:0,IF:2,FI:4}[shape])+(op==='-'?1:0)));
+  if(shape==='FF')ff++;else integers++;
+  const k=q.terms.filter(([n,m])=>m>1&&Math.abs(n)>m).length;A.ok(k<=1);K+=k;T+=q.terms.filter(([n,m])=>m>1&&Math.abs(n)<m).length;
+  const L=b*d/gcd(b,d),u=a*(L/b),v=c*(L/d)*(op==='-'?-1:1),n=u+v,g=gcd(n,L);
+  A.ok(L<=24&&Math.abs(u)<=99&&Math.abs(v)<=99&&Math.abs(n)<=99);
+  A.deepEqual(q.answer,[n/g,L/g]);A.ok(Math.abs(n/g)<=99&&L/g<=99);
+  const r=n===0?3:n%L===0?2:g>1?1:0;R[r]++;positive+=Number(n>0);negative+=Number(n<0);
+  if(shape==='FF'){
+   const cl=b===d?'A':(b%d===0||d%b===0)?'B':gcd(b,d)===1?'C':'D';den[cl]++;
+   A.equal(r,cl==='A'?2:cl==='B'?1:0);
+  }else A.equal(r,0);
+  const v2=c*(op==='-'?-1:1),key=[[a,b],[v2,d]].map(x=>x.join('/')).sort().join(','),rev=[[-a,b],[-v2,d]].map(x=>x.join('/')).sort().join(','),canonical=key<rev?key:rev;
+  A.ok(!keys.has(canonical));keys.add(canonical);const answerKey=Math.abs(n/g)+'/'+(L/g);A.ok(!answers.has(answerKey));answers.add(answerKey);
+  const pattern=op==='+'?(a>0?(c>0?'P1':'M1'):(c>0?'M2':'M3')):(a>0?(c>0?(n>0?'P2':'M4'):'M5'):(c>0?'M6':'M7'));patterns.push(pattern);
+ }
+ A.equal(plus,3);A.equal(ff,5);A.equal(integers,1);A.equal(T,8);A.equal(K,3);A.deepEqual(R,[4,1,1,0]);A.equal(positive,4);A.equal(negative,2);
+ A.equal(den.A,1);A.equal(den.B,1);A.equal(den.C+den.D,3);A.ok(den.C>=1&&den.D>=1);
+ A.deepEqual(patterns.slice(0,2).sort(),['P1','P2']);A.equal(patterns.filter(x=>x==='M3').length,1);A.equal(patterns.filter(x=>x==='M1'||x==='M2').length,1);
+ A.ok(patterns.slice(2).some(x=>x==='M5'||x==='M7'));A.equal(new Set(patterns).size,6);
+}
+
+for(const id of Object.keys(layout))test(id+(['112101','112102','112103','112104'].includes(id)?' connected formal material actual Worker success and independent check':' unconnected former material Worker safe failure'),async()=>{
+ if(!['112101','112102','112103','112104'].includes(id)){const m=metadata(id),g=await generation(m,'early',{actual:true});A.equal(g.ok,false);A.ok(['WORKER_FAILED','INVALID_SETTINGS'].includes(g.code));return;}
+ if(id==='112104'){
+  const actual=require('../112104_mathlab.js'),m=actual.metadata;
+  A.equal(E.metadataValid(m),true);A.equal(m.materialId,id);A.equal(m.learningStageEnd,2);A.deepEqual(m.prerequisiteMaterials,['112103']);
+  A.deepEqual(m.examConfig.phases,['early','late']);A.equal(m.examConfig.questionCount,6);A.equal(m.examConfig.rowTimeSeconds,45);A.equal(m.examConfig.tpLimit,3);
+  const g=await generation(m,'early',{actual:true});A.equal(g.ok,true,JSON.stringify(g));A.equal(g.set.questions.length,6);A.equal(g.set.generationVersion,m.generationVersion);A.equal(g.set.problemSetId,m.problemSetId);
+  const request={material:id,mode:'exam',phase:'early',seed:g.set.seed,count:6,previous:[]};A.equal(actual.validate(request,g.set).ok,true);
+  check112104Early(g.set.questions,A);for(const q of g.set.questions)A.equal(E.exact(q),true);return;
+ }
  if(id==='112103'){
   // Formal 112103: actual Worker with the actual material metadata; verify
   // the exact educational fixed early set independently from its validator.

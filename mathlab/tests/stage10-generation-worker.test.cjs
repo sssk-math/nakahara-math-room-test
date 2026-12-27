@@ -90,20 +90,55 @@ test('engine import and material import failures correlated, no throw detail',as
   await h.post(msg());failure(h,'WORKER_FAILED');assert.equal(h.closed(),1);
  }
 });
-test('actual three connected formal materials succeed and five window-dependent unconnected materials fail safely; no mock adoption',async()=>{
+function check112104Early(questions,A){
+ const gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a),keys=new Set,answers=new Set;
+ let plus=0,ff=0,integers=0,T=0,K=0,positive=0,negative=0;
+ const den={A:0,B:0,C:0,D:0},R=[0,0,0,0],patterns=[];
+ A.equal(questions.length,6);
+ for(const [i,q] of questions.entries()){
+  A.equal(q.number,i+1);A.equal(q.terms.length,2);A.equal(q.ops.length,1);const op=q.ops[0];A.ok(op==='+'||op==='-');plus+=Number(op==='+');
+  const [[a,b],[c,d]]=q.terms;
+  A.ok(q.terms.every(([n,m])=>Number.isSafeInteger(n)&&Number.isSafeInteger(m)&&n!==0&&m>=1&&m<=9&&Math.abs(n)<=(m===1?5:9)&&gcd(n,m)===1));
+  A.notEqual(Math.abs(a)*d,Math.abs(c)*b);
+  const shape=b===1?'IF':d===1?'FI':'FF';A.ok(b!==1||d!==1);A.equal(q.id,String(({FF:0,IF:2,FI:4}[shape])+(op==='-'?1:0)));
+  if(shape==='FF')ff++;else integers++;
+  const k=q.terms.filter(([n,m])=>m>1&&Math.abs(n)>m).length;A.ok(k<=1);K+=k;T+=q.terms.filter(([n,m])=>m>1&&Math.abs(n)<m).length;
+  const L=b*d/gcd(b,d),u=a*(L/b),v=c*(L/d)*(op==='-'?-1:1),n=u+v,g=gcd(n,L);
+  A.ok(L<=24&&Math.abs(u)<=99&&Math.abs(v)<=99&&Math.abs(n)<=99);
+  A.deepEqual(q.answer,[n/g,L/g]);A.ok(Math.abs(n/g)<=99&&L/g<=99);
+  const r=n===0?3:n%L===0?2:g>1?1:0;R[r]++;positive+=Number(n>0);negative+=Number(n<0);
+  if(shape==='FF'){
+   const cl=b===d?'A':(b%d===0||d%b===0)?'B':gcd(b,d)===1?'C':'D';den[cl]++;
+   A.equal(r,cl==='A'?2:cl==='B'?1:0);
+  }else A.equal(r,0);
+  const v2=c*(op==='-'?-1:1),key=[[a,b],[v2,d]].map(x=>x.join('/')).sort().join(','),rev=[[-a,b],[-v2,d]].map(x=>x.join('/')).sort().join(','),canonical=key<rev?key:rev;
+  A.ok(!keys.has(canonical));keys.add(canonical);const answerKey=Math.abs(n/g)+'/'+(L/g);A.ok(!answers.has(answerKey));answers.add(answerKey);
+  const pattern=op==='+'?(a>0?(c>0?'P1':'M1'):(c>0?'M2':'M3')):(a>0?(c>0?(n>0?'P2':'M4'):'M5'):(c>0?'M6':'M7'));patterns.push(pattern);
+ }
+ A.equal(plus,3);A.equal(ff,5);A.equal(integers,1);A.equal(T,8);A.equal(K,3);A.deepEqual(R,[4,1,1,0]);A.equal(positive,4);A.equal(negative,2);
+ A.equal(den.A,1);A.equal(den.B,1);A.equal(den.C+den.D,3);A.ok(den.C>=1&&den.D>=1);
+ A.deepEqual(patterns.slice(0,2).sort(),['P1','P2']);A.equal(patterns.filter(x=>x==='M3').length,1);A.equal(patterns.filter(x=>x==='M1'||x==='M2').length,1);
+ A.ok(patterns.slice(2).some(x=>x==='M5'||x==='M7'));A.equal(new Set(patterns).size,6);
+}
+
+test('actual four connected formal materials succeed and four window-dependent unconnected materials fail safely; no mock adoption',async()=>{
  for(const [material,count] of [['112101',10],['112102',10],['112103',8],['112104',6],['112201',10],['112202',8],['112203',6],['112204',6]]){
   const h=harness(null,{actual:true}),r=request({material,count});await h.post(msg(r));
   assert.equal(h.messages.length,1);assert.equal(h.messages[0].token,1);assert.equal(h.closed(),1);
   assert.deepEqual(h.imports,['mathlab_engine.js',material+'_mathlab.js']);
   const result=h.messages[0].result;
-  if(!['112101','112102','112103'].includes(material)){
+  if(!['112101','112102','112103','112104'].includes(material)){
    assert.equal(result.ok,false);assert.ok(['WORKER_FAILED','INVALID_SETTINGS'].includes(result.code));continue;
   }
-  // Formal 112101/112102/112103 use actual product Worker/engine/material scripts (VM
+  // Formal 112101/112102/112103/112104 use actual product Worker/engine/material scripts (VM
   // transport only). Re-check independently with exact addition/subtraction, and call
   // the material's independent validator again in its own realm.
   assert.equal(result.ok,true,JSON.stringify(result));assert.equal(result.set.questions.length,count);
   assert.equal(result.set.material,material);assert.equal(result.set.mode,'exam');assert.equal(result.set.phase,'early');assert.equal(result.set.seed,r.seed);
+  if(material==='112104'){
+   check112104Early(result.set.questions,assert);
+   h.ctx.verifyArgs=JSON.stringify([r,result.set]);assert.equal(vm.runInContext('MathLabMaterial.validate(...JSON.parse(verifyArgs)).ok',h.ctx),true);continue;
+  }
   for(const [i,q] of result.set.questions.entries()){
    assert.equal(q.number,i+1);
    assert.ok(q.terms.every(t=>t.length===2&&t[1]===1&&Number.isSafeInteger(t[0])&&Math.abs(t[0])>=1&&Math.abs(t[0])<=9));

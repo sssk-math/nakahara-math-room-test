@@ -62,7 +62,7 @@
     if(result==='intermediate'){
      next.acceptedSteps.push(input);next.acceptedStageSteps.push({input,stage:judged.stage});
      const advanced=uint(next.reachedStage)&&judged.stage>next.reachedStage;
-     const forcedAccepted=next.forceTarget===judged.stage;
+     const forcedAccepted=next.forceTarget===judged.stage||(!legacy&&uint(next.forceTarget)&&judged.answerStage===next.forceTarget&&judged.stage>=next.forceTarget);
      if(advanced){next.reachedStage=judged.stage;next.currentStage=judged.stage+1;}
      if(forcedAccepted)next.forceTarget=null;
      if(advanced||forcedAccepted){
