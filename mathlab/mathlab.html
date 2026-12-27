@@ -1237,6 +1237,7 @@ width: 360px;
 #practiceScreen .key {
   width: 100%;
   height: 46px;
+  overflow: hidden; /* Undrawn TeX must never steal adjacent keypad hit areas. */
   min-width: 0;
   box-sizing: border-box;
   padding: 0;
