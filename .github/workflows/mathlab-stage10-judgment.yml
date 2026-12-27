@@ -1,0 +1,31 @@
+name: MathLAB stage 10 judgment and learning support
+on:
+  push:
+    branches: [mathlab-stage10]
+jobs:
+  judgment-unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test mathlab/tests/stage10-engine-model-identity.test.cjs mathlab/tests/stage10-judgment.test.cjs
+      - run: node tests/mathlab-stage10-judgment-contract.cjs
+  judgment-browser:
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/mathlab-stage10-judgment-browser.cjs --json judgment-browser.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage10-judgment-browser-results
+          path: judgment-browser.json
+          if-no-files-found: warn

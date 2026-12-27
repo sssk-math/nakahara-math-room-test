@@ -147,8 +147,11 @@ function judgeInput(ctx,adapter){
  if(!plain(r)||!["correct","intermediate","incorrect","pending","ignored"].includes(r.result)||
     !(r.stage===null||nonnegative(r.stage))||
     (Object.hasOwn(r,"reason")&&typeof r.reason!=="string")||
-    (Object.hasOwn(r,"answerStage")&&!stageValue(r.answerStage))||
-    r.result==="pending"&&ctx.mode!=="exam")throw new TypeError("JudgeResult");
+    (Object.hasOwn(r,"answerStage")&&!stageValue(r.answerStage)))throw new TypeError("JudgeResult");
+ // Both modes may have a material-specific pending condition (e.g. a valid
+ // but out-of-range common denominator, or a required exercise step).
+ // The adapter alone determines mathematical eligibility; the common engine
+ // must not reject or reinterpret a correctly structured verdict by mode.
  return r;
 }
 function stageCall(adapter,name,ctx){
@@ -159,17 +162,31 @@ function hintCall(adapter,name,ctx){
  if(!judgeContextValid(ctx,adapter))throw new TypeError("JudgeContext");
  const x=adapter[name](ctx);if(x!==null&&typeof x!=="string")throw new TypeError(name);return x;
 }
+// Explicit model requests are made only by the exercise stage/force controller.
+// Neither this boundary nor a model provider performs a judgement or awards credit.
+function modelCall(adapter,ctx){
+ if(!judgeContextValid(ctx,adapter)||ctx.mode!=="practice")throw new TypeError("ModelContext");
+ let value;
+ try{
+   if(typeof adapter?.getForcedModel!=="function")throw new TypeError("ModelProvider");
+   value=adapter.getForcedModel(copy(ctx));
+ }catch{throw new TypeError("ForcedModel")}
+ if(typeof value!=="string"||!value.trim())throw new TypeError("ForcedModel");
+ return value;
+}
 function identityContextValid(c,adapter){
  if(!plain(c)||!["practice","exam"].includes(c.mode))return false;
- if(c.mode==="practice")return c.phase===null||positive(c.phase)&&c.phase<=5;
+ // Identity uses the generation context, not JudgeContext's practice phase=null.
+ if(c.mode==="practice")return positive(c.phase)&&c.phase<=5;
  return phases.includes(c.phase)&&metadataValid(adapter?.metadata)&&adapter.metadata.supportsExam&&adapter.metadata.examConfig.phases.includes(c.phase);
 }
 function labelCall(adapter,name,q,ctx){
  if(!question(q))throw new TypeError("Question");
- // A material with mode/phase-specific mathematical identity must supply this context.
- if(name==="getQuestionIdentity"&&ctx!==undefined&&!identityContextValid(ctx,adapter))throw new TypeError("IdentityContext");
- const x=adapter[name](q,ctx);if(typeof x!=="string"||!x.length)throw new TypeError(name);return x;
+ // Mathematical identity is mode/phase-sensitive; always supply that context.
+ // UI labels remain independent of the identity context.
+ if(name==="getQuestionIdentity"&&!identityContextValid(ctx,adapter))throw new TypeError("IdentityContext");
+ const x=adapter[name](q,ctx);if(typeof x!=="string"||!x.length||(name==="getQuestionIdentity"&&!x.trim()))throw new TypeError(name);return x;
 }
-const api=Object.freeze({getInitialStage:(a,c)=>stageCall(a,"getInitialStage",c),getForcedStage:(a,c)=>stageCall(a,"getForcedStage",c),getIncorrectStage:(a,c)=>stageCall(a,"getIncorrectStage",c),getNormalHint:(a,c)=>hintCall(a,"getNormalHint",c),getForcedHint:(a,c)=>hintCall(a,"getForcedHint",c),getOperationHint:(a,c)=>hintCall(a,"getOperationHint",c),getForcedModel:(a,c)=>hintCall(a,"getForcedModel",c),getQuestionLabel:(a,q,c)=>labelCall(a,"getQuestionLabel",q,c),getQuestionIdentity:(a,q,c)=>labelCall(a,"getQuestionIdentity",q,c),rngFor,practiceSeed,examSeed,question,exact,requestError,structural,execute,metadataValid,metadataMatchesExpected,generateRound,isCompatibleRound,judgeContextValid,judgeInput});
+const api=Object.freeze({getInitialStage:(a,c)=>stageCall(a,"getInitialStage",c),getForcedStage:(a,c)=>stageCall(a,"getForcedStage",c),getIncorrectStage:(a,c)=>stageCall(a,"getIncorrectStage",c),getNormalHint:(a,c)=>hintCall(a,"getNormalHint",c),getForcedHint:(a,c)=>hintCall(a,"getForcedHint",c),getOperationHint:(a,c)=>hintCall(a,"getOperationHint",c),getForcedModel:modelCall,getQuestionLabel:(a,q,c)=>labelCall(a,"getQuestionLabel",q,c),getQuestionIdentity:(a,q,c)=>labelCall(a,"getQuestionIdentity",q,c),rngFor,practiceSeed,examSeed,question,exact,requestError,structural,execute,metadataValid,metadataMatchesExpected,generateRound,isCompatibleRound,judgeContextValid,judgeInput});
 if(typeof module==="object"&&module.exports)module.exports=api;else root.MathLABEngine=api;
 })(globalThis);

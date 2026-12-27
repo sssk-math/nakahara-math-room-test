@@ -1203,6 +1203,10 @@ color: #b7791f; font-size: 13px; font-weight: 700; margin-bottom: 8px;
 #practiceScreen .hint-heading {
 font-size: 16px; font-weight: 700; margin-bottom: 7px;
 }
+#practiceScreen .hint-heading[data-verdict='correct'],#practiceScreen .hint-heading[data-verdict='intermediate']{color:#15803d}
+#practiceScreen .hint-heading[data-verdict='incorrect']{color:#dc2626}
+#practiceScreen .hint-heading[data-verdict='pending']{color:#a16207}
+#practiceScreen .hint-heading[data-verdict='timeout']{color:#245a91}
 #practiceScreen .hint-body {
 font-size: 16px; font-weight: 700; line-height: 1.4;
 }
@@ -1593,6 +1597,7 @@ img,a{-webkit-user-drag:none}
 <script src="./mathlab_generation_control.js"></script>
 <script src="./mathlab_exam_runtime.js"></script>
 <script src="./mathlab_exam_policy.js"></script>
+<script src="./mathlab_judgment.js"></script>
 <script>
 (async()=>{
 if(!/^(?:[1-3][1-5](?:0[1-9]|[12][0-9]|3[0-5])|6113|9999)$/.test(localStorage.getItem('mathlab_number')||''))return;
@@ -1616,7 +1621,7 @@ function hasStrictMaterialContract(a){
 }
 let materialConfig=null,materialDefinition=null,usesGenerationContract=false,loadedGenerationMetadata=null;
 function hasNewGenerationContract(adapter){
- return !!adapter&&window.MathLABEngine?.metadataValid(adapter.metadata)===true&&adapter.metadata.materialId===materialId&&['generate','validate','judgeInput','getQuestionLabel','getQuestionIdentity','getForcedStage','getNormalHint','getForcedHint','getForcedModel'].every(name=>typeof adapter[name]==='function');
+ return !!adapter&&window.MathLABEngine?.metadataValid(adapter.metadata)===true&&adapter.metadata.materialId===materialId&&['generate','validate','judgeInput','getQuestionLabel','getQuestionIdentity','getInitialStage','getIncorrectStage','getForcedStage','getNormalHint','getForcedHint','getOperationHint','getForcedModel'].every(name=>typeof adapter[name]==='function');
 }
 if(materialId!=='000000'){
   await new Promise((resolve,reject)=>{
@@ -2171,7 +2176,7 @@ function markMaterialInputStarted(){
   updateMaterialControls(false);
 }
 function insertMathCharacter(value){
-  if(HAS_MATERIAL_PRACTICE&&materialQuestionLocked)return;
+  if(HAS_MATERIAL_PRACTICE&&(materialQuestionLocked||materialJudging))return;
   markMaterialInputStarted();
   if(value==='='&&INPUT_MODE==='equation'){
     if(mathInputState.activeSide!=='left'||mathInputSides.left.root.length===0)return;
@@ -2274,7 +2279,7 @@ function isInsideMathSqrt(){
   return false;
 }
 function insertMathStructure(type){
-  if(HAS_MATERIAL_PRACTICE&&materialQuestionLocked)return;
+  if(HAS_MATERIAL_PRACTICE&&(materialQuestionLocked||materialJudging))return;
   if(type==='frac'){
     if(insertMathFractionFromPrevious())markMaterialInputStarted();
     return;
@@ -2346,7 +2351,7 @@ function moveMathFractionVertical(target){
   renderMathInput();return true;
 }
 function deleteMathAtCursor(backward){
-  if(HAS_MATERIAL_PRACTICE&&materialQuestionLocked)return;
+  if(HAS_MATERIAL_PRACTICE&&(materialQuestionLocked||materialJudging))return;
   const list=currentMathList(),i=mathInputState.path[mathInputState.path.length-1]||0;
   const path=mathInputState.path;
   if(backward&&i===0&&list.length===0&&path[path.length-2]==='num'){
@@ -2436,6 +2441,7 @@ function appendNotebookCalculationRow(entry){
   const row=document.createElement('div');
   const fraction=entry.hasFraction||/\\(?:d?frac|tfrac)\b/.test(String(entry.leftTex||'')+String(entry.rightTex||''));
   row.className='notebook-render-row note-row'+(fraction?' fraction-row':'')+' '+(entry.correct?'is-correct':'is-incorrect');
+  if(entry.model===true){row.dataset.model='true';row.setAttribute('aria-label','模範式（表示のみ）');}
   row.style.gridTemplateColumns=entry.mode==='calculation'?'0px 40px minmax(0,1fr)':'minmax(0,1fr) 40px minmax(0,1fr)';
   const left=document.createElement('div');left.className='note-left';
   const equals=document.createElement('div');equals.className='note-equals';
@@ -2667,13 +2673,20 @@ window.MathLabReview.showExamDerivationReview=showExamDerivationReview;
 function isMathInputKeyAllowed(key){
   const allowed=materialConfig?.allowedInputKeys;
   if(!Array.isArray(allowed))return true;
-  const normalized=key==='ArrowLeft'?'left':key==='ArrowRight'?'right':key;
+  const normalized=key==='ArrowLeft'?'left':key==='ArrowRight'?'right':/^[a-z]$/i.test(key)?key.toLowerCase():key;
   return allowed.includes(normalized);
 }
 function isMathCharacterKey(key){
   return /^[0-9]$/.test(key)||/^[a-z]$/i.test(key)||['+','-','*','=','(',')','<=','>='].includes(key);
 }
+function materialCanEdit(){
+ if(currentView!=='practice'||examReviewState||$('practiceScreen').dataset.examEntry==='true'||(pendingExamPreparation&&!examIsActive())||storageWritePending||materialJudging)return false;
+ if(!HAS_MATERIAL_PRACTICE)return true;
+ if(materialQuestionLocked||storageGate?.status().readOnly)return false;
+ return examIsActive()?activeExamBasisValid():practiceJudgmentCurrent();
+}
 function handleMathInputKey(key){
+  if(!materialCanEdit())return false;
   if(key!=='Backspace'&&key!=='Delete'&&!isMathInputKeyAllowed(key))return false;
   if(/^[0-9]$/.test(key)||/^[a-z]$/i.test(key)||['+','-','*','x','x2','=','(',')','<=','>='].includes(key)){
     const normalized=/^[a-z]$/i.test(key)?key.toLowerCase():key;
@@ -2688,7 +2701,7 @@ function handleMathInputKey(key){
   return false;
 }
 function activateMathInput(){
-  if($('practiceScreen').dataset.examEntry==='true'){
+  if(!materialCanEdit()){
     mathInputState.active=false;answerEditor.blur();leftAnswerEditor.blur();return;
   }
   mathInputState.active=true;const editor=getActiveMathEditor();editor.setAttribute('tabindex','0');editor.focus({preventScroll:true});
@@ -2696,25 +2709,26 @@ function activateMathInput(){
 function initMathInput(){
   [leftAnswerEditor,answerEditor].forEach(editor=>{
     editor.addEventListener('pointerdown',event=>{
+      if(!materialCanEdit()){event.preventDefault();return;}
       if(HAS_MATERIAL_PRACTICE&&materialStepMode&&editor===answerEditor)return;
       event.preventDefault();
       if(INPUT_MODE!=='legacy')mathInputState.activeSide=editor===leftAnswerEditor?'left':'right';
       activateMathInput();
     });
     editor.addEventListener('keydown',e=>{
-    if($('practiceScreen').dataset.examEntry==='true'){e.preventDefault();return;}
+    if(!materialCanEdit()){e.preventDefault();return;}
     if(mathInputState.pendingSuperscript){
       mathInputState.pendingSuperscript=false;
       if(e.key==='2'){
         e.preventDefault();
-        insertMathCharacter('²');
+        if(isMathInputKeyAllowed('x2'))insertMathCharacter('²');
         return;
       }
       renderMathInput();
     }
     if(e.key==='^'){
       const list=currentMathList(),i=mathInputState.path[mathInputState.path.length-1]||0;
-      if(i>0 && list[i-1]?.type==='char' && list[i-1].value==='x'){
+      if(isMathInputKeyAllowed('x2')&&i>0 && list[i-1]?.type==='char' && list[i-1].value==='x'){
         e.preventDefault();
         mathInputState.pendingSuperscript=true;
         renderMathInput();
@@ -2761,8 +2775,7 @@ function initMathInput(){
     if(!inputAllowed){key.classList.add('is-unavailable');key.setAttribute('aria-disabled','true');}
     key.addEventListener('pointerdown',e=>e.preventDefault());
     const activateKey=()=>{
-      if(!isMathInputKeyAllowed(action))return;
-      if($('practiceScreen').dataset.examEntry==='true')return;
+      if(!isMathInputKeyAllowed(action)||!materialCanEdit())return;
       if(HAS_MATERIAL_PRACTICE&&action==='='){judgeMaterialAnswer();return;}
       activateMathInput();handleMathInputKey(action);
     };
@@ -2771,7 +2784,7 @@ function initMathInput(){
   });
   document.querySelectorAll('#practiceScreen [data-pad-switch]').forEach(key=>{
     key.setAttribute('role','button');key.setAttribute('tabindex','0');
-    const switchPad=()=>{activeKeypadPage=key.dataset.padSwitch;$('keypadAPage').hidden=activeKeypadPage!=='A';$('keypadBPage').hidden=activeKeypadPage!=='B';if(activeKeypadPage==='B'){typesetMathIn([$('keypadBPage')]);}};
+    const switchPad=()=>{if(!materialCanEdit())return;activeKeypadPage=key.dataset.padSwitch;$('keypadAPage').hidden=activeKeypadPage!=='A';$('keypadBPage').hidden=activeKeypadPage!=='B';if(activeKeypadPage==='B'){typesetMathIn([$('keypadBPage')]);}};
     key.addEventListener('pointerdown',e=>e.preventDefault());
     key.addEventListener('click',switchPad);
     key.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();switchPad();}});
@@ -2789,6 +2802,7 @@ function initMathInput(){
     if($('practiceScreen').dataset.examEntry==='true')return;
     if(HAS_MATERIAL_PRACTICE){
       if(materialQuestionLocked){advanceMaterialQuestion();return;}
+      if(!materialCanEdit())return;
       activateMathInput();deleteMathAtCursor(true);
       return;
     }
@@ -2798,6 +2812,7 @@ function initMathInput(){
     if($('practiceScreen').dataset.examEntry==='true'){showView('start');return;}
     if(HAS_MATERIAL_PRACTICE){
       if(materialQuestionLocked){leaveMaterialQuestion();return;}
+      if(!materialCanEdit()){if(!storageWritePending&&!materialJudging)leaveMaterialQuestion();return;}
       if(!materialInputStarted&&!materialStepControlsActive){leaveMaterialQuestion();return;}
       // 全消去後も、全消去前の操作モードに応じた2番目のボタンを維持する。
       const keepStepControls=materialStepModeUsed;
@@ -2836,7 +2851,7 @@ let currentView='start',practiceGenerationBusy=false,pendingExamPreparation=null
 function showView(view, mode='practice'){
   if(examIsActive()&&view!=='practice'){examShowAbortConfirmation();return;}
   if(pendingExamPreparation&&(view!=='practice'||mode!=='exam'))cancelExamPreparation(false);
-  if(currentView==='practice'&&view!=='practice'){answerEditor.blur();leftAnswerEditor.blur();}
+  if(currentView==='practice'&&view!=='practice'){if(practiceJudgment){practiceJudgment.cancel();practiceJudgment=null;practiceJudgmentBasis=null;practiceJudgmentIdentity=null;++practiceJudgmentSequence;}answerEditor.blur();leftAnswerEditor.blur();}
   if(view!=='practice')delete $('practiceScreen').dataset.examEntry;
   if(view==='practice'){
     $('practiceScreen').dataset.mode=mode;
@@ -2873,6 +2888,7 @@ const SUPPORTS_STAGE_NAVIGATION=!!(materialConfig&&materialConfig.supportsStageN
 const HAS_MATERIAL_PRACTICE=!!(materialConfig&&typeof materialConfig.judgeInput==='function');
 let materialQuestionIndex=-1,materialQuestionId=null,materialQuestion=null,materialPracticeEpoch=null;
 let acceptedSteps=[],acceptedStageSteps=[],answerHistory=[],stageIncorrectCount=0,reachedStage=0,currentStage=1,forceTarget=null,wrongStageCounts={};
+let practiceJudgment=null,practiceJudgmentSequence=0,practiceJudgmentBasis=null,practiceJudgmentIdentity=null,practiceJudgmentRound=null;
 let normalHintState="",forcedHintState="",operationHintState="";
 let materialIncorrectCount=0,materialQuestionLocked=false,materialJudging=false,materialRetryingClear=false,materialStepMode=false,materialStepCompleted=false,materialInputStarted=false,materialStepControlsActive=false,materialStepModeUsed=false,materialIntermediateExpression='',materialIntermediateExpressionTex='';
 function getMaterialAdapter(){
@@ -3163,10 +3179,11 @@ function renderQuestionFormula(element,label){
   return queueMathJax(draw).catch(error=>{console.warn('出題数式の描画に失敗しました。',error);if(current()){element.textContent=original;return typesetMathIn([element],()=>{if(current())element.style.visibility='';});}});
 }
 function renderMaterialQuestion(firstFormula=null){
+  delete $('derivationHintHeading').dataset.verdict;
   if(!HAS_MATERIAL_PRACTICE||!materialQuestion)return;
   $('practiceScreen').querySelector('.question-label').textContent=examRuntime.active?'第 '+(materialQuestionIndex+1)+' 問／全 '+examSettings().questionCount+' 問':'問題 '+String((Number(loadLearningData().round.currentRound?.roundNumber||1)-1)*QUESTIONS_PER_ROUND+materialQuestionIndex+1).padStart(3,'0');
   const questionFormula=$('practiceScreen').querySelector('.question-formula');
-  if(firstFormula){questionFormulaRequests.delete(questionFormula);questionFormula.replaceChildren(...Array.from(firstFormula.childNodes));questionFormula.style.visibility='';}else renderQuestionFormula(questionFormula,usesGenerationContract?window.MathLABEngine.getQuestionLabel(getMaterialAdapter(),materialQuestion,{mode:examIsActive()?'exam':'practice',phase:examIsActive()?examRuntime.examPhase:selectionRound}):window.MathLabMaterial.getQuestionLabel(materialQuestion));
+  if(firstFormula){questionFormulaRequests.delete(questionFormula);questionFormula.replaceChildren(...Array.from(firstFormula.childNodes));questionFormula.style.visibility='';}else renderQuestionFormula(questionFormula,usesGenerationContract?window.MathLABEngine.getQuestionLabel(getMaterialAdapter(),materialQuestion,{mode:examIsActive()?'exam':'practice',phase:examIsActive()?examRuntime.examPhase:practiceJudgmentRound??selectionRound}):window.MathLabMaterial.getQuestionLabel(materialQuestion));
   $('derivationHintHeading').textContent=examIsActive()?'検定に挑戦！':'ノーミスクリアに挑戦！';
   renderMaterialHints('途中式または答えを入力しよう。');
   answerEditor.style.color='#222';answerEditor.style.pointerEvents='auto';answerEditor.style.opacity='1';
@@ -3175,12 +3192,13 @@ function renderMaterialQuestion(firstFormula=null){
   typesetMathIn([$ ('derivationHintBody'),$('derivationHintFormula')]);
   updateMaterialControls(false);
 }
-let pendingBadgeAward=null;
-async function saveMaterialProgress(correct){
-  pendingBadgeAward=null;
+let pendingBadgeAward=null,lastMaterialProgressRaw=null;
+async function saveMaterialProgress(correct,expectedRaw){
+  pendingBadgeAward=null;lastMaterialProgressRaw=null;
   if(!practiceAttemptStillCurrent())return false;
-  const api=window.MathLabBadges,original=api?rawLearningData():null;
-  const before=original?.ok&&original.value?api.inspect(original.value,materialConfig?.learningStageEnd):null;
+  const api=window.MathLabBadges,original=rawLearningData();
+  if(expectedRaw!==undefined&&(!original.ok||original.raw!==expectedRaw)){showLearningSaveFailure('保存データが変更されたため、記録を保護しました。');return false;}
+  const before=api&&original?.ok&&original.value?api.inspect(original.value,materialConfig?.learningStageEnd):null;
   const data=loadLearningData(),round=data.round.currentRound;
   if(original?.ok&&learningDataSnapshots.has(data)&&learningDataSnapshots.get(data)!==original.raw){showLearningSaveFailure('保存データが変更されたため、記録を保護しました。');return false;}
   if(original&&!original.ok){showLearningSaveFailure('保存データを読み取れないため、記録を保護しました。');return false;}
@@ -3214,129 +3232,35 @@ async function saveMaterialProgress(correct){
     award=api.evaluate(data,materialConfig?.learningStageEnd,{mode:'progress',previousStarCount:before.starCount,now:data.practice.lastUpdated});
     data.badges=award.badges;
   }
-  if(!await saveLearningData(data))return false;
+  if(!await saveLearningData(data,{expectedRaw}))return false;
+  lastMaterialProgressRaw=learningDataSnapshots.get(data);
   if(award?.notification)pendingBadgeAward={...award,completedStage:complete?Number(round.roundNumber):null};
   return true;
 }
 function materialJudgeContext(input){
- return {question:materialQuestion,input,acceptedSteps:[...acceptedSteps],acceptedStageSteps:acceptedStageSteps.map(x=>({...x})),answerHistory:answerHistory.map(x=>({...x})),roundNumber:examIsActive()?(usesGenerationContract?null:2):selectionRound,mode:examIsActive()?'exam':'practice',...(usesGenerationContract?{phase:examIsActive()?examRuntime.examPhase:null}:{}),reachedStage,currentStage,stageIncorrectCount,materialIncorrectCount,forceTarget};
+ return {question:materialQuestion,input,acceptedSteps:[...acceptedSteps],acceptedStageSteps:acceptedStageSteps.map(x=>({...x})),answerHistory:answerHistory.map(x=>({...x})),roundNumber:examIsActive()?(usesGenerationContract?null:2):(practiceJudgmentRound??selectionRound),mode:examIsActive()?'exam':'practice',...(usesGenerationContract?{phase:examIsActive()?examRuntime.examPhase:null}:{}),reachedStage,currentStage,stageIncorrectCount,materialIncorrectCount,forceTarget};
 }
 function renderMaterialHints(operation='',pending=false){
  const adapter=getMaterialAdapter(),context=materialJudgeContext('');
  if(pending)context.pending=true;
  function safeHint(name){
-   try{const value=adapter?.[name]?.(context);return typeof value==='string'?value:'';}catch(error){console.error(error);return '';}
+   try{if(examIsActive())return '';const value=usesGenerationContract?window.MathLABEngine[name](adapter,context):adapter?.[name]?.(context);return typeof value==='string'?value:'';}catch(error){console.error(error);return '';}
  }
  operationHintState=pending?'':(operation||safeHint('getOperationHint'));
  normalHintState='';forcedHintState='';
  if(!examIsActive()){
    if(forceTarget!==null)forcedHintState=safeHint('getForcedHint');
-   else if(selectionRound<=adapter?.learningStageEnd)normalHintState=safeHint('getNormalHint');
+   else if(usesGenerationContract||(practiceJudgmentRound??selectionRound)<=adapter?.learningStageEnd)normalHintState=safeHint('getNormalHint');
  }
  $('derivationHintBody').textContent=[normalHintState,forcedHintState,operationHintState].filter(Boolean).join('\n');
  $('derivationHintFormula').textContent='';typesetMathIn([$('derivationHintBody'),$('derivationHintFormula')]);
 }
-function classifyMaterialInput(input){
- const result=materialConfig.judgeInput(materialJudgeContext(input));
- if(!isPlainObject(result)||!['incorrect','intermediate','correct','pending'].includes(result.result)||(['incorrect','pending'].includes(result.result)?result.stage!==null:(!Number.isInteger(result.stage)||result.stage<1)))throw Error('教材JSの判定結果が不正です。');
- if(result.result==='pending'){
-   if(examIsActive()&&!(materialConfig?.materialId==='112104'&&result.pendingReason==='range'))throw Error('検定では判定保留を使用できません。');
-   return result;
- }
- if(forceTarget!==null&&result.result!=='incorrect'){
-   const blocked=forceTarget==='final'?false:(result.result==='correct'||result.stage>forceTarget);
-   if(blocked)return {result:'pending',stage:null};
- }
- return result;
-}
-function getNewForceTarget(input){
- if(examIsActive()||forceTarget!==null)return null;
- if(materialConfig.getIncorrectStage){
-   const target=materialConfig.getIncorrectStage(materialJudgeContext(input));
-   if(target!=='final'&&(!Number.isInteger(target)||target<1))throw Error('教材JSの誤答段階が不正です。');
-   return (wrongStageCounts[target]||0)+1>=2?target:null;
- }
- if(stageIncorrectCount+1<2)return null;
- const ctx={...materialJudgeContext(''),stageIncorrectCount:stageIncorrectCount+1,materialIncorrectCount:materialIncorrectCount+1};
- const target=materialConfig.getForcedStage(ctx);
- if(target!=='final'&&(!Number.isInteger(target)||target<1))throw Error('教材JSの強制移行先が不正です。');
- return target;
-}
-function resetMaterialJudgment(){
+function resetMaterialJudgment(readInitial=true){
  acceptedSteps=[];acceptedStageSteps=[];answerHistory=[];stageIncorrectCount=0;wrongStageCounts={};reachedStage=0;currentStage=1;forceTarget=null;
  normalHintState='';forcedHintState='';operationHintState='';
- if(materialQuestion){const n=materialConfig.getInitialStage?.(materialJudgeContext(''));if(Number.isInteger(n)&&n>=0){reachedStage=n;currentStage=n+1;}}
+ if(readInitial&&materialQuestion){const n=usesGenerationContract?window.MathLABEngine.getInitialStage(getMaterialAdapter(),materialJudgeContext('')):materialConfig.getInitialStage?.(materialJudgeContext(''));if(Number.isInteger(n)&&n>=0){reachedStage=n;currentStage=n+1;}else if(n==='final')currentStage='final';}
 }
-async function judgeMaterialAnswer(){
- if(!HAS_MATERIAL_PRACTICE||materialQuestionLocked||materialJudging||storageWritePending||!materialQuestion)return null;
- if(!examIsActive()&&(!allowActivityWrite('practice')||!practiceAttemptStillCurrent()))return null;
- const input=getMaterialAnswerText();
- if(!input){if($('derivationHintHeading').textContent!=='判定保留：途中式から考えよう')showDerivationFeedback('式または答えを入力してから判定しよう。');return null;}
- materialJudging=true;
- try{
- let judged,newForceTarget;
- try{
-   judged=classifyMaterialInput(input);
-   newForceTarget=judged.result==='incorrect'?getNewForceTarget(input):null;
- }catch(error){console.error(error);if($('derivationHintHeading').textContent!=='判定保留：途中式から考えよう')showDerivationFeedback('判定を準備できませんでした。もう一度、判定しよう。');return null;}
- const result=judged.result;
- if(result==='pending'){
-   $('derivationHintHeading').textContent='判定保留：途中式から考えよう';
-   renderMaterialHints('',true);
-   if(judged.pendingReason==='range')$('derivationHintBody').textContent=judged.message;
-   return result;
- }
- const correct=result!=='incorrect';
- const previousState={reachedStage,currentStage,forceTarget,stageIncorrectCount,materialQuestionLocked,derivationCompleted,derivationReviewVisible,materialIncorrectCount,wrongStageCounts:{...wrongStageCounts},historyLength:answerHistory.length,notebookLength:derivationNotebookEntries.length};
- const rollback=()=>{({reachedStage,currentStage,forceTarget,stageIncorrectCount,materialQuestionLocked,derivationCompleted,derivationReviewVisible,materialIncorrectCount}=previousState);answerHistory.length=previousState.historyLength;derivationNotebookEntries.length=previousState.notebookLength;wrongStageCounts=previousState.wrongStageCounts;pendingBadgeAward=null;};
- answerHistory.push({input,result,stage:judged.stage});
- derivationNotebookEntries.push({leftTex:'',rightTex:mathListToTex(mathInputSides.right.root),hasEquals:false,hasFraction:notebookHasFraction(mathInputSides.right.root),correct,stageIndex:judged.stage===null?currentStage:judged.stage,mode:'calculation'});
- if(result==='intermediate'){
-    acceptedSteps.push(input);acceptedStageSteps.push({input,stage:judged.stage});
-    if(forceTarget===judged.stage){forceTarget=null;stageIncorrectCount=0;}
-    if(judged.stage>reachedStage){for(const key of Object.keys(wrongStageCounts))if(key!=='final'&&Number(key)<=judged.stage)delete wrongStageCounts[key];reachedStage=judged.stage;currentStage=reachedStage+1;if(forceTarget===null)stageIncorrectCount=0;}
-    derivationStageIndex=reachedStage;
-    materialInputStarted=true;materialStepModeUsed=true;
-    clearMathInput();mathInputState.activeSide='right';updateMaterialControls(false);
-    $('derivationHintHeading').textContent='いいね！';
-    renderMaterialHints('次の途中式または答えを入力しよう。');
-    activateMathInput();
- }else if(result==='correct'){
-    reachedStage=Math.max(reachedStage,judged.stage);currentStage=reachedStage;forceTarget=null;stageIncorrectCount=0;
-    materialQuestionLocked=true;derivationCompleted=true;derivationReviewVisible=!examIsActive();if(!await saveMaterialProgress(true)){rollback();return null;}materialRetryingClear=false;
-    $('derivationHintHeading').textContent=examIsActive()?(materialIncorrectCount===0?'ノーミス正解！':'ナイス正解！'):(materialIncorrectCount===0?'ノーミスクリア！★を獲得！':'正解！');
-    normalHintState='';forcedHintState='';operationHintState=examIsActive()?'次の問題に進もう。':(materialIncorrectCount===0?'次の問題に挑戦しよう。':'再挑戦して、ノーミスクリアを目指そう！');
-    $('derivationHintBody').textContent=operationHintState;
-    $('derivationHintFormula').textContent='';updateMaterialControls(true);
-    answerEditor.blur();leftAnswerEditor.blur();
- }else{
-    materialIncorrectCount++;stageIncorrectCount++;if(materialConfig.getIncorrectStage&&!examIsActive()){const target=materialConfig.getIncorrectStage(materialJudgeContext(input));wrongStageCounts[target]=(wrongStageCounts[target]||0)+1;}if(!await saveMaterialProgress(false)){rollback();return null;}
-    $('derivationHintHeading').textContent=examIsActive()?'違うみたいだよ。よく考えて。':'もう一度考えよう';
-    if(newForceTarget!==null){forceTarget=newForceTarget;$('derivationHintHeading').textContent=forceTarget==='final'?'もう一度、答えを考えよう':'途中式を使って考えよう';}
-    renderMaterialHints('もう一度入力して判定しよう。');
-    if(newForceTarget!==null&&!examIsActive()&&typeof materialConfig.getForcedModel==='function'){
-      const model=materialConfig.getForcedModel(materialJudgeContext(''));
-      if(typeof model==='string'&&model){
-        const modelList=reviewExpressionMathList(model);
-        const check=classifyMaterialInput(mathListToMaterialText(modelList));
-        if((newForceTarget==='final'&&check.result==='correct')||(check.result==='intermediate'&&check.stage===newForceTarget)){
-          renderDerivationNotebook();
-          mathInputSides.right.root=modelList;
-          mathInputSides.right.path=[mathInputSides.right.root.length];
-          mathInputState.activeSide='right';renderMathInput();
-          materialJudging=false;
-          const forcedResult=await judgeMaterialAnswer();
-          if(forcedResult==='intermediate')$('derivationHintHeading').textContent='模範途中式を確認しよう';
-          return forcedResult;
-        }
-      }
-    }
- }
- renderDerivationNotebook();
- if(pendingBadgeAward){const award=pendingBadgeAward;pendingBadgeAward=null;showBadgeAward(award);}
- return result;
- }finally{materialJudging=false;}
-}
+async function judgeMaterialAnswer(){return judgeNewPracticeAnswer();}
 
 function reviewExpressionMathList(answer){
   const value=String(answer??'');
@@ -3383,13 +3307,14 @@ async function startMaterialQuestion(index,retryNow=false){
     if(previousStatus!==PROBLEM_STATUS.CLEAR&&previousStatus!==PROBLEM_STATUS.NO_MISS_CLEAR)return;
   }
   round.currentQuestionIndex=index;data.round.lastUpdated=new Date().toISOString();if(!await saveLearningData(data))return;
-  materialPracticeEpoch=data.practice.resetEpoch;materialQuestionIndex=index;materialQuestionId=round.questionOrder[index];materialQuestion=round.questions[materialQuestionId];
+  materialPracticeEpoch=data.practice.resetEpoch;practiceJudgmentRound=Number(round.roundNumber);materialQuestionIndex=index;materialQuestionId=round.questionOrder[index];materialQuestion=round.questions[materialQuestionId];
   const progress=round.progress?.[materialQuestionId]||{hasFirstAttemptMistake:false,isCleared:false};
   materialRetryingClear=!!progress.isCleared&&!isMaterialLatestNoMissClear(progress);
-  materialIncorrectCount=0;resetMaterialJudgment();materialInputStarted=false;materialStepControlsActive=false;materialStepModeUsed=false;
+  materialIncorrectCount=0;resetMaterialJudgment(false);materialInputStarted=false;materialStepControlsActive=false;materialStepModeUsed=false;
   materialIntermediateExpression='';materialIntermediateExpressionTex='';
   materialQuestionLocked=!!progress.isCleared&&!retryNow;
   materialJudging=false;
+  {try{initializePracticeJudgment(!materialQuestionLocked);}catch(error){console.error(error);practiceJudgment=null;materialQuestionLocked=true;showGenerationFailure(error);return;}}
   derivationStageIndex=0;derivationCompleted=materialQuestionLocked;derivationNotebookEntries=[];derivationReviewVisible=materialQuestionLocked;
   materialStepMode=false;materialStepCompleted=false;
   clearMathInput(true);mathInputState.activeSide='right';renderDerivationNotebook();showView('practice','practice');renderMaterialQuestion();
@@ -3551,7 +3476,9 @@ function advanceMaterialQuestion(){
   startMaterialQuestion(materialQuestionIndex+1);
 }
 async function leaveMaterialQuestion(){
-  if(storageWritePending||!allowActivityWrite('practice')||!practiceAttemptStillCurrent())return;
+  if(storageWritePending||materialJudging)return;
+  if(!examIsActive()&&((practiceJudgment&&!practiceJudgmentCurrent())||storageGate?.status().readOnly)){selectionIndex=materialQuestionIndex;showView('selection');updateSelectionFocus();return;}
+  if(!allowActivityWrite('practice')||!practiceAttemptStillCurrent())return;
   const data=loadLearningData();
   if(data.round.currentRound){data.round.currentRound.currentQuestionIndex=materialQuestionIndex;if(!await saveLearningData(data))return;}
   selectionIndex=materialQuestionIndex;showView('selection');updateSelectionFocus();
@@ -3888,6 +3815,7 @@ function showExamEligibility(state){
  d.button('examEligibilityOK','閉じる',d.close);d.dialog.addEventListener('cancel',e=>{e.preventDefault();d.close();});d.dialog.showModal();
 }
 function displayExamEntry(){
+ delete $('derivationHintHeading').dataset.verdict;
  $('practiceScreen').dataset.examState='entry';
  examEntryLabel();$('practiceScreen').querySelector('.question-formula').textContent='';
  $('derivationHintHeading').textContent='今のキミの実力は？';$('derivationHintBody').textContent=examChallengeText()+'\n今のキミの力を試してみよう。';$('derivationHintFormula').textContent='';
@@ -4172,6 +4100,7 @@ function applyExamClockResult(result,prior){
  const state=result.state;examSetTimerText(state);
  if(result.event==='finished'){finishRuntimeExam(state);return;}
  if(state.rowTimeoutCount>prior.rowTimeoutCount){
+  $('derivationHintHeading').dataset.verdict='timeout';
   $('derivationHintHeading').textContent='時間切れ！';
   $('derivationHintBody').textContent='決断も必要だよ！\nあと'+state.tp+'回の時間切れで検定終了だよ。';
   $('derivationHintFormula').textContent='';
@@ -4184,11 +4113,98 @@ function advanceExamClock(){
  const result=phaseRuntime.tick({token:prior.token,rowEpoch:prior.rowEpoch,pendingInput:getMaterialAnswerText()});
  applyExamClockResult(result,prior);
 }
+// New-generation practice is a transaction: state and notebook are projected
+// temporarily for a single progress save; the model may appear only afterwards.
+function projectPracticeJudgment(state){
+ ({acceptedSteps,acceptedStageSteps,answerHistory,reachedStage,currentStage,stageIncorrectCount,materialIncorrectCount,forceTarget,wrongStageCounts}=state);
+ materialQuestionLocked=state.locked===true;
+ derivationStageIndex=typeof reachedStage==='number'?reachedStage:derivationStageIndex;
+ derivationCompleted=materialQuestionLocked;derivationReviewVisible=materialQuestionLocked;
+}
+function initializePracticeJudgment(active=true){
+ if(practiceJudgment)practiceJudgment.cancel();
+ practiceJudgment=null;practiceJudgmentBasis=null;practiceJudgmentIdentity=null;
+ const token=++practiceJudgmentSequence;if(!active)return;
+ const adapter=getMaterialAdapter(),basis=generationBasis('practice',practiceJudgmentRound);
+ const identity=usesGenerationContract?window.MathLABEngine.getQuestionIdentity(adapter,materialQuestion,{mode:'practice',phase:practiceJudgmentRound}):adapter.getQuestionIdentity(materialQuestion);
+ if(typeof identity!=='string'||!identity)throw Error('INVALID_SETTINGS');
+ const state=window.MathLabJudgment.create({adapter,question:materialQuestion,mode:'practice',phase:null,roundNumber:practiceJudgmentRound,token,legacy:!usesGenerationContract});
+ practiceJudgment=state;practiceJudgmentBasis=basis;practiceJudgmentIdentity=identity;projectPracticeJudgment(state.snapshot());
+}
+function practiceJudgmentCurrent(){
+ if(!practiceJudgment||!practiceJudgmentBasis||currentView!=='practice'||$('practiceScreen').dataset.mode!=='practice'||examReviewState||!materialQuestion)return false;
+ try{
+  if(!sameGenerationBasis(practiceJudgmentBasis)||materialPracticeEpoch!==practiceJudgmentBasis.practiceEpoch)return false;
+  const saved=rawLearningData(),round=saved.value?.round?.currentRound,q=round?.questions?.[materialQuestionId],adapter=getMaterialAdapter();
+  if(!q||round.roundNumber!==practiceJudgmentRound||round.questionOrder[materialQuestionIndex]!==materialQuestionId)return false;
+  return JSON.stringify(q)===JSON.stringify(materialQuestion)&&(usesGenerationContract?window.MathLABEngine.getQuestionIdentity(adapter,q,{mode:'practice',phase:practiceJudgmentRound}):adapter.getQuestionIdentity(q))===practiceJudgmentIdentity;
+ }catch{return false;}
+}
+function modelNotebookRow(model){
+ const nodes=reviewExpressionMathList(model.input);
+ return {leftTex:'',rightTex:mathListToTex(nodes),hasEquals:false,hasFraction:notebookHasFraction(nodes),correct:true,stageIndex:model.stage,mode:'calculation',model:true};
+}
+async function judgeNewPracticeAnswer(){
+ if(!HAS_MATERIAL_PRACTICE||!practiceJudgment||materialJudging||materialQuestionLocked||storageWritePending)return null;
+ if(!allowActivityWrite('practice')||!practiceAttemptStillCurrent())return null;
+ if(!practiceJudgmentCurrent()){showLearningSaveFailure('問題開始後に設定または学習記録が変更されたため、記録を保護しました。再読込してください。');return null;}
+ const state=practiceJudgment,token=practiceJudgmentSequence,basis=practiceJudgmentBasis,input=getMaterialAnswerText();
+ const before=state.snapshot(),notebookBefore=derivationNotebookEntries.slice(),oldStage=derivationStageIndex,oldCompleted=derivationCompleted,oldReview=derivationReviewVisible;
+ const rollback=()=>{if(practiceJudgment===state&&practiceJudgmentSequence===token){projectPracticeJudgment(before);derivationStageIndex=oldStage;derivationCompleted=oldCompleted;derivationReviewVisible=oldReview;derivationNotebookEntries=notebookBefore;pendingBadgeAward=null;}};
+ materialJudging=true;let progressSaved=false;
+ try{
+  const plan=state.begin(input,token);
+  if(!plan?.ok)throw Error('判定契約が不正です。');
+  const result=plan.result;
+  if(['correct','intermediate','incorrect'].includes(result)){
+   projectPracticeJudgment(plan.candidate);
+   derivationNotebookEntries.push({leftTex:'',rightTex:mathListToTex(mathInputSides.right.root),hasEquals:false,hasFraction:notebookHasFraction(mathInputSides.right.root),correct:result!=='incorrect',stageIndex:plan.judged.stage??before.currentStage,mode:'calculation'});
+  }
+  if(plan.requiresSave){
+   if(!await saveMaterialProgress(result==='correct',basis.raw)){rollback();state.finish(plan,{saved:false,token});return null;}
+   progressSaved=true;
+   // A successful commit updates only our pinned raw value, never the other basis.
+   if(practiceJudgment!==state||practiceJudgmentSequence!==token){state.finish(plan,{saved:false,token});return null;}
+   const next=generationBasis('practice',practiceJudgmentRound);
+   if(next.raw!==lastMaterialProgressRaw||Object.keys(basis).some(key=>key!=='raw'&&basis[key]!==next[key]))throw Error('STALE_RESPONSE');
+   practiceJudgmentBasis=next;
+  }
+  if(!practiceJudgmentCurrent())throw Error('STALE_RESPONSE');
+  const committed=state.finish(plan,{saved:true,token});
+  if(!committed?.ok)throw Error('判定状態を確定できません。');
+  projectPracticeJudgment(state.snapshot());
+  if(result==='ignored')return result;
+  $('derivationHintHeading').dataset.verdict=result;
+  if(result==='pending'){
+   $('derivationHintHeading').textContent='判定保留：途中式から考えよう';
+   renderMaterialHints('',true);if(plan.judged.reason==='range')$('derivationHintBody').textContent='もう少し小さい数で計算しよう。';else if(plan.judged.pendingReason==='range'&&typeof plan.judged.message==='string')$('derivationHintBody').textContent=plan.judged.message;return result;
+  }
+  if(result==='intermediate'){
+   materialInputStarted=true;materialStepModeUsed=true;
+   clearMathInput();mathInputState.activeSide='right';updateMaterialControls(false);
+   $('derivationHintHeading').textContent='いいね！';renderMaterialHints('次の途中式または答えを入力しよう。');materialJudging=false;activateMathInput();
+  }else if(result==='correct'){
+   materialRetryingClear=false;
+   $('derivationHintHeading').textContent=materialIncorrectCount===0?'ノーミスクリア！★を獲得！':'正解！';
+   normalHintState='';forcedHintState='';operationHintState=materialIncorrectCount===0?'次の問題に挑戦しよう。':'再挑戦して、ノーミスクリアを目指そう！';
+   $('derivationHintBody').textContent=operationHintState;$('derivationHintFormula').textContent='';updateMaterialControls(true);answerEditor.blur();leftAnswerEditor.blur();
+  }else if(result==='incorrect'){
+   const model=committed.model;
+   if(model)derivationNotebookEntries.push(modelNotebookRow(model));
+   $('derivationHintHeading').textContent=committed.forceChanged?(forceTarget==='final'?'もう一度、答えを考えよう':'途中式を使って考えよう'):'もう一度考えよう';
+   renderMaterialHints('もう一度入力して判定しよう。');
+   if(committed.supportError){console.warn(committed.supportError);$('derivationHintBody').textContent+='\n模範式を準備できませんでした。';}
+  }
+  renderDerivationNotebook();
+  if(pendingBadgeAward){const award=pendingBadgeAward;pendingBadgeAward=null;showBadgeAward(award);}
+  return result;
+ }catch(error){console.error(error);rollback();state.cancel();practiceJudgment=null;showLearningSaveFailure(progressSaved?'判定の記録は保存されましたが、画面状態が変わったため表示を停止しました。再読込してください。':'判定を安全に確定できませんでした。記録を保護しています。再読込してください。');return null;}
+ finally{materialJudging=false;}
+}
 const originalSaveMaterialProgress=saveMaterialProgress;
-saveMaterialProgress=async function(correct){if(examIsActive())return true;return originalSaveMaterialProgress(correct);};
-const originalJudgeMaterialAnswer=judgeMaterialAnswer;
+saveMaterialProgress=async function(correct,expectedRaw){if(examIsActive())return false;return originalSaveMaterialProgress(correct,expectedRaw);};
 judgeMaterialAnswer=async function(){
- if(!examIsActive()){if(examRuntime.finished||examReviewState||pendingExamPreparation||$('practiceScreen').dataset.mode==='exam')return null;return originalJudgeMaterialAnswer();}
+ if(!examIsActive()){if(examRuntime.finished||examReviewState||pendingExamPreparation||$('practiceScreen').dataset.mode==='exam')return null;return judgeNewPracticeAnswer();}
  if(materialJudging||materialQuestionLocked||phaseRuntime.snapshot().state!=='active')return;
  if(!activeExamBasisValid()){stopUnsafeExam();return;}
  const at=performance.now(),prior=phaseRuntime.snapshot(),input=getMaterialAnswerText();
@@ -4199,11 +4215,13 @@ judgeMaterialAnswer=async function(){
  if(!expiry.ok||expiry.event!=='none')return;
  materialJudging=true;
  try{
-  const verdict=input?window.MathLABEngine.judgeInput(materialJudgeContext(input),getMaterialAdapter()):{result:'ignored',stage:null};
+  const verdict=window.MathLabJudgment.classify(getMaterialAdapter(),materialJudgeContext(input),{legacy:false});
   const out=phaseRuntime.judge({token:prior.token,rowEpoch:prior.rowEpoch,at,verdict,input});
   if(out.event==='stopped'){stopUnsafeExam();return;}
   if(!out.ok)return;
   const result=verdict.result;
+  if(result!=='ignored')$('derivationHintHeading').dataset.verdict=result;
+  if(!['correct','intermediate','incorrect'].includes(result))answerHistory.push({input,result,stage:verdict.stage});
   if(['correct','intermediate','incorrect'].includes(result)){
    answerHistory.push({input,result,stage:verdict.stage});
    derivationNotebookEntries.push({leftTex:'',rightTex:mathListToTex(mathInputSides.right.root),hasEquals:false,hasFraction:notebookHasFraction(mathInputSides.right.root),correct:result!=='incorrect',stageIndex:verdict.stage??currentStage,mode:'calculation'});
@@ -4212,15 +4230,15 @@ judgeMaterialAnswer=async function(){
   if(out.event==='finished'){finishRuntimeExam(out.state);return;}
   if(out.event==='correct'){examSetTimerText(out.state);examLoadQuestion(out.state.index);return;}
   if(out.event==='intermediate'){
-   acceptedSteps.push(input);acceptedStageSteps.push({input,stage:verdict.stage});reachedStage=Math.max(reachedStage,verdict.stage);currentStage=reachedStage+1;derivationStageIndex=reachedStage;
-   clearMathInput(true);mathInputState.activeSide='right';updateMaterialControls(false);
-   $('derivationHintHeading').textContent='いいね！';$('derivationHintBody').textContent='次の途中式または答えを入力しよう。';$('derivationHintFormula').textContent='';activateMathInput();
+   acceptedSteps.push(input);acceptedStageSteps.push({input,stage:verdict.stage});reachedStage=Math.max(reachedStage,verdict.stage);currentStage=reachedStage+1;stageIncorrectCount=0;derivationStageIndex=reachedStage;
+   renderDerivationNotebook();clearMathInput(true);mathInputState.activeSide='right';updateMaterialControls(false);
+   $('derivationHintHeading').textContent='いいね！';$('derivationHintBody').textContent='次の途中式または答えを入力しよう。';$('derivationHintFormula').textContent='';materialJudging=false;activateMathInput();
   }else if(out.event==='incorrect'){
    materialIncorrectCount++;stageIncorrectCount++;
    $('derivationHintHeading').textContent='違うみたいだよ。よく考えて。';$('derivationHintBody').textContent='もう一度入力して判定しよう。';
    if(out.state.lp===1)$('derivationHintBody').textContent='あと1回のミスで検定終了だよ。';
   }else if(out.event==='pending'){
-   $('derivationHintHeading').textContent='判定保留';$('derivationHintBody').textContent='途中式も検定内容になってるよ';
+   $('derivationHintHeading').textContent='判定保留';$('derivationHintBody').textContent=verdict.reason==='range'?'もう少し小さい数で計算しよう。':'途中式も検定内容になってるよ';
   }
   // ignored never replaces the existing comment, color or input.
   examSetTimerText(out.state);
@@ -4266,7 +4284,7 @@ function examShowResult(result,saved,stats={}){
 }
 let examReviewState=null;
 function renderExamReviewQuestion(){
- if(!examReviewState)return;
+ if(!examReviewState)return;delete $('derivationHintHeading').dataset.verdict;
  const item=examReviewState.result.questions[examReviewState.index],total=examReviewState.result.questions.length,index=examReviewState.index;
  const screen=$('practiceScreen');
  $('judgeDerivationButton').textContent='前へ';
@@ -4441,7 +4459,7 @@ document.addEventListener('keydown',e=>{
     if(HAS_MATERIAL_PRACTICE&&materialQuestionLocked&&!examRuntime.active){
       e.preventDefault();e.stopImmediatePropagation();leaveMaterialQuestion();return;
     }
-    if(e.target!==answerEditor&&e.target!==leftAnswerEditor)e.preventDefault();
+    if(e.target!==answerEditor&&e.target!==leftAnswerEditor){e.preventDefault();if(!materialQuestionLocked&&!materialJudging&&!storageWritePending&&(examIsActive()||practiceJudgment)){activateMathInput();handleMathInputKey('Backspace');}}
     return;
   }
   if($('appInfoOverlay').classList.contains('open')){if(e.key==='Escape'&&!$('resetOverlay').classList.contains('open'))closeAppInfo();return}
