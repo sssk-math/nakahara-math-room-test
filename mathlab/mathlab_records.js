@@ -182,7 +182,7 @@
  }
  function prepareStageAdvance(latestRaw,opts={}){
   const {currentStage,verifiedRound,now}=opts,data=checkedPractice(latestRaw,opts),round=data.round.currentRound;
-  if(!uint(currentStage)||currentStage<1||currentStage>=5||round?.roundNumber!==currentStage||stageCounts(round).starCount!==100||!completionProof(data,round)||!S.validTime(now)||!plain(verifiedRound)||verifiedRound.roundNumber!==currentStage+1||!plain(verifiedRound.progress)||Object.keys(verifiedRound.progress).length||verifiedRound.currentQuestionIndex!==0||verifiedRound.noMissClearCount!==0||verifiedRound.clearCount!==0||!safeJSON(verifiedRound))throw Error('STAGE_ADVANCE_INPUT');
+  if(!uint(currentStage)||currentStage<1||currentStage>=5||round?.roundNumber!==currentStage||stageCounts(round).starCount!==100||!completionProof(data,round)||!S.validTime(now)||!plain(verifiedRound)||verifiedRound.roundNumber!==currentStage+1||!plain(verifiedRound.progress)||Object.keys(verifiedRound.progress).length||verifiedRound.currentQuestionIndex!==0||verifiedRound.noMissClearCount!==0||verifiedRound.clearCount!==0||verifiedRound.completedAt!=null||verifiedRound.completedDate!=null||!safeJSON(verifiedRound))throw Error('STAGE_ADVANCE_INPUT');
   stampComplete(data,round,now);
   // Delete only known current-stage problem entries; no old/unknown fields
   // outside the completed stage are removed. The permanent summary is kept.

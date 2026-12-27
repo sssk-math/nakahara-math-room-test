@@ -1,0 +1,71 @@
+'use strict';
+// Synthetic adapter only: common contracts, never a proof of a real curriculum generator.
+const test=require('node:test'),A=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
+const E=require('../mathlab_engine.js'),C=require('../mathlab_generation_control.js'),J=require('../mathlab_judgment.js'),R=require('../mathlab_exam_runtime.js'),S=require('../mathlab_storage_schema.js'),Records=require('../mathlab_records.js');
+global.MathLABEngine=E;global.window=global;require('../mathlab_access.js');require('../mathlab_badges.js');
+const base=path.resolve(__dirname,'..'),source=f=>fs.readFileSync(path.join(base,f),'utf8');
+const layout={'112101':[10,20,2,[],2],'112102':[10,20,1,['112101'],2],'112103':[8,30,1,['112101','112102'],3],'112104':[6,45,2,['112103'],2],'112201':[10,20,1,['112103'],2],'112202':[8,30,2,['112201'],3],'112203':[6,45,1,['112201','112202'],2],'112204':[6,45,1,['112203'],2]};
+function metadata(id){const [questionCount,rowTimeSeconds,learningStageEnd,prerequisiteMaterials,late]=layout[id],middle=id==='112202';return {materialId:id,materialName:'合成試験',generationVersion:17,problemSetId:'fixture-'+id,learningStageEnd,learningClearRate:.8,prerequisiteMaterials,allowedInputKeys:[],supportsExam:true,supportsStageNavigation:true,examConfig:{phases:middle?['early','middle','late']:['early','late'],questionCount,rowTimeSeconds,totalTimeSeconds:300,lpLimit:5,tpLimit:3,rowTimeoutMode:'cumulative',transitions:[...(middle?[{phase:'middle',completedStage:1,cumulativeStars:100}]:[]),{phase:'late',completedStage:late,cumulativeStars:late*100}]}}}
+function adapter(m,kind='ok'){
+ return {metadata:m,
+ generate(r){const offset=r.mode==='practice'?(r.phase-1)*100:0;return {material:r.material,mode:r.mode,phase:r.phase,seed:r.seed,generationVersion:m.generationVersion,problemSetId:m.problemSetId,plan:{},questions:Array.from({length:r.count},(_,i)=>({number:offset+i+1,id:'0',terms:[[offset+i+1,1],[2,1]],ops:['+'],answer:[offset+i+3+(kind==='math'?1:0),1],attrs:{}}))}},
+ validate(r,s){return {ok:kind!=='invalid'&&s.questions.every((q,i)=>q.answer[0]===q.terms[0][0]+2&&q.number===1+i+(r.mode==='practice'?(r.phase-1)*100:0)),errors:kind==='invalid'?[{code:'SYNTHETIC_FIXED'}]:[]}},
+ getQuestionIdentity(q,c){return c.mode+':'+c.phase+':'+q.terms.map(a=>a.join('/')).join('+')},
+ getQuestionLabel(q){return q.terms[0][0]+'+2'},getInitialStage(){return 0},getForcedStage(){return 1},getIncorrectStage(){return 1},
+ getNormalHint(){return 'add'},getForcedHint(){return 'add'},getOperationHint(){return null},getForcedModel(){if(kind==='model')return '';return 'step'},
+ judgeInput(ctx){if(ctx.input==='pending')return {result:'pending',stage:null};if(ctx.input==='step')return {result:'intermediate',stage:1};if(ctx.input===String(ctx.question.answer[0]))return {result:'correct',stage:2};return {result:'incorrect',stage:null}}
+ };
+}
+// Actual worker and engine sources execute in a separate VM realm; only transport/clock simulated.
+function transport(m,{kind='ok',actual=false,held=false,mutate=null}={}){
+ let clock=0,seq=0,timers=new Map(),instances=[],received=0;
+ const old={Worker:global.Worker,performance:global.performance,setTimeout:global.setTimeout,clearTimeout:global.clearTimeout};
+ global.performance={now:()=>clock};global.setTimeout=(fn,ms)=>{const n=++seq;timers.set(n,{fn,at:clock+ms});return n};global.clearTimeout=id=>timers.delete(id);
+ global.Worker=class{
+  constructor(){instances.push(this);this.terminated=0;}
+  postMessage(msg){const w=this;const ctx=vm.createContext({postMessage(value){received++;const plain=JSON.parse(JSON.stringify(value));if(mutate)mutate(plain);w.reply=()=>w.onmessage?.({data:plain});if(!held)w.reply()},close(){},importScripts(file){if(file==='mathlab_engine.js'||actual)vm.runInContext(source(file),ctx);else vm.runInContext('globalThis.MathLabMaterial=('+adapter.toString()+')('+JSON.stringify(m)+','+JSON.stringify(kind)+')',ctx)}});
+   vm.runInContext(source('mathlab_generation_worker.js'),ctx);ctx.inbox=JSON.stringify({data:msg});this.job=ctx.onmessage(vm.runInContext('JSON.parse(inbox)',ctx))}
+  terminate(){this.terminated++}
+ };
+ return {instances,received:()=>received,tick(t){clock=t;for(const [i,v] of [...timers])if(v.at<=t&&timers.has(i)){timers.delete(i);v.fn()}},restore(){Object.assign(global,old)}};
+}
+const epoch='1'.repeat(32),ee='2'.repeat(32),date='2026-12-28T00:00:00Z';
+async function generation(m,phase,options={}){const t=transport(m,options);try{return await C.create().start(C.examRequest(m,phase),m,()=>true)}finally{t.restore()}}
+function runtime(m,phase){const r=R.create({now:()=>0}), b=r.begin({phase,examConfig:m.examConfig,streaks:{phase:{current:0,max:0},material:{current:0,max:0}}});A.equal(b.ok,true);const token=b.state.token;A.equal(r.generationSucceeded(token).ok,true);A.equal(r.firstRendered(token,1000).ok,true);return {r,token};}
+function applyInput(r,token,j,at,input){const rowEpoch=r.snapshot().rowEpoch,p=j.begin(input,token);A.equal(p.ok,true);const f=j.finish(p,{saved:true,token});A.equal(f.ok,true);return r.judge({token,rowEpoch,at,input,verdict:f.judged})}
+for(const id of Object.keys(layout))for(const phase of metadata(id).examConfig.phases)test(id+' '+phase+' generation→judgment→runtime→formal record',async()=>{
+ const m=metadata(id),a=adapter(m),g=await generation(m,phase);A.equal(g.ok,true);A.equal(g.set.questions.length,m.examConfig.questionCount);
+ const {r,token}=runtime(m,phase);let at=1000;
+ for(const q of g.set.questions){const j=J.create({adapter:a,question:q,mode:'exam',phase,roundNumber:null,token});
+  if(q.number===1){let before=r.snapshot();A.equal(applyInput(r,token,j,++at,'').event,'ignored');A.equal(applyInput(r,token,j,++at,'pending').event,'pending');A.equal(r.snapshot().lp,before.lp);A.equal(r.snapshot().tp,before.tp);A.equal(applyInput(r,token,j,++at,'step').event,'intermediate');}
+  const v=applyInput(r,token,j,++at,String(q.answer[0]));A.equal(v.event,q.number===g.set.questions.length?'finished':'correct');
+ }
+ const identities=g.set.questions.map(q=>E.getQuestionIdentity(a,q,{mode:'exam',phase}));const o=R.freezeFormalOutcome({terminal:r.snapshot().terminal,verifiedSet:g.set,examId:'a'.repeat(32),examDate:date,configVersion:'synthetic',questionIdentities:identities});
+ A.equal(o.perfect,true);const raw=JSON.stringify(S.newRecord({materialId:id,practiceEpoch:epoch,examEpoch:ee})),saved=Records.prepareExamResult(raw,{materialId:id,resetEpoch:ee,result:o});
+ A.equal(JSON.parse(saved.raw).exam.phases[phase].examCount,1);A.equal(saved.detail.correctCount,m.examConfig.questionCount);A.equal(R.reviewQuestions(saved.detail).length,m.examConfig.questionCount);A.equal(r.completeEnd(token).ok,true);A.equal(r.completeEnd(token).ok,false);
+ const repeat=Records.prepareExamResult(saved.raw,{materialId:id,resetEpoch:ee,result:o});A.equal(repeat.skip,true);A.equal(repeat.raw,saved.raw);
+});
+for(const id of Object.keys(layout))test(id+' deterministic practice S1→S5 via real engine; identity context and model',async()=>{
+ const a=adapter(metadata(id));const one=await E.generateRound({roundNumber:5},a),two=await E.generateRound({roundNumber:5},a);A.equal(one.ok,true);A.deepEqual(one,two);A.equal(one.set.questions[0].number,401);A.equal(E.isCompatibleRound(one.set,a.metadata),true);
+ const q=one.set.questions[0],j=J.create({adapter:a,question:q,mode:'practice',roundNumber:5,phase:null,token:1});
+ A.throws(()=>E.getQuestionIdentity(a,q),TypeError);A.throws(()=>E.getQuestionIdentity(a,q,{mode:'practice',phase:null}),TypeError);A.equal(typeof E.getQuestionIdentity(a,q,{mode:'practice',phase:5}),'string');
+ for(let i=0;i<4;i++){const p=j.begin('wrong',1),f=j.finish(p,{saved:true,token:1});A.equal(f.result,'incorrect');if(i===3)A.deepEqual(f.model,{input:'step',stage:1,model:true});}
+ A.equal(j.snapshot().acceptedSteps.length,0);A.equal(j.snapshot().answerHistory.length,4);A.equal(j.snapshot().locked,false);
+});
+for(const kind of ['math','invalid'])test('invalid generated '+kind+' rejected before runtime',async()=>{const m=metadata('112104'),g=await generation(m,'early',{kind});A.deepEqual(g,{ok:false,code:'VALIDATION_FAILURE'});});
+test('W01 actual Worker valid but 3000ms receipt invalid, no adoption',async()=>{
+ const m=metadata('112104'),t=transport(m,{held:true});try{const c=C.create(),p=c.start(C.examRequest(m,'early'),m,()=>true);await t.instances[0].job;A.equal(t.received(),1);t.tick(3000);t.instances[0].reply();A.deepEqual(await p,{ok:false,code:'TIMEOUT'});A.equal(c.busy(),false);A.equal(t.instances[0].terminated,1);}finally{t.restore()}
+});
+test('Worker wrong generationVersion forged response rejects',async()=>{const m=metadata('112104');A.equal((await generation(m,'early',{mutate:x=>x.result.set.generationVersion++})).code,'VALIDATION_FAILURE')});
+for(const id of Object.keys(layout))test(id+' unconnected former material Worker safe failure',async()=>{const m=metadata(id),g=await generation(m,'early',{actual:true});A.equal(g.ok,false);A.ok(['WORKER_FAILED','INVALID_SETTINGS'].includes(g.code))});
+test('J05 model blank safe, practice error still actual but no model or auto input',async()=>{const a=adapter(metadata('112104'),'model'),g=await E.generateRound({roundNumber:1},a),j=J.create({adapter:a,question:g.set.questions[0],phase:null,roundNumber:1,mode:'practice',token:1});for(let i=0;i<4;i++){const x=j.finish(j.begin('bad',1),{saved:true,token:1});if(i===3){A.equal(x.model,null);A.equal(typeof x.supportError,'string')}}A.equal(j.snapshot().answerHistory.length,4);A.deepEqual(j.snapshot().acceptedSteps,[])});
+test('old row epoch and canceled judgment have no effect; timeUp outranks late answer',async()=>{const m=metadata('112104'),a=adapter(m),g=await generation(m,'early'),{r,token}=runtime(m,'early'),q=g.set.questions[0],j=J.create({adapter:a,question:q,mode:'exam',phase:'early',roundNumber:null,token}),epoch=r.snapshot().rowEpoch;applyInput(r,token,j,2000,'step');const before=r.snapshot();A.equal(r.judge({token,rowEpoch:epoch,at:2500,verdict:'correct',input:'3'}).ok,false);A.deepEqual(r.snapshot(),before);const p=j.begin('3',token);j.cancel();A.equal(j.finish(p,{saved:true,token}).ok,false);A.equal(r.tick({token,rowEpoch:r.snapshot().rowEpoch,at:301000,pendingInput:'3'}).event,'finished');A.equal(r.snapshot().terminal.reason,'timeUp');A.equal(r.snapshot().terminal.correctCount,0);});
+for(const id of Object.keys(layout))test(id+' manual practice reset Worker canonical S1 equals deterministic common engine',async()=>{
+ const m=metadata(id),t=transport(m);try{const request=C.practiceResetRequest(m),w=await C.create().start(request,m,()=>true),e=await E.generateRound({roundNumber:1},adapter(m));A.deepEqual(w,e);A.equal(w.set.questions.length,100);A.ok(Object.isFrozen(w.set));}finally{t.restore()}
+});
+test('generation failure/wrong current target never starts timers or formal result',async()=>{
+ const m=metadata('112104'),t=transport(m,{held:true}),r=R.create({now:()=>0});try{const b=r.begin({phase:'early',examConfig:m.examConfig,streaks:{phase:{current:0,max:0},material:{current:0,max:0}}}),token=b.state.token;let current=true;const p=C.create().start(C.examRequest(m,'early'),m,()=>current);await t.instances[0].job;current=false;t.instances[0].reply();const bad=await p;A.equal(bad.code,'STALE_RESPONSE');A.equal(r.generationFailed(token,bad.code).ok,true);A.equal(r.firstRendered(token,1000).ok,false);A.equal(r.snapshot().state,'stopped');A.equal(r.snapshot().terminal,null);}finally{t.restore()}
+});
+test('J06 every official ID string passed through exact structural math contract (not ID educational classification)',()=>{
+ let n=0;for(const [id,v] of Object.entries(S.MATERIALS)){const a=adapter(metadata(id));for(let i=0;i<v.idCount;i++){const q={number:1,id:String(i),terms:[[1,1],[2,1]],ops:['+'],attrs:{},answer:[3,1]};A.ok(E.question(q));A.ok(E.exact(q));A.equal(typeof E.getQuestionIdentity(a,q,{mode:'practice',phase:1}),'string');n++;}}A.equal(n,169)
+});

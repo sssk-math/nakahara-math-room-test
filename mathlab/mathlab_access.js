@@ -23,15 +23,23 @@ function formalPastStage(data,stage){
 }
 const cache=new Map();let queue=Promise.resolve();
 const base=root.document?.currentScript?.src;
+const validatedProjections=new WeakSet();
 function metadata(id,c){
- if(!validId(id)||!object(c)||c.materialId!==id||!Number.isInteger(c.learningStageEnd)||c.learningStageEnd<1||c.learningStageEnd>MAX||typeof c.learningClearRate!=="number"||!Number.isFinite(c.learningClearRate)||c.learningClearRate<0||c.learningClearRate>1||!Array.isArray(c.prerequisiteMaterials)||!c.prerequisiteMaterials.every(p=>validId(p)&&p!==id)||new Set(c.prerequisiteMaterials).size!==c.prerequisiteMaterials.length)throw Error("教材設定が不正です: "+id);
- return Object.freeze({materialId:id,materialName:String(c.materialName||id),learningStageEnd:c.learningStageEnd,learningClearRate:c.learningClearRate,prerequisiteMaterials:Object.freeze([...c.prerequisiteMaterials])});
+ if(!validId(id)||!object(c))throw Error("教材設定が不正です: "+id);
+ if(validatedProjections.has(c)){if(c.materialId!==id)throw Error("教材設定が不正です: "+id);return c;}
+ // The new contract has exactly one metadata authority. A malformed nested
+ // value must never fall back to the old top-level compatibility fields.
+ const nested=own(c,"metadata"),m=nested?c.metadata:c;
+ if(nested&&(!root.MathLABEngine?.metadataValid(m)||m.materialId!==id))throw Error("教材設定が不正です: "+id);
+ if(!object(m)||m.materialId!==id||!Number.isInteger(m.learningStageEnd)||m.learningStageEnd<(nested?0:1)||m.learningStageEnd>MAX||typeof m.learningClearRate!=="number"||!Number.isFinite(m.learningClearRate)||m.learningClearRate<0||m.learningClearRate>1||!Array.isArray(m.prerequisiteMaterials)||!m.prerequisiteMaterials.every(p=>validId(p)&&p!==id)||new Set(m.prerequisiteMaterials).size!==m.prerequisiteMaterials.length)throw Error("教材設定が不正です: "+id);
+ const projection=Object.freeze({materialId:id,materialName:String(m.materialName||id),learningStageEnd:m.learningStageEnd,learningClearRate:m.learningClearRate,prerequisiteMaterials:Object.freeze([...m.prerequisiteMaterials])});
+ validatedProjections.add(projection);return projection;
 }
 function loadMaterial(id){
  if(!validId(id))return Promise.reject(Error("教材番号が不正です"));
  if(cache.has(id))return cache.get(id);
  const task=queue.then(async()=>{
-  if(root.MathLabMaterial?.materialId===id)return metadata(id,root.MathLabMaterial);
+  if(root.MathLabMaterial?.metadata?.materialId===id||root.MathLabMaterial?.materialId===id)return metadata(id,root.MathLabMaterial);
   const previous=root.MathLabMaterial,had=own(root,"MathLabMaterial");
   const script=root.document.createElement("script");
   try{
@@ -79,7 +87,7 @@ async function evaluate(id,{storage=root.localStorage,loader=loadMaterial}={}){
   const target=metadata(id,await loader(id));
   if(member==="9999")return {...response,allowed:true,reason:"teacher"};
   for(const p of target.prerequisiteMaterials){
-   const config=metadata(p,await loader(p)),data=readData(p,storage),required=Math.ceil(N*config.learningClearRate);
+   const config=metadata(p,await loader(p)),data=config.learningStageEnd===0?null:readData(p,storage),required=Math.ceil(N*config.learningClearRate);
    const stages=Array.from({length:config.learningStageEnd},(_,i)=>{const counts=stageCounts(data,i+1);return {...counts,requiredStarCount:required,remainingStarCount:Math.max(0,required-counts.starCount),remainingClearCount:N-counts.clearCount,complete:counts.clearCount===N&&counts.starCount>=required};});
    response.prerequisites.push({materialId:p,materialName:config.materialName,stages,complete:stages.every(s=>s.complete)});
   }
