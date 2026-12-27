@@ -1,0 +1,31 @@
+name: MathLAB stage 10 exam state and timing
+on:
+  push:
+    branches: [mathlab-stage10]
+jobs:
+  exam-unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test mathlab/tests/stage10-exam-*.test.cjs tests/mathlab-stage10-exam-oracle.cjs
+      - run: node tests/mathlab-stage10-exam-contract.cjs
+  exam-browser:
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/mathlab-stage10-exam-browser.cjs --json exam-browser.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage10-exam-browser-results
+          path: exam-browser.json
+          if-no-files-found: warn
