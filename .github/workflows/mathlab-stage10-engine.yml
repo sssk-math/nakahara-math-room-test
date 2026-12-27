@@ -1,0 +1,13 @@
+name: MathLAB stage 10 engine
+on:
+  push:
+    branches: [mathlab-stage10]
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test mathlab/tests/stage10-engine.test.cjs
