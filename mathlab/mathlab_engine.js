@@ -15,9 +15,38 @@ function exact(q){if(!question(q))return false;let [n,d]=q.terms[0].map(BigInt);
 function rngFor(seed){if(typeof seed!=="string"||!seed.length||seed.length>1024)throw new TypeError("seed");let h=2166136261;for(let i=0;i<seed.length;i++)h=Math.imul(h^seed.charCodeAt(i),16777619);return ()=>{h=(h+0x6D2B79F5)|0;let t=Math.imul(h^(h>>>15),1|h);t^=t+Math.imul(t^(t>>>7),61|t);return ((t^(t>>>14))>>>0)/4294967296}}
 function practiceSeed(m,stage){return ["mathlab",m.materialId,m.generationVersion,stage,"practice"].join(":")}
 function examSeed(){const b=new Uint8Array(16);root.crypto.getRandomValues(b);return Array.from(b,x=>x.toString(16).padStart(2,"0")).join("")}
-function requestError(r,m){if(!plain(r)||typeof r.seed!=="string"||!r.seed.length||r.seed.length>1024||!Array.isArray(r.previous)||!r.previous.every(question))return "INVALID_REQUEST";if(!m||r.material!==m.materialId)return "INVALID_MATERIAL";if(!["practice","exam"].includes(r.mode))return "INVALID_MODE";if(r.mode==="practice"){if(!positive(r.phase)||r.phase>5)return "INVALID_PHASE";if(r.count!==100)return "INVALID_COUNT";}else{if(!phases.includes(r.phase)||!m.examConfig?.phases?.includes(r.phase))return "INVALID_PHASE";if(!positive(r.count)||r.count!==m.examConfig.questionCount)return "INVALID_COUNT";}return null}
+function requestError(r,m){if(!plain(r)||typeof r.seed!=="string"||!r.seed.length||r.seed.length>1024||!Array.isArray(r.previous)||!r.previous.every(question))return "INVALID_REQUEST";if(!m||r.material!==m.materialId)return "INVALID_MATERIAL";if(!["practice","exam"].includes(r.mode))return "INVALID_MODE";if(r.mode==="practice"){if(!positive(r.phase)||r.phase>5)return "INVALID_PHASE";if(r.count!==100)return "INVALID_COUNT";}else{if(!phases.includes(r.phase)||!m.supportsExam||!m.examConfig?.phases?.includes(r.phase))return "INVALID_PHASE";if(!positive(r.count)||r.count!==m.examConfig.questionCount)return "INVALID_COUNT";}return null}
 function structural(r,m,s){return plain(s)&&s.material===r.material&&s.mode===r.mode&&s.phase===r.phase&&s.seed===r.seed&&s.generationVersion===m.generationVersion&&s.problemSetId===m.problemSetId&&plain(s.plan)&&json(s.plan)&&Array.isArray(s.questions)&&s.questions.length===r.count&&s.questions.every((q,i)=>question(q)&&q.number===i+1+(r.mode==="practice"?(r.phase-1)*100:0))}
-async function execute(r,adapter){try{const m=adapter?.metadata;const e=requestError(r,m);if(e)return fail(e);if(!positive(m.generationVersion)||typeof m.problemSetId!=="string"||!m.problemSetId||typeof adapter.generate!=="function"||typeof adapter.validate!=="function")return fail("INVALID_SETTINGS");const s=await adapter.generate(r);if(s?.ok===false&&errors.has(s.code))return fail(s.code);if(!structural(r,m,s)||!s.questions.every(exact))return fail("VALIDATION_FAILURE");const v=await adapter.validate(r,s);if(v?.ok!==true||!Array.isArray(v.errors)||v.errors.length||!structural(r,m,s)||!s.questions.every(exact))return fail("VALIDATION_FAILURE");return {ok:true,set:s};}catch(e){return fail("GENERATOR_FAILURE")}}
-const api=Object.freeze({rngFor,practiceSeed,examSeed,question,exact,requestError,structural,execute});
+async function execute(r,adapter){try{const m=adapter?.metadata;if(!metadataValid(m))return fail("INVALID_SETTINGS");const e=requestError(r,m);if(e)return fail(e);if(!positive(m.generationVersion)||typeof m.problemSetId!=="string"||!m.problemSetId||typeof adapter.generate!=="function"||typeof adapter.validate!=="function")return fail("INVALID_SETTINGS");const s=await adapter.generate(r);if(s?.ok===false&&errors.has(s.code))return fail(s.code);if(!structural(r,m,s)||!s.questions.every(exact))return fail("VALIDATION_FAILURE");const v=await adapter.validate(r,s);if(v?.ok!==true||!Array.isArray(v.errors)||v.errors.length||!structural(r,m,s)||!s.questions.every(exact))return fail("VALIDATION_FAILURE");return {ok:true,set:s};}catch(e){return fail("GENERATOR_FAILURE")}}
+function metadataValid(m){
+if(!plain(m)||typeof m.materialId!=="string"||!/^\d{6}$/.test(m.materialId)||typeof m.materialName!=="string"||!m.materialName.trim()||!positive(m.generationVersion)||typeof m.problemSetId!=="string"||!m.problemSetId||!Number.isInteger(m.learningStageEnd)||m.learningStageEnd<0||m.learningStageEnd>5||m.learningClearRate!==0.8||!Array.isArray(m.prerequisiteMaterials)||!Array.isArray(m.allowedInputKeys)||!m.allowedInputKeys.every(k=>typeof k==="string")||typeof m.supportsExam!=="boolean"||typeof m.supportsStageNavigation!=="boolean")return false;
+const e=m.examConfig;
+return !m.supportsExam||plain(e)&&Array.isArray(e.phases)&&e.phases.length>0&&e.phases.every(p=>phases.includes(p))&&new Set(e.phases).size===e.phases.length&&positive(e.questionCount)&&positive(e.rowTimeSeconds)&&e.totalTimeSeconds===300&&e.lpLimit===5&&e.tpLimit===3&&e.rowTimeoutMode==="cumulative"&&Array.isArray(e.transitions)&&e.transitions.every(t=>plain(t)&&e.phases.includes(t.phase)&&Number.isInteger(t.completedStage)&&t.completedStage>=0&&t.completedStage<=5&&Number.isSafeInteger(t.cumulativeStars)&&t.cumulativeStars>=0&&t.cumulativeStars<=500);
+}
+async function generateRound({roundNumber},adapter){
+if(!positive(roundNumber)||roundNumber>5)return fail("INVALID_PHASE");
+const m=adapter?.metadata;if(!metadataValid(m))return fail("INVALID_SETTINGS");
+let previous=[],result;
+for(let phase=1;phase<=roundNumber;phase++){
+result=await execute({material:m.materialId,mode:"practice",phase,seed:practiceSeed(m,phase),count:100,previous:previous.slice()},adapter);
+if(!result.ok)return result;
+previous.push(...result.set.questions);
+}
+return result;
+}
+function isCompatibleRound(round,m){
+if(!plain(round)||!metadataValid(m)||round.mode!=="practice"||!positive(round.phase)||round.phase>5)return false;
+const r={material:m.materialId,mode:"practice",phase:round.phase,seed:practiceSeed(m,round.phase),count:100,previous:[]};
+return structural(r,m,round)&&round.questions.every(exact);
+}
+function judgeInput(ctx,adapter){
+if(!plain(ctx)||!question(ctx.question)||typeof ctx.input!=="string"||!["practice","exam"].includes(ctx.mode))throw new TypeError("JudgeContext");
+if(ctx.mode==="practice"?(ctx.phase!==null||!positive(ctx.roundNumber)||ctx.roundNumber>5):(ctx.roundNumber!==null||!phases.includes(ctx.phase)))throw new TypeError("JudgeContext phase");
+if(!ctx.input.trim())return {result:"ignored",stage:null,reason:"empty"};
+const r=adapter.judgeInput(ctx);
+if(!plain(r)||!["correct","intermediate","incorrect","pending","ignored"].includes(r.result)||!(r.stage===null||Number.isSafeInteger(r.stage))||r.result==="pending"&&ctx.mode!=="exam")throw new TypeError("JudgeResult");
+return r;
+}
+const api=Object.freeze({rngFor,practiceSeed,examSeed,question,exact,requestError,structural,execute,metadataValid,generateRound,isCompatibleRound,judgeInput});
 if(typeof module==="object"&&module.exports)module.exports=api;else root.MathLABEngine=api;
 })(globalThis);
