@@ -11,6 +11,10 @@ const id='112104',key='mathlab_test_'+id,pe='1'.repeat(32),ee='2'.repeat(32),r1=
 const others={'mathlab_number':'9999','mathlab_name':'fixture','mathlab_handedness':'left','mathlab_test_112101':'{"unrelated":true}'};
 function simulator(initial){
  const values=new Map(Object.entries(initial)),writes=[],transactions=[],fault={mode:null,delay:0};let active=false,created=false;
+ // Logical monotonic clock: ordinary synthetic transaction scheduling is not
+ // a performance measurement. Inject the production 1500ms boundary exactly
+ // in the late-request/late-complete faults; retain the real watchdog as well.
+ const gateLimit=1500;let logicalNow=0;
  const storage={
   getItem(k){if(fault.mode==='read-fail')throw Error('read failed');return values.has(k)?values.get(k):null;},
   setItem(k,v){if(fault.mode==='quota')throw Error('quota');writes.push({key:k,raw:v});values.set(k,v);
@@ -25,10 +29,11 @@ function simulator(initial){
    if(job.aborted){release();return;}
    if(fault.mode==='abort-before'){job.tx.onabort?.();release();return;}
    if(fault.mode==='request-fail'){job.req.onerror?.();release();return;}
+   if(fault.mode==='late-request')logicalNow+=gateLimit;
    job.req.onsuccess?.();
    if(job.aborted){release();return;}
    if(fault.mode==='abort-after'){job.tx.onabort?.();release();return;}
-   if(fault.mode==='late-complete'){setTimeout(()=>{if(!job.aborted)job.tx.oncomplete?.();release();},fault.delay);return;}
+   if(fault.mode==='late-complete'){setTimeout(()=>{if(!job.aborted){logicalNow+=gateLimit;job.tx.oncomplete?.();}release();},fault.delay);return;}
    job.tx.oncomplete?.();release();
   },fault.mode==='late-request'?fault.delay:0);
  }
@@ -39,7 +44,7 @@ function simulator(initial){
      const job={aborted:false,done:false};const tx={objectStore(n){A.equal(n,G.STORE_NAME);return {get(k){A.equal(k,'coordination');job.req={};transactions.push(job);process();return job.req;}};},abort(){job.aborted=true;queueMicrotask(()=>tx.onabort?.());}};job.tx=tx;return tx;}};
    if(!created)req.onupgradeneeded?.({target:{transaction:{abort(){}}}});req.onsuccess?.();
   },0);return req;}};
- const gate=(opts={})=>G.create({storage,indexedDB,BroadcastChannel:null,events:null,document:null,timeoutMs:120,presenceMs:0,...opts});
+ const gate=(opts={})=>G.create({storage,indexedDB,BroadcastChannel:null,events:null,document:null,timeoutMs:gateLimit,presenceMs:0,now:()=>logicalNow,...opts});
  return {values,writes,fault,storage,indexedDB,gate};
 }
 const meta={materialId:id,materialName:'synthetic only',generationVersion:2,problemSetId:'integration-verified',learningStageEnd:1,learningClearRate:.8,prerequisiteMaterials:[],allowedInputKeys:['1'],supportsExam:true,supportsStageNavigation:true,examConfig:{questionCount:6,rowTimeSeconds:45,totalTimeSeconds:300,lpLimit:5,tpLimit:3,rowTimeoutMode:'cumulative',phases:['early','late'],transitions:[{phase:'late',completedStage:2,cumulativeStars:200}]}};
@@ -152,7 +157,7 @@ test('quota definite failure leaves raw and no notification; only manual same ca
  }finally{g.close();}
 });
 for(const mode of ['abort-after','late-complete'])test('formal exam '+mode+' uncertain retains actual candidate, exact receipt confirms without re-evaluation',async()=>{
- const d=base(),raw=JSON.stringify(d),m=simulator({[key]:raw,...others}),g=m.gate({timeoutMs:25});try{
+ const d=base(),raw=JSON.stringify(d),m=simulator({[key]:raw,...others}),g=m.gate();try{
   A.equal((await g.ready()).ok,true);m.fault.mode=mode;m.fault.delay=80;
   const op=operation('examEarly',raw);let candidate,built=0;
   const request={key,expectedRaw:raw,receipt:op.receipt,build:latest=>{built++;candidate=op.build(latest);return candidate;}};
@@ -176,7 +181,7 @@ test('readback mismatch is uncertain, mismatched candidate never repaired or ack
  }finally{g.close();}
 });
 for(const mode of ['abort-before','transaction-fail','request-fail','late-request'])test('no write on '+mode+' before grant; late callback cannot adopt',async()=>{
- const d=base(),raw=JSON.stringify(d),m=simulator({[key]:raw,...others}),g=m.gate({timeoutMs:25});try{
+ const d=base(),raw=JSON.stringify(d),m=simulator({[key]:raw,...others}),g=m.gate();try{
   A.equal((await g.ready()).ok,true);m.fault.mode=mode;m.fault.delay=70;let called=false;
   const r=await g.commit({key,expectedRaw:raw,build:latest=>{called=true;return operation('resetPractice',raw).build(latest);}});
   A.equal(r.code,mode==='late-request'?'TIMEOUT':'UNAVAILABLE');if(mode==='late-request')await new Promise(ok=>setTimeout(ok,85));
