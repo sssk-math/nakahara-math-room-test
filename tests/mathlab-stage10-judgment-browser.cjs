@@ -35,8 +35,15 @@ function record(id,{round=1,stars=80,clear=100,notice={},streak=false,priorCompl
  if(streak){const e=r.exam.phases.early;Object.assign(e,{examCount:2,clearCount:1,noMistakeClearCount:0,totalCorrect:12,lastExamAt:fixtureTime,currentConsecutiveCorrectCount:3,consecutiveCorrectRecord:7});Object.assign(r.exam.summary,{currentConsecutiveCorrectCount:3,consecutiveCorrectRecord:7})}
  const s=JSON.stringify(r),v=schema.inspect(s,{materialId:id,generationVersion:1,problemSetId:'isolated-worker-fixture'});assert.equal(v.practice.writable,true,JSON.stringify(v.issues));assert.equal(v.exam.writable,true,JSON.stringify(v.issues));return s
 }
-async function test(name,kind,fn){if(arg('--only',null)&&!name.includes(arg('--only',null)))return;let t=Date.now();try{let observed=await fn();report.cases.push({name,kind,pass:true,ms:Date.now()-t,observed});console.log('PASS',name)}catch(e){report.cases.push({name,kind,pass:false,ms:Date.now()-t,error:e.stack||String(e)});console.error('FAIL',name,e.message)}}
-async function withContext(browser,fn){let c=await browser.newContext({viewport:{width:960,height:640}});try{return await fn(c)}finally{await c.close()}}
+async function test(name,kind,fn){if(arg('--only',null)&&!name.includes(arg('--only',null)))return;let t=Date.now();try{let observed=await fn();report.cases.push({name,kind,pass:true,ms:Date.now()-t,observed});console.log('PASS',name)}catch(e){report.cases.push({name,kind,pass:false,ms:Date.now()-t,error:e.stack||String(e),diagnostics:e.diagnostics});console.error('FAIL',name,e.message)}}
+async function withContext(browser,fn){let c=await browser.newContext({viewport:{width:960,height:640}});try{return await fn(c)}catch(e){
+ const diagnostics=[];for(const p of c.pages())try{diagnostics.push(await p.evaluate(()=>{
+ const safe=f=>{try{return f()}catch(e){return String(e)}};
+ const text=s=>document.querySelector(s)?.textContent;const raw=Object.fromEntries(Object.keys(localStorage).filter(k=>k.startsWith('mathlab_test_')).map(k=>[k,safe(()=>{const r=JSON.parse(localStorage.getItem(k));return {correct:r.practice?.totalCorrect,incorrect:r.practice?.totalIncorrect,current:r.round?.currentRound?.progress?.q001}})]));
+ return {url:location.href,activeElement:document.activeElement?.id,input:safe(()=>getMaterialAnswerText()),inputHTML:document.querySelector('#answerEditor')?.innerHTML,heading:text('#derivationHintHeading'),hint:text('#derivationHintBody'),dialog:text('#learningSaveFailureDialog'),generationDialog:text('#generationFailureDialog'),judgment:safe(()=>practiceJudgment?.snapshot()),state:safe(()=>({materialJudging,storageWritePending,materialQuestionLocked,currentView})),labels:document.querySelector('#practiceScreen .question-label')?.textContent,rows:[...document.querySelectorAll('#derivationNotebook .note-row')].map(r=>({text:r.textContent,class:r.className,model:r.dataset.model})),actualCalls:window.stage105Audit?.judgment?.filter(x=>x.method==='judge').map(x=>({input:x.ctx.input,mode:x.ctx.mode,phase:x.ctx.phase,reached:x.ctx.reachedStage,current:x.ctx.currentStage,force:x.ctx.forceTarget,stageMiss:x.ctx.stageIncorrectCount,miss:x.ctx.materialIncorrectCount})),raw};
+ }))}catch(err){diagnostics.push(String(err))};
+ e.diagnostics=diagnostics;console.error('DIAGNOSTICS',JSON.stringify(diagnostics));throw e;
+ }finally{await c.close()}}
 async function setup(c,base,{id='112101',member='1111',raw=record(id),scenario='fast',faultNotice=false,controlled=false}={}){
  const p=await c.newPage();p.setDefaultTimeout(10000);
  await c.route('**/*',r=>r.request().url().startsWith(base)?r.continue():r.abort());
@@ -88,7 +95,13 @@ async function expectStopped(p){await waitState(p,'entry');let d=await displays(
  const practice=async(p)=>{await p.locator('[data-menu="問題演習"]').click();await p.waitForFunction(()=>document.querySelector('#stage').dataset.view==='selection');await p.locator('#selectionGrid button').first().click();await p.waitForFunction(()=>document.querySelector('#stage').dataset.view==='practice')};
  const replace=async(p,x)=>{await p.locator('#answerEditor').focus();for(let i=0;i<4;i++)await p.keyboard.press('Backspace');await typeAnswer(p,x)};
  const waitBad=(p,n,id='112101')=>p.waitForFunction(({k,n})=>JSON.parse(localStorage.getItem(k)).practice.totalIncorrect===n,{k:examKey(id),n},{timeout:5000});
- const submit=async(p,x)=>{await replace(p,x);await judge(p);await p.waitForTimeout(150)};
+ const submit=async(p,x)=>{
+   await replace(p,x);
+   assert.equal(await p.evaluate(()=>getMaterialAnswerText()),String(x),'actual UI input before judge');
+   const n=(await calls(p,'judge')).length;await judge(p);
+   await p.waitForFunction(n=>((window.stage105Audit.judgment||[]).filter(x=>x.method==='judge').length>n)&&!materialJudging&&!storageWritePending,n,{timeout:5000});
+   assert.equal((await calls(p,'judge')).at(-1).ctx.input,String(x),'actual judge input');
+ };
  async function practiceSetup(c,id='112101',round=1){
    return setup(c,base,{id,member:'9999',raw:record(id,{round,clear:0,stars:0})});
  }
