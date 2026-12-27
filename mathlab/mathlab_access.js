@@ -4,6 +4,23 @@
 const VERSION="1.01", N=100, MAX=5, validId=id=>typeof id==="string"&&/^\d{6}$/.test(id), validMember=id=>typeof id==="string"&&/^(?:[1-3][1-5](?:0[1-9]|[12][0-9]|3[0-5])|6113|9999)$/.test(id);
 const object=v=>!!v&&typeof v==="object"&&!Array.isArray(v);
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+// V2 advancement is not itself evidence of a completed prior stage. Keep the
+// legacy read-only projection, but require persisted completion proof for V2.
+function completedAtValid(value){
+ if(typeof value!=="string")return false;
+ const m=value.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,3})?(Z|[+-]\d{2}:\d{2})$/);
+ if(!m||+m[1]<1||+m[2]<1||+m[2]>12||+m[3]<1||+m[4]>23||+m[5]>59||+m[6]>59||!Number.isFinite(Date.parse(value)))return false;
+ const y=+m[1],leap=y%4===0&&(y%100!==0||y%400===0);if(+m[3]>[31,leap?29:28,31,30,31,30,31,31,30,31,30,31][+m[2]-1])return false;
+ return m[7]==="Z"||(+m[7].slice(1,3)<=23&&+m[7].slice(4)<=59);
+}
+function formalPastStage(data,stage){
+ const records=data?.round?.roundRecords;
+ if(!Array.isArray(records))return false;
+ const matches=records.filter(r=>r?.roundNumber===stage);
+ if(matches.length!==1)return false;
+ const r=matches[0];
+ return Number.isSafeInteger(r.noMissClearCount)&&r.noMissClearCount>=0&&Number.isSafeInteger(r.clearCount)&&r.clearCount>=0&&r.noMissClearCount+r.clearCount===N&&completedAtValid(r.completedAt);
+}
 const cache=new Map();let queue=Promise.resolve();
 const base=root.document?.currentScript?.src;
 function metadata(id,c){
@@ -28,11 +45,21 @@ function loadMaterial(id){
 }
 function stageCounts(data,stage){
  if(!Number.isInteger(stage)||stage<1||stage>MAX)throw Error("ステージ番号が不正です");
+ if(data&&own(data,"schemaVersion")&&data.schemaVersion!==2)throw Error("正式完了記録を確認できません");
  const round=data?.round?.currentRound;
  const result=(star,clear)=>({stage,starCount:star,clearCount:clear,missClearCount:clear-star,total:N});
  if(round==null)return result(0,0);
  if(!object(round)||!Number.isInteger(round.roundNumber)||round.roundNumber<1||round.roundNumber>MAX||!Array.isArray(round.questionOrder)||round.questionOrder.length!==N||!round.questionOrder.every(id=>typeof id==="string"&&id.length>0)||new Set(round.questionOrder).size!==N||!object(round.questions)||!round.questionOrder.every(id=>own(round.questions,id)&&object(round.questions[id]))||!object(round.progress))throw Error("学習記録が不正です");
- if(stage<round.roundNumber)return result(N,N);
+ if(data?.schemaVersion===2){
+  for(const [id,p] of Object.entries(round.progress)){
+   if(!own(round.questions,id)||!round.questionOrder.includes(id)||!object(p)||typeof p.isCleared!=="boolean"||typeof p.hasFirstAttemptMistake!=="boolean"||
+      own(p,"latestClearNoMiss")&&typeof p.latestClearNoMiss!=="boolean"||p.isCleared!==true&&p.latestClearNoMiss===true)throw Error("学習記録が不正です");
+  }
+ }
+ if(stage<round.roundNumber){
+  if(own(data,"schemaVersion")&&(data.schemaVersion!==2||!formalPastStage(data,stage)))throw Error("正式完了記録を確認できません");
+  return result(N,N);
+ }
  if(stage>round.roundNumber)return result(0,0);
  let star=0,clear=0;
  for(const id of round.questionOrder){const p=own(round.progress,id)?round.progress[id]:null;if(p?.isCleared===true){clear++;if(p.latestClearNoMiss===undefined?!p.hasFirstAttemptMistake:p.latestClearNoMiss===true)star++;}}

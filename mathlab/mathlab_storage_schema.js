@@ -63,10 +63,17 @@
  function gcd(a,b){a=a<0n?-a:a;b=b<0n?-b:b;while(b){const r=a%b;a=b;b=r;}return a;}
  function validPair(v){return Array.isArray(v)&&v.length===2&&Number.isSafeInteger(v[0])&&Number.isSafeInteger(v[1])&&v[1]>0&&gcd(BigInt(v[0]),BigInt(v[1]))===1n;}
  function validQuestion(q,number,id){
-   if(!plain(q)||q.number!==number||typeof q.id!=='string'||!/^(0|[1-9]\d*)$/.test(q.id)||!uint(Number(q.id))||Number(q.id)>=MATERIALS[id].idCount||!Array.isArray(q.terms)||q.terms.length<1||!q.terms.every(validPair)||!Array.isArray(q.ops)||!plain(q.attrs)||!validPair(q.answer))return false;
+   if(!plain(q)||q.number!==number||typeof q.id!=='string'||!/^(0|[1-9]\d*)$/.test(q.id)||!uint(Number(q.id))||!Array.isArray(q.terms)||q.terms.length<1||!q.terms.every(validPair)||!Array.isArray(q.ops)||!plain(q.attrs)||!validPair(q.answer))return false;
    const recip=q.terms.length===1&&q.ops.length===1&&q.ops[0]==='recip';
-   if(!recip&&(q.terms.length<2||q.ops.length!==q.terms.length-1||!q.ops.every(x=>['+','-','*','/'].includes(x))))return false;
-   return true;
+   if(!recip&&(q.terms.length<2||q.ops.length!==q.terms.length-1||!(q.ops.every(x=>['+','-'].includes(x))||q.ops.every(x=>['*','/'].includes(x)))))return false;
+   let [n,d]=q.terms[0].map(BigInt);
+   if(recip){[n,d]=[d,n];}
+   else for(let i=0;i<q.ops.length;i++){
+     const [a,b]=q.terms[i+1].map(BigInt);
+     switch(q.ops[i]){case '+':n=n*b+a*d;d*=b;break;case '-':n=n*b-a*d;d*=b;break;case '*':n*=a;d*=b;break;case '/':n*=b;d*=a;break;}
+     if(!d)return false;const g=gcd(n,d);n/=g;d/=g;
+   }
+   return d!==0n&&n*BigInt(q.answer[1])===d*BigInt(q.answer[0]);
  }
  const statuses=new Set(['untouched','attempted','clear','noMissClear']);
  function validateRound(r,opts){
@@ -83,7 +90,7 @@
    if(opts.generationVersion!==undefined&&q.generationVersion!==opts.generationVersion||opts.problemSetId!==undefined&&q.problemSetId!==opts.problemSetId)return 'GENERATION_INCOMPATIBLE';
    if(!Array.isArray(q.questionOrder)||q.questionOrder.length!==100||new Set(q.questionOrder).size!==100||!plain(q.questions)||Object.keys(q.questions).length!==100||q.questionOrder.some(id=>typeof id!=='string'||!id||!own(q.questions,id)||!plain(q.questions[id]))||!plain(q.progress)||!uint(q.currentQuestionIndex)||q.currentQuestionIndex>=100||!uint(q.noMissClearCount)||!uint(q.clearCount)||q.noMissClearCount+q.clearCount>100)return 'ROUND_STRUCTURE';
    for(const [id,p] of Object.entries(q.progress)){
-     if(!own(q.questions,id)||!plain(p)||typeof p.hasFirstAttemptMistake!=='boolean'||typeof p.isCleared!=='boolean'||own(p,'latestClearNoMiss')&&typeof p.latestClearNoMiss!=='boolean')return 'ROUND_PROGRESS';
+     if(!own(q.questions,id)||!plain(p)||typeof p.hasFirstAttemptMistake!=='boolean'||typeof p.isCleared!=='boolean'||own(p,'latestClearNoMiss')&&(typeof p.latestClearNoMiss!=='boolean'||p.latestClearNoMiss===true&&!p.isCleared))return 'ROUND_PROGRESS';
    }
    // Round data may use the existing UI projection until the generation adapter
    // has been integrated. Full mathematical question validation belongs to it,
@@ -197,21 +204,29 @@
  }
  function validHistory(h,id,ps=phasesFor(id)){
    const count=MATERIALS[id].questionCount,events=new Set(['judge','rowTimeout','unsubmittedAtTimeUp']),results=new Set(['correct','intermediate','incorrect','pending','ignored','rowTimeout','unsubmitted']);
-   if(!plain(h)||typeof h.examId!=='string'||!/^[0-9a-f]+$/.test(h.examId)||!validTime(h.examDate)||!ps.includes(h.phase)||!uint(h.elapsedMs)||!['clear','timeUp','mistakeLimit','rowTimeoutLimit'].includes(h.result)||!uint(h.correctCount)||h.correctCount>count||!uint(h.incorrectCount)||h.incorrectCount>5||!uint(h.rowTimeoutCount)||h.rowTimeoutCount>3||!uint(h.noMistakeQuestionCount)||h.noMistakeQuestionCount>h.correctCount||typeof h.configVersion!=='string'||!h.configVersion||!uint(h.generationVersion)||typeof h.seed!=='string'||!h.seed||h.seed.length>1024||!Array.isArray(h.questions)||h.questions.length!==count||!Array.isArray(h.questionIdentities)||h.questionIdentities.length!==count||new Set(h.questionIdentities).size!==count||!h.questionIdentities.every(x=>typeof x==='string'&&x.length)||!uint(h.consecutiveCorrectCount)||typeof h.newBestTime!=='boolean'||typeof h.newStreak!=='boolean')return false;
-   let correct=0,noMistake=0,wrong=0,timeout=0;
+   if(!plain(h)||typeof h.examId!=='string'||!/^[0-9a-f]+$/.test(h.examId)||!validTime(h.examDate)||!ps.includes(h.phase)||!uint(h.elapsedMs)||h.elapsedMs>300000||!['clear','timeUp','mistakeLimit','rowTimeoutLimit'].includes(h.result)||!uint(h.correctCount)||h.correctCount>count||!uint(h.incorrectCount)||h.incorrectCount>5||!uint(h.rowTimeoutCount)||h.rowTimeoutCount>3||!uint(h.noMistakeQuestionCount)||h.noMistakeQuestionCount>h.correctCount||typeof h.configVersion!=='string'||!h.configVersion||!uint(h.generationVersion)||typeof h.seed!=='string'||!h.seed||h.seed.length>1024||!Array.isArray(h.questions)||h.questions.length!==count||!Array.isArray(h.questionIdentities)||h.questionIdentities.length!==count||new Set(h.questionIdentities).size!==count||!h.questionIdentities.every(x=>typeof x==='string'&&x.length)||!uint(h.consecutiveCorrectCount)||typeof h.newBestTime!=='boolean'||typeof h.newStreak!=='boolean')return false;
+   let correct=0,noMistake=0,wrong=0,timeout=0,unsubmitted=0,closed=false,last=null;
    for(let i=0;i<count;i++){
      const q=h.questions[i];if(!plain(q)||!validQuestion(q.question,i+1,id)||!Array.isArray(q.answers)||typeof q.started!=='boolean'||typeof q.finalCorrect!=='boolean'||q.started!==(q.answers.length>0))return false;
+     if(closed&&q.started)return false;
      let qWrong=0,qTimeout=0,qCorrect=0;
      for(const a of q.answers){
        if(!plain(a)||!events.has(a.kind)||!results.has(a.result)||typeof a.value!=='string'||!(a.stage===null||uint(a.stage)))return false;
        if(a.kind==='rowTimeout'&&a.result!=='rowTimeout'||a.kind==='unsubmittedAtTimeUp'&&a.result!=='unsubmitted'||a.kind==='judge'&&['rowTimeout','unsubmitted'].includes(a.result))return false;
+       if(qCorrect||unsubmitted||wrong+qWrong>=5||timeout+qTimeout>=3)return false;
+       if(a.kind==='unsubmittedAtTimeUp'){
+         if(h.result!=='timeUp'||!a.value.trim()||a.stage!==null)return false;
+         unsubmitted++;
+       }
+       if(a.kind==='rowTimeout'&&a.stage!==null)return false;
        if(a.result==='correct')qCorrect++;if(a.result==='incorrect')qWrong++;if(a.result==='rowTimeout')qTimeout++;
+       last=a.result;
      }
      if(qCorrect>1||q.finalCorrect!==(qCorrect===1))return false;
      if(q.finalCorrect){correct++;if(!qWrong&&!qTimeout)noMistake++;}
-     wrong+=qWrong;timeout+=qTimeout;
+     wrong+=qWrong;timeout+=qTimeout;if(!q.finalCorrect)closed=true;
    }
-   return (!h.newBestTime||h.result==='clear'&&noMistake===count)&&correct===h.correctCount&&noMistake===h.noMistakeQuestionCount&&wrong===h.incorrectCount&&timeout===h.rowTimeoutCount&&(h.result==='clear'?correct===count:correct<count)&&(h.result!=='mistakeLimit'||wrong===5)&&(h.result!=='rowTimeoutLimit'||timeout===3);
+   return wrong<=5&&timeout<=3&&unsubmitted<=1&&((h.result==='mistakeLimit')===(wrong===5))&&((h.result==='rowTimeoutLimit')===(timeout===3))&&(h.result!=='mistakeLimit'||last==='incorrect')&&(h.result!=='rowTimeoutLimit'||last==='rowTimeout')&&(h.result==='timeUp'?h.elapsedMs===300000:h.elapsedMs<300000)&&(!h.newBestTime||h.result==='clear'&&noMistake===count)&&correct===h.correctCount&&noMistake===h.noMistakeQuestionCount&&wrong===h.incorrectCount&&timeout===h.rowTimeoutCount&&(h.result==='clear'?correct===count:correct<count)&&(h.result!=='mistakeLimit'||wrong===5)&&(h.result!=='rowTimeoutLimit'||timeout===3);
  }
  function resetActivity(raw,activity,{materialId,epoch:requestedEpoch,randomBytes,verifiedRound,round:roundArg,generationVersion,problemSetId}={}){
    if(verifiedRound===undefined)verifiedRound=roundArg;

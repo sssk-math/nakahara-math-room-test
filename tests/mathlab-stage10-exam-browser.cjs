@@ -77,6 +77,38 @@ async function typeAnswer(p,value){for(const k of String(value))await p.locator(
 const judge=p=>p.locator('#judgeDerivationButton').click();
 async function abortConfirm(p,yes=true){await back(p);await p.locator('#examAbortDialog').waitFor({state:'visible'});await p.locator(yes?'#examAbortConfirm':'#examAbortCancel').click();await waitState(p,yes?'entry':'active')}
 const expectPoint=(d,lp,tp)=>{assert.equal(d.lp,'LP 残り'+lp);assert.equal(d.tp,'TP 残り'+tp)};
+// 10-7 formal result contract; replaces only the four 10-5 temporary non-saving assertions.
+async function assertFormalResult(p,before,result,counts){
+ await waitState(p,'finished');
+ await p.locator('#examResultDialog').waitFor({state:'visible'});
+ const beforeObj=JSON.parse(before),raw=await read(p),after=JSON.parse(raw),h=after.exam.history;
+ assert.notEqual(raw,before,'formal result must be durably recorded');
+ const a=await getAudit(p),request=a.requests[0].request,phase=request.phase;
+ const prior=beforeObj.exam.phases[phase],actual=after.exam.phases[phase],clear=result==='clear',perfect=clear&&counts.incorrect===0&&counts.timeout===0;
+ assert.equal(actual.examCount,prior.examCount+1);assert.equal(actual.clearCount,prior.clearCount+Number(clear));assert.equal(actual.noMistakeClearCount,prior.noMistakeClearCount+Number(perfect));assert.equal(actual.totalCorrect,prior.totalCorrect+counts.correct);
+ assert.equal(h.result,result);assert.equal(h.phase,phase);assert.equal(h.seed,request.seed);
+ assert.equal(h.correctCount,counts.correct);assert.equal(h.incorrectCount,counts.incorrect);assert.equal(h.rowTimeoutCount,counts.timeout);assert.equal(h.noMistakeQuestionCount,perfect?counts.correct:0);
+ assert.equal(actual.lastExamAt,h.examDate);assert.equal(after.exam.lastUpdated,h.examDate);assert.equal(h.questions.length,request.count);assert.equal(h.questionIdentities.length,request.count);assert.equal(new Set(h.questionIdentities).size,request.count);
+ assert.deepEqual(h.questionIdentities,h.questions.map(x=>JSON.stringify(x.question.terms)));
+ h.questions.forEach((q,i)=>{assert.equal(q.question.number,i+1);assert.equal(q.started,clear||i===0);assert.equal(q.finalCorrect,clear);if(i>0&&!clear)assert.deepEqual(q.answers,[])});
+ const expectedEvents=result==='mistakeLimit'?Array.from({length:5},()=>['judge','incorrect','9']):result==='rowTimeoutLimit'?Array.from({length:3},()=>['rowTimeout','rowTimeout','']):result==='timeUp'?[['unsubmittedAtTimeUp','unsubmitted','9']]:[['judge','correct','3']];
+ assert.deepEqual(h.questions[0].answers.map(x=>[x.kind,x.result,x.value]),expectedEvents);
+ if(clear){h.questions.forEach((q,i)=>assert.deepEqual(q.answers.map(x=>[x.kind,x.result,x.value]),[['judge','correct',String(i+3)]]));assert.equal(actual.bestTime,h.elapsedMs)}else assert.equal(actual.bestTime,prior.bestTime);
+ assert.equal(actual.currentConsecutiveCorrectCount,clear?request.count:0);
+ assert.equal(actual.consecutiveCorrectRecord,clear?request.count:0);
+ assert.deepEqual(after.exam.summary,{currentConsecutiveCorrectCount:clear?request.count:0,consecutiveCorrectRecord:clear?request.count:0});
+ assert.equal(h.consecutiveCorrectCount,clear?request.count:0);assert.equal(h.newBestTime,clear);assert.equal(h.newStreak,clear);
+ if(result==='timeUp')assert.equal(h.elapsedMs,300000);
+ const normalized=structuredClone(after);normalized.exam=beforeObj.exam;
+ assert.deepEqual(normalized,beforeObj,'all non-exam regions (exercise, badges, notices) must be preserved below badge threshold');
+ for(const p of Object.keys(beforeObj.exam.phases).filter(x=>x!==phase))assert.deepEqual(after.exam.phases[p],beforeObj.exam.phases[p]);
+ assert.equal(after.exam.resetEpoch,beforeObj.exam.resetEpoch);
+ const preserved=await p.evaluate(()=>[localStorage.getItem('mathlab_test_112204'),localStorage.getItem('mathlab_112101'),localStorage.getItem('mathlab_number')]);
+ assert.deepEqual(preserved,['synthetic other','production sentinel','1111']);
+ assert.equal(schema.inspect(raw,{materialId:'112101',generationVersion:1,problemSetId:'isolated-worker-fixture'}).exam.historyValid,true);
+ await p.waitForTimeout(100);assert.equal(await read(p),raw,'no duplicate save after result');
+ return raw;
+}
 async function expectStopped(p){await waitState(p,'entry');let d=await displays(p);assert.equal(d.total,'5:00');assert.equal(d.row,'20.0');expectPoint(d,5,3);await p.waitForTimeout(350);assert.deepEqual(await displays(p),d);assert.equal(await p.locator('#examResultDialog').count(),0);return d}
 (async()=>{let browser;
  try{
@@ -114,15 +146,15 @@ async function expectStopped(p){await waitState(p,'entry');let d=await displays(
  await test('real 20-second row timeout exactly one TP and same input, no state save','native real clock UI',()=>withContext(browser,async c=>{
   const p=await setup(c,base);await active(p);let b=await read(p);await typeAnswer(p,9);let d=await displays(p),t=Date.now();await p.waitForFunction(()=>document.querySelector('#examTP').getAttribute('aria-label')==='TP 残り2',null,{timeout:23000});let elapsed=Date.now()-t;assert.ok(elapsed>=18500&&elapsed<=22500,String(elapsed));let after=await displays(p);expectPoint(after,5,2);assert.match(after.input,/9/);assert.equal(after.label,d.label);await p.waitForTimeout(250);expectPoint(await displays(p),5,2);assert.equal(await read(p),b);return {elapsed,after}
  }));
- await test('LP5 exhaust ends pending, no result or badge write; explicit replay new seed','native UI+Worker',()=>withContext(browser,async c=>{
-  const p=await setup(c,base);await active(p);const b=await read(p);await typeAnswer(p,9);for(let i=0;i<5;i++){await judge(p);if(i<4)expectPoint(await displays(p),4-i,3)}await waitState(p,'finished');await p.locator('#examResultDialog').waitFor({state:'visible'});assert.equal(await read(p),b);let a=await getAudit(p);
-  await p.locator('#examResultDialog button').filter({hasText:'再挑戦'}).click();await waitState(p,'entry');await begin(p);await waitState(p,'active');let after=await getAudit(p);assert.equal(after.created,2);assert.notEqual(a.requests[0].request.seed,after.requests[1].request.seed);assert.equal(await read(p),b);return after.requests.map(x=>x.request.seed)
+ await test('LP5 exhaust durably saves one formal result; explicit replay new seed','native UI+Worker',()=>withContext(browser,async c=>{
+  const p=await setup(c,base);await active(p);const b=await read(p);await typeAnswer(p,9);for(let i=0;i<5;i++){await judge(p);if(i<4)expectPoint(await displays(p),4-i,3)}const saved=await assertFormalResult(p,b,'mistakeLimit',{correct:0,incorrect:5,timeout:0});let a=await getAudit(p);
+  await p.locator('#examResultDialog button').filter({hasText:'再挑戦'}).click();await waitState(p,'entry');await begin(p);await waitState(p,'active');let after=await getAudit(p);assert.equal(after.created,2);assert.notEqual(a.requests[0].request.seed,after.requests[1].request.seed);assert.equal(await read(p),saved);return after.requests.map(x=>x.request.seed)
  }));
- await test('TP3 exhaust ends pending without formal result write','native UI+Worker controlled monotonic clock',()=>withContext(browser,async c=>{
-  const p=await setup(c,base,{controlled:true});await active(p);let b=await read(p);for(let tp=2;tp>=0;tp--){await setOffset(p,20001);await p.waitForFunction(tp=>document.querySelector('#examTP').getAttribute('aria-label')==='TP 残り'+tp,tp,{timeout:3000})}await waitState(p,'finished');assert.equal(await read(p),b);return 'TP exhausted'
+ await test('TP3 exhaust durably saves one formal result','native UI+Worker controlled monotonic clock',()=>withContext(browser,async c=>{
+  const p=await setup(c,base,{controlled:true});await active(p);let b=await read(p);for(let tp=2;tp>=0;tp--){await setOffset(p,20001);await p.waitForFunction(tp=>document.querySelector('#examTP').getAttribute('aria-label')==='TP 残り'+tp,tp,{timeout:3000})}await assertFormalResult(p,b,'rowTimeoutLimit',{correct:0,incorrect:0,timeout:3});return 'TP exhausted'
  }));
- await test('total deadline takes precedence over row deadline, pending result untouched','native UI+Worker controlled monotonic clock',()=>withContext(browser,async c=>{
-  const p=await setup(c,base,{controlled:true});await active(p);let b=await read(p);await typeAnswer(p,9);await setOffset(p,300001);await waitState(p,'finished');assert.equal(await read(p),b);let d=await displays(p);expectPoint(d,5,3);return d
+ await test('total deadline takes precedence over row deadline; one formal result with unfinished input','native UI+Worker controlled monotonic clock',()=>withContext(browser,async c=>{
+  const p=await setup(c,base,{controlled:true});await active(p);let b=await read(p);await typeAnswer(p,9);await setOffset(p,300001);await assertFormalResult(p,b,'timeUp',{correct:0,incorrect:0,timeout:0});let d=await displays(p);expectPoint(d,5,3);return d
  }));
  await test('abort cancel keeps active timer; confirm resets current streaks only and returns entry','native UI+Worker+IDB',()=>withContext(browser,async c=>{
   const p=await setup(c,base,{raw:record('112101',{streak:true}),controlled:true});await active(p);const b=JSON.parse(await read(p));await typeAnswer(p,9);await p.keyboard.press('Backspace');assert.equal(await p.locator('#examAbortDialog').count(),0);await back(p);await p.locator('#examAbortDialog').waitFor({state:'visible'});await setOffset(p,3000);await p.locator('#examAbortCancel').click();await waitState(p,'active');assert.ok(Number((await displays(p)).row)<18);assert.deepEqual(JSON.parse(await read(p)),b);
@@ -131,10 +163,10 @@ async function expectStopped(p){await waitState(p,'entry');let d=await displays(
  await test('generation cancel: Backspace ignored, explicit back cancels, no late adoption or save','native UI+Worker',()=>withContext(browser,async c=>{
   const p=await setup(c,base,{scenario:'slowgen'});await enter(p);let b=await read(p);await begin(p);await waitState(p,'generating');await p.keyboard.press('Backspace');assert.equal((await getAudit(p)).terminated,0);await back(p);await waitState(p,'entry');assert.equal((await getAudit(p)).terminated,1);await p.waitForTimeout(700);await waitState(p,'entry');assert.equal(await read(p),b);await begin(p);await waitState(p,'active');let a=await getAudit(p);assert.equal(a.created,2);assert.notEqual(a.requests[0].request.seed,a.requests[1].request.seed);assert.equal(await read(p),b);return a.requests.map(x=>x.request.seed)
  }));
- await test('full correct sequence terminates pending, no formal result nor badge mutation','native UI+Worker',()=>withContext(browser,async c=>{
+ await test('full correct sequence durably saves perfect clear, no premature badge mutation','native UI+Worker',()=>withContext(browser,async c=>{
   const p=await setup(c,base);await active(p);let b=await read(p);
   for(let i=0;i<10;i++){const current=(await displays(p)).label;await typeAnswer(p,i+3);await judge(p);if(i<9)await p.waitForFunction(previous=>document.querySelector('#practiceScreen .question-label').textContent!==previous,current,{timeout:3000})}
-  await waitState(p,'finished');await p.locator('#examResultDialog').waitFor({state:'visible'});assert.equal(await read(p),b);expectPoint(await displays(p),5,3);return await p.locator('#examResultDialog').innerText()
+  await assertFormalResult(p,b,'clear',{correct:10,incorrect:0,timeout:0});expectPoint(await displays(p),5,3);return await p.locator('#examResultDialog').innerText()
  }));
  await test('legacy record and adapter cannot start worker, retained byte-for-byte','native UI',()=>withContext(browser,async c=>{
   let legacyRaw=JSON.stringify({practice:{problems:{},totalCorrect:0,totalIncorrect:0},round:{currentRound:null,roundRecords:[]},exam:{summary:{examCount:12}},marker:'legacy-protect'});const p=await setup(c,base,{scenario:'legacy',member:'9999',raw:legacyRaw});

@@ -1,0 +1,39 @@
+name: MathLAB stage 10 learning records and exam results
+on:
+  push:
+    branches: [mathlab-stage10]
+jobs:
+  records-unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test mathlab/tests/stage10-records.test.cjs mathlab/tests/stage10-exam-history.test.cjs mathlab/tests/stage10-records-access.test.cjs
+      - run: node tests/mathlab-stage10-records-contract.cjs
+        env:
+          MATHLAB_RECORDS_CONTRACT_RESULTS: records-contract.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage10-records-contract-results
+          path: records-contract.json
+          if-no-files-found: warn
+  records-browser:
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/mathlab-stage10-result-browser.cjs --json result-browser.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage10-records-browser-results
+          path: result-browser.json
+          if-no-files-found: warn
