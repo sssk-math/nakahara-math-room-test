@@ -6,8 +6,9 @@
  const material=new URLSearchParams(location.search).get('material');
  if(!/^112(?:10[1-4]|20[1-4])$/.test(material))throw Error('invalid fault material');
  if(mode==='idb'){Object.defineProperty(window,'indexedDB',{configurable:true,value:undefined})}
+ let armed=false;
  if(mode==='quota'){
-  const nativeSet=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(this===localStorage&&k==='mathlab_test_'+material)throw new DOMException('第13工程模擬書込失敗','QuotaExceededError');return nativeSet.call(this,k,v)};
+  const nativeSet=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(armed&&this===localStorage&&k==='mathlab_test_'+material)throw new DOMException('第13工程模擬書込失敗','QuotaExceededError');return nativeSet.call(this,k,v)};
  }
  if(mode==='workerfail')window.Worker=class{constructor(){throw Error('第13工程模擬Worker起動失敗')}};
  if(['delay','timeout','stale'].includes(mode)){
@@ -18,5 +19,5 @@
    addEventListener(...a){this._worker.addEventListener(...a)}removeEventListener(...a){this._worker.removeEventListener(...a)}
   };
  }
- document.addEventListener('DOMContentLoaded',()=>{const badge=document.createElement('div');badge.textContent='第13工程 模擬異常系 '+mode+'（通常動作と別）';badge.style.cssText='position:fixed;bottom:2px;left:2px;z-index:99999;background:#8b1c1c;color:white;border-radius:4px;padding:2px 6px;font:12px system-ui;pointer-events:none';document.body.append(badge)})
+ document.addEventListener('DOMContentLoaded',()=>{const badge=document.createElement('div');badge.textContent='第13工程 模擬異常系 '+mode+'（通常動作と別）';badge.style.cssText='position:fixed;bottom:2px;left:2px;z-index:99999;background:#8b1c1c;color:white;border-radius:4px;padding:2px 6px;font:12px system-ui;pointer-events:none';document.body.append(badge);if(mode==='quota'){const arm=document.createElement('button');arm.id='stage13QuotaArm';arm.textContent='模擬書込失敗を有効';arm.type='button';arm.style.cssText='position:fixed;right:4px;bottom:3px;z-index:99999;background:#8b1c1c;color:white;border:1px solid white;padding:6px 12px;font:14px system-ui;border-radius:5px';arm.onclick=()=>{armed=true;arm.textContent='模擬書込失敗 有効';arm.disabled=true};document.body.append(arm)}})
 })();

@@ -40,7 +40,7 @@ for name,mode,steps,expected in [
  ('TIMEOUT','timeout',['模擬ページで検定開始。3秒超過後に画面と記録確認。'],['3秒以上の応答を採用しない。開始前へ復帰、記録不変。']),
  ('STALE','stale',['模擬ページで検定開始。異なるtokenの応答を受ける。'],['古い応答拒否・安全停止、未検証問題の採用なし。']),
  ('WORKER','workerfail',['模擬ページで検定開始。Worker生成例外を確認。'],['開始前に安全復帰、記録・連続正解不変。']),
- ('QUOTA','quota',['模擬ページで演習の未クリア問を正解、保存失敗案内を確認。'],['既存raw保護、未保存の★・バッジを確定しない。']),
+ ('QUOTA','quota',['模擬ページでステージ3の未クリア問（300）を開く。右下「模擬書込失敗を有効」を押してから正解し、保存失敗案内を確認。'],['既存raw保護、未保存の★・バッジを確定しない。']),
  ('IDB','idb',['模擬ページで検定開始を試す。'],['IDB利用不可時は読取専用・開始拒否。'])
 ]:
  add('FAULT-'+name,'6' if mode in ['delay','timeout','stale','workerfail'] else '8',f'異常系模擬：{name}','共通5.3・8・9章',({'member':'9999','profile':'prerequisites','target':'round99','stage':3} if mode=='quota' else {'member':'9999','profile':'prerequisites','target':'custom','stars':80,'clear':100}),steps,expected,material='112101',fault=mode)
