@@ -1,7 +1,7 @@
 name: MathLAB stage 11 formal addition and subtraction 112103
 on:
   push:
-    branches: [mathlab-stage11]
+    branches: [mathlab-stage11, mathlab-stage13-reconcile]
 jobs:
   material-112103-contract:
     runs-on: ubuntu-latest

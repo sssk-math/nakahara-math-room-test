@@ -1,7 +1,7 @@
 name: MathLAB stage 11 formal multiplication and division 112203
 on:
   push:
-    branches: [mathlab-stage11]
+    branches: [mathlab-stage11, mathlab-stage13-reconcile]
 jobs:
   material-112203-contract:
     runs-on: ubuntu-latest

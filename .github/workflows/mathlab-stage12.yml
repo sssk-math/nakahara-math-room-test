@@ -1,7 +1,7 @@
 name: MathLAB stage 12 independent new corpus and real Worker
 on:
   push:
-    branches: [mathlab-stage11]
+    branches: [mathlab-stage11, mathlab-stage13-reconcile]
 jobs:
   independent:
     runs-on: ubuntu-latest

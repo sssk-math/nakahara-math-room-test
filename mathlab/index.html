@@ -419,6 +419,7 @@ memberIdConfirm.addEventListener('keydown',e=>{
  else if(e.key==='Enter'){e.preventDefault();if(!e.repeat){const focused=document.activeElement;if(focused===$('memberIdConfirmCancel')||focused===$('memberIdConfirmAccept')){memberConfirmHeld.add(e.key);focused.click();}}}
 });
 $('settingsStudentNo').addEventListener('invalid',e=>{e.preventDefault();$('settingsError').textContent='メンバーIDが正しくありません。入力内容を確認してください。';});
+for(const input of [$('studentNo'),$('settingsStudentNo')])input.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.isComposing){e.preventDefault();e.stopImmediatePropagation();}});
 $('settingsStudentNo').addEventListener('input',()=>{const teacher=$('settingsStudentNo').value.trim()==='9999';$('settingsNickname').disabled=teacher;if(teacher)$('settingsNickname').value='MathLAB MASTER';else if($('settingsNickname').value==='MathLAB MASTER')$('settingsNickname').value='';});
 $('settingsForm').addEventListener('submit',async e=>{e.preventDefault();if(platformBusy)return;const editingId=!$('settingsStudentNo').disabled;const no=editingId?$('settingsStudentNo').value.trim():(settingsSnapshot?.[KEY_NO]||'');if(!isValidStudentNo(no)){$('settingsError').textContent='メンバーIDが正しくありません。入力内容を確認してください。';return;}const name=no==='9999'?'MathLAB MASTER':$('settingsNickname').value.trim();if(await persistProfile(settingsSnapshot,{[KEY_NO]:no,[KEY_NAME]:name,[KEY_HAND]:selectedHand},$('settingsError'),$('settingsForm'))){closeSettings();if(editingId)refreshRooms();}});
 $('settingsStudentNo').dispatchEvent(new Event('input'));

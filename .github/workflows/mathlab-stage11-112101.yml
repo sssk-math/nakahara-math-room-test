@@ -1,7 +1,7 @@
 name: MathLAB stage 11 formal addition 112101
 on:
   push:
-    branches: [mathlab-stage11]
+    branches: [mathlab-stage11, mathlab-stage13-reconcile]
 jobs:
   material-contract:
     runs-on: ubuntu-latest

@@ -1,0 +1,62 @@
+name: MathLAB stage 13 reconciliation focused Chromium and WebKit
+on:
+  push:
+    branches: [mathlab-stage13-reconcile]
+jobs:
+  focused:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+        suite: [id, result]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - run: npm install --no-save playwright@1.51.1 mathjax@3.2.2
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Actual product browser tests, isolated data
+        env:
+          BROWSER: ${{ matrix.browser }}
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          sha256sum mathlab/index.html mathlab/mathlab.html mathlab/mathlab_access.js > evidence/product-sha.txt
+          if [ "${{ matrix.suite }}" = id ]; then
+            node tests/mathlab-stage13-10-id-browser.cjs --json evidence/id.json | tee evidence/id.log
+          else
+            node tests/mathlab-stage13-reconcile-result-browser.cjs --browser "${{ matrix.browser }}" --json evidence/result.json | tee evidence/result.log
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reconcile-${{ matrix.browser }}-${{ matrix.suite }}
+          path: evidence/
+  webkit-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [mathlab-stage13-webkit-storage-browser, mathlab-stage13-webkit-badges-browser, mathlab-stage10-exam-browser, mathlab-stage10-result-browser, mathlab-stage10-integration-browser, mathlab-stage10-storage-profile]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - run: npm install --no-save playwright@1.51.1 mathjax@3.2.2
+      - run: npx playwright install --with-deps webkit
+      - name: Preserve existing regression assertions, WebKit equivalent
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          sha256sum tests/${{ matrix.suite }}.cjs tests/mathlab-stage13-webkit-preload.cjs > evidence/test-sha.txt
+          node --require ./tests/mathlab-stage13-webkit-preload.cjs tests/${{ matrix.suite }}.cjs --json evidence/suite.json 2>&1 | tee evidence/suite.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reconcile-webkit-${{ matrix.suite }}
+          path: |
+            evidence/
+            stage10-storage-profile.json

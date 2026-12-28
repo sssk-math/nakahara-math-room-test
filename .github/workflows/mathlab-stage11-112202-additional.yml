@@ -1,7 +1,7 @@
 name: MathLAB stage 11 division recent-history additional verification
 on:
   push:
-    branches: [mathlab-stage11]
+    branches: [mathlab-stage11, mathlab-stage13-reconcile]
 jobs:
   recent-history:
     runs-on: ubuntu-latest
