@@ -73,7 +73,7 @@
       try {
         // Fresh worker, no prior material definition may satisfy this request.
         delete scope.MathLabMaterial;
-        scope.importScripts(r.material+'_mathlab.js');
+        scope.importScripts(r.material+'_mathlab.js?v=6.58');
       } catch (_) {finish(token,fail('WORKER_FAILED'));return;}
       const adapter=scope.MathLabMaterial;
       if(!adapter||typeof adapter.generate!=='function'||typeof adapter.validate!=='function'||
