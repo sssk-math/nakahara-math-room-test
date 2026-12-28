@@ -2,36 +2,39 @@ name: Browser smoke tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, verify/mathlab-stage15-smoke-reconcile]
   pull_request:
   workflow_dispatch:
 
 jobs:
   browser-smoke:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
-
-      - name: Install Playwright
-        run: npm install --no-save playwright
-
+          node-version: '24'
+      - name: Install Playwright and test-local MathJax
+        run: npm install --no-save playwright mathjax@3.2.2
       - name: Install Chromium
-        run: npx playwright install --with-deps chromium
-
+        run: npx playwright install chromium
       - name: Build all learning pages
         run: node scripts/build-pages.mjs
-
       - name: Start local web server
         run: |
           python3 -m http.server 4173 > /tmp/math-room-server.log 2>&1 &
           echo $! > /tmp/math-room-server.pid
-
-      - name: Run browser tests
-        run: node tests/browser-smoke.mjs
+      - name: Run unchanged 122 checks and approved formal MathLAB regression
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p smoke-evidence
+          node tests/browser-smoke-formal.mjs | tee smoke-evidence/results.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: formal-browser-smoke
+          path: smoke-evidence/
