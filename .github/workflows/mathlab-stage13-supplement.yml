@@ -45,7 +45,7 @@ jobs:
           - mathlab-stage11-112202-browser
           - mathlab-stage11-112203-browser
           - mathlab-stage11-112204-browser
-          - mathlab-stage10-storage-browser
+          - mathlab-stage13-webkit-storage-browser
           - mathlab-stage10-generation-browser
           - mathlab-stage10-exam-browser
           - mathlab-stage10-judgment-browser
