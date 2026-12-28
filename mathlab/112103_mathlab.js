@@ -92,6 +92,7 @@ function practice(s,seed,previous){
   v.map(Math.abs).forEach(x=>inc(freq,x));inc(first,[n,k,Number(v[0]<0)].join(','));inc(positions,[n,k,br.join('.')].join(','));o.forEach((x,j)=>{if(!br.includes(j+1))inc(signfreq,[n,k,Number(x==='-')].join(','))});
   used.add(key(v,o,br));last=ans;result.push(q(v,o,br));
  }
+ if(s===1)result.splice(0,3,result[1],result[2],result[0]);
  result.forEach((x,i)=>x.number=(s-1)*100+i+1);
  return {questions:result,plan:{stage:s,slots:slots.length}};
 }
