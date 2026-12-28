@@ -150,6 +150,20 @@ async function expectStopped(p){await waitState(p,'entry');let d=await displays(
   const p=await setup(c,base);await active(p);const b=await read(p);await typeAnswer(p,9);for(let i=0;i<5;i++){await judge(p);if(i<4)expectPoint(await displays(p),4-i,3)}const saved=await assertFormalResult(p,b,'mistakeLimit',{correct:0,incorrect:5,timeout:0});let a=await getAudit(p);
   await p.locator('#examResultDialog button').filter({hasText:'再挑戦'}).click();await waitState(p,'entry');await begin(p);await waitState(p,'active');let after=await getAudit(p);assert.equal(after.created,2);assert.notEqual(a.requests[0].request.seed,after.requests[1].request.seed);assert.equal(await read(p),saved);return after.requests.map(x=>x.request.seed)
  }));
+ await test('reconcile result keyboard navigation and durable record preservation','native UI+Worker',()=>withContext(browser,async c=>{
+  const p=await setup(c,base);await active(p);const b=await read(p);await typeAnswer(p,9);for(let i=0;i<5;i++)await judge(p);
+  const saved=await assertFormalResult(p,b,'mistakeLimit',{correct:0,incorrect:5,timeout:0});
+  const focus=()=>p.evaluate(()=>document.activeElement.textContent);
+  assert.equal(await focus(),'結果を見る');
+  await p.keyboard.press('ArrowLeft');assert.equal(await focus(),'結果を見る');
+  await p.keyboard.press('ArrowRight');assert.equal(await focus(),'再挑戦する');
+  await p.keyboard.press('ArrowRight');assert.equal(await focus(),'終了する');
+  await p.keyboard.press('ArrowRight');assert.equal(await focus(),'終了する');
+  await p.keyboard.press('Escape');assert.equal(await p.locator('#examResultDialog').isVisible(),true);
+  await p.keyboard.press('ArrowLeft');assert.equal(await focus(),'再挑戦する');
+  await p.keyboard.press('Backspace');await p.locator('#examResultDialog').waitFor({state:'hidden'});assert.equal(await read(p),saved);
+  return 'keyboard navigation and saved bytes preserved';
+ }));
  await test('TP3 exhaust durably saves one formal result','native UI+Worker controlled monotonic clock',()=>withContext(browser,async c=>{
   const p=await setup(c,base,{controlled:true});await active(p);let b=await read(p);for(let tp=2;tp>=0;tp--){await setOffset(p,20001);await p.waitForFunction(tp=>document.querySelector('#examTP').getAttribute('aria-label')==='TP 残り'+tp,tp,{timeout:3000})}await assertFormalResult(p,b,'rowTimeoutLimit',{correct:0,incorrect:0,timeout:3});return 'TP exhausted'
  }));
