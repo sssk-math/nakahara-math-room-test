@@ -1,7 +1,7 @@
 (function(root){
 'use strict';
 // ---- 1. 教材設定・識別情報 ----
-const MATERIAL_ID='112104', GENERATION_VERSION=2, PROBLEM_SET_ID='112104-main';
+const MATERIAL_ID='112104', GENERATION_VERSION=3, PROBLEM_SET_ID='112104-main';
 const metadata={
  materialId:MATERIAL_ID,materialName:'分数の加法・減法',generationVersion:GENERATION_VERSION,problemSetId:PROBLEM_SET_ID,
  learningStageEnd:2,learningClearRate:0.8,prerequisiteMaterials:['112103'],
@@ -186,29 +186,93 @@ function exam(phase,seed,previous){
  let [,o]=orderScore(best,pats,early,r);let questions=o.map(i=>question(best[i],PAT[pats[i]]?.[2]||pats[i],pats[i]));questions.forEach((q,i)=>{q.number=i+1;q.attrs.learning=false});return {questions,plan:p}
 }
 const PI=[[80,10,10,0,0,0,0,0,0,0],[64,8,8,8,3,3,3,1,1,1],[56,7,7,12,4,4,4,2,2,2],[48,6,6,16,6,6,6,2,2,2],[40,5,5,20,7,7,7,3,3,3]],PC=[[20,20,20,20,0,0,0,0,0,20],[12,18,23,20,1,2,2,1,2,19],[8,14,24,22,1,3,3,2,3,20],[7,13,24,22,2,4,3,3,4,18],[6,11,22,22,2,4,4,5,5,19]],PT=[[12,8,48,12,12,8,0,0,0,0,0,0,0,0],[12,7,40,12,12,9,3,1,1,1,1,0,1,0],[12,8,36,11,11,10,2,2,2,1,2,1,1,1],[10,8,30,12,12,12,2,2,2,2,2,2,2,2],[9,10,25,12,12,12,2,3,3,3,3,2,2,2]],PR=[[84,8,6,2],[78,14,6,2],[74,20,4,2],[70,24,4,2],[66,28,4,2]],PA=[[58,34,6,2],[50,42,6,2],[48,46,4,2],[46,48,4,2],[44,50,4,2]],LIM=[[5,9,9,24],[5,9,9,36],[9,12,10,48],[9,15,12,60],[9,15,12,60]],TKS=['T','K','TT','TK','KT','KK','TTT','TTK','TKT','TKK','KTT','KTK','KKT','KKK'],DS=[...'ABCDEFGHI',null],AK=['T','K','integer','zero'],B1=[['A',0,7,6],['B',0,6,7],['C',0,7,6],['D',0,6,7],[null,1,4,3],[null,2,3,4]],BM=[M,M,M,M,['M1','M5','M7'],['M2','M4','M6']];
+// Approved 001–013 sequence. Select directly from mathematical candidates,
+// with exact mutually exclusive R, answer-kind and operand-kind residuals.
+function elementaryPrefix(seed){
+ const rng=random(seed+'|prefix'),ops='++-+--+-+-+-+',group=[0,0,0,1,1,1,2,2,3,3,3,3,3];
+ const R=[[3,0,0,0],[0,3,0,0],[0,0,2,0],[2,1,1,1]],
+       A=[[2,1,0,0],[2,1,0,0],[0,0,2,0],[2,1,1,1]],
+       T={TT:9,TK:1,KT:2,KK:1};
+ const lists={'+':[],'-':[]},used=new Set(),out=[],den=new Map(),num=new Map();let visits=0;
+ for(let d=2;d<=12;d++)for(let a=1;a<3*d;a++)for(let b=1;b<3*d;b++){
+  if(gcd(a,d)!==1||gcd(b,d)!==1)continue;
+  for(const o of ['+','-']){
+   if(o==='+'?a===b:a<b)continue;
+   const N=o==='+'?a+b:a-b,g=gcd(N,d),ans=[N/g,d/g],r=!N?3:ans[1]===1?2:g>1?1:0;
+   const raw=[[a,d],[b,d]],t=tk(raw),k=AK.indexOf(kind(ans)),key=ekey(effective(raw,o));
+   lists[o].push({raw,o,r,k,t,key,d,rank:rng()});
+  }
+ }
+ const dfs=i=>{
+  if(i===13)return true;
+  if(++visits>20000)throw Error('PREFIX_SEARCH_LIMIT_UNPROVEN');
+  const g=group[i],o=ops[i];
+  const options=lists[o].filter(c=>R[g][c.r]>0&&A[g][c.k]>0&&T[c.t]>0&&(!i?c.t==='TT':c.d!==out[i-1].d)&&!used.has(c.key));
+  // Normalized occurrence improvement, deterministic ties; no fixed frequency cap.
+  const score=c=>{const [a,b]=c.raw.map(t=>t[0]),na=num.get(a)||0,nb=num.get(b)||0;return 11*(4*(den.get(c.d)||0)+4)+35*(a===b?4*na+4:2*na+2*nb+2)};
+  options.sort((a,b)=>score(a)-score(b)||a.rank-b.rank);
+  for(const c of options){
+   R[g][c.r]--;A[g][c.k]--;T[c.t]--;used.add(c.key);out.push(c);
+   den.set(c.d,(den.get(c.d)||0)+2);for(const t of c.raw)num.set(t[0],(num.get(t[0])||0)+1);
+   if(dfs(i+1))return true;
+   for(const t of c.raw)num.set(t[0],num.get(t[0])-1);den.set(c.d,den.get(c.d)-2);
+   out.pop();used.delete(c.key);T[c.t]++;A[g][c.k]++;R[g][c.r]++;
+  }return false;
+ };
+ if(!dfs(0))throw Error('PREFIX_SEARCH_UNPROVEN');
+ return out;
+}
+// A denominator multi-set includes implicit integer denominator 1.
+const denominatorKey=terms=>terms.map(t=>t[1]).sort((a,b)=>a-b).join(':');
+// Fixed block order, deterministic easy-first / shuffled priority, with
+// exact residual colour-count necessary-and-sufficient test for a single block.
+// Cross-block endpoints are backtracked; a search limit is never a proof.
+function orderPracticeBlocks(blocks,initial){
+ let nodes=0,out=[];
+ const remainingPossible=(rows,prior)=>{
+  const counts=new Map();for(const q of rows){const k=denominatorKey(q.e);counts.set(k,(counts.get(k)||0)+1)}
+  return [...counts].every(([k,n])=>n<=(k===prior?Math.floor(rows.length/2):Math.ceil(rows.length/2)));
+ };
+ const dfs=(bi,rows,prev)=>{
+  if(++nodes>50000)return false;
+  if(!rows.length){if(bi+1===blocks.length)return true;return dfs(bi+1,blocks[bi+1],prev)}
+  if(!remainingPossible(rows,prev))return false;
+  const tried=new Set();
+  for(let i=0;i<rows.length;i++){
+   const q=rows[i],k=denominatorKey(q.e);if(k===prev||tried.has(k))continue;tried.add(k);
+   const rest=rows.slice(0,i).concat(rows.slice(i+1));
+   if(!remainingPossible(rest,k))continue;
+   out.push(q);if(dfs(bi,rest,k))return true;out.pop();
+  }return false;
+ };
+ return dfs(0,blocks[0],initial)?out:null;
+}
 function practice(stage,seed,previous,allowReuse=false,exact=false,priorProof=null,proofRow=null){
  const i=stage-1,[im,nm,dm,lim]=LIM[i],rng=random(seed),v=values(im,nm,dm),hist=new Set(previous.map(q=>ekey(effective(q.terms,q.ops)))),pools=new Map();let checks=0;
  const exactDeadline=performance.now()+12000,exactMaxChecks=18000000;let proof=null;
  const historyCount=new Map(),historyLast=new Map();if(allowReuse)previous.forEach((q,j)=>{let k=ekey(effective(q.terms,q.ops));historyCount.set(k,(historyCount.get(k)||0)+1);historyLast.set(k,j)});
  const priority=k=>[historyCount.get(k)||0,historyLast.get(k)??-1];
- const constraints=[],axes=new Map();
+ const constraints=[],axes=new Map(),prefix=stage===1?elementaryPrefix(seed):[];
  function axis(name,vals,lo,hi=lo){for(let j=0;j<vals.length;j++){let k=name+'|'+vals[j];axes.set(k,constraints.length);constraints.push([lo[j],hi[j]])}}
  axis('cls',DS,PC[i]);axis('tk',TKS,PT[i]);axis('r',range(4),PR[i]);axis('a',AK,PA[i]);
- if(stage===1){let dks=[];for(let a=2;a<=9;a++)for(let b=a;b<=9;b++)if(lcm(a,b)<=24)dks.push('0:'+a+','+b);for(let id of [1,2])for(let d=2;d<=9;d++)dks.push(id+':'+d);axis('dk',dks,dks.map(()=>1),dks.map(()=>100))}
+ if(stage===1){let dks=[];for(let a=2;a<=9;a++)for(let b=a;b<=9;b++)if(lcm(a,b)<=24)dks.push('0:'+a+','+b);for(let id of [1,2])for(let d=2;d<=9;d++)dks.push(id+':'+d);axis('dk',dks,dks.map(()=>1),dks.map(()=>100));axis('extraD',[10,11,12], [0,0,0],[13,13,13]);
+ // Technical upper bounds make each non-prefix block reorderable. These
+ // apply only to candidate selection, not the independent acceptance rules.
+ const caps=[];for(let j=0;j<B1.length;j++){const[c,id,a,b]=B1[j];const keys=dks.filter(k=>k.startsWith(id+':')&&(id!==0||cls(k.split(':')[1].split(',').map(Number))===c));for(const k of keys){if(j!==0)caps.push(['P|'+k,Math.ceil((a+b)/2)]);caps.push(['M|'+k,Math.ceil(BM[j].length/2)])}}axis('blockDen',caps.map(x=>x[0]),caps.map(()=>0),caps.map(x=>x[1]))}
  else{let e=[0,20,15,10,5][i],n=[0,20,30,40,50][i];axis('pat',['P1','P2',...M],[e,e,6,6,5,6,6,5,6]);axis('neg',range(4),[n/10,n*.4,n*.4,n/10]);axis('op',OPS,[[5,5,5,5],[7,8,8,7],[10,10,10,10],[12,13,13,12]][i-1])}
  if(stage>=4&&!exact)axis('single',range(dm-1).map(x=>x+2),range(dm-1).map(()=>1),range(dm-1).map(()=>2));
  if(proofRow!==null&&(!constraints[proofRow]||constraints[proofRow][0]===0))proofRow=null;const rowKeys=new Set();
- function add(raw,o,id){checks++;if(exact&&checks%4096===0&&(checks>exactMaxChecks||performance.now()>exactDeadline))throw Error('EXACT_ENUMERATION_LIMIT (not a mathematical exhaustion proof)');let e=effective(raw,o),L=e.map(x=>x[1]).reduce(lcm),ns=e.map(([n,d])=>n*L/d),N=sum(ns);if(L>lim||Math.max(...ns.map(Math.abs))>99||Math.abs(N)>99||raw.length===3&&raw.every(x=>x[0]>0)&&N>=0)return;let g=gcd(N,L),a=[N/g,L/g],c=cls(raw.map(x=>x[1])),rr=!N?3:a[1]===1?2:g>1?1:0,p=pattern(raw,o,N),dks=raw.filter(x=>x[1]>1).map(x=>x[1]).sort((a,b)=>a-b).join(','),key=ekey(e);
+ function add(raw,o,id,overrideSlot=null){checks++;if(exact&&checks%4096===0&&(checks>exactMaxChecks||performance.now()>exactDeadline))throw Error('EXACT_ENUMERATION_LIMIT (not a mathematical exhaustion proof)');let e=effective(raw,o),L=e.map(x=>x[1]).reduce(lcm),ns=e.map(([n,d])=>n*L/d),N=sum(ns);if(L>lim||Math.max(...ns.map(Math.abs))>99||Math.abs(N)>99||raw.length===3&&raw.every(x=>x[0]>0)&&N>=0)return;let g=gcd(N,L),a=[N/g,L/g],c=cls(raw.map(x=>x[1])),rr=!N?3:a[1]===1?2:g>1?1:0,p=pattern(raw,o,N),dks=raw.filter(x=>x[1]>1).map(x=>x[1]).sort((a,b)=>a-b).join(','),key=ekey(e);
  if(!allowReuse&&hist.has(key))return;
  let ai=[axes.get('cls|'+c),axes.get('tk|'+tk(raw)),axes.get('r|'+rr),axes.get('a|'+kind(a))];
- if(stage===1)ai.push(axes.get('dk|'+id+':'+dks));else if(id<3)ai.push(axes.get('pat|'+p));else ai.push(axes.get('neg|'+raw.filter(x=>x[0]<0).length),axes.get('op|'+o));
+ if(stage===1){const dkey=id+':'+dks;ai.push(axes.get('dk|'+dkey)??axes.get('extraD|'+raw[0][1]));if(!overrideSlot){const cap=axes.get('blockDen|'+p[0]+'|'+dkey);if(cap!==undefined)ai.push(cap)}}else if(id<3)ai.push(axes.get('pat|'+p));else ai.push(axes.get('neg|'+raw.filter(x=>x[0]<0).length),axes.get('op|'+o));
  if(stage>=4&&!exact&&raw.filter(x=>x[1]>1).length===1)ai.push(axes.get('single|'+dks));
  if(ai.some(j=>j===undefined||constraints[j][1]===0))return;
- store(id,e,a,c,rr,key,o,p,dks,ai);
+ store(id,e,a,c,rr,key,o,p,dks,ai,overrideSlot);
  }
- function store(id,e,a,c,rr,key,o,p,dks,ai){
+ function store(id,e,a,c,rr,key,o,p,dks,ai,overrideSlot=null){
  if(exact&&proofRow!==null){if(ai.includes(proofRow)&&rowKeys.size<constraints[proofRow][0])rowKeys.add(key);return}
- const slotkey=stage===1?[id,c,p].join('|'):String(id),sig=ai.join(',')+(stage>=4&&e.filter(x=>x[1]>1).length===1?'|'+dks:'');
+ const slotkey=overrideSlot??(stage===1?[id,c,p].join('|'):String(id)),sig=ai.join(',')+(stage>=4&&e.filter(x=>x[1]>1).length===1?'|'+dks:'');
  if(!pools.has(slotkey))pools.set(slotkey,new Map());let pool=pools.get(slotkey);if(!pool.has(sig))pool.set(sig,{ai,q:new Map()});let b=pool.get(sig);if(!b.q.has(key)){let cand={id,e,a,c,r:rr,key,o,p};if(b.q.size<100)b.q.set(key,cand);else if(allowReuse){let worst;for(let k of b.q.keys())if(worst===undefined||cmp(priority(k),priority(worst))>0)worst=k;if(cmp(priority(key),priority(worst))<0){b.q.delete(worst);b.q.set(key,cand)}}}
  }
  // Full 3-term enumeration: normalized signs first, then each display operator.
@@ -235,7 +299,7 @@ function practice(stage,seed,previous,allowReuse=false,exact=false,priorProof=nu
  }
  if(exact&&proofRow!==null)return {exactProof:{status:'infeasible',certificate:{type:'full_quota_distinct_deficit',row:proofRow,axis:[...axes].find(([,j])=>j===proofRow)?.[0],available:rowKeys.size,required:constraints[proofRow][0]},enumeratedChecks:checks},candidate_count:checks};
  let slots=[];
- if(stage===1){for(let j=0;j<B1.length;j++){let[c,id,a,b]=B1[j];for(let [p,n] of [['P1',a],['P2',b],...BM[j].map(p=>[p,1])])for(let k=0;k<n;k++)slots.push([id,c,p].join('|'))}}
+ if(stage===1){for(let k=0;k<13;k++){const c=prefix[k],slot='prefix|'+k;add(c.raw,c.o,0,slot);slots.push(slot)}for(let j=0;j<B1.length;j++){let[c,id,a,b]=B1[j];for(let [p,n] of [...(j===0?[]:[['P1',a],['P2',b]]),...BM[j].map(p=>[p,1])])for(let k=0;k<n;k++)slots.push([id,c,p].join('|'))}}
  else PI[i].forEach((n,id)=>{for(let j=0;j<n;j++)slots.push(String(id))});
  let exactAssigned=null;
  if(exact&&!allowReuse){
@@ -244,16 +308,23 @@ function practice(stage,seed,previous,allowReuse=false,exact=false,priorProof=nu
   if(r.status!=='feasible')return {exactProof:proof,candidate_count:checks};
   exactAssigned=r.witness.map(w=>w.value.get(w.key));
  }
- function place(assigned,restart,t0){ let out;
+ function place(assigned,restart,t0){ let out,blocks=[],head=[];
  const difficulty=q=>{let L=q.e.map(x=>x[1]).reduce(lcm);return[L,Math.max(...q.e.map(x=>x[1])),Math.max(...q.e.map(([n,d])=>Math.abs(n*L/d))),Math.abs(sum(q.e.map(([n,d])=>n*L/d)))]};
- if(stage===1){out=[];for(let j=0;j<B1.length;j++){let[c,id]=B1[j];out.push(...assigned.filter(q=>q.id===id&&q.c===c&&q.p[0]==='P').sort((a,b)=>cmp(difficulty(a),difficulty(b))))}for(let j=0;j<B1.length;j++){let[c,id]=B1[j];out.push(...assigned.filter(q=>q.id===id&&q.c===c&&q.p[0]==='M').sort((a,b)=>cmp(difficulty(a),difficulty(b))))}}
- else if(stage===2)out=[...shuffle(assigned.filter(q=>q.id<3),rng),...assigned.filter(q=>q.id>=3).sort((a,b)=>a.id-b.id)];
- else if(stage===3||stage===4){let first=[],rest=assigned.filter(q=>q.id>=3);for(let id=0;id<3;id++){let a=shuffle(assigned.filter(q=>q.id===id),rng),n=(stage===3?[40,5,5]:[24,3,3])[id];first.push(...a.slice(0,n));rest.push(...a.slice(n))}out=[...shuffle(first,rng),...shuffle(rest,rng)]}
- else out=shuffle(assigned,rng);
+ if(stage===1){
+  head=assigned.slice(0,13);
+  const rest=assigned.slice(13);
+  for(let j=1;j<B1.length;j++){let[c,id]=B1[j];blocks.push(rest.filter(q=>q.id===id&&q.c===c&&q.p[0]==='P').sort((a,b)=>cmp(difficulty(a),difficulty(b))))}
+  for(let j=0;j<B1.length;j++){let[c,id]=B1[j];blocks.push(rest.filter(q=>q.id===id&&q.c===c&&q.p[0]==='M').sort((a,b)=>cmp(difficulty(a),difficulty(b))))}
+ } else if(stage===2)blocks=[shuffle(assigned.filter(q=>q.id<3),rng),...range(7).map(j=>shuffle(assigned.filter(q=>q.id===j+3),rng))];
+ else if(stage===3||stage===4){let first=[],rest=assigned.filter(q=>q.id>=3);for(let id=0;id<3;id++){let a=shuffle(assigned.filter(q=>q.id===id),rng),n=(stage===3?[40,5,5]:[24,3,3])[id];first.push(...a.slice(0,n));rest.push(...a.slice(n))}blocks=[shuffle(first,rng),shuffle(rest,rng)]}
+ else blocks=[shuffle(assigned,rng)];
+ const priorKey=head.length?denominatorKey(head.at(-1).e):previous.length?denominatorKey(previous.at(-1).terms):null;
+ const tail=orderPracticeBlocks(blocks,priorKey);if(!tail)return null;
+ out=head.concat(tail);if(out.length!==100)throw Error('PRACTICE_LAYOUT_COUNT');
  let questions=out.map(q=>question(q,q.o,q.p));questions.forEach((q,i)=>{q.number=(stage-1)*100+i+1;q.attrs.learning=stage===1||stage===2&&i>=80});
  return {questions,plan:{stage,layout:'approved stage blocks',...(allowReuse?{reuse_fallback:true,reused:out.filter(q=>hist.has(q.key)).length,exactProof:{status:'infeasible',certificate:priorProof.certificate}}:{})}}
  }
- if(exactAssigned)return place(exactAssigned,0,performance.now());
+ if(exactAssigned){const result=place(exactAssigned,0,performance.now());if(!result)return {ok:false,code:'SEARCH_LIMIT_UNPROVEN'};return result}
  let opts=slots.map(k=>{if(!pools.has(k))throw Error('practice candidate pool exhausted (no approved reuse rule applied): '+k);return [...pools.get(k).values()]}),best=null,score=Infinity,t0=performance.now();
  // Sampled-catalog impossibility is only a trigger for the full oracle, never proof.
  for(let row=0;row<constraints.length;row++){let hi=0,lo=0;for(let slot of opts){if(slot.some(c=>c.ai.includes(row)))hi++;if(slot.every(c=>c.ai.includes(row)))lo++}if(hi<constraints[row][0])throw Error('practice quota residual (sample catalog lower bound) row '+row);if(lo>constraints[row][1])throw Error('practice quota residual (sample catalog upper bound) row '+row);}
@@ -277,12 +348,12 @@ function practice(stage,seed,previous,allowReuse=false,exact=false,priorProof=nu
  function aug(j,seen,unusedOnly=false){let keys=allowReuse?[...chosen[j].q.keys()].sort((a,b)=>cmp(priority(a),priority(b))):chosen[j].q.keys();for(let key of keys){checks++;if(seen.has(key)||unusedOnly&&hist.has(key))continue;seen.add(key);if(!used.has(key)||!locked.has(used.get(key))&&aug(used.get(key),seen,unusedOnly)){used.set(key,j);assigned[j]=chosen[j].q.get(key);return true}}return false}
  if(allowReuse){for(let [j,k] of locked){used.set(k,j);assigned[j]=chosen[j].q.get(k)}for(let j of order)if(!assigned[j])aug(j,new Set(),true);if(!order.filter(j=>!assigned[j]).every(j=>aug(j,new Set()))){score=1;continue}}else if(!order.every(j=>aug(j,new Set()))){score=1;continue}
  // Pairwise frequency choice, preserving categorical quotas and uniqueness.
- const totals=[[20,180,180],[31,189,189],[38,192,192],[42,198,198],[49,201,201]][i],sizes=[im,nm,dm-1],
+ const totals=[[20,180,180],[31,189,189],[38,192,192],[42,198,198],[49,201,201]][i],sizes=stage===1?[im,35,11]:[im,nm,dm-1],
  weights=totals.map((n,g)=>BigInt(sizes[g])*totals.reduce((p,t,j)=>j===g?p:p*BigInt(t)**2n,1n));
  const freq=Array.from({length:3},()=>new Map()),parts=q=>q.e.flatMap(([n,d])=>d===1?[[0,Math.abs(n)]]:[[1,Math.abs(n)],[2,d]]),adj=(q,sg)=>{for(let [g,n] of parts(q))freq[g].set(n,(freq[g].get(n)||0)+sg)};
  for(let q of assigned)adj(q,1);
  for(let j of shuffle(range(100),rng)){let old=assigned[j];used.delete(old.key);adj(old,-1);let current=old,score=Infinity,rank=allowReuse?priority(old.key):[0,0];for(let q of chosen[j].q.values()){checks++;if(used.has(q.key))continue;let f=0n,h=new Map();for(let [g,n] of parts(q)){let k=g+'|'+n;h.set(k,(h.get(k)||0)+1)}for(let[k,c]of h){let[g,n]=k.split('|').map(Number);f+=BigInt(2*(freq[g].get(n)||0)*c+c*c)*weights[g]}let pr=allowReuse?priority(q.key):[0,0];if(cmp(pr,rank)<0||cmp(pr,rank)===0&&f<score){rank=pr;score=f;current=q}}assigned[j]=current;used.set(current.key,j);adj(current,1)}
- return place(assigned,restart,t0);
+ const placed=place(assigned,restart,t0);if(placed)return placed;score=1;
  }
  }
  throw Error('practice quota residual '+score+' stage '+stage)
@@ -292,6 +363,7 @@ function validHistoryQuestion(x){return x&&Array.isArray(x.terms)&&[2,3].include
 function practiceWithProof(phase,seed,previous){
  try{return practice(phase,seed,previous)}catch(e){
   if(!/^practice (candidate pool exhausted|quota residual)/.test(e.message))throw e;
+  if(phase===1)return {ok:false,code:'SEARCH_LIMIT_UNPROVEN'};
   const m=e.message.match(/sample catalog lower bound\) row (\d+)$/);
   let r=practice(phase,seed,previous,false,true,null,m?Number(m[1]):null);
   if(r.exactProof?.status==='need_full_allocation')r=practice(phase,seed,previous,false,true);
@@ -308,7 +380,7 @@ function generate(r){
  if(!r.previous.every(validHistoryQuestion))return {ok:false,code:'INVALID_REQUEST'};
  let result;
  try{result=r.mode==='practice'?practiceWithProof(r.phase,r.seed,r.previous):exam(r.phase,r.seed,r.previous)}
- catch(error){return {ok:false,code:/^(EXACT_|practice (candidate pool exhausted|quota residual))/.test(error?.message||'')?'SEARCH_LIMIT_UNPROVEN':'GENERATOR_FAILURE'}}
+ catch(error){return {ok:false,code:/^(EXACT_|PREFIX_SEARCH_|practice (candidate pool exhausted|quota residual))/.test(error?.message||'')?'SEARCH_LIMIT_UNPROVEN':'GENERATOR_FAILURE'}}
  if(result.ok===false)return result;
  return {material:r.material,mode:r.mode,phase:r.phase,seed:r.seed,generationVersion:metadata.generationVersion,problemSetId:metadata.problemSetId,...result};
 }
@@ -352,7 +424,8 @@ function read(q,mode,phase,i,chk,historical=false){
  const a=[Number(an),Number(ad)];
  if(historical)return {z,o,sh,e,a};
  const large=phase==='late'&&z.length===2,early=phase==='early',c=denClass(z.map(x=>x[1])),[im,nm,dm,lim]=mode==='practice'?LIM[phase-1]:early?[5,9,9,24]:large?[9,15,12,60]:[5,9,9,c==='H'?60:36];
- if(!z.every(([n,d])=>d===1?Math.abs(n)<=im:Math.abs(n)<=nm&&d<=dm)){bad(false,'operand range');return null;}
+ const first13=mode==='practice'&&phase===1&&i<13;
+ if(!z.every(([n,d])=>first13?d>=2&&d<=12&&n>0&&n<3*d:d===1?Math.abs(n)<=im:Math.abs(n)<=nm&&d<=dm)){bad(false,'operand range');return null;}
  let L=z.map(x=>x[1]).reduce(lcm),ns=e.map(([n,d])=>n*L/d),N=sum(ns),r=!a[0]?3:a[1]===1?2:gcd(N,L)>1?1:0,tk=z.filter(x=>x[1]>1).map(([n,d])=>Math.abs(n)<d?'T':'K').join(''),kind=!a[0]?'zero':a[1]===1?'integer':Math.abs(a[0])<a[1]?'T':'K';
  let f=z[0][0]>0,h=z[1][0]>0,p=z.length===3?o:o==='+'?(f?(h?'P1':'M1'):(h?'M2':'M3')):(f?(h?(a[0]>=0?'P2':'M4'):'M5'):(h?'M6':'M7'));
  let nneg=z.filter(t=>t[0]<0).length,attr={denominator_class:c,r,tk,pattern:p,negative_count:nneg,answer_type:kind,learning:mode==='practice'&&(phase===1||phase===2&&i>=80)};
@@ -377,10 +450,19 @@ function audit(mode,phase,questions,plan,previous=[]){const errors=[],observatio
  if(ms.some(x=>!x)||errors.length)return {errors,observations,metrics};
  const ct=(prop,vs,arr=ms)=>count(arr.map(m=>m[prop]),vs),chkq=(prop,vs,wanted,arr=ms)=>chk(eq(ct(prop,vs,arr),wanted),'quota '+prop+' '+JSON.stringify(ct(prop,vs,arr)));
  if(mode==='practice'){
- let i=phase-1;chk(ms.length===100,'count');chkq('sh',SH,PI[i]);chkq('c',DS,PC[i]);chkq('tk',TKS,PT[i]);chkq('r',rng(4),PR[i]);chkq('kind',AK,PA[i]);chk(new Set(ms.map(x=>key(x.e))).size===100,'duplicate');
- if(phase===1){let pos=0;for(let [c,sh,a,b] of B1){let z=ms.slice(pos,pos+a+b);chk(z.every(x=>x.c===c&&x.sh===sh)&&eq(count(z.map(x=>x.p),['P1','P2']),[a,b]),'S1 elementary block');chk(z.every((x,i)=>i===0||cmp(difficulty(z[i-1]),difficulty(x))<=0),'S1 elementary difficulty');pos+=a+b}for(let j=0;j<6;j++){let[c,sh]=B1[j],ps=BM[j],z=ms.slice(pos,pos+ps.length);chk(z.every(x=>x.c===c&&x.sh===sh)&&eq(sort(z.map(x=>x.p)),sort(ps)),'S1 middle block');chk(z.every((x,i)=>i===0||cmp(difficulty(z[i-1]),difficulty(x))<=0),'S1 middle difficulty');pos+=ps.length}let want=[];for(let a=2;a<=9;a++)for(let b=a;b<=9;b++)if(lcm(a,b)<=24)want.push(a+','+b);chk(eq(sort([...new Set(ms.filter(m=>m.sh==='FF').map(m=>m.dk))]),sort(want)),'S1 FF denominator coverage');for(let sh of ['IF','FI'])chk(eq(sort([...new Set(ms.filter(m=>m.sh===sh).map(m=>m.dk))]),rng(8).map(d=>String(d+2))),'S1 single denominators')}
+ let i=phase-1;chk(ms.length===100,'count');
+ const denominators=m=>m.z.map(t=>t[1]).sort((a,b)=>a-b).join(':');
+ for(let j=0;j<ms.length;j++){const prev=j?ms[j-1]:previous.at(-1);if(prev)chk(denominators(prev)!==denominators(ms[j]),'adjacent denominator combination Q'+((phase-1)*100+j+1))}
+ if(phase===1){const first=ms.slice(0,13);
+  chk(first.every(m=>m.sh==='FF'&&m.c==='A'&&m.z.every(t=>t[0]>0&&t[0]<3*t[1]&&t[1]>=2&&t[1]<=12)&&m.a[0]>=0),'001-013 positive same-denominator');
+  chk(first.map(m=>m.o).join('')==='++-+--+-+-+-+','001-013 fixed operations');
+  chkq('tk',['TT','TK','KT','KK'],[9,1,2,1],first);chk(first[0].tk==='TT','001 TT');
+  for(const [lo,hi,r,a] of [[0,3,[3,0,0,0],[2,1,0,0]],[3,6,[0,3,0,0],[2,1,0,0]],[6,8,[0,0,2,0],[0,0,2,0]],[8,13,[2,1,1,1],[2,1,1,1]]]){chkq('r',rng(4),r,first.slice(lo,hi));chkq('kind',AK,a,first.slice(lo,hi))}
+  const eqTerms=m=>eq(m.z[0],m.z[1]);chk(first.filter(eqTerms).length===1&&first.slice(8).some(m=>eqTerms(m)&&m.o==='-'&&m.r===3),'001-013 equal fraction subtraction only');
+ }chkq('sh',SH,PI[i]);chkq('c',DS,PC[i]);chkq('tk',TKS,PT[i]);chkq('r',rng(4),PR[i]);chkq('kind',AK,PA[i]);chk(new Set(ms.map(x=>key(x.e))).size===100,'duplicate');
+ if(phase===1){let pos=0;for(let [c,sh,a,b] of B1){let z=ms.slice(pos,pos+a+b);chk(z.every(x=>x.c===c&&x.sh===sh)&&eq(count(z.map(x=>x.p),['P1','P2']),[a,b]),'S1 elementary block');pos+=a+b}for(let j=0;j<6;j++){let[c,sh]=B1[j],ps=BM[j],z=ms.slice(pos,pos+ps.length);chk(z.every(x=>x.c===c&&x.sh===sh)&&eq(sort(z.map(x=>x.p)),sort(ps)),'S1 middle block');pos+=ps.length}let want=[];for(let a=2;a<=9;a++)for(let b=a;b<=9;b++)if(lcm(a,b)<=24)want.push(a+','+b);chk(want.every(k=>ms.some(m=>m.sh==='FF'&&m.dk===k)),'S1 FF denominator coverage');for(let sh of ['IF','FI'])chk(eq(sort([...new Set(ms.filter(m=>m.sh===sh).map(m=>m.dk))]),rng(8).map(d=>String(d+2))),'S1 single denominators')}
  else{let e=[0,20,15,10,5][i],n=[0,20,30,40,50][i],two=ms.filter(m=>m.z.length===2),three=ms.filter(m=>m.z.length===3);chkq('p',['P1','P2',...M],[e,e,6,6,5,6,6,5,6],two);chkq('nneg',rng(4),[n/10,n*.4,n*.4,n/10],three);chkq('o',O,[[5,5,5,5],[7,8,8,7],[10,10,10,10],[12,13,13,12]][i-1],three);if(phase===2)chk(ms.slice(0,80).every(x=>x.z.length===2)&&eq(ms.slice(80).map(x=>x.sh),SH.slice(3).flatMap((s,j)=>Array([8,3,3,3,1,1,1][j]).fill(s))),'S2 order');if(phase===3||phase===4)chkq('sh',SH.slice(0,3),phase===3?[40,5,5]:[24,3,3],ms.slice(0,phase===3?50:30))}
- let gs=[[],[],[]];for(let m of ms)for(let[n,d]of m.z){gs[d===1?0:1].push(Math.abs(n));if(d>1)gs[2].push(d)}let sizes=LIM[i].slice(0,3);sizes[2]--;metrics.frequency_score=sum(gs.map((g,j)=>sizes[j]*sum(Object.values(freq(g)).map(n=>n*n))/TOTAL[i][j]**2));if(phase>=4)metrics.single_denominator_deviation=sum(rng(11).map(j=>{let n=ms.filter(m=>m.dk===String(j+2)).length;return Math.max(1-n,n-2,0)}));
+ let gs=[[],[],[]];for(let m of ms)for(let[n,d]of m.z){gs[d===1?0:1].push(Math.abs(n));if(d>1)gs[2].push(d)}let sizes=phase===1?[5,35,12]:LIM[i].slice(0,3);sizes[2]--;metrics.frequency_score=sum(gs.map((g,j)=>sizes[j]*sum(Object.values(freq(g)).map(n=>n*n))/TOTAL[i][j]**2));if(phase>=4)metrics.single_denominator_deviation=sum(rng(11).map(j=>{let n=ms.filter(m=>m.dk===String(j+2)).length;return Math.max(1-n,n-2,0)}));
  }else{
  let early=phase==='early',bs=early?2:3,rs=ct('r',rng(4)),ss=count(ms.map(m=>Math.sign(m.a[0])),[1,-1,0]),type=early?'early':rs[2]?'late1':rs[3]?'late2':'late3',tt=type==='early'||type==='late3'?3:2,mt={early:[0,1,2,2,1,0],late1:[0,1,1,2,1,1],late2:[1,1,1,2,1,0],late3:[0,1,2,1,1,1]}[type],kt={early:[3,1,1],late1:[2,2,1],late2:[2,2,1],late3:[2,2,2]}[type],pt=ms.map(m=>m.p),two=ms.slice(0,3),three=ms.slice(3);
  chk(ms.length===6,'exam count');chk(eq(rs,{early:[4,1,1,0],late1:[3,2,1,0],late2:[3,2,0,1],late3:[4,2,0,0]}[type]),'exam R quotas');
@@ -421,7 +503,7 @@ function validate(request,candidate){
   }
   if(p&&prior.length===request.previous.length&&!errors.length)for(let s=1;s<phase;s++){
    // Previous deterministic raw stages must satisfy their own mandatory math, shape and layout.
-   const rr=v104.audit('practice',s,request.previous.slice((s-1)*100,s*100),{stage:s,layout:'approved stage blocks'});
+   const rr=v104.audit('practice',s,request.previous.slice((s-1)*100,s*100),{stage:s,layout:'approved stage blocks'},prior.slice(0,(s-1)*100));
    errors.push(...rr.errors.map(e=>'previous S'+s+' '+e));
   }
   if(errors.length)return {ok:false,errors:errors.map(detail=>({code:'INDEPENDENT_VALIDATION',detail})),observations,metrics};

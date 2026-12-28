@@ -47,7 +47,7 @@ const fracTargets={early:[3,[0,1,2,2,1,0],[3,1,1]],late1:[2,[0,1,1,2,1,1],[2,2,1
 function metrics(rs,mode,phase,previous){
  const gs=mode==='practice'?[[],[],[]]:[[],[],[],[]];
  for(const r of rs)for(const[n,d]of r.z){if(mode==='practice'){gs[d===1?0:1].push(Math.abs(n));if(d>1)gs[2].push(d)}else{gs[+(Math.abs(n)>=10)].push(Math.abs(n));if(d>1)gs[2+ +(d>=10)].push(d)}}
- const fs=gs.map(freq),scores=fs.map((f,i)=>{const N=gs[i].length;if(mode==='practice')return N===0?0:(LIM[phase-1][i]-(i===2?1:0))*sum(Object.values(f).map(v=>v*v))/Ntot[phase-1][i]**2;return N<2?0:sum(Object.values(f).map(v=>v*(v-1)))/(N*(N-1))});
+ const fs=gs.map(freq),scores=fs.map((f,i)=>{const N=gs[i].length;if(mode==='practice')return N===0?0:((phase===1?[5,35,12]:LIM[phase-1])[i]-(i===2?1:0))*sum(Object.values(f).map(v=>v*v))/Ntot[phase-1][i]**2;return N<2?0:sum(Object.values(f).map(v=>v*(v-1)))/(N*(N-1))});
  const pk=new Set(previous.map(q=>mode==='practice'?row(q).key:row(q).exkey)),overlap=count(rs,r=>pk.has(mode==='practice'?r.key:r.exkey));
  const out={frequency:sum(scores),frequencyGroups:scores,frequencies:fs,overlap,ids:freq(rs.map(r=>r.id))};
  if(mode==='practice'&&phase>=4)out.singleDenDeviation=sum(seq(11).map(j=>{const n=count(rs,r=>r.dk===String(j+2));return Math.max(0,1-n,n-2)}));
@@ -60,16 +60,42 @@ function metrics(rs,mode,phase,previous){
 function analyze(questions,mode,phase,previous=[]){
  A.equal(questions.length,mode==='practice'?100:6);
  const rs=questions.map((q,i)=>{A.equal(q.number,(mode==='practice'?100*(phase-1):0)+i+1);const r=row(q),[im,nm,dm,L]=mode==='practice'?LIM[phase-1]:phase==='early'?[5,9,9,24]:r.z.length===2?[9,15,12,60]:[5,9,9,r.c==='H'?60:36];
-  A.ok(r.z.every(([n,d])=>d===1?Math.abs(n)<=im:Math.abs(n)<=nm&&d<=dm));A.ok(r.L<=L&&Math.max(...r.ns.map(Math.abs),Math.abs(r.N))<=99);
+  A.ok(r.z.every(([n,d])=>mode==='practice'&&phase===1&&i<13?d>=2&&d<=12&&n>0&&n<3*d:d===1?Math.abs(n)<=im:Math.abs(n)<=nm&&d<=dm));A.ok(r.L<=L&&Math.max(...r.ns.map(Math.abs),Math.abs(r.N))<=99);
   if(mode==='practice'){if(r.z.length===3&&r.neg===0)A.ok(r.a[0]<0);}
   else{A.equal(new Set(r.z.map(([n,d])=>Math.abs(n)+'/'+d)).size,r.z.length);A.ok(Math.max(Math.abs(r.a[0]),r.a[1])<=99);if(r.z.length===3){A.ok(sum(r.ns.filter(n=>n>0))<=99&&sum(r.ns.filter(n=>n<0))>=-99);if(r.c==='H'){A.ok(['2,3,5','2,3,7','3,4,5'].includes(r.dk));A.equal(r.r,0);}}A.ok(r.dig<=(phase==='late'&&r.z.length===2?2:0));A.ok(r.imp<=(phase==='early'?1:2));}
   return r;});
  if(mode==='practice'){
+  const denKey=q=>q.terms.map(t=>t[1]).sort((a,b)=>a-b).join(':');
+  const joined=previous.length?[previous.at(-1),...questions]:questions;
+  for(let j=1;j<joined.length;j++)A.notEqual(denKey(joined[j-1]),denKey(joined[j]),'adjacent denominator combination');
+  if(phase===1){const first=rs.slice(0,13);
+    A.ok(first.every(r=>r.sh==='FF'&&r.c==='A'&&r.z.every(t=>t[0]>0)&&r.a[0]>=0));
+    A.equal(first.map(r=>r.o).join(''),'++-+--+-+-+-+');A.equal(first[0].tk,'TT');
+    qcounts(first,'tk',['TT','TK','KT','KK'],[9,1,2,1]);
+    for(const [lo,hi,R,C] of [[0,3,[3,0,0,0],[2,1,0,0]],[3,6,[0,3,0,0],[2,1,0,0]],[6,8,[0,0,2,0],[0,0,2,0]],[8,13,[2,1,1,1],[2,1,1,1]]]){qcounts(first.slice(lo,hi),'r',[0,1,2,3],R);qcounts(first.slice(lo,hi),'kind',['T','K','integer','zero'],C)}
+    A.equal(first.filter(r=>eq(r.z[0],r.z[1])).length,1);A.ok(first.slice(8).some(r=>r.o==='-'&&eq(r.z[0],r.z[1])&&r.r===3));
+    // A plan-order improvement may not violate a fixed block or introduce
+    // consecutive equal denominators. Test independent finite ordering over
+    // each selected block, preserving its actual following boundary.
+    const key=r=>r.z.map(t=>t[1]).sort((a,b)=>a-b).join(':');
+    let pos=13;
+    for(const n of [13,13,13,7,7,7,7,7,7,3,3]){
+      let block=rs.slice(pos,pos+n),previous=key(rs[pos-1]),next=pos+n<100?key(rs[pos+n]):null;
+      const memo=new Map(),feasible=(keys,prev)=>{if(!keys.length)return next===null||prev!==next;const signature=[prev,...keys.slice().sort()].join('|');if(memo.has(signature))return memo.get(signature);for(const k of new Set(keys)){if(k===prev)continue;let rest=keys.slice();rest.splice(rest.indexOf(k),1);if(feasible(rest,k)){memo.set(signature,true);return true}}memo.set(signature,false);return false};
+      for(let j=0;j<block.length;j++){const chosen=block[j],later=block.slice(j+1);
+        for(const better of later.filter(r=>key(r)!==previous&&cmp(r.difficulty,chosen.difficulty)<0)){
+          const rest=[chosen,...later.filter(r=>r!==better)].map(key);
+          A.equal(feasible(rest,key(better)),false,'S1 easy-first subject to adjacency');
+        }
+        previous=key(chosen);
+      }pos+=n;
+    }A.equal(pos,100);
+  }
   const i=phase-1;qcounts(rs,'sh',shapes,PI[i]);qcounts(rs,'c',DC,PC[i]);qcounts(rs,'tk',TKS,PT[i]);qcounts(rs,'r',seq(4),PR[i]);qcounts(rs,'kind',['T','K','integer','zero'],PA[i]);A.equal(new Set(rs.map(r=>r.key)).size,100);
   if(phase===1){let pos=0;
-   for(const[c,sh,a,b]of B1){const x=rs.slice(pos,pos+a+b);A.ok(x.every(r=>r.c===c&&r.sh===sh));qcounts(x,'p',['P1','P2'],[a,b]);for(let j=1;j<x.length;j++)A.ok(cmp(x[j-1].difficulty,x[j].difficulty)<=0,'S1 difficulty');pos+=a+b;}
-   for(let j=0;j<6;j++){const[c,sh]=B1[j],x=rs.slice(pos,pos+BM[j].length);A.ok(x.every(r=>r.c===c&&r.sh===sh));A.deepEqual(sort(x.map(r=>r.p)),sort(BM[j]));for(let k=1;k<x.length;k++)A.ok(cmp(x[k-1].difficulty,x[k].difficulty)<=0,'S1 difficulty');pos+=x.length;}
-   const want=[];for(let a=2;a<=9;a++)for(let b=a;b<=9;b++)if(lcm(BigInt(a),BigInt(b))<=24n)want.push(a+','+b);A.equal(want.length,26);A.deepEqual(sort([...new Set(rs.filter(r=>r.sh==='FF').map(r=>r.dk))]),sort(want));for(const sh of ['IF','FI'])A.deepEqual(sort([...new Set(rs.filter(r=>r.sh===sh).map(r=>r.dk))]),seq(8).map(i=>String(i+2)));
+   for(const[c,sh,a,b]of B1){const x=rs.slice(pos,pos+a+b);A.ok(x.every(r=>r.c===c&&r.sh===sh));qcounts(x,'p',['P1','P2'],[a,b]);pos+=a+b;}
+   for(let j=0;j<6;j++){const[c,sh]=B1[j],x=rs.slice(pos,pos+BM[j].length);A.ok(x.every(r=>r.c===c&&r.sh===sh));A.deepEqual(sort(x.map(r=>r.p)),sort(BM[j]));pos+=x.length;}
+   const want=[];for(let a=2;a<=9;a++)for(let b=a;b<=9;b++)if(lcm(BigInt(a),BigInt(b))<=24n)want.push(a+','+b);A.equal(want.length,26);A.ok(want.every(k=>rs.some(r=>r.sh==='FF'&&r.dk===k)));for(const sh of ['IF','FI'])A.deepEqual(sort([...new Set(rs.filter(r=>r.sh===sh).map(r=>r.dk))]),seq(8).map(i=>String(i+2)));
   }else{const e=[0,20,15,10,5][i],n=i*10+10,two=rs.filter(r=>r.z.length===2),three=rs.filter(r=>r.z.length===3);qcounts(two,'p',['P1','P2',...middle],[e,e,6,6,5,6,6,5,6]);qcounts(three,'neg',seq(4),[n/10,n*.4,n*.4,n/10]);qcounts(three,'o',ops3,[[5,5,5,5],[7,8,8,7],[10,10,10,10],[12,13,13,12]][i-1]);
    if(phase===2){A.ok(rs.slice(0,80).every(r=>r.z.length===2));A.deepEqual(rs.slice(80).map(r=>r.sh),shapes.slice(3).flatMap((s,j)=>Array(PI[i][j+3]).fill(s)));}
    if(phase===3||phase===4)qcounts(rs.slice(0,phase===3?50:30),'sh',shapes,phase===3?[40,5,5,0,0,0,0,0,0,0]:[24,3,3,0,0,0,0,0,0,0]);}
@@ -198,7 +224,7 @@ if(!process.argv.includes('--pilot'))main().catch(e=>{console.error(e);process.e
 async function runPractice(M,off,source){
  await t('M04 metadata and 12 connection methods',()=>{
  const m=M.metadata,want={materialId:'112104',learningStageEnd:2,learningClearRate:.8,prerequisiteMaterials:['112103'],supportsExam:true,examConfig:{phases:['early','late'],questionCount:6,rowTimeSeconds:45,totalTimeSeconds:300,lpLimit:5,tpLimit:3,rowTimeoutMode:'cumulative',transitions:[{phase:'late',completedStage:2,cumulativeStars:200}]}};
- A.ok(E.metadataMatchesExpected(m,want));A.equal(m.generationVersion,2);A.equal(m.problemSetId,'112104-main');A.equal(m.supportsStageNavigation,true);A.deepEqual(new Set(m.allowedInputKeys),new Set([...'0123456789+-()','frac','left','right']));for(const f of ['generate','validate','getQuestionLabel','getQuestionIdentity','judgeInput','getInitialStage','getIncorrectStage','getForcedStage','getNormalHint','getForcedHint','getOperationHint','getForcedModel'])A.equal(typeof M[f],'function');
+ A.ok(E.metadataMatchesExpected(m,want));A.equal(m.generationVersion,3);A.equal(m.problemSetId,'112104-main');A.equal(m.supportsStageNavigation,true);A.deepEqual(new Set(m.allowedInputKeys),new Set([...'0123456789+-()','frac','left','right']));for(const f of ['generate','validate','getQuestionLabel','getQuestionIdentity','judgeInput','getInitialStage','getIncorrectStage','getForcedStage','getNormalHint','getForcedHint','getOperationHint','getForcedModel'])A.equal(typeof M[f],'function');
  });
  await t('R02 34 IDs raw terms+ops and mathematical identity equivalence',()=>{
   A.equal(ids.size,34);const vals=[[1,2],[-2,3],[1,5]];for(const [shOp,id] of ids){const sh=shOp.match(/^[IF]+/)[0],ops=[...shOp.slice(sh.length)],q=mk([...sh].map((v,i)=>v==='I'?[i+1,1]:vals[i]),ops);A.equal(q.id,id);A.ok(E.exact(q));A.throws(()=>E.getQuestionIdentity(M,q));}
@@ -208,7 +234,7 @@ async function runPractice(M,off,source){
  A.ok(source.includes(marker));const alt=loadCopy(source.replace(marker,''),'ALT_SEED'),altOff=loadCopy(source.replace(marker,'').replace('f+=BigInt(2*(freq[g].get(n)||0)*c+c*c)*weights[g]','f+=0n').replace('freqCmp(f,fs)<0','false'),'ALT_SEED_OFF');
  await t('formal arbitrary practice seed rejected',async()=>{const bad=await M.generate({material:'112104',mode:'practice',phase:1,seed:seed('practice-2',1),count:100,previous:[]});A.deepEqual(bad,{ok:false,code:'INVALID_SETTINGS'});});
  for(const series of [1,2]){let previous=[];
-  for(let s=1;s<=5;s++){let status={series,stage:s,seed:series===1?'mathlab:112104:2:'+s+':practice':seed('practice-2',s)};result.practice.push(status);
+  for(let s=1;s<=5;s++){let status={series,stage:s,seed:series===1?'mathlab:112104:3:'+s+':practice':seed('practice-2',s)};result.practice.push(status);
    const active=series===1?M:alt,contra=series===1?off:altOff,req={material:'112104',mode:'practice',phase:s,seed:status.seed,count:100,previous:clone(previous)};
    await t('series '+series+' S'+s+' mathematical fixed quotas, independent attributes, replay & actual judge',async()=>{
     const {got,times}=await timed(active,req);status.times=times;status.ok=got.ok;status.code=got.code??null;A.ok(got.ok,got.code);
@@ -261,7 +287,7 @@ async function runBounds(M,source){
  await t('real generator safe stop injected empty sample and full enumeration cap',async()=>{
   const before='exactMaxChecks=18000000',target='try{return practice(phase,seed,previous)}catch(e){';A.ok(source.includes(before)&&source.includes(target));
   const injected=loadCopy(source.replace(before,'exactMaxChecks=0').replace(target,"try{throw Error('practice candidate pool exhausted')}catch(e){"),'UNPROVEN');
-  const req={material:'112104',mode:'practice',phase:1,seed:'mathlab:112104:2:1:practice',count:100,previous:[]};A.deepEqual(await injected.generate(req),{ok:false,code:'SEARCH_LIMIT_UNPROVEN'});
+  const req={material:'112104',mode:'practice',phase:1,seed:'mathlab:112104:3:1:practice',count:100,previous:[]};A.deepEqual(await injected.generate(req),{ok:false,code:'SEARCH_LIMIT_UNPROVEN'});
  });
  await t('formal validator negative test mutation against valid practice/exam',async()=>{
  const pr=result.practice.find(x=>x.series===1&&x.stage===1&&x.ok);A.ok(pr);
