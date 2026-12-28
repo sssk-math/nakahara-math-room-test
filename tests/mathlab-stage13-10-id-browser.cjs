@@ -49,7 +49,11 @@ async function page(c,seed={},fault=false){const p=await c.newPage();p.setDefaul
 for(const id of ids){
  def('ID-REG-'+id,'initial registration exact digits and optional nickname, no special teacher designation',async c=>{
    const p=await page(c,profile(null,''));await p.goto(index());await vis(p,'#registration');await p.locator('#studentNo').fill(id);await p.locator('#nickname').fill('');await click(p,'#regForm button[type=submit]');await hidden(p,'#registration');assert.equal(await readId(p),id);assert.equal((await snap(p)).mathlab_nickname,'');assert.deepEqual(await p.evaluate(()=>[1,2,3].map(n=>canEnterGrade(n))),[true,true,true]);
-   for(const grade of [2,3]){const b=p.locator('[data-grade="'+grade+'"]');assert.equal(await b.isDisabled(),true);assert.match(await b.innerText(),/準備中/)}
+   // closeReg starts asynchronous refreshRooms; await the first usable grade
+   // screen, then keep the original visible pending-label and disabled checks.
+   await vis(p,'#gradeView');
+   await p.waitForFunction(()=>{const main=document.querySelector('main');return main&&!main.inert&&getComputedStyle(main).visibility==='visible';});
+   for(const grade of [2,3]){const b=p.locator('[data-grade="'+grade+'"]');await b.waitFor({state:'visible'});assert.equal(await b.isDisabled(),true);assert.equal(await b.getAttribute('data-state'),'pending');assert.match(await b.innerText(),/準備中/)}
    await settings(p);assert.equal(await p.locator('#settingsStudentNoDisplay').innerText(),id);assert.equal(await p.locator('#settingsNickname').isDisabled(),false);await click(p,'#settingsCancel');
    await list(p);assert.match(await room(p,'112102').innerText(),/施錠中/);assert.equal(await room(p,'112205').getAttribute('aria-disabled'),'true');
    await p.goto(direct('112101'));await vis(p,'#appTitle');assert.equal(await p.locator('#studentDisplay .line1').innerText(),id);assert.doesNotMatch(await p.locator('#studentDisplay .line2').innerText(),/MathLAB MASTER/);
