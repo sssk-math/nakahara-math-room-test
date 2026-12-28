@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 'use strict';
+const legacy204=require('./fixtures/legacy-112204.cjs');
 const fs=require('fs'),path=require('path'),http=require('http'),{chromium}=require('playwright'),assert=require('assert');
 const root=path.resolve(__dirname,'../mathlab'),schema=require(path.join(root,'mathlab_storage_schema.js'));
 const fixture=fs.readFileSync(path.join(__dirname,'fixtures/mathlab-generation-material.js'),'utf8');
@@ -11,6 +12,7 @@ const server=http.createServer((req,res)=>{
  const url=new URL(req.url,'http://localhost'),m=url.pathname.match(/^\/fx\/([A-Za-z]+)\/([^/]+)$/);
  if(!m||!testModes.includes(m[1]))return res.writeHead(404).end();
  const scenario=m[1],file=m[2];
+ if(file==='112204_mathlab.js'&&scenario==='legacy'){res.setHeader('content-type','text/javascript');return res.end(legacy204.bytes);}
  if(file==='112101_mathlab.js'&&scenario!=='legacy'){
   const fixtureScenario=['cancel','conflict'].includes(scenario)?'slowgen':scenario==='newPractice'?'fast':scenario;
   res.setHeader('content-type','text/javascript');
@@ -32,7 +34,7 @@ async function main(){
  const base='http://127.0.0.1:'+server.address().port,exe=process.env.CHROMIUM_PATH;
  for(const scenario of testModes){
   // 112101 is formally connected; the legacy safety-stop remains on the
-  // still-unconnected 112204, with teacher access bypass only.
+  // byte-preserved previous 112204, with teacher access bypass only.
   const target=scenario==='legacy'?'112204':'112101',key='mathlab_test_'+target,member=scenario==='legacy'?'9999':'1111';
   const browser=await chromium.launch({...(exe?{executablePath:exe}:{}),args:['--no-sandbox','--disable-dev-shm-usage',...(exe?['--single-process','--disable-gpu','--disable-software-rasterizer','--no-zygote','--disable-gpu-compositing']:[])]});
   try{

@@ -1,4 +1,5 @@
 'use strict';
+const legacy204=require('../../tests/fixtures/legacy-112204.cjs');
 // Synthetic adapter only: common contracts, never a proof of a real curriculum generator.
 const test=require('node:test'),A=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
 const E=require('../mathlab_engine.js'),C=require('../mathlab_generation_control.js'),J=require('../mathlab_judgment.js'),R=require('../mathlab_exam_runtime.js'),S=require('../mathlab_storage_schema.js'),Records=require('../mathlab_records.js');
@@ -17,13 +18,13 @@ function adapter(m,kind='ok'){
  };
 }
 // Actual worker and engine sources execute in a separate VM realm; only transport/clock simulated.
-function transport(m,{kind='ok',actual=false,held=false,mutate=null}={}){
+function transport(m,{kind='ok',actual=false,held=false,mutate=null,prior204=false,badContract204=false}={}){
  let clock=0,seq=0,timers=new Map(),instances=[],received=0;
  const old={Worker:global.Worker,performance:global.performance,setTimeout:global.setTimeout,clearTimeout:global.clearTimeout};
  global.performance={now:()=>clock};global.setTimeout=(fn,ms)=>{const n=++seq;timers.set(n,{fn,at:clock+ms});return n};global.clearTimeout=id=>timers.delete(id);
  global.Worker=class{
   constructor(){instances.push(this);this.terminated=0;}
-  postMessage(msg){const w=this;const ctx=vm.createContext({postMessage(value){received++;const plain=JSON.parse(JSON.stringify(value));if(mutate)mutate(plain);w.reply=()=>w.onmessage?.({data:plain});if(!held)w.reply()},close(){},importScripts(file){if(file==='mathlab_engine.js'||actual)vm.runInContext(source(file),ctx);else vm.runInContext('globalThis.MathLabMaterial=('+adapter.toString()+')('+JSON.stringify(m)+','+JSON.stringify(kind)+')',ctx)}});
+  postMessage(msg){const w=this;const ctx=vm.createContext({performance:old.performance,postMessage(value){received++;const plain=JSON.parse(JSON.stringify(value));if(mutate)mutate(plain);w.reply=()=>w.onmessage?.({data:plain});if(!held)w.reply()},close(){},importScripts(file){if(file==='mathlab_engine.js'||actual){vm.runInContext(prior204&&file==='112204_mathlab.js'?legacy204.source:source(file),ctx);if(badContract204&&file==='112204_mathlab.js')vm.runInContext('globalThis.MathLabMaterial={...MathLabMaterial,validate:undefined}',ctx);}else vm.runInContext('globalThis.MathLabMaterial=('+adapter.toString()+')('+JSON.stringify(m)+','+JSON.stringify(kind)+')',ctx)}});
    vm.runInContext(source('mathlab_generation_worker.js'),ctx);ctx.inbox=JSON.stringify({data:msg});this.job=ctx.onmessage(vm.runInContext('JSON.parse(inbox)',ctx))}
   terminate(){this.terminated++}
  };
@@ -152,8 +153,51 @@ function check112203Early(questions,A){
  A.equal(cnt(rows,r=>r.ansD===1&&r.reduced),4);A.equal(cnt(rows,r=>r.ansD!==1&&r.reduced),1);A.equal(cnt(rows,r=>r.ansD!==1&&!r.reduced),1);A.ok(cnt(rows,r=>r.ansN===1&&r.ansD===1)<=1);
 }
 
-for(const id of Object.keys(layout))test(id+(['112101','112102','112103','112104','112201','112202','112203'].includes(id)?' connected formal material actual Worker success and independent check':' unconnected former material Worker safe failure'),async()=>{
- if(!['112101','112102','112103','112104','112201','112202','112203'].includes(id)){const m=metadata(id),g=await generation(m,'early',{actual:true});A.equal(g.ok,false);A.ok(['WORKER_FAILED','INVALID_SETTINGS'].includes(g.code));return;}
+function check112204Early(questions,A){
+ // Independent integer arithmetic and exact source-side classification: formal §2/4/5.
+ const ids=new Map([['*,1,0',0],['*,2,0',1],['/,0,1',2],['/,1,0',3],['/,1,1',4],
+ ['**,1,0',5],['**,2,0',6],['**,3,0',7],['*/,0,1',8],['*/,1,0',9],['*/,1,1',10],['*/,2,0',11],['*/,2,1',12],
+ ['/*,0,1',13],['/*,1,0',14],['/*,1,1',15],['/*,2,0',16],['/*,2,1',17],
+ ['//,0,1',18],['//,0,2',19],['//,1,0',20],['//,1,1',21],['//,1,2',22]]);
+ const gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a),mul=xs=>xs.reduce((a,b)=>a*b,1),cnt=(xs,f)=>xs.filter(f).length,asc=(a,b)=>a-b;
+ A.equal(questions.length,6);const rows=[],keys=new Set();
+ for(const [i,q] of questions.entries()){
+  const size=i<3?2:3,ts=q.terms,o=q.ops;A.equal(q.number,i+1);A.equal(ts.length,size);A.equal(o.length,size-1);A.ok(o.every(v=>v==='*'||v==='/'));
+  A.ok(ts.every(t=>Array.isArray(t)&&t.length===2&&t.every(Number.isSafeInteger)&&t[0]!==0&&t[1]>0&&Math.abs(t[0])<=20&&t[1]<=20&&gcd(Math.abs(t[0]),t[1])===1));
+  A.ok(ts.every(([n,d],j)=>d!==1||Math.abs(n)!==1||j===0&&o[0]==='/'));
+  const M=[ts[0]],D=[];for(let j=0;j<o.length;j++)(o[j]==='/'?D:M).push(ts[j+1]);
+  const mf=cnt(M,v=>v[1]>1),df=cnt(D,v=>v[1]>1),keyName=o.join('')+','+mf+','+df;
+  A.ok(mf+df>=1);A.ok(ids.has(keyName));A.equal(q.id,String(ids.get(keyName)));
+  const N=mul(M.map(t=>Math.abs(t[0])))*mul(D.map(t=>t[1])),B=mul(M.map(t=>t[1]))*mul(D.map(t=>Math.abs(t[0]))),g=gcd(N,B),n=N/g,d=B/g;
+  const negative=cnt(ts,t=>t[0]<0),sign=negative%2?-1:1;
+  A.ok(negative>=1&&n<=99&&d<=99);A.deepEqual(q.answer,[sign*n,d]);
+  const sort=xs=>xs.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]),k=JSON.stringify([sort(M),sort(D)]);
+  A.ok(!keys.has(k));keys.add(k);
+  rows.push({size,ops:o.join(''),negative,sign,f:mf+df,t:cnt(ts,([a,b])=>b>1&&Math.abs(a)<b),k:cnt(ts,([a,b])=>b>1&&Math.abs(a)>b),reduction:g>1,answer:d===1?'I':n<d?'T':'K'});
+ }
+ const two=rows.slice(0,3),three=rows.slice(3);
+ A.equal(cnt(two,r=>r.ops==='*'),1);A.equal(cnt(two,r=>r.ops==='/'),2);A.equal(cnt(three,r=>r.ops==='*/'),1);A.equal(cnt(three,r=>r.ops==='/*'),1);A.equal(cnt(three,r=>r.ops==='**'||r.ops==='//'),1);
+ A.deepEqual(two.map(r=>r.f).sort(asc),[1,1,2]);A.deepEqual(three.map(r=>r.f).sort(asc),[2,2,3]);
+ const neg2=two.map(r=>r.negative).sort(asc),neg3=three.map(r=>r.negative).sort(asc);
+ A.ok(JSON.stringify([neg2,neg3])===JSON.stringify([[1,1,2],[2,2,3]])||JSON.stringify([neg2,neg3])===JSON.stringify([[1,2,2],[1,2,3]]));
+ A.equal(rows.reduce((n,r)=>n+r.negative,0),11);A.equal(rows.reduce((n,r)=>n+r.f,0),11);
+ A.deepEqual([rows.reduce((n,r)=>n+r.t,0),rows.reduce((n,r)=>n+r.k,0)].sort(asc),[5,6]);
+ A.equal(cnt(rows,r=>!r.reduction),2);A.ok(three.every(r=>r.reduction));
+ for(const kind of ['I','T','K'])for(const sign of [-1,1])A.equal(cnt(rows,r=>r.answer===kind&&r.sign===sign),1);
+}
+
+for(const id of Object.keys(layout))test(id+' connected formal material actual Worker success and independent check',async()=>{
+ if(id==='112204'){
+  const actual=require('../112204_mathlab.js'),m=actual.metadata;
+  A.equal(E.metadataValid(m),true);A.equal(m.materialId,id);A.equal(m.learningStageEnd,1);A.deepEqual(m.prerequisiteMaterials,['112203']);
+  A.deepEqual(m.examConfig.phases,['early','late']);A.equal(m.examConfig.questionCount,6);A.equal(m.examConfig.rowTimeSeconds,45);A.equal(m.examConfig.tpLimit,3);
+  A.deepEqual(m.examConfig.transitions,[{phase:'late',completedStage:2,cumulativeStars:200}]);
+  for(const opt of [{actual:true,prior204:true},{actual:true,badContract204:true}]){
+   const negative=await generation(m,'early',opt);A.equal(negative.ok,false);A.ok(['WORKER_FAILED','INVALID_SETTINGS'].includes(negative.code));
+  }
+  const g=await generation(m,'early',{actual:true});A.equal(g.ok,true,JSON.stringify(g));A.equal(g.set.questions.length,6);A.equal(g.set.generationVersion,m.generationVersion);A.equal(g.set.problemSetId,m.problemSetId);
+  const req={material:id,mode:'exam',phase:'early',seed:g.set.seed,count:6,previous:[]};A.equal(actual.validate(req,g.set).ok,true);check112204Early(g.set.questions,A);for(const q of g.set.questions)A.equal(E.exact(q),true);return;
+ }
  if(id==='112203'){
   const actual=require('../112203_mathlab.js'),m=actual.metadata;
   A.equal(E.metadataValid(m),true);A.equal(m.materialId,id);A.equal(m.learningStageEnd,1);A.deepEqual(m.prerequisiteMaterials,['112201','112202']);

@@ -1,24 +1,38 @@
-/* 112204 generation-only bundle. Not a complete MathLabMaterial. */
-(function(root){"use strict"; const modules={} ;
+(function(root){
+'use strict';
+// ---- 1. 教材設定・識別情報 ----
+const MATERIAL_ID='112204',GENERATION_VERSION=3,PROBLEM_SET_ID='112204-main';
+const metadata={
+ materialId:MATERIAL_ID,materialName:'分数の乗法・除法',generationVersion:GENERATION_VERSION,problemSetId:PROBLEM_SET_ID,
+ learningStageEnd:1,learningClearRate:0.8,prerequisiteMaterials:['112203'],
+ allowedInputKeys:[...'0123456789+-*()','frac','left','right'],supportsExam:true,supportsStageNavigation:true,
+ examConfig:{phases:['early','late'],questionCount:6,rowTimeSeconds:45,totalTimeSeconds:300,lpLimit:5,tpLimit:3,rowTimeoutMode:'cumulative',transitions:[{phase:'late',completedStage:2,cumulativeStars:200}]}
+};
+const freezeMetadata=x=>{if(x&&typeof x==='object'){Object.values(x).forEach(freezeMetadata);Object.freeze(x)}return x};
+freezeMetadata(metadata);
+// ---- 112204 正式問題生成：候補層・確率計画・数学的全許容配置探索 ----
+const generatorAPI=(()=>{
+const engine=()=>root.MathLABEngine??(typeof module==='object'&&module.exports?require('./mathlab_engine.js'):null);
+const modules={};
 modules['common']=(function(){
 'use strict';
 const OPS=Object.freeze(['M','D','MM','MD','DM','DD','MMM','MMD','MDM','DMM','MDD','DMD','DDM','DDD']);
 const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a};
-function rngFor(stage,purpose){let h=2166136261;for(const c of JSON.stringify(['112204',stage,purpose]))h=Math.imul(h^c.charCodeAt(0),16777619);return ()=>{h=(h+0x6D2B79F5)|0;let t=Math.imul(h^(h>>>15),1|h);t^=t+Math.imul(t^(t>>>7),61|t);return ((t^(t>>>14))>>>0)/4294967296;};}
 function pool(type,limit){if(!['I','T','K'].includes(type)||!Number.isInteger(limit)||limit<2||limit>30)throw Error('pool');const out=[];for(let n=1;n<=limit;n++){if(type==='I'){out.push([n,1]);continue}for(let d=2;d<=limit;d++)if(gcd(n,d)===1&&(type==='T'?n<d:n>d))out.push([n,d]);}return out;}
 const allowedOperand=(id,i,n,d)=>Math.abs(n)!==1||d!==1||(i===0&&OPS[id][0]==='D');
-function evaluate(id,terms,limit=30){const op=OPS[id];if(!op||!Number.isInteger(limit)||limit<2||limit>30||!Array.isArray(terms)||terms.length!==op.length+1||terms.some(v=>!Array.isArray(v)||v.length!==2))return null;let a=1,b=1;const m=[],v=[],num=[],den=[];for(let i=0;i<terms.length;i++){const [n,d]=terms[i];if(!Number.isInteger(n)||!Number.isInteger(d)||!n||d<1||Math.abs(n)>limit||d>limit||gcd(n,d)!==1)return null;if(!allowedOperand(id,i,n,d))return null;const div=i>0&&op[i-1]==='D';(div?v:m).push([n,d]);a*=div?d:n;b*=div?n:d;num.push(div?d:Math.abs(n));den.push(div?Math.abs(n):d);}if(b<0){a=-a;b=-b}const g=gcd(a,b),an=a/g,ad=b/g;if(Math.max(Math.abs(an),ad)>99)return null;const sort=x=>x.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);return {patternId:id,terms:terms.map(x=>x.slice()),sign:Math.sign(an),num,den,reduction:g>1,answerType:ad===1?'I':Math.abs(an)<ad?'T':'K',answer:ad===1?String(an):(an<0?'-':'')+'('+Math.abs(an)+')/('+ad+')',identity:JSON.stringify([sort(m),sort(v)])};}
-function frequency(){return [new Map(),new Map(),new Map()]}
-function add(freq,terms){for(const [n,d] of terms){const inc=(i,v)=>freq[i].set(v,(freq[i].get(v)||0)+1);if(d===1)inc(0,Math.abs(n));else{inc(1,Math.abs(n));inc(2,d)}}return freq;}
-function score(freq,lo,hi){return freq.reduce((s,m,i)=>{const lower=Math.max(lo,i===2?2:1),k=hi-lower+1;let n=0,sq=0;for(const [v,c] of m)if(v>=lower&&v<=hi){n+=c;sq+=c*c}return s+(n?k*sq/(n*n)-1:0)},0)/3;}
-function candidateScores(freq,terms,base,max,stage){const f=add(freq.map(m=>new Map(m)),terms);let expanded=0;for(const [n,d] of terms)expanded+=Number(Math.abs(n)>base)+Number(d>base);return stage===1?[score(f,1,max)]:[expanded,score(f,1,base),score(f,base+1,max)];}
-
-// Generation boundary: arithmetic/key primitives above are intentionally
-// reusable for integer-only expressions. Actual 112204 questions require a fraction.
+// All operands are <=30: four factors give at most 810000, within exact
+// integer arithmetic. No unapproved pre-reduction product cap is applied.
 function candidate(id,terms,limit=30){
- if(!Array.isArray(terms)||!terms.some(v=>Array.isArray(v)&&v[1]>1))return null;
- const q=evaluate(id,terms,limit);
- return q?[q.patternId,q.terms,Number(q.reduction),['I','T','K'].indexOf(q.answerType),q.identity]:null;
+ const op=OPS[id];if(!op||!Array.isArray(terms)||terms.length!==op.length+1||!terms.some(v=>Array.isArray(v)&&v[1]>1))return null;
+ let a=1,b=1;
+ for(let i=0;i<terms.length;i++){
+  const [n,d]=terms[i];
+  if(!Number.isInteger(n)||!Number.isInteger(d)||!n||d<1||Math.abs(n)>limit||d>limit||gcd(n,d)!==1||!allowedOperand(id,i,n,d))return null;
+  if(i&&op[i-1]==='D'){a*=d;b*=n}else{a*=n;b*=d}
+ }
+ if(b<0){a=-a;b=-b}const g=gcd(a,b),n=a/g,d=b/g;
+ if(Math.max(Math.abs(n),d)>99)return null;
+ return [id,terms.map(t=>t.slice()),Number(g>1),d===1?0:Math.abs(n)<d?1:2,key(id,terms)];
 }
 function key(id,terms){
  if(!OPS[id]||!Array.isArray(terms)||terms.length!==OPS[id].length+1)throw Error('key');
@@ -30,248 +44,21 @@ function key(id,terms){
 function shuffle(xs,rng){const a=xs.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function expandedCount(terms,base){return terms.reduce((n,[a,b])=>n+Number(Math.abs(a)>base)+Number(b>base),0);}
 function tierOf(q,past,base=9){return expandedCount(q[1],base)?2:Number(past.has(q[4]));}
-class SearchLimit extends Error{constructor(message){super(message);this.name='SearchLimit';}}
-class WorkBudget{
- constructor(limit=2_000_000,stage=null){if(!Number.isSafeInteger(limit)||limit<0)throw Error('limit');this.limit=limit;this.stage=stage;this.examined=0;this.valid=0;this.truncated=false;}
- get remaining(){return Math.min(this.limit-this.examined,this.stage?this.stage.remaining:Infinity);}
- consume(n=1){if(n>this.remaining){this.truncated=true;throw new SearchLimit('candidate cap '+this.limit+' examined '+this.examined);}this.examined+=n;if(this.stage)this.stage.consume(n);}
-}
-const cachedDomains=new Map();
-function domain(type,sign,base,max,e){
- const k=JSON.stringify([type,sign,base,max,e]);if(cachedDomains.has(k))return cachedDomains.get(k);
- const vals=pool(type,max).filter(v=>expandedCount([v],base)===e).map(([a,b])=>[a*sign,b]);
- cachedDomains.set(k,vals);return vals;
-}
-function* layers(types,signs,base,max,e,i=0,ds=[]){
- if(i===types.length){if(e===0)yield ds.slice();return;}
- for(let z=0;z<=Math.min(types[i]==='I'?1:2,e);z++){
-  const a=domain(types[i],signs[i],base,max,z);if(a.length){ds.push(a);yield* layers(types,signs,base,max,e-z,i+1,ds);ds.pop();}
- }
-}
-function cmpTerms(a,b){return a[0]-b[0]||a[1]-b[1];}
-// Exact finite candidate stream for a single expansion-count layer.
-// Equal-sign, equal-type operands in the same multiplication/division group
-// are interchangeable; prune permutations of identical domains only.
-function* exactCandidates(id,types,signs,pairs,e=0,options={}){
- const {base=9,max=20,budget=new WorkBudget(2_000_000)}=options;
- types=Array.from(types);signs=Array.from(signs,s=>s==='-'?-1:s==='+'?1:Number(s));
- const ops='M'+OPS[id];if(!OPS[id]||ops.length!==types.length||types.length!==signs.length||signs.some(s=>s!==1&&s!==-1))throw Error('row');
- if(types.every(t=>t==='I'))return;
- const p=new Set(Array.from(pairs,x=>String(Number(x[0]))+','+x[1]));
- if(!p.size)return;
- const onlyUnreduced=[...p].every(x=>x.startsWith('0,'));
- for(const rawDomains of layers(types,signs,base,max,e)){
-  const ds=rawDomains.map((domain,i)=>domain.every(([n,d])=>allowedOperand(id,i,n,d))?domain:domain.filter(([n,d])=>allowedOperand(id,i,n,d)));
-  if(ds.some(d=>!d.length))continue;
-  // Exact safe magnitude bounds, as rational cross-products under 30^4.
-  let ln=1,ld=1,un=1,ud=1;
-  for(let i=0;i<ds.length;i++){
-   const div=ops[i]==='D';
-   const rr=v=>div?[v[1],Math.abs(v[0])]:[Math.abs(v[0]),v[1]];
-   let lo=rr(ds[i][0]),hi=lo;
-   for(const v of ds[i]){const x=rr(v);if(x[0]*lo[1]<lo[0]*x[1])lo=x;if(x[0]*hi[1]>hi[0]*x[1])hi=x;}
-   ln*=lo[0];ld*=lo[1];un*=hi[0];ud*=hi[1];
-  }
-  const kinds=new Set([...p].map(x=>Number(x.split(',')[1])));
-  if([...kinds].every(k=>k===0?(un<ud||ln>99*ld):k===1?ln>=ld:un<=ud))continue;
-  const terms=[];const preceding=ds.map((d,i)=>{let j=i-1;while(j>=0&&!(ops[i]===ops[j]&&d.length===ds[j].length&&d.every((v,k)=>cmpTerms(v,ds[j][k])===0)))j--;return j;});
-  function* rec(i,n,d){
-   if(onlyUnreduced&&(n>99||d>99||gcd(n,d)>1))return; // raw products cannot shrink
-   if(i===ds.length){
-    budget.consume(1);
-    const g=gcd(n,d),nn=n/g,dd=d/g,k=dd===1?0:nn<dd?1:2,red=Number(g>1);
-    if(nn>99||dd>99||!p.has(red+','+k))return;
-    const vals=terms.map(v=>v.slice());budget.valid++;yield [id,vals,red,k,key(id,vals)];return;
-   }
-   const div=ops[i]==='D';
-   for(const v of ds[i]){
-    if(preceding[i]>=0&&cmpTerms(terms[preceding[i]],v)>0)continue;
-    terms.push(v);
-    yield* rec(i+1,n*(div?v[1]:Math.abs(v[0])),d*(div?Math.abs(v[0]):v[1]));
-    terms.pop();
-   }
-  }
-  yield* rec(0,1,1);
- }
-}
-function lexcmp(a,b){for(let i=0;i<a.length;i++){if(a[i]<b[i])return -1;if(a[i]>b[i])return 1;}return 0;}
-function selectExact(id,types,signs,pairs,past,used,counts,rng,options={}){
- const {base=9,max=20,maxTier=2,budget=new WorkBudget(2_000_000),balance=true,stage=2,baseCap=base===9?600_000:2_000_000,expandedCap=base===9?2_000_000:10_000_000}=options;
- types=Array.from(types);
- const childBase=new WorkBudget(Math.min(baseCap,budget.remaining),budget);
- const childExt=new WorkBudget(Math.min(expandedCap,budget.remaining),budget);
- function scan(es,child,ext){
-  let best=null,bestScore=null,ties=0;const seen=new Set();
-  try{
-   for(const e of es)for(const q of exactCandidates(id,types,signs,pairs,e,{base,max,budget:child})){
-    if(used.has(q[4])||seen.has(q[4]))continue;seen.add(q[4]);
-    const tier=tierOf(q,past,base);if(tier>maxTier)continue;
-    const f=balance?candidateScores(counts,q[1],base,ext?max:base,stage):[];
-    // Stage1 uses whole active range. Other stages prioritize expansion count
-    // via ascending layer search. The exam alone prioritizes prior nonrepeat
-    // in this expansion layer before scores.
-    const score0=ext?(stage==='exam'?[Number(past.has(q[4])),...f.slice(1)]:stage===1?f:f.slice(1)):[tier,...(stage===1?f:f.slice(1))];
-    const cmp=bestScore===null?-1:lexcmp(score0,bestScore);
-    if(cmp<0){best=q;bestScore=score0;ties=1;}else if(cmp===0&&rng()<1/(++ties))best=q;
-   }
-  }catch(ex){
-   if(!(ex instanceof SearchLimit))throw ex;
-   budget.truncated=true;
-   // An unresolved preferred tier cannot justify fallback. A fresh candidate
-   // already found is safe, with frequency optimality only over examined pool.
-   if(best&&(!ext?bestScore[0]===0:stage!=='exam'||bestScore[0]===0)){return best;}
-   throw ex;
-  }
-  return best;
- }
- try{
-  const q=scan([0],childBase,false);if(q||maxTier<2||max===base)return q;
- }finally{budget.valid+=childBase.valid;budget.truncated||=childBase.truncated;}
- try{
-  const es=Array.from({length:types.reduce((n,t)=>n+(t==='I'?1:2),0)},(_,i)=>i+1);
-  if(stage===1)return scan(es,childExt,true);
-  for(const e of es){const q=scan([e],childExt,true);if(q)return q;}
-  return null;
- }finally{budget.valid+=childExt.valid;budget.truncated||=childExt.truncated;}
-}
 
-return {allowedOperand,OPS:OPS,gcd:gcd,rngFor:rngFor,pool:pool,evaluate:evaluate,frequency:frequency,add:add,score:score,candidateScores:candidateScores,candidate:candidate,key:key,shuffle:shuffle,expandedCount:expandedCount,tierOf:tierOf,SearchLimit:SearchLimit,WorkBudget:WorkBudget,exactCandidates:exactCandidates,selectExact:selectExact,exactSelect:selectExact};})();
-modules['shortage-search']=(function(){
-// Exact bounded multi-row repair over a fixed valid placement context.
-// A successful witness satisfies all mandatory quotas. An exhaustion result
-// is returned ONLY after all applicable candidate branches are traversed.
-const {candidate,exactCandidates,WorkBudget,SearchLimit,candidateScores,frequency,add,expandedCount,tierOf,pool}=modules['common'];
-const positive=row=>[...row.signs].filter(x=>x==='-').length%2===0;
-const typeOf=([n,d])=>d===1?'I':Math.abs(n)<d?'T':'K';
-const fixedRed=r=>r.red===0||r.red===1?r.red:null;
-const lexcmp=(a,b)=>{for(let i=0;i<a.length;i++){if(a[i]!==b[i])return a[i]-b[i]}return 0};
-const total=a=>a.reduce((n,x)=>n+x,0);
-function exactRowValid(row,q,ext,prior,tier,base){
- if(!q||q[0]!==row.id||!Array.isArray(q[1])||q[1].map(typeOf).join('')!==row.types||q[1].map(([n])=>n<0?'-':'+').join('')!==row.signs)return false;
- const actual=candidate(row.id,q[1],ext);
- return actual!==null&&JSON.stringify(actual)===JSON.stringify(q)&&tierOf(q,prior,base)<=tier&&(fixedRed(row)===null||fixedRed(row)===q[2]);
+const sharedPoolCache=new Map();
+function cachedPool(t,limit){
+ const k=t+limit;if(!sharedPoolCache.has(k))sharedPoolCache.set(k,pool(t,limit));return sharedPoolCache.get(k);
 }
-function solveExactContext(rows,options={}){
- const {stage=2,base=9,ext=20,prior=new Set(),fixed=new Map(),quotas,global=null,tier=0,
-    rng=()=>.5,budget=new WorkBudget(50_000_000),balance=true,
-    baseCap=stage==='exam'?600_000:2_000_000,expandedCap=stage==='exam'?2_000_000:10_000_000,
-    nodeCap=budget.limit+1}=options;
- if(!Array.isArray(rows)||!rows.length||new Set(rows.map(r=>r.index)).size!==rows.length||
- !Array.isArray(quotas)||![0,1,2].includes(tier)||!Number.isSafeInteger(nodeCap)||nodeCap<1)throw Error('invalid exact context');
- const blocks=[...new Set(rows.map(r=>r.block))].sort((a,b)=>a-b);
- if(quotas.length!==blocks.length)throw Error('invalid block quota count');
- const bidx=new Map(blocks.map((b,i)=>[b,i]));
- const remaining=quotas.map(([k,red],i)=>{
-  if(k.length!==3||k.some(n=>!Number.isInteger(n)||n<0)||!Number.isInteger(red)||red<0||red>total(k)||total(k)!==rows.filter(r=>r.block===blocks[i]).length)throw Error('invalid block quota');
-  return {k:k.slice(),red};
- });
- const pos=global?.slice()??null;
- if(pos&&(pos.length!==3||pos.some(n=>!Number.isInteger(n)||n<0)||total(pos)!==rows.filter(positive).length))throw Error('invalid positive quota');
- const assigned=new Map(),used=new Set(),unassigned=new Map(rows.map(row=>[row.index,row])),freq=frequency();
- let nodes=0,branches=0,initialExamined=budget.examined,scans=0;
- function apply(row,q,delta){
-  const rem=remaining[bidx.get(row.block)];
-  rem.k[q[3]]-=delta;rem.red-=delta*q[2];if(pos&&positive(row))pos[q[3]]-=delta;
-  if(delta===1){assigned.set(row.index,q);unassigned.delete(row.index);used.add(q[4]);}
-  else{assigned.delete(row.index);unassigned.set(row.index,row);used.delete(q[4]);}
-  for(const [n,d] of q[1]){
-    for(const [j,x] of (d===1?[[0,Math.abs(n)]]:[[1,Math.abs(n)],[2,d]])){
-      const next=(freq[j].get(x)||0)+delta;if(next)freq[j].set(x,next);else freq[j].delete(x);
-    }
-  }
+function sampleRow(row,r,draws,limit){
+ const ps=[...row.types].map(t=>cachedPool(t,limit)),out=new Map();
+ for(let j=0;j<draws;j++){
+  const vals=ps.map((p,i)=>{const [n,d]=p[Math.floor(r()*p.length)];return [row.signs[i]==='-'?-n:n,d];});
+  const q=candidate(row.id,vals,limit);
+  if(q&&(!(row.red===0||row.red===1)||q[2]===row.red))out.set(q[4],q);
  }
- for(const [i,q] of fixed){
-  const row=unassigned.get(i);
-  if(!row||!exactRowValid(row,q,ext,prior,tier,base)||used.has(q[4]))throw Error('invalid fixed row in exact context');
-  apply(row,q,1);
- }
- function feasible(){
-  if(remaining.some(({k,red})=>k.some(x=>x<0)||red<0||red>total(k)))return false;
-  if(pos){const ks=[0,1,2].map(j=>remaining.reduce((n,r)=>n+r.k[j],0));if(pos.some((n,j)=>n<0||n>ks[j])||total(pos)!==[...unassigned.values()].filter(positive).length)return false;}
-  // Check fixed-red bounds by block; no candidate or search state guessed.
-  for(const [b,bi] of bidx){
-   const rs=[...unassigned.values()].filter(r=>r.block===b),must=rs.filter(r=>fixedRed(r)===1).length,never=rs.filter(r=>fixedRed(r)===0).length;
-   if(remaining[bi].red<must||remaining[bi].red>rs.length-never)return false;
-  }
-  return true;
- }
- function pairs(row){
-  const rem=remaining[bidx.get(row.block)],a=[],positiveRow=positive(row);
-  const ks=pos?[0,1,2].map(j=>remaining.reduce((n,r)=>n+r.k[j],0)):null;
-  for(let k=0;k<3;k++)if(rem.k[k]>0&&(!pos||(positiveRow?pos[k]>0:ks[k]-pos[k]>0))){
-   for(let z=0;z<2;z++)if((fixedRed(row)===null||fixedRed(row)===z)&&rem.red>=z&&rem.red-z<=total(rem.k)-1)a.push([z,k]);
-  }
-  return a;
- }
- function rowWeight(row,allowed){
-  // Cheap ordering heuristic; no arithmetic branch discarded.
-  return allowed.length*[...row.types].reduce((n,t)=>n*pool(t,base).length,1);
- }
- function* rankedStream(row,allowed){
-  scans++;
-  const baseBudget=new WorkBudget(baseCap,budget),extBudget=new WorkBudget(expandedCap,budget);
-  const seen=new Set(),baseRepeat=[];
-  // Frequency is a local effort objective; rank finite batches, never
-  // claim exact global optimum. Tier / expansion-count is a strict order.
-  const orderBatch=batch=>{
-    if(balance===false)return batch;
-    return batch.map(q=>({q,c:candidateScores(freq,q[1],base,tierOf(q,prior,base)===2?ext:base,stage),r:rng()}))
-     .sort((a,b)=>lexcmp(a.c,b.c)||a.r-b.r).map(x=>x.q);
-  };
-  function* batchStream(iter,filter,defer){
-   let batch=[];
-   for(const q of iter){
-    if(seen.has(q[4])||used.has(q[4]))continue;seen.add(q[4]);
-    if(!filter(q)){if(defer)defer.push(q);continue;}
-    batch.push(q);
-    if(batch.length===16){yield* orderBatch(batch);batch=[];}
-   }
-   yield* orderBatch(batch);
-  }
-  try{
-   yield* batchStream(exactCandidates(row.id,row.types,row.signs,allowed,0,{base,max:ext,budget:baseBudget}),q=>!prior.has(q[4]),tier>=1?baseRepeat:null);
-   if(tier>=1)yield* orderBatch(baseRepeat);
-   if(tier>=2){
-    const maxE=[...row.types].reduce((n,t)=>n+(t==='I'?1:2),0);
-    for(let e=1;e<=maxE;e++){
-     const old=[];
-     yield* batchStream(exactCandidates(row.id,row.types,row.signs,allowed,e,{base,max:ext,budget:extBudget}),q=>stage!=='exam'||!prior.has(q[4]),stage==='exam'?old:null);
-     if(stage==='exam')yield* orderBatch(old);
-    }
-   }
-  }finally{
-   budget.valid+=baseBudget.valid+extBudget.valid;
-   if(baseBudget.truncated||extBudget.truncated)budget.truncated=true;
-  }
- }
- function dfs(){
-  if(++nodes>nodeCap)throw new SearchLimit('assignment node safety bound '+nodeCap);
-  if(!feasible())return false;
-  if(!unassigned.size)return remaining.every(r=>total(r.k)===0&&r.red===0)&&(!pos||total(pos)===0);
-  const choices=[...unassigned.values()].map(row=>({row,allowed:pairs(row)}));
-  if(choices.some(x=>!x.allowed.length))return false;
-  choices.sort((a,b)=>rowWeight(a.row,a.allowed)-rowWeight(b.row,b.allowed)||a.row.index-b.row.index);
-  const {row,allowed}=choices[0];
-  for(const q of rankedStream(row,allowed)){
-   branches++;apply(row,q,1);
-   let ok;
-   try{ok=dfs();}catch(e){apply(row,q,-1);throw e;}
-   if(ok)return true;
-   apply(row,q,-1);
-  }
-  return false;
- }
- const common=()=>({nodes,branches,scans,examined:budget.examined-initialExamined,tier,scope:'fixed-placement-multi-row',fixedRows:fixed.size});
- try{
-  if(dfs()){const questions=rows.map(r=>assigned.get(r.index));return {status:'success',questions,proof:'complete-validated-assignment-witness',...common()};}
-  return {status:'exhausted',proof:'all-feasible-branches-in-fixed-placement-context-traversed',...common()};
- }catch(e){
-  if(!(e instanceof SearchLimit))throw e;
-  return {status:'limit',proof:'not-exhausted',reason:e.message,...common()};
- }
+ return [...out.values()];
 }
-
-return {solveExactContext:solveExactContext};})();
+return {OPS,gcd,candidate,key,pool,shuffle,allowedOperand,sampleRow};})();
 modules['placement']=(function(){
 // Confirmed exercise placement tables from Stage3/4/5 final artifacts.
 const TABLES={"4":{"ids":[[2,1,2,1,2],[2,3,2,3,2],[2,1,2,1,2],[2,3,2,3,2],[2,2,3,2,3],[2,2,1,2,1],[1,1,1,1,0],[2,1,1,1,1],[1,2,1,1,1],[1,1,1,1,2],[1,1,1,1,1],[1,1,1,1,1],[1,1,1,1,1],[0,0,1,1,1]],"signs":[[[1,1,2],[0,3,3,2],[0,1,1,3,3]],[[0,2,2],[1,2,3,2],[0,1,1,3,3]],[[0,2,2],[1,2,3,2],[0,1,1,3,3]],[[0,2,2],[0,3,3,2],[1,0,1,3,3]],[[0,2,2],[0,2,2,4],[1,1,2,1,3]]],"fractions":[[[1,3],[1,2,5],[0,0,4,4]],[[1,3],[0,2,6],[0,1,5,2]],[[1,3],[0,2,6],[0,1,4,3]],[[0,4],[1,2,5],[1,0,3,4]],[[0,4],[1,2,5],[0,2,2,4]]],"tk":[3,4,8,15,8,7,16,15,7,2,4,5,4,2]},"5":{"ids":[[1,1,0,1,1],[1,1,2,1,1],[2,1,2,1,2],[2,3,2,3,2],[2,2,3,2,3],[2,2,1,2,1],[1,1,1,1,1],[2,2,1,1,1],[1,1,2,2,1],[1,1,2,1,2],[2,1,1,1,1],[1,2,1,1,1],[1,1,1,2,1],[1,1,1,1,2]],"signs":[[[1,0,1],[0,3,3,2],[0,1,1,4,4]],[[0,1,1],[1,2,2,3],[0,1,2,3,4]],[[0,1,1],[1,2,2,3],[0,1,2,3,4]],[[0,1,1],[0,3,2,3],[1,0,2,3,4]],[[0,1,1],[0,2,3,3],[1,1,1,3,4]]],"fractions":[[[1,1],[0,1,7],[0,1,3,6]],[[0,2],[1,1,6],[0,0,4,6]],[[0,2],[1,1,6],[0,0,4,6]],[[0,2],[0,1,7],[1,1,1,7]],[[0,2],[0,1,7],[0,1,3,6]]],"tk":[2,2,5,7,5,8,16,16,8,4,7,9,7,4]},"3":{"ids":[[3,2,2,3,2],[3,4,4,3,4],[2,1,2,1,2],[2,3,2,3,2],[2,2,3,2,3],[2,2,1,2,1],[1,1,1,0,0],[1,1,1,1,1],[1,1,1,1,1],[1,1,1,1,1],[1,0,0,1,1],[1,0,1,0,1],[0,1,1,1,0],[0,1,0,1,1]],"signs":[[[1,2,3],[0,3,3,2],[0,1,1,2,2]],[[0,3,3],[1,2,3,2],[0,1,1,2,2]],[[0,3,3],[0,3,3,2],[1,0,1,2,2]],[[1,3,2],[0,2,4,2],[0,1,1,2,2]],[[0,3,3],[1,2,3,2],[0,1,1,2,2]]],"fractions":[[[2,4],[1,3,4],[1,1,1,3]],[[1,5],[2,2,4],[1,1,1,3]],[[1,5],[1,3,4],[1,1,2,2]],[[1,5],[1,3,4],[0,2,3,1]],[[1,5],[1,3,4],[0,1,5,0]]],"tk":[7,8,11,22,11,5,11,11,5,1,2,3,2,1]}};
@@ -495,18 +282,15 @@ function generatePlacement(stage,rng,priorRows=[],options={}){
  throw Error('教材ステージ範囲外');
 }
 
-return {improvePlacementObjective:improvePlacementObjective,generatePlacement:generatePlacement};})();
+return {improvePlacementObjective:improvePlacementObjective,generatePlacement:generatePlacement,TABLES};})();
 modules['numeric']=(function(){
 // 112204 numeric selection; finite DP + seeded candidate sampling.
-const {selectExact,WorkBudget,SearchLimit,candidate:commonCandidate,pool:commonPool,key:commonKey}=modules['common'];
-const {solveExactContext}=modules['shortage-search'];
+const {candidate:commonCandidate,pool:commonPool,key:commonKey}=modules['common'];
+
 const OPS=['M','D','MM','MD','DM','DD','MMM','MMD','MDM','DMM','MDD','DMD','DDM','DDD'];
 const poolCache=new Map();
 const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a};
-function rngFrom(seed){
-  let a=2166136261;for(const c of String(seed)){a=Math.imul(a^c.charCodeAt(0),16777619)}
-  return ()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^(a>>>15),1|a);t^=t+Math.imul(t^(t>>>7),61|t);return ((t^(t>>>14))>>>0)/4294967296};
-}
+const rngFrom=seed=>engine().rngFor(String(seed));
 const pick=(x,r)=>x[Math.floor(r()*x.length)];
 function shuffle(a,r){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function canonicalKey(id,vals){return commonKey(id,vals)}
@@ -518,10 +302,7 @@ function pool(t,L){const key=t+L;if(!poolCache.has(key))poolCache.set(key,common
 const pair=q=>q[3]*2+q[2];
 const pos=r=>[...r.signs].filter(s=>s==='-').length%2===0;
 const fixedRed=r=>r.red===0||r.red===1?r.red:null;
-const sample=(row,r,draws,max)=>{const ps=[...row.types].map(t=>pool(t,max)),out=new Map();
-  for(let j=0;j<draws;j++){const q=evaluate(row,ps.map(p=>pick(p,r)));if(q&&(fixedRed(row)===null||q[2]===fixedRed(row)))out.set(q[4],q)}
-  return [...out.values()]
-};
+const sample=modules.common.sampleRow;
 const countArrays=()=>Array.from({length:3},()=>new Int32Array(31));
 function add(q,c){for(const [n,d] of q[1]){if(d===1)c[0][Math.abs(n)]++;else{c[1][Math.abs(n)]++;c[2][d]++}}}
 function components(q,max){return q[1].reduce((n,[a,d])=>n+Number(Math.abs(a)>max)+Number(d>max),0)}
@@ -612,175 +393,20 @@ function selectSample(rows,opts){
   }
   return {rows,questions:rows.map(row=>out.get(row.index)),events,score:frequencyScore(counts,base,ext)};
 }
-function exactRow(row,allowed,{prior,used,counts,base,ext,tier,rng,budget,stage,balance=true}){
-  if(!allowed.length)return null;
-  const maps=counts.map(c=>new Map(Array.from(c.entries()).filter(([,v])=>v)));
-  const call=new WorkBudget(tier===2?12_000_000:2_000_000,budget);
-  try{return selectExact(row.id,row.types,row.signs,allowed.map(code=>[code&1,code>>1]),prior,used,maps,rng,{base,max:ext,maxTier:tier,budget:call,balance,stage,baseCap:2_000_000,expandedCap:10_000_000});}finally{if(call.truncated&&budget)budget.truncated=true;}
-}
-function buildNumeric(rows,{stage,seed=1,priorKeys=[],planner=null,rng=null,quotaOverride=null,balance=true,exactSelect=exactRow,budget=null,testFixture=null,immutable=null,exactContext=solveExactContext}={}){
-  const base=stage>=4?20:9,ext=stage>=4?30:20,prior=new Set([...priorKeys].map(k=>typeof k==='string'?k:JSON.stringify(k)));
-  const quotas=quotaOverride??defaultQuotas(stage),global=stage>=3?[10,20,20]:null,draws=stage===1?240:300,r=rng??rngFrom(seed);
-  budget=budget??new WorkBudget(50_000_000);const cfg={stage,base,ext,prior,r,draws,quotas,global,balance,exactSelect,budget},trace=[];
-  if(immutable!==null){
-    return selectProvenContext(rows,{stage,seed,prior,base,ext,quotas,global,balance,budget,exactSelect,exactContext,fixed:immutable});
-  }
-  const initial=testFixture?{failure:testFixture.failure,events:{draws:0,exact:0}}:selectSample(rows,cfg);let result=initial, certifiedContext=null;
-  if(initial.failure){
-    const original=initial.failure,limits=stage<=2?[1,10,1,1]:[1,3,3,3];
-    const proven=new Map();
-    const blocked=rows.find(x=>x.index===original.index)?.block??rows[0].block;
-    const tiers=[0]; // Higher layers require exhaustive actual-scope proof; not inferred from finite placement retries.
-    outer:for(const tier of tiers){
-      let hitLimit=false;
-      for(let scope=0;scope<4;scope++)for(let attempt=0;attempt<limits[scope];attempt++){
-        // The final counted fresh-stage attempt may prove the original
-        // completed-prefix context. It consumes this existing attempt;
-        // there is no uncounted second tier-0 proof after the cap.
-        if(scope===3&&attempt===limits[scope]-1&&!testFixture?.suppressConditional&&!hitLimit&&!budget.truncated&&original.partial instanceof Map){
-          const fixed=original.partial;
-          const exact=exactContext(rows,{stage,base,ext,prior,fixed,quotas,global,tier:0,rng:rngFrom(seed+':final-fresh-proof'),budget,balance});
-          trace.push({tier,scope,attempt:attempt+1,success:exact.status==='success',limit:exact.status==='limit',exactExhaustion:exact.status==='exhausted',proof:exact.proof,transition:'pin-valid-completed-context',fixedRows:fixed.size,nodes:exact.nodes??null,exactPairs:exact.examined??null});
-          if(exact.status==='success'){
-            const counts=countArrays();for(const q of exact.questions)add(q,counts);
-            result={rows,questions:exact.questions,events:{draws:0,exact:rows.length-fixed.size},score:frequencyScore(counts,base,ext)};break outer;
-          }
-          if(exact.status==='exhausted'&&!budget.truncated)certifiedContext={fixed,proof:exact.proof};
-          if(exact.status==='limit')hitLimit=true;
-          continue;
-        }
-        let rr=rows;
-        const affected=new Set(rows.filter(x=>scope===0?x.index===original.index:scope===1?x.block===blocked:scope===2?Math.abs(x.block-blocked)<=1:true).map(x=>x.index));
-        if(scope===3&&attempt>0&&planner)rr=planner(rngFrom(seed+':replan:'+tier+':'+attempt),attempt);
-        else if(stage>=3&&scope>0&&attempt>0){
-          // Re-pair sign placements only within same ID and block; this
-          // preserves all separate signed/ITK placement marginals.
-          rr=rows.map(x=>({...x}));const groups=new Map();
-          for(const x of rr)if(affected.has(x.index)){const k=x.block+':'+x.id;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(x)}
-          const localRng=rngFrom(seed+':local:'+scope+':'+attempt);
-          for(const xs of groups.values()){const sg=shuffle(xs.map(x=>x.signs),localRng);xs.forEach((x,j)=>x.signs=sg[j])}
-        }
-        if(testFixture&&(testFixture.allowScope!==scope||testFixture.allowAttempt!==undefined&&testFixture.allowAttempt!==attempt)){trace.push({tier,scope,attempt:attempt+1,success:false,injected:true});continue}
-        const fixed=new Map([...original.partial].filter(([i])=>!affected.has(i))),overrides=new Map([...original.pools].filter(([i])=>!affected.has(i)));
-        const scopeKey=JSON.stringify([rr.map(x=>[x.index,x.block,x.id,x.signs,x.types,x.red]),[...fixed].map(([i,q])=>[i,q[4]])]);
-        if(proven.has(scopeKey)){trace.push({tier,scope,attempt:attempt+1,success:false,exactExhaustion:true,proof:'same-conditional-context-already-exhausted'});continue}
-        let test;
-        try{
-          test=selectSample(rr,{...cfg,tier,r:rngFrom(seed+':retry:'+tier+':'+scope+':'+attempt),draws:stage<=2?draws:draws*(attempt+1),fixed,overrides,affected,supplement:true});
-          if(test.failure){
-            // Exact residual CSP after sampled and row-category attempts.
-            // Unassigned outside rows may still be solved; already completed
-            // questions outside the affected scope remain immutable.
-            const unsettledOutside=rr.filter(row=>!fixed.has(row.index)&&!affected.has(row.index)).length;
-            const exact=exactContext(rr,{stage,base,ext,prior,fixed,quotas,global,tier,rng:rngFrom(seed+':exact:'+scope+':'+attempt),budget,balance});
-            if(exact.status==='limit'){hitLimit=true;trace.push({tier,scope,attempt:attempt+1,success:false,limit:true,proof:exact.proof});continue}
-            if(exact.status==='success'){
-              const counts=countArrays();for(const q of exact.questions)add(q,counts);
-              test={rows:rr,questions:exact.questions,events:{draws:test.events.draws,exact:exact.questions.length-fixed.size},score:frequencyScore(counts,base,ext)};
-              trace.push({tier,scope,attempt:attempt+1,success:true,proof:exact.proof,exact:true,unsettledOutside});result=test;break outer;
-            }
-            if(exact.status==='exhausted'){proven.set(scopeKey,exact.proof);test.failure.proof=true}
-          }
-        }catch(e){if(!(e instanceof SearchLimit))throw e;hitLimit=true;trace.push({tier,scope,attempt:attempt+1,success:false,limit:true});continue}
-        trace.push({tier,scope,attempt:attempt+1,success:!test.failure,exactExhaustion:!!test.failure?.proof});
-        if(!test.failure){result=test;break outer}
-        
-      }
-      // Lower tiers require actual exhaustive evidence, not sampled misses;
-      // an unresolved cap anywhere prevents promoting tiers.
-      if(hitLimit||budget.truncated)break;
-    }
-  }
-  // Only a completed exact proof from a counted fresh-scope attempt may
-  // enter lower tiers. Reuse that conditional proof instead of repeating it.
-  if(result.failure&&certifiedContext&&!budget.truncated&&!trace.some(t=>t.limit)){
-    const pinned=selectProvenContext(rows,{stage,seed,prior,base,ext,quotas,global,balance,budget,exactSelect,exactContext,fixed:certifiedContext.fixed,proofTier0:certifiedContext.proof});
-    pinned.meta.trace=[...trace,...pinned.meta.trace];
-    pinned.meta.proof=certifiedContext.fixed.size===rows.length-1?'conditional-final-row-after-fresh-scope-retries':'conditional-multi-row-after-fresh-scope-retries';
-    return pinned;
-  }
-  if(result.failure){const e=Error('112204 numeric generation exhausted permitted deterministic attempts; no partial stage adopted');e.trace=trace;e.exactPairs=budget.examined;throw e;}
-  return {...result,meta:{stage,seed,base,ext,trace,events:result.events,score:result.score,exactPairs:budget.examined,reuse:result.questions.filter(q=>prior.has(q[4])).length,expanded:result.questions.filter(q=>components(q,base)).length}};
-}
 
-// Exact residual CSP for multiple unresolved rows. The proof is conditional
-// on the chosen layout and pinned questions. Scope enlargement is only to
-// include all unresolved rows; other rows are expressly immutable.
-function selectProvenContext(rows,options){
-  const {fixed,stage,seed,prior,base,ext,quotas,global,balance,budget,exactContext,proofTier0=null}=options;
-  if(!(fixed instanceof Map)||fixed.size>=rows.length)throw Error('invalid immutable context');
-  if(fixed.size===rows.length-1)return selectImmutableContext(rows,options);
-  const unresolved=rows.filter(r=>!fixed.has(r.index)),blocks=[...new Set(unresolved.map(r=>r.block))];
-  const scope=blocks.length===1?1:Math.max(...blocks)-Math.min(...blocks)<=1?2:3;
-  const trace=[],tiers=(stage===1?[0,2]:[0,1,2]).filter(t=>t!==0||!proofTier0);
-  if(proofTier0)trace.push({scope,tier:0,skipped:true,reason:'counted-fresh-scope-proof-reused',proof:proofTier0});
-  for(const tier of tiers){
-    for(let s=0;s<scope;s++)trace.push({scope:s,tier,skipped:true,reason:'scope-does-not-contain-all-unresolved-rows'});
-    const before=budget.examined,ex=exactContext(rows,{stage,base,ext,prior,fixed,quotas,global,tier,rng:rngFrom(seed+':context:'+tier),budget,balance});
-    trace.push({scope,tier,attempt:1,success:ex.status==='success',exactExhaustion:ex.status==='exhausted',limit:ex.status==='limit',proof:ex.proof,exactPairs:budget.examined-before,nodes:ex.nodes??null,unresolved:unresolved.length});
-    if(ex.status==='success'){
-      const questions=ex.questions,counts=countArrays();for(const q of questions)add(q,counts);
-      const score=frequencyScore(counts,base,ext),events={draws:0,exact:unresolved.length};
-      return {rows,questions,events,score,meta:{stage,seed,base,ext,trace,events,score,tier,proof:'conditional-complete-finite-domain-and-assignment',exactPairs:budget.examined,reuse:questions.filter(q=>prior.has(q[4])).length,expanded:questions.filter(q=>components(q,base)).length}};
-    }
-    if(ex.status!=='exhausted'||budget.truncated){const e=new SearchLimit('unresolved exact residual scope');e.trace=trace;throw e;}
-    for(let s=scope+1;s<4;s++)trace.push({scope:s,tier,skipped:true,reason:'all-other-rows-immutable'});
-  }
-  const e=Error('112204 conditional exact context exhausted; no partial stage adopted');e.trace=trace;throw e;
-}
-
-// Integrated immutable-context route. A complete exact scan of the only
-// unfixed row establishes actual-scope exhaustion, not just sampled failure.
-// Enlarging to block/cross/stage cannot change immutable rows, so these
-// mathematically identical scopes are explicitly omitted rather than repeated.
-function selectImmutableContext(rows,{stage,seed,prior,base,ext,quotas,global,balance,budget,exactSelect,fixed,proofTier0=null}){
-  if(!(fixed instanceof Map)||fixed.size!==rows.length-1)throw Error('immutable context requires all except one row');
-  const target=rows.find(x=>!fixed.has(x.index));
-  if(!target||[...fixed.keys()].some(i=>!rows.some(r=>r.index===i)))throw Error('bad immutable context');
-  const blockIds=[...new Set(rows.map(x=>x.block))].sort((a,b)=>a-b),blockIdx=blockIds.indexOf(target.block);
-  const remain=quotas.map(([ks,rd])=>[ks.slice(),rd]);
-  const freqs=countArrays(),used=new Set();
-  for(const row of rows){
-    const q=fixed.get(row.index);if(!q)continue;
-    const evalQ=evaluate(row,q[1]);
-    if(!evalQ||q[1].map(([n,d])=>d===1?'I':Math.abs(n)<d?'T':'K').join('')!==row.types||JSON.stringify(evalQ)!==JSON.stringify(q)||used.has(q[4])||fixedRed(row)!==null&&fixedRed(row)!==q[2])throw Error('invalid immutable question');
-    used.add(q[4]);add(q,freqs);const slot=remain[blockIds.indexOf(row.block)];slot[0][q[3]]--;slot[1]-=q[2];
-  }
-  const [k,red]=remain[blockIdx];
-  if(remain.some(([ks,rd],i)=>i!==blockIdx&&(ks.some(x=>x!==0)||rd!==0))||k.filter(x=>x===1).length!==1||k.some(x=>x!==0&&x!==1)||red!==0&&red!==1||fixedRed(target)!==null&&fixedRed(target)!==red)throw Error('immutable quota conflict');
-  const kind=k.indexOf(1),trace=[],tiers=(stage===1?[0,2]:[0,1,2]).filter(t=>t!==0||!proofTier0);
-  if(proofTier0)trace.push({scope:0,tier:0,skipped:true,reason:'counted-fresh-scope-proof-reused',proof:proofTier0});
-  if(global&&!global.every((n,j)=>rows.reduce((sum,row)=>sum+Number(pos(row)&&(row.index===target.index?kind:fixed.get(row.index)[3])===j),0)===n))throw Error('immutable sign/kind quota conflict');
-  for(const tier of tiers){
-    const before=budget.examined,q=exactSelect(target,[kind*2+red],{prior,used,counts:freqs,base,ext,tier,rng:rngFrom(seed+':immutable:'+tier),budget,stage,balance});
-    trace.push({scope:0,tier,attempt:1,success:!!q,exactExhaustion:!q,proof:'only-one-mutable-row-finite-domain',exactPairs:budget.examined-before});
-    if(q){
-      const all=new Map(fixed);all.set(target.index,q);add(q,freqs);
-      const questions=rows.map(x=>all.get(x.index)),score=frequencyScore(freqs,base,ext),events={draws:0,exact:1};
-      return {rows,questions,events,score,meta:{stage,seed,base,ext,trace,events,score,tier:tierOf(q,prior,base),proof:'only-one-mutable-row-finite-domain',exactPairs:budget.examined,reuse:questions.filter(q=>prior.has(q[4])).length,expanded:questions.filter(q=>components(q,base)).length}};
-    }
-    if(budget.truncated)throw new SearchLimit('unresolved preferred tier');
-    for(let scope=1;scope<4;scope++)trace.push({scope,tier,skipped:true,reason:'immutable-context-no-additional-mutable-rows'});
-  }
-  const error=Error('112204 immutable-context finite domain exhausted; no partial stage adopted');error.trace=trace;throw error;
-}
-function repairFixedRow(rows,{fixed,...options}={}){
-  return buildNumeric(rows,{...options,immutable:fixed});
-}
-
-return {OPS:OPS,gcd:gcd,rngFrom:rngFrom,canonicalKey:canonicalKey,evaluate:evaluate,pool:pool,frequencyScore:frequencyScore,exactRow:exactRow,buildNumeric:buildNumeric,repairFixedRow:repairFixedRow};})();
+return {rngFrom,selectSample,defaultQuotas,canonicalKey};})();
 modules['exam']=(function(){
-const {selectExact,WorkBudget,SearchLimit,allowedOperand}=modules['common'];
-const {solveExactContext}=modules['shortage-search'];
+const {allowedOperand}=modules['common'];
+
 // Native JS exam generator, port of the approved TTKK Python exam prototype.
 // Layout enumeration is finite and lexicographic; no Python runtime or saved layouts.
-const EXAM_LIMITS=Object.freeze({draws:300,base:600000,extended:2000000,total:5000000,layoutNodes:100000,current:1,multi:2,partial_layout:2,full_layout:2,regenerate:2,maxTrials:27});
+
 const OPS=['M','D','MM','MD','DM','DD','MMM','MMD','MDM','DMM','MDD','DMD','DDM','DDD'];
 const N=6, KIND=[2,2,2], POS=[1,1,1], RED=4;
 const count=(s,t)=>[...s].filter(x=>x===t).length, ar=id=>OPS[id].length+1;
 const zero=n=>Array(n).fill(0), cmp=(a,b)=>{for(let i=0;i<a.length;i++)if(a[i]!==b[i])return a[i]-b[i];return 0};
 const pick=(a,r)=>a[Math.floor(r()*a.length)], shuffle=(a,r)=>{a=[...a];for(let i=a.length-1;i>0;i--){let j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-function rng(seed,tag=''){let h=2166136261;for(const c of String(seed)+':112204:exam:'+tag){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return ()=>{h=(h+0x6D2B79F5)|0;let t=Math.imul(h^(h>>>15),1|h);t=(t+Math.imul(t^(t>>>7),61|t))^t;return ((t^(t>>>14))>>>0)/4294967296}}
+const rng=(seed,tag='')=>engine().rngFor(String(seed)+':112204:exam:'+tag);
 const PHASES=Object.freeze({
  early:{blocks:[3,3],negative:[[[1,1,2],[2,2,3]],[[1,2,2],[1,2,3]]],fractions:[[1,1,2],[2,2,3]],trueCounts:[5,6]},
  late:{blocks:[3,2,1],negative:[[[1,1,2],[1,2],[4]],[[1,1,2],[2,3],[2]],[[1,2,2],[1,2],[3]],[[1,2,2],[2,3],[1]]],fractions:[[1,1,2],[2,3],[3]],trueCounts:[6]}
@@ -811,7 +437,7 @@ function bestTK(rows,r,trueCount){
  let fixedT=0,fixedDiv=0;for(let j=0;j<rows.length;j++)for(let l=0;l<rows[j].types.length;l++){const ch=rows[j].types[l];if(ch!=='T'&&ch!=='K')continue;const v=ch==='T'?1:-1;fixedT+=Number(ch==='T');d[j]+=v;pos[starts[ar(rows[j].id)]+l]+=v;if(l&&OPS[rows[j].id][l-1]==='D')fixedDiv+=v;}
  const goal=trueCount-fixedT;let nodes=0,best=null,ties=[],choice=zero(fs.length);
  function walk(i,t,div){
-  if(++nodes>EXAM_LIMITS.layoutNodes)throw Error('exam TK layout cap');
+  ++nodes;
   if(t>goal||t+fs.length-i<goal)return;
   if(i===fs.length){const rank=[d.reduce((a,x,j)=>a+Math.abs(x)*weights[j],0),Math.abs(div),pos.reduce((a,x)=>a+Math.abs(x),0)],c=best?cmp(rank,best):-1;if(c<=0){const vals=rows.map(x=>x.types.split(''));fs.forEach(([j,l],k)=>vals[j][l]=choice[k]?'T':'K');const v=vals.map(x=>x.join(''));if(c<0){best=rank;ties=[v];}else ties.push(v);}return;}
   const [j,l]=fs[i],p=starts[ar(rows[j].id)]+l,isDiv=l&&OPS[rows[j].id][l-1]==='D';
@@ -835,431 +461,676 @@ function generateExamLayout(seed,{attempt=0,fixedIds=null,examPhase='early',nega
  const tk=bestTK(rows,r,trueCount);rows.forEach((row,i)=>row.types=tk.values[i]);
  return {rows,trace:{ids:[...ids],examPhase,negativeDistribution:distribution,signReversed:neg[0].filter(n=>n%2===0).length===2,trueCount,sign,if:ifMetric,tk:tk.metric,layoutNodes:nodes,tkNodes:tk.nodes}};
 }
-const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a};
-const poolCache=new Map();
-function pool(t,L=9){const k=t+L;if(poolCache.has(k))return poolCache.get(k);let p=[];for(let n=1;n<=L;n++)for(let d=1;d<=L;d++)if(gcd(n,d)===1&&(t==='I'?d===1:t==='T'?n<d:d>1&&n>d))p.push([n,d]);poolCache.set(k,p);return p}
-const sortPair=(a,b)=>a[0]-b[0]||a[1]-b[1];
-function examCandidate(row,raw){
- const vals=raw.map(([n,d],i)=>[row.signs[i]==='-'?-n:n,d]);let a=1,b=1,m=[],v=[];
- for(let i=0;i<vals.length;i++){const [n,d]=vals[i];if(!allowedOperand(row.id,i,n,d))return null;if(i&&OPS[row.id][i-1]==='D'){a*=d;b*=n;v.push(vals[i]);}else{a*=n;b*=d;m.push(vals[i]);}}
- const g=gcd(a,b),aa=Math.abs(a)/g,bb=Math.abs(b)/g;if(Math.max(aa,bb)>99)return null;
- return [row.id,vals,Number(g>1),bb===1?0:aa<bb?1:2,JSON.stringify([m.sort(sortPair),v.sort(sortPair)])];
-}
 const keyOf=q=>q[4],expCount=q=>q[1].reduce((s,[n,d])=>s+Number(Math.abs(n)>9)+Number(d>9),0),tierOf=(q,prior)=>expCount(q)?2:prior.has(keyOf(q))?1:0;
 const positive=row=>count(row.signs,'-')%2===0, pair=q=>q[3]*2+q[2];
-function sample(row,r,draws){const pools=[...row.types].map(t=>pool(t)),found=new Map();for(let i=0;i<draws;i++){const q=examCandidate(row,pools.map(p=>pick(p,r)));if(q&&(row.red===undefined||q[2]===row.red))found.set(keyOf(q),q)}return [...found.values()]}
+function sample(row,r,draws){return modules.common.sampleRow(row,r,draws,9);}
 function increment(q,cs,delta=1){for(let [n,d] of q[1]){n=Math.abs(n);if(d===1)cs[0][n]+=delta;else{cs[1][n]+=delta;cs[2][d]+=delta;}}}
 function score(cs){return [[1,9],[10,20]].map(([lo,hi])=>cs.reduce((s,ct,j)=>{let start=Math.max(lo,j===2?2:1),N=0,sq=0;for(let i=start;i<=hi;i++){N+=ct[i];sq+=ct[i]*ct[i]}return s+(N?(hi-start+1)*sq/(N*N)-1:0)},0)/3)}
 function suffix(rows,opts){const memo=new Map();function ok(i,k,red,p){if(Math.min(...k,red,...p)<0||red>k[0]+k[1]+k[2]||p.some((a,j)=>a>k[j]))return false;if(i===rows.length)return ![...k,red,...p].some(Boolean);const key=[i,...k,red,...p].join(',');if(memo.has(key))return memo.get(key);let result=false;for(let z of opts[i]){let kind=z>>1,re=z&1,kk=[...k],pp=[...p];kk[kind]--;if(positive(rows[i]))pp[kind]--;if(ok(i+1,kk,red-re,pp)){result=true;break;}}memo.set(key,result);return result;}return ok}
-function select(rows,prior,seed,draws,balance,{overrides=new Map(),fixed=new Map(),tier=0,failure={},ledger=new WorkBudget(EXAM_LIMITS.total)}={}){
+function select(rows,prior,seed,draws,balance,{overrides=new Map(),fixed=new Map(),tier=0,failure={},ledger=null}={}){
  const r=rng(seed,'numeric'),reserved=new Set([...fixed.values()].map(keyOf)),pools=rows.map(row=>(fixed.has(row.index)?[fixed.get(row.index)]:overrides.has(row.index)?overrides.get(row.index):sample(row,r,draws)).filter(q=>tierOf(q,prior)<=tier&&(row.red===undefined||q[2]===row.red)&&(fixed.has(row.index)||!reserved.has(keyOf(q)))));
  failure.pools=new Map(rows.map((row,i)=>[row.index,pools[i]]));failure.partial=new Map();failure.index=rows.find((_,i)=>!pools[i].length)?.index??rows[0].index;
  const opts=pools.map(p=>[...new Set(p.map(pair))].sort((a,b)=>a-b)),ok=suffix(rows,opts);if(!ok(0,KIND.slice(),RED,POS.slice()))return null;
  let k=KIND.slice(),red=RED,pos=POS.slice(),out=[],used=new Set(),cs=[zero(21),zero(21),zero(21)];
  for(let i=0;i<rows.length;i++){let row=rows[i],permitted=new Set();for(let z of opts[i]){const kind=z>>1,re=z&1,kk=[...k],pp=[...pos];kk[kind]--;if(positive(row))pp[kind]--;if(ok(i+1,kk,red-re,pp))permitted.add(z);}
   let options=pools[i].filter(q=>permitted.has(pair(q))&&!used.has(keyOf(q)));
-  if(!options.length&&!fixed.has(row.index)&&permitted.size){
-   const req=[...permitted].map(z=>[z&1,z>>1]),budget=new WorkBudget(Math.min(tier===2?EXAM_LIMITS.base+EXAM_LIMITS.extended:EXAM_LIMITS.base,ledger.remaining),ledger);
-   if(!budget.remaining)throw new SearchLimit('exam total cap');
-   const q=selectExact(row.id,row.types,row.signs,req,prior,new Set([...used,...reserved]),cs.map(ct=>new Map(ct.map((v,i)=>[i,v]).filter(([i,v])=>v))),r,{base:9,max:20,maxTier:tier,budget,balance,stage:'exam',baseCap:EXAM_LIMITS.base,expandedCap:EXAM_LIMITS.extended});
-   if(q)options=[q];
-  }
   if(!options.length){failure.index=row.index;return null;}
   let best=null,bscore=null;for(const q of shuffle(options,r)){const prefix=[tierOf(q,prior),expCount(q),Number(prior.has(keyOf(q)))];let rank=prefix;if(balance){increment(q,cs);rank=[...prefix,...score(cs)];increment(q,cs,-1)}if(!bscore||cmp(rank,bscore)<0){best=q;bscore=rank}}
   out.push(best);used.add(keyOf(best));increment(best,cs);failure.partial.set(row.index,best);const kind=best[3];k[kind]--;red-=best[2];if(positive(row))pos[kind]--;
  }
  return {rows,questions:out,score:score(cs)};
 }
-// Exact conditional repair: nine fixed questions determine the last kind/red/positive quota.
-// Expansion only after a fully exhausted preferred base tier in this exact row search.
-function exactExamCurrent(rows,prior,seed,target,others,ledger=new WorkBudget(EXAM_LIMITS.total),balance=true,maxTier=2){
- if(others.size!==N-1||!rows.some(r=>r.index===target)||others.has(target))return null;
- const row=rows.find(r=>r.index===target),k=KIND.slice(),p=POS.slice(),cs=[zero(21),zero(21),zero(21)];let red=RED;
- for(const r of rows){if(r.index===target)continue;const q=others.get(r.index);if(!q)return null;k[q[3]]--;red-=q[2];if(positive(r))p[q[3]]--;increment(q,cs);}
- if(k.slice().sort().join(',')!=='0,0,1'||![0,1].includes(red)||(row.red!==undefined&&row.red!==red))return null;const kind=k.indexOf(1);
- if(p.some((v,i)=>v!==Number(positive(row)&&i===kind)))return null;
- const budget=new WorkBudget(Math.min(EXAM_LIMITS.base+EXAM_LIMITS.extended,ledger.remaining),ledger);
- if(!budget.remaining)throw new SearchLimit('exam total cap');
- const q=selectExact(row.id,row.types,row.signs,[[red,kind]],prior,new Set([...others.values()].map(keyOf)),cs.map(ct=>new Map(ct.map((v,i)=>[i,v]).filter(([i,v])=>v))),rng(seed,'exact-current'),{base:9,max:20,maxTier,budget,balance,stage:'exam',baseCap:EXAM_LIMITS.base,expandedCap:EXAM_LIMITS.extended});
- if(!q)return null;
- const fixed=new Map(others);fixed.set(target,q);return select(rows,prior,seed,300,balance,{fixed,tier:maxTier,ledger});
+
+return {generateExamLayout,select,makeIds,rng,phaseConfig};})();
+
+// New prototype controller. Fixed plan first; regenerate candidates/positions
+// under the same exam draw. No inherited production repair caps or saved problems.
+const E=modules.exam, P=modules.placement, N=modules.numeric, C=modules.common;
+const OPS=C.OPS;
+
+// The mathematical ID records expression operation order and counts of
+// fraction-bearing multiplicative sides. Positional order within a side is
+// a teaching/layout attribute; no extra IDs for sign, T/K or output form.
+const IDS=[];
+for(let i=0;i<OPS.length;i++){
+ const mul=1+[...OPS[i]].filter(c=>c==='M').length,div=[...OPS[i]].filter(c=>c==='D').length;
+ for(let fmul=0;fmul<=mul;fmul++)for(let fdiv=0;fdiv<=div;fdiv++)
+  if(fmul||fdiv)IDS.push([i,fmul,fdiv]);
 }
-// Exact tier controller over deterministically selected repair contexts. A proof
-// belongs to its exact (rows,fixed) context, not to unknown possible layouts.
-// Ineligible scopes hold unresolved outside rows and cannot be silently widened.
-function solveExamRepairContexts(contexts,prior,seed,{ledger=new WorkBudget(EXAM_LIMITS.total),balance=true,trace=[],startTrials=0,maxAttempts=EXAM_LIMITS.maxTrials}={}){
- const slots={current:1,multi:2,partial_layout:2,full_layout:2,regenerate:2};
- if(!Array.isArray(contexts)||!Number.isInteger(maxAttempts)||maxAttempts<0||maxAttempts>EXAM_LIMITS.maxTrials||!Number.isInteger(startTrials)||startTrials<0||startTrials>maxAttempts)throw Error('exam trial cap');
- const scopeKeys=new Set();
- for(const c of contexts){if(!Object.hasOwn(slots,c.scope)||!Number.isInteger(c.attempt)||c.attempt<1||c.attempt>slots[c.scope]||scopeKeys.has(c.scope+':'+c.attempt))throw Error('invalid exam repair scope slot');scopeKeys.add(c.scope+':'+c.attempt);}
- const eligible=contexts.filter(c=>c.eligible!==false),proofs=new Map();
- let retries=startTrials;
- if(!eligible.length)return {result:null,retries,trace,status:'unresolved'};
- for(let tier=0;tier<=2;tier++){
-  let exhausted=0;
-  for(const [i,c] of eligible.entries()){
-   if(tier>0&&proofs.get(i)!==tier-1)continue;
-   // Tier0 sample trial already counted by generateExam; exact search is part of that same trial.
-   const existing=tier===0&&c.traceEntry;
-   if(!existing){if(retries>=maxAttempts)return {result:null,retries,trace,status:'trialLimit'};retries++;}
-   const entry=existing||{scope:c.scope,attempt:c.attempt,tier};if(!existing)trace.push(entry);
-   if(!ledger.remaining){Object.assign(entry,{status:'limit',proof:'not-exhausted',detail:'exam cumulative cap'});return {result:null,retries,trace,status:'limit'};}
-   const exact=solveExactContext(c.rows.map(row=>({...row,block:1})),{stage:'exam',base:9,ext:20,prior,fixed:c.fixed,quotas:[[KIND.slice(),RED]],global:POS.slice(),tier,rng:rng(seed,'proof:'+tier+':'+i),budget:ledger,baseCap:EXAM_LIMITS.base,expandedCap:EXAM_LIMITS.extended,balance});
-   Object.assign(entry,{status:exact.status,proof:exact.proof,nodes:exact.nodes,examined:exact.examined,fixedRows:c.fixed.size});
-   if(exact.status==='success'){
-    const cs=[zero(21),zero(21),zero(21)];for(const q of exact.questions)increment(q,cs);
-    return {result:{rows:c.rows,questions:exact.questions,score:score(cs),layout:c.layout},retries,trace,status:'success'};
+function pid(id,terms){
+ let m=0,d=0;
+ for(let j=0;j<terms.length;j++)if(terms[j][1]!==1){if(j&&OPS[id][j-1]==='D')d++;else m++}
+ return String(IDS.findIndex(x=>x[0]===id&&x[1]===m&&x[2]===d));
+}
+function keyFrom(q){return C.key(OPS.indexOf(q.ops.map(x=>x==='*'?'M':'D').join('')),q.terms);}
+function pack(tuple,row,number){
+ const [i,terms,red,k]=tuple, ops=OPS[i].split('').map(x=>x==='M'?'*':'/');
+ let a=1,b=1;for(let j=0;j<terms.length;j++){const [n,d]=terms[j];if(j&&ops[j-1]==='/'){a*=d;b*=n}else{a*=n;b*=d}}
+ if(b<0){a=-a;b=-b} const g=C.gcd(a,b);
+ return {number,terms,ops,id:pid(i,terms),attrs:{signs:terms.map(([n])=>n<0?'-':'+').join(''),types:terms.map(([n,d])=>d===1?'I':Math.abs(n)<d?'T':'K').join(''),reduction:!!red,answer_kind:'ITK'[k],block:row.block},answer:[a/g,b/g]};
+}
+// Deterministic finite domain enumeration. A sample miss is never proof.
+// Exact all-plan search. Each slot describes ALL admissible structural choices;
+// quota labels conserve the fixed draw, never reroll it to bypass a hard condition.
+const range=n=>Array.from({length:n},(_,i)=>i);
+const cnt=(s,c)=>[...s].filter(x=>x===c).length;
+const arity=id=>OPS[id].length+1;
+const products=(alphabet,n)=>n===0?['']:products(alphabet,n-1).flatMap(s=>[...alphabet].map(c=>s+c));
+const permute=a=>a.length===0?[[]]:a.flatMap((x,i)=>a.indexOf(x)===i?permute(a.filter((_,j)=>i!==j)).map(y=>[x,...y]):[]);
+const multiset=a=>Object.fromEntries([...new Set(a)].map(x=>[x,a.filter(y=>y===x).length]));
+const typeKey=t=>[...t.replace(/I/g,'')].sort().join('');
+const fiKey=t=>t.replace(/[TK]/g,'F');
+const universalSlots=(block,n,ids,extra={})=>Array.from({length:n},()=>({block,ids,...extra}));
+function specBuilder(){
+ const slots=[],rules=[];
+ const add=(block,n,ids,extra={})=>slots.push(...universalSlots(block,n,ids,extra));
+ const rule=(name,match,label,counts)=>rules.push({name,match,label,counts});
+ const table=(name,match,label,ks,ns)=>rule(name,match,label,Object.fromEntries(ks.map((k,i)=>[k,ns[i]||0])));
+ const block=(b)=>r=>r.block===b, op=(b,id)=>r=>r.block===b&&r.id===id;
+ const qu=(name,b,label,ks,ns)=>table(name,block(b),label,ks,ns);
+ const ruleMulti=(name,b,label,values)=>rule(name,block(b),label,multiset(values));
+ return {slots,rules,add,rule,table,block,op,qu,ruleMulti};
+}
+function examSpec(fixedIds,phase,dist,trueCount){
+ const cfg=E.phaseConfig(phase),b=specBuilder();let offset=0;
+ for(let j=0;j<cfg.blocks.length;j++){
+  const n=cfg.blocks[j],block=j+1;
+  for(const id of fixedIds.slice(offset,offset+n))b.add(block,1,[id],{red:j===0?null:1});
+  offset+=n;
+  b.ruleMulti('neg'+block,block,r=>cnt(r.signs,'-'),cfg.negative[dist-1][j]);
+  b.ruleMulti('frac'+block,block,r=>r.types.length-cnt(r.types,'I'),cfg.fractions[j]);
+ }
+ 
+ // Additive quota: each T decrements global T count; likewise answer/reduction.
+ return {slots:b.slots,rules:b.rules,quotas:[[[2,2,2],4]],quotaBlock:()=>0,positiveQuota:[1,1,1],totalT:trueCount,blockRed:new Map([[1,1]])};
+}
+const names=['T','K','TT','KT','KK','TTT','KTT','KKT','KKK','TTTT','KTTT','KKTT','KKKT','KKKK'];
+const ops14=range(14), NAMES2=['TT','TK','KT','KK','TI','KI','IT','IK'],SIG3=['+++','++-','+-+','-++','+--','-+-','--+','---'],FI3=['FII','IFI','IIF','FFI','FIF','IFF','FFF'];
+function stage12Spec(stage,variant=0){
+ const b=specBuilder(),{slots,rules,add,rule,table,block,op,qu}=b;
+ const neg=r=>cnt(r.signs,'-'),fc=r=>r.types.length-cnt(r.types,'I');
+ if(stage===1){
+  for(let id=0;id<2;id++){
+   const k=[3,1+id,2-id];['FF','FI','IF'].forEach((fi,g)=>{for(let j=0;j<[10,5,5][g];j++)add(id+1,1,[id],{signs:'++',fi,red:+(j>=k[g])})});
+   table('types'+id,block(id+1),r=>r.types,NAMES2,[3,2,2,3,3-id,2+id,2+id,3-id]);
+  }
+  add(3,10,[2,3,4,5],{signs:'+++'});
+  add(4,40,[0,1],{minNeg:1});add(5,10,[2,3,4,5],{minNeg:1});
+  qu('op3',3,r=>r.id,[2,3,4,5],[3,3,2,2]);qu('op4',4,r=>r.id,[0,1],[20,20]);qu('op5',5,r=>r.id,[2,3,4,5],[2,2,3,3]);
+  for(let id=0;id<2;id++){
+   table('4types'+id,op(4,id),r=>r.types,NAMES2,[3,2,2,3,3-id,2+id,2+id,3-id]);
+   const matrix=id===0?[[2,2,1],[3,1,1],[5,2,3]]:[[3,1,1],[2,1,2],[5,3,2]];
+   ['+-','-+','--'].forEach((s,i)=>table('4cross'+id+s,r=>r.block===4&&r.id===id&&r.signs===s,r=>fiKey(r.types),['FF','FI','IF'],matrix[i]));
+  }
+  for(const [bl,j] of [[3,0],[5,1]]){
+   qu('FI'+bl,bl,r=>fiKey(r.types),FI3,[1,1,1,1,1,1,4]);qu('TK'+bl,bl,r=>typeKey(r.types),names.slice(0,9),[2-j,1+j,1,1,1,1,1,1,1]);
+  }
+  const ds=['+--','-+-','--+'];
+  qu('5sign',5,r=>r.signs,['++-','+-+','-++',...ds,'---'],[1,1,1,...ds.map((_,i)=>i===variant?1:2),2]);
+  return {slots,rules,quotas:N.defaultQuotas(1),totalT:81,totalI:58,positiveCount:75};
+ }
+ add(1,30,[0,1]);qu('1ops',1,r=>r.id,[0,1],[15,15]);
+ for(const [id,sc,tc] of [[0,[4,4,7],[2,2,2,2,2,2,1,2]],[1,[3,4,8],[3,3,3,3,1,0,1,1]]]){
+  table('1sign'+id,op(1,id),r=>r.signs,['+-','-+','--'],sc);table('1types'+id,op(1,id),r=>r.types,NAMES2,tc);
+ }
+ const scs=[[1,1,1,1,1,1,1,1],[1,1,0,1,1,1,0,2],[1,0,1,1,1,1,1,1],[1,1,1,1,1,1,1,1]],fcs=[[1,1,1,2,1,1,1],[0,0,1,0,2,1,3],[0,1,0,2,0,1,3],[0,1,1,1,1,0,4]];
+ for(let j=0;j<4;j++){add(2,[8,7,7,8][j],[j+2]);table('2sign'+j,op(2,j+2),r=>r.signs,SIG3,scs[j]);table('2fi'+j,op(2,j+2),r=>fiKey(r.types),FI3,fcs[j])}
+ qu('2TK',2,r=>typeKey(r.types),names,[4,3,4,4,4,2,3,4,2,0,0,0,0,0]);
+ for(const [id,signs,types] of [[6,'++++','TIII'],[6,'-+++','TTII'],[7,'++++','IIIK'],[7,'+++-','TIIK'],[8,'++++','IIKK'],[9,'++++','TTIT'],[10,'+---','TITK'],[11,'-+--','IKKT'],[12,'--+-','KKKI'],[13,'----','TKTK']])add(3,1,[id],{signs,types});
+ add(4,30,ops14);qu('4ops',4,r=>r.id,ops14,[5,5,2,3,3,2,1,1,2,2,1,1,1,1]);
+ for(let a=2;a<=4;a++){const m=r=>r.block===4&&arity(r.id)===a;table('4neg'+a,m,neg,range(a+1),[[1,5,4],[1,3,3,3],[0,0,3,4,3]][a-2]);table('4frac'+a,m,fc,range(a).map(x=>x+1),[[2,8],[1,4,5],[0,3,4,3]][a-2]);}
+ qu('4tk',4,r=>typeKey(r.types),names,[2,1,5,5,5,2,3,3,1,0,1,0,1,1]);
+ const negCounts=[[0,15,15,0,0],[4,10,11,5,0],[4,2,0,3,1],[2,8,10,7,3]],fracCounts=[[10,20,0,0],[7,12,11,0],[2,3,4,1],[3,15,9,3]];
+ for(let bl=1;bl<=4;bl++){qu('blneg'+bl,bl,neg,range(5),negCounts[bl-1]);qu('blfrac'+bl,bl,fc,[1,2,3,4],fracCounts[bl-1]);}
+ return {slots,rules,quotas:N.defaultQuotas(2),blockPositive:[15,15,5,15],blockT:[25,32,12,36],blockI:[10,26,16,18]};
+}
+function stage345Spec(stage,orders){
+ const {slots,rules,add,rule,table,qu}=specBuilder(),t=P.TABLES[stage], [io,so,fo]=orders;
+ for(let bl=1;bl<=5;bl++){
+  add(bl,20,ops14);qu('ops'+bl,bl,r=>r.id,ops14,t.ids.map(x=>x[io[bl-1]]));
+  for(let a=2;a<=4;a++){
+   const match=r=>r.block===bl&&arity(r.id)===a;
+   table('neg'+bl+' '+a,match,r=>cnt(r.signs,'-'),range(a+1),t.signs[so[bl-1]][a-2]);
+   table('frac'+bl+' '+a,match,r=>r.types.length-cnt(r.types,'I'),range(a).map(x=>x+1),t.fractions[fo[bl-1]][a-2]);
+  }
+ }
+ table('TK',()=>true,r=>typeKey(r.types),names,t.tk);
+ return {slots,rules,trace:{idSets:io.map(x=>x+1),signSets:so.map(x=>x+1),fractionSets:fo.map(x=>x+1)},quotas:N.defaultQuotas(stage),positiveQuota:[10,20,20],blockPositive:[10,10,10,10,10],totalT:[117,136,153][stage-3],totalI:[65,48,34][stage-3],blockBalance:true};
+}
+function* exerciseSpecs(stage){
+ if(stage===1){for(let i=0;i<3;i++)yield stage12Spec(stage,i);return;}
+ if(stage===2){yield stage12Spec(stage);return;}
+ const ps=permute([0,1,2,3,4]);
+ for(const io of ps)for(const so of ps)for(const fo of ps)yield stage345Spec(stage,[io,so,fo]);
+}
+// Search over all valid templates and all raw candidates, including equal-key
+// expressions in different structural rows. Distinctness checked only on set.
+function exactAllPlans(specs,{base,ext,prior,seed,optimize,deadline,maxNodes=250000,stage=null,startTier=0,tiers=[0,1,2],preferredLayouts=null}){
+ const budget={nodes:0,max:maxNodes,deadline,raw:0},diagnostics=[],rng=E.rng(seed,'global-exact');
+ const limitReached=()=>budget.nodes>=budget.max||performance.now()>budget.deadline;
+ function tick(){if(limitReached())throw new Error('SEARCH_LIMIT');budget.nodes++;}
+ const rawPools=new Map();
+ function operands(t,L){const k=t+':'+L;if(!rawPools.has(k))rawPools.set(k,C.pool(t,L));return rawPools.get(k)}
+ function* templates(slot){
+  if(slot.options){for(const row of slot.options){tick();yield {...row,block:slot.block}}return;}
+  for(const id of slot.ids){
+   const a=arity(id),signs=slot.signs?[slot.signs]:products('+-',a),types=slot.types?[slot.types]:products('ITK',a);
+   for(const s of signs)for(const t of types){
+    tick();if(!/[TK]/.test(t)||slot.fi&&fiKey(t)!==slot.fi||slot.minNeg&&cnt(s,'-')<slot.minNeg)continue;
+    yield {id,signs:s,types:t,red:slot.red??null,block:slot.block};
    }
-   if(exact.status==='limit')return {result:null,retries,trace,status:'limit'};
-   if(exact.status!=='exhausted')return {result:null,retries,trace,status:'unresolved'};
-   proofs.set(i,tier);exhausted++;
   }
-  // No lower tier follows an unresolved candidate-pool miss or incomplete proof.
-  if(exhausted!==eligible.length)return {result:null,retries,trace,status:'unresolved'};
  }
- return {result:null,retries,trace,status:'exhausted'};
-}
-function validateExamResult(result,examPhase,layoutTrace){
- const config=phaseConfig(examPhase),negDistribution=config.negative[layoutTrace.negativeDistribution-1];
- const {rows,questions}=result;if(rows.length!==N||questions.length!==N||new Set(questions.map(keyOf)).size!==N)throw Error('exam incomplete/duplicate');
- checkedIds(rows.map(r=>r.id),examPhase);
- const kind=zero(3),pos=zero(3);let red=0,neg=0,ints=0,t=0,k=0;
- for(let i=0;i<N;i++){
-  const row=rows[i],q=questions[i];if(!Array.isArray(q[1])||q[1].length!==ar(row.id)||q[1].some(([n,d],j)=>!Number.isInteger(n)||!Number.isInteger(d)||!n||Math.abs(n)>20||d<1||d>20||gcd(n,d)!==1||!allowedOperand(row.id,j,n,d)))throw Error('exam operand constraint');const actual=examCandidate(row,q[1].map(([n,d])=>[Math.abs(n),d]));
-  if(!actual||JSON.stringify(actual)!==JSON.stringify(q)||row.red!==q[2]||row.types!==q[1].map(([n,d])=>d===1?'I':Math.abs(n)<d?'T':'K').join('')||row.signs!==q[1].map(([n])=>n<0?'-':'+').join('')||ar(row.id)!==row.block+1)throw Error('exam row invalid');
-  kind[q[3]]++;if(positive(row))pos[q[3]]++;red+=q[2];neg+=count(row.signs,'-');ints+=count(row.types,'I');t+=count(row.types,'T');k+=count(row.types,'K');
- }
- for(let b=1;b<=config.blocks.length;b++){const rs=rows.filter(r=>r.block===b);if(rs.length!==config.blocks[b-1]||rs.map(r=>count(r.signs,'-')).sort().join(',')!==negDistribution[b-1].join(',')||rs.map(r=>r.types.length-count(r.types,'I')).sort().join(',')!==config.fractions[b-1].join(',')||rs.reduce((n,r)=>n+r.red,0)!==(b===1?1:rs.length))throw Error('exam block quota');}
- if(kind.join(',')!=='2,2,2'||pos.join(',')!=='1,1,1'||red!==4||neg!==11||ints!==4||t!==layoutTrace.trueCount||t+k!==(examPhase==='early'?11:12))throw Error('exam total quota');
-}
-function generateExam({seed,previousQuestionIds=[],balance=true,draws=300,maxAttempts=EXAM_LIMITS.maxTrials,forceEmptyPools=false,fixedIds=null,examPhase='early',negativeDistribution=null,trueCount=null}={}){
- if(seed===undefined)throw Error('exam seed required');
- if(!Number.isInteger(maxAttempts)||maxAttempts<0||maxAttempts>EXAM_LIMITS.maxTrials)throw Error('exam trial cap');
- const prior=new Set(previousQuestionIds.map(k=>typeof k==='string'?k:JSON.stringify(k))),start=performance.now(),layout=generateExamLayout(seed,{fixedIds,examPhase,negativeDistribution,trueCount}),trace=[],failure={},ledger=new WorkBudget(EXAM_LIMITS.total);let result=null,retries=0;try{result=select(layout.rows,prior,seed,draws,balance,{failure,ledger,overrides:forceEmptyPools?new Map(layout.rows.map(r=>[r.index,[]])):undefined});}catch(error){if(!(error instanceof SearchLimit))throw error;trace.push({scope:'initial',status:'limit',detail:String(error)})}
- const contexts=[];
- // First try the existing fresh-tier scoped samples; no candidate shortage
- // inference from finite random draws. Exact checks are deferred until necessary.
- if(!result){for(const [scope,limit] of Object.entries({current:1,multi:2,partial_layout:2,full_layout:2,regenerate:2})){for(let a=0;a<limit&&retries<maxAttempts;a++){
-  retries++;const tag=seed+':repair:'+scope+':'+a,target=failure.index,j=layout.rows.findIndex(x=>x.index===target);if(j<0)throw Error('exam failure context missing target');
-  let rr=layout.rows.map(x=>({...x})),lt=layout.trace,affected=new Set(scope==='current'?[target]:scope==='multi'?rr.slice(Math.max(0,j-1),j+2).map(x=>x.index):scope==='partial_layout'?rr.filter(x=>x.block===rr[j].block).map(x=>x.index):rr.map(x=>x.index));
-  if(scope==='partial_layout'){
-   const b=rr[j].block,swap=rr.filter(x=>x.block===b),r=rng(tag,'partial'),ids=swap.map(x=>x.id);
-   const config=phaseConfig(examPhase),sg=bestBlock(ids,config.negative[lt.negativeDistribution-1][b-1],'+-','sign',r),fx=bestBlock(ids,config.fractions[b-1],'IF','if',r),red=b===1?shuffle([0,0,1],r):Array(swap.length).fill(1);
-   swap.forEach((row,i)=>{row.signs=sg.values[i];row.types=fx.values[i];row.red=red[i]});
-   const tk=bestTK(rr,r,lt.trueCount);rr.forEach((row,i)=>row.types=tk.values[i]);
+ function* candidates(row,L,tier){
+  const vals=[],ps=[...row.types].map(t=>operands(t,L)),seen=new Set();
+  function* walk(i){
+   tick();
+   if(i===ps.length){budget.raw++;const v=C.candidate(row.id,vals,L);if(!v||seen.has(v[4])||[0,1].includes(row.red)&&v[2]!==row.red||tier===0&&prior.has(v[4]))return;seen.add(v[4]);yield v;return;}
+   for(const [n,d]of ps[i]){vals[i]=[row.signs[i]==='-'?-n:n,d];yield* walk(i+1)}
   }
-  if(scope==='full_layout'||scope==='regenerate'){const p=generateExamLayout(tag,{attempt:a,fixedIds:scope==='full_layout'?layout.trace.ids:fixedIds,examPhase,negativeDistribution:negativeDistribution??layout.trace.negativeDistribution,trueCount:trueCount??layout.trace.trueCount});rr=p.rows;lt=p.trace;}
-  const opts={fixed:new Map([...failure.partial].filter(([i])=>!affected.has(i))),overrides:new Map([...failure.pools].filter(([i])=>!affected.has(i)))};
-  let entry={scope,attempt:a+1,tier:0};trace.push(entry);
+  yield* walk(0);
+ }
+ function solve(spec,tier,overrides=null){
+  const rules=spec.rules.map(r=>({...r,left:{...r.counts}})),ks=spec.quotas.map(x=>x[0].slice()),rs=spec.quotas.map(x=>x[1]),pq=spec.positiveQuota?.slice(),slots=spec.slots,used=new Set(),rows=[],out=[];
+  let T=0,I=0,positive=0;const bT={},bI={},bPos={},bRed={},bF={};
+  const freq=[new Map(),new Map(),new Map()],exp=q=>q[1].reduce((n,[a,d])=>n+ +(Math.abs(a)>base)+ +(d>base),0);
+  function addFreq(q,delta,fs=freq){for(const [n,d]of q[1]){const inc=(i,v)=>fs[i].set(v,(fs[i].get(v)||0)+delta);if(d===1)inc(0,Math.abs(n));else{inc(1,Math.abs(n));inc(2,d)}}}
+  function score(fs,lo,hi){return fs.reduce((s,m,i)=>{let L=Math.max(lo,i===2?2:1),n=0,ss=0;for(const [v,c]of m)if(v>=L&&v<=hi){n+=c;ss+=c*c}return s+(n?(hi-L+1)*ss/(n*n)-1:0)},0)/3}
+  const rank=q=>{const e=exp(q),priorUsed=+prior.has(q[4]),fs=freq.map(m=>new Map(m));addFreq(q,1,fs);
+   const hierarchy=[e?2:priorUsed,...(stage===1?[]:[e]),...(stage===null?[priorUsed]:[])];
+   return [...hierarchy,...(!optimize?[]:stage===1?[score(fs,1,tier===2?ext:base)]:[score(fs,1,base),score(fs,base+1,ext)])];};
+  const cmp=(a,b)=>{for(let i=0;i<a.length;i++)if(a[i]!==b[i])return a[i]-b[i];return 0};
+  const within=(v,max)=>max===undefined||v<=max;
+  function walk(i){
+   tick();
+   if(i===slots.length)return rules.every(r=>Object.values(r.left).every(x=>x===0))&&ks.flat().every(x=>x===0)&&rs.every(x=>x===0)&&(!pq||pq.every(x=>x===0))&&(spec.totalT===undefined||T===spec.totalT)&&(spec.totalI===undefined||I===spec.totalI)&&(spec.positiveCount===undefined||positive===spec.positiveCount)&&(!spec.blockPositive||spec.blockPositive.every((x,j)=>x===(bPos[j+1]||0)))&&(!spec.blockT||spec.blockT.every((x,j)=>x===(bT[j+1]||0)))&&(!spec.blockI||spec.blockI.every((x,j)=>x===(bI[j+1]||0)))&&(!spec.blockRed||[...spec.blockRed].every(([j,x])=>x===(bRed[j]||0)))&&(!spec.blockBalance||range(5).every(j=>Math.abs(2*(bT[j+1]||0)-(bF[j+1]||0))<=1));
+   const slot=slots[i],b=slot.block,qb=spec.quotaBlock?spec.quotaBlock(b):b-1;
+   for(const row of templates(slot)){
+    const labels=rules.filter(r=>r.match(row)).map(r=>[r,String(r.label(row))]);
+    if(labels.some(([r,k])=>!(r.left[k]>0)))continue;
+    const t=cnt(row.types,'T'),iv=cnt(row.types,'I'),f=row.types.length-iv,pos=+(cnt(row.signs,'-')%2===0);
+    if(!within(T+t,spec.totalT)||!within(I+iv,spec.totalI)||!within(positive+pos,spec.positiveCount)||!within((bT[b]||0)+t,spec.blockT?.[b-1])||!within((bI[b]||0)+iv,spec.blockI?.[b-1])||!within((bPos[b]||0)+pos,spec.blockPositive?.[b-1]))continue;
+    labels.forEach(([r,k])=>r.left[k]--);T+=t;I+=iv;positive+=pos;bT[b]=(bT[b]||0)+t;bI[b]=(bI[b]||0)+iv;bF[b]=(bF[b]||0)+f;bPos[b]=(bPos[b]||0)+pos;
+    // Enumerate this structural row completely before ranking eligible
+    // mathematical candidates. Interruption cannot be converted into a proof.
+    const eligible=[];
+    for(const q of (overrides?overrides[i]:candidates(row,tier<2?base:ext,tier))){
+     const k=q[3],red=q[2];if(used.has(q[4])||ks[qb][k]<=0||rs[qb]<red||pos&&pq&&pq[k]<=0||!within((bRed[b]||0)+red,spec.blockRed?.get(b)))continue;
+     eligible.push([q,rank(q),rng()]);
+    }
+    eligible.sort((a,b)=>cmp(a[1],b[1])||a[2]-b[2]);
+    for(const [q] of eligible){tick();const k=q[3],red=q[2];
+     ks[qb][k]--;rs[qb]-=red;if(pos&&pq)pq[k]--;bRed[b]=(bRed[b]||0)+red;used.add(q[4]);rows.push({...row,index:i+1});out.push(q);addFreq(q,1);
+     if(walk(i+1))return true;
+     addFreq(q,-1);out.pop();rows.pop();used.delete(q[4]);bRed[b]-=red;if(pos&&pq)pq[k]++;rs[qb]+=red;ks[qb][k]++;
+    }
+    bPos[b]-=pos;bF[b]-=f;bI[b]-=iv;bT[b]-=t;positive-=pos;I-=iv;T-=t;labels.forEach(([r,k])=>r.left[k]++);
+   }
+   return false;
+  }
+  return walk(0)?{rows,questions:out,trace:spec.trace}:null;
+ }
+ // Witness-only acceleration on a normal permitted layout. Finite candidate
+ // prefixes are exhaustively searched as a set; a miss has NO proof force.
+ if(preferredLayouts&&startTier===0&&tiers.includes(0)){
+  const finalMax=budget.max,finalDeadline=budget.deadline,preferredBudget=Math.min(finalMax,Math.floor(finalMax/4)),preferredDeadline=Math.min(finalDeadline,performance.now()+400);
+  for(const preferredRows of preferredLayouts){
+  if(budget.nodes>=preferredBudget||performance.now()>=preferredDeadline)break;
+  budget.max=Math.min(preferredBudget,budget.nodes+10000);budget.deadline=Math.min(preferredDeadline,performance.now()+90);
   try{
-   if(forceEmptyPools)opts.overrides=new Map(rr.map(r=>[r.index,[]]));
-   result=scope==='current'&&opts.fixed.size===N-1&&!forceEmptyPools?exactExamCurrent(rr,prior,tag,target,opts.fixed,ledger,balance,0):select(rr,prior,tag,draws*(a+1),balance,{...opts,ledger});
-   entry.status=result?'success':'sampleFailure';if(result)result.layout=lt;
-  }catch(error){if(!(error instanceof SearchLimit))throw error;entry.status='limit';entry.detail=String(error);}
-  // The exact context can explore only selected scope rows. Outside unresolved
-  // rows retain sampled pools and do not qualify for exact widening.
-  const eligible=opts.fixed.size===rr.length-affected.size;
-  contexts.push({scope,attempt:a+1,rows:rr,fixed:opts.fixed,eligible,layout:lt,traceEntry:entry});
-  if(result)break;
- }if(result)break;}}
- if(!result&&!forceEmptyPools&&!trace.some(t=>t.status==='limit')){
-  const repair=solveExamRepairContexts(contexts,prior,seed,{ledger,balance,trace,startTrials:retries,maxAttempts});result=repair.result;retries=repair.retries;
+   const prefixPools=preferredRows.map(row=>{
+    const ps=[...row.types].map(t=>C.shuffle(operands(t,base),rng)),vals=[],out=new Map(),cap=160;
+    function walk(i){
+     tick();
+     if(out.size>=cap)return false;
+     if(i===ps.length){budget.raw++;const q=C.candidate(row.id,vals,base);
+      if(q&&(![0,1].includes(row.red)||q[2]===row.red)&&!prior.has(q[4]))out.set(q[4],q);
+      return true;}
+     for(const [n,d]of ps[i]){vals[i]=[row.signs[i]==='-'?-n:n,d];if(!walk(i+1))return false}return true;
+    }
+    walk(0);return [...out.values()];
+   });
+   const spec={slots:preferredRows.map(r=>({block:r.block,options:[r]})),rules:[],quotas:[[[2,2,2],4]],quotaBlock:()=>0,positiveQuota:[1,1,1]};
+   const found=solve(spec,0,prefixPools);
+   if(found){diagnostics.push({tier:0,status:'success',scope:'fixed_layout_finite_witness',proofOfAbsence:false});return {...found,status:'success',tier:0,candidate_count:budget.raw,search_nodes:budget.nodes,diagnostics}}
+   diagnostics.push({tier:0,status:'witness_miss',scope:'fixed_layout_finite_witness',proofOfAbsence:false});
+  }catch(e){if(e.message!=='SEARCH_LIMIT')throw e;diagnostics.push({tier:0,status:'witness_search_limit',scope:'fixed_layout_finite_witness',proofOfAbsence:false});}
+  finally{budget.max=finalMax;budget.deadline=finalDeadline}
+  }
  }
- if(!result)throw Error('exam generation failed without proof of candidate exhaustion: '+JSON.stringify(trace));
- validateExamResult(result,examPhase,result.layout||layout.trace);
- const order=phaseConfig(examPhase).blocks.flatMap((size,b,blocks)=>shuffle(Array.from({length:size},(_,i)=>i+blocks.slice(0,b).reduce((s,n)=>s+n,0)),rng(seed,'order:'+b))),questions=order.map(i=>result.questions[i]),rows=order.map((j,i)=>({...result.rows[j],index:i+1}));
- return {rows,questions,score:result.score,trace,meta:{seed,examPhase,retries,exactPairs:ledger.examined,expanded:questions.filter(q=>tierOf(q,prior)===2).length,reuse:questions.filter(q=>prior.has(keyOf(q))).length,layout:result.layout||layout.trace,milliseconds:performance.now()-start}};
+ for(const tier of tiers.filter(x=>x>=startTier)){
+  let layouts=0;
+  try{
+   for(const spec of specs()){
+    tick();layouts++;const found=solve(spec,tier);
+    if(found){diagnostics.push({tier,status:'success',scope:'all_allowed_placements',specsVisited:layouts});return {...found,status:'success',tier,candidate_count:budget.raw,search_nodes:budget.nodes,diagnostics}}
+   }
+   diagnostics.push({tier,status:'exhausted',scope:'all_allowed_placements',specsVisited:layouts});
+  }catch(e){if(e.message!=='SEARCH_LIMIT')throw e;diagnostics.push({tier,status:'search_limit',scope:'all_allowed_placements',specsVisited:layouts});return {status:'search_limit',candidate_count:budget.raw,search_nodes:budget.nodes,diagnostics}}
+ }
+ return {status:'exhausted',candidate_count:budget.raw,search_nodes:budget.nodes,diagnostics};
+}
+function exam(req){
+ const r=E.rng(req.seed,'plan-v8'), phase=req.phase, cfg=E.phaseConfig(phase);
+ const fixedIds=E.makeIds(phase,r), dist=1+Math.floor(r()*cfg.negative.length), trueCount=cfg.trueCounts[Math.floor(r()*cfg.trueCounts.length)];
+ const prior=new Set((req.previous||[]).map(keyFrom));let candidates=0;
+ let draws=120,attempt=0,output=null,lastRows=null;const deadline=performance.now()+2500;let exact=null;
+ for(attempt=0;attempt<32;attempt++){
+  if(performance.now()>deadline)break;
+  const layout=E.generateExamLayout(req.seed,{attempt,fixedIds,examPhase:phase,negativeDistribution:dist,trueCount});
+  lastRows=layout.rows;const failure={};
+  if(attempt===8)draws=300;
+  if(attempt===16)draws=600;
+  output=E.select(layout.rows,prior,req.seed+':'+attempt,draws,req.optimize,{failure});
+  candidates+=draws*layout.rows.length;
+  if(output)break;
+ }
+ if(!output){
+  exact=exactAllPlans(()=>[examSpec(fixedIds,phase,dist,trueCount)],{base:9,ext:20,prior,seed:req.seed,optimize:req.optimize,deadline,preferredLayouts:[lastRows,...range(4).map(i=>E.generateExamLayout(req.seed,{attempt:32+i,fixedIds,examPhase:phase,negativeDistribution:dist,trueCount}).rows)].filter(Boolean)});
+  candidates+=exact.candidate_count;
+  if(exact.status!=='success')return {ok:false,code:exact.status==='search_limit'?'SEARCH_LIMIT_UNPROVEN':'EXHAUSTED_PROVEN'};
+  output={rows:exact.rows,questions:exact.questions};
+ }
+ const q=output.questions.map((v,i)=>pack(v,output.rows[i],i+1));
+ // block-local shuffle, after adoption
+ const questions=cfg.blocks.flatMap((n,b)=>C.shuffle(q.filter(x=>x.attrs.block===b+1),E.rng(req.seed,'order:'+b)));
+ questions.forEach((x,i)=>x.number=i+1);
+ const plan={ops:fixedIds.map(i=>OPS[i]),negative_distribution:dist,true_count:trueCount,candidate_layer:exact?.tier||0};
+ if(plan.candidate_layer)plan.layer_proof=layerProof(exact);
+ return {questions,plan};
+}
+function priorRows(prev){return prev.map(q=>({id:OPS.indexOf(q.ops.map(x=>x==='*'?'M':'D').join('')),signs:q.terms.map(([n])=>n<0?'-':'+').join(''),types:q.terms.map(([n,d])=>d===1?'I':Math.abs(n)<d?'T':'K').join('')}));}
+function stage(req,prev){
+ const s=req.phase, base=s>=4?20:9, ext=s>=4?30:20, prior=new Set(prev.map(keyFrom));
+ let candidates=0, draws=180, result=null, placementTrace={},attempt,lastRows=null,exact=null;const deadline=Infinity;
+ for(attempt=0;attempt<26;attempt++){
+  if(performance.now()>deadline)break;
+  if(attempt===8)draws=400;if(attempt===16)draws=800;
+  let trace={};
+  let rows;try{rows=P.generatePlacement(s,N.rngFrom(req.seed+':practice-layout:'+s+':'+attempt),priorRows(prev),{nodes:1500,trace});}catch(err){if(['配置探索上限','T/K組合せ割当失敗'].includes(err.message))continue;throw err;}
+  lastRows=rows;result=N.selectSample(rows,{stage:s,base,ext,prior,r:N.rngFrom(req.seed+':practice-values:'+s+':'+attempt),draws,tier:0,quotas:N.defaultQuotas(s),global:s>=3?[10,20,20]:null,balance:req.optimize});
+  candidates+=draws*rows.length;placementTrace=trace;
+  if(!result.failure)break;
+ }
+ if(!result||result.failure){
+  exact=exactAllPlans(()=>exerciseSpecs(s),{base,ext,prior,seed:req.seed,optimize:req.optimize,deadline,stage:s,tiers:s===1?[0,2]:[0,1,2]});
+  candidates+=exact.candidate_count;
+  if(exact.status!=='success')return {ok:false,code:exact.status==='search_limit'?'SEARCH_LIMIT_UNPROVEN':'EXHAUSTED_PROVEN'};
+  result={rows:exact.rows,questions:exact.questions};placementTrace=exact.trace||{};
+ }
+ const plan={stage:s,candidate_layer:exact?.tier||0};
+ if(s>=3)for(const k of ['idSets','signSets','fractionSets'])plan[k]=placementTrace[k];
+ if(plan.candidate_layer)plan.layer_proof=layerProof(exact);
+ return {questions:result.questions.map((v,i)=>pack(v,result.rows[i],(s-1)*100+i+1)),plan};
 }
 
-return {EXAM_LIMITS:EXAM_LIMITS,generateExamLayout:generateExamLayout,examCandidate:examCandidate,exactExamCurrent:exactExamCurrent,solveExamRepairContexts:solveExamRepairContexts,generateExam:generateExam};})();
-modules['generation-interface']=(function(){
-/* Generation-only adapter. This file deliberately does not register a complete
- * MathLabMaterial: judgeInput, getForcedStage and hints belong to 9-4/9-5. */
-const {generatePlacement}=modules['placement'];
-const {buildNumeric}=modules['numeric'];
-const {generateExam:generateExamRaw}=modules['exam'];
-const {OPS,evaluate,rngFor}=modules['common'];
-const settings=Object.freeze({
-  materialId:'112204', materialName:'分数の乗法、除法', materialType:'calculation',
-  generationVersion:2, problemSetId:'112204-main', learningStageEnd:1,
-  learningClearRate:0.8, prerequisiteMaterials:Object.freeze(['112203']),
-  supportsExam:true, supportsStageNavigation:true,
-  examConfig:Object.freeze({questionCount:6,totalTimeSeconds:300,rowTimeSeconds:45,rowTimeoutLimit:2,rowTimeoutMode:'consecutive'})
-});
+function layerProof(exact){
+ const out=exact.diagnostics.filter(x=>x.status==='exhausted'&&x.scope==='all_allowed_placements');
+ if(!out.length)throw Error('SEARCH_LIMIT_UNPROVEN');
+ return out.map(({tier,status,scope,specsVisited})=>({tier,status,scope,specsVisited}));
+}
+function validHistory(q){
+ return q&&Array.isArray(q.terms)&&q.terms.length>=2&&q.terms.length<=4&&q.terms.every(t=>Array.isArray(t)&&t.length===2&&t.every(Number.isSafeInteger))&&Array.isArray(q.ops)&&q.ops.length===q.terms.length-1&&q.ops.every(x=>x==='*'||x==='/')&&!!C.candidate(OPS.indexOf(q.ops.map(x=>x==='*'?'M':'D').join('')),q.terms,30);
+}
+function generate(req){
+ const e=engine();if(!e)return {ok:false,code:'INVALID_SETTINGS'};
+ const bad=e.requestError(req,metadata);if(bad)return {ok:false,code:bad};
+ if(req.mode==='practice'&&req.seed!==e.practiceSeed(metadata,req.phase))return {ok:false,code:'INVALID_SETTINGS'};
+ if(!req.previous.every(validHistory))return {ok:false,code:'INVALID_REQUEST'};
+ const optimize=true;
+ let result;
+ try{result=req.mode==='exam'?exam({...req,optimize}):stage({...req,optimize},req.previous);}
+ catch(e){return {ok:false,code:['SEARCH_LIMIT','SEARCH_LIMIT_UNPROVEN','配置探索上限','T/K組合せ割当失敗'].includes(e?.message)?'SEARCH_LIMIT_UNPROVEN':'GENERATOR_FAILURE'};}
+ if(result.ok===false)return result;
+ return {material:req.material,mode:req.mode,phase:req.phase,seed:req.seed,generationVersion:metadata.generationVersion,problemSetId:metadata.problemSetId,...result};
+}
+function getQuestionLabel(q){
+ const label=([n,d])=>{const x=d===1?String(Math.abs(n)):'\\frac{'+Math.abs(n)+'}{'+d+'}';return n<0?'(-'+x+')':x};
+ const terms=q.terms.map(label);return terms[0]+q.ops.map((op,i)=>(op==='*'?'\\times ':'\\div ')+terms[i+1]).join('');
+}
+function getQuestionIdentity(q,ctx){if(!ctx||!['practice','exam'].includes(ctx.mode))throw TypeError('IdentityContext');return keyFrom(q);}
+return {generate,getQuestionLabel,getQuestionIdentity};
 
-const copy=x=>JSON.parse(JSON.stringify(x));
-const termTex=([n,d])=>{const v=d===1?String(Math.abs(n)):'\\frac{'+Math.abs(n)+'}{'+d+'}';return n<0?'(-'+v+')':v};
-const termText=([n,d])=>{const v=d===1?String(Math.abs(n)):'('+Math.abs(n)+')/('+d+')';return n<0?'(-'+v+')':v};
-function questionFromTuple(tuple,number,block=null){
-  if(!Array.isArray(tuple)||!Number.isInteger(tuple[0])||!Array.isArray(tuple[1]))throw Error('112204: invalid generated tuple');
-  const [id,terms,red,kind,key]=tuple, v=evaluate(id,terms);
-  if(!v||Number(v.reduction)!==Number(red)||v.answerType!==['I','T','K'][kind])throw Error('112204: inconsistent generated tuple');
-  if(key!==undefined&&key!==v.identity)throw Error('112204: inconsistent identity');
-  const ops=OPS[id].split('');
-  const inverseFactors=terms.map(([n,d],i)=>i&&ops[i-1]==='D'?[Math.sign(n)*d,Math.abs(n)]:[n,d]);
-  const expression=terms.map((v,i)=>(i?(ops[i-1]==='M'?'×':'÷'):'')+termText(v)).join('');
-  const expressionTex=terms.map((v,i)=>(i?(ops[i-1]==='M'?' \\times ':' \\div '):'')+termTex(v)).join('');
-  return {...v,problemNumber:number,block,operators:ops,inverseFactors,expression,expressionTex};
+})();
+// ---- 4. 独立検証（正式第1版2～6・9章） ----
+// Independent 8-7 development validator carried forward, formal corrections;
+// no dependency on generator candidate pools or claimed classification.
+const v204=(()=>{
+// Independent rational verifier. No generator imports.
+const dense=x=>Array.isArray(x)&&Object.keys(x).length===x.length&&Array.from(x).every((_,i)=>Object.prototype.hasOwnProperty.call(x,i)),obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+const OPLIST=["M", "D", "MM", "MD", "DM", "DD", "MMM", "MMD", "MDM", "DMM", "MDD", "DMD", "DDM", "DDD"];
+const OPS=[["3,2,2,3,2", "3,4,4,3,4", "2,1,2,1,2", "2,3,2,3,2", "2,2,3,2,3", "2,2,1,2,1", "1,1,1,0,0", "1,1,1,1,1", "1,1,1,1,1", "1,1,1,1,1", "1,0,0,1,1", "1,0,1,0,1", "0,1,1,1,0", "0,1,0,1,1"], ["2,1,2,1,2", "2,3,2,3,2", "2,1,2,1,2", "2,3,2,3,2", "2,2,3,2,3", "2,2,1,2,1", "1,1,1,1,0", "2,1,1,1,1", "1,2,1,1,1", "1,1,1,1,2", "1,1,1,1,1", "1,1,1,1,1", "1,1,1,1,1", "0,0,1,1,1"], ["1,1,0,1,1", "1,1,2,1,1", "2,1,2,1,2", "2,3,2,3,2", "2,2,3,2,3", "2,2,1,2,1", "1,1,1,1,1", "2,2,1,1,1", "1,1,2,2,1", "1,1,2,1,2", "2,1,1,1,1", "1,2,1,1,1", "1,1,1,2,1", "1,1,1,1,2"]];
+const NEG=[["1,2,3|0,3,3,2|0,1,1,2,2", "0,3,3|1,2,3,2|0,1,1,2,2", "0,3,3|0,3,3,2|1,0,1,2,2", "1,3,2|0,2,4,2|0,1,1,2,2", "0,3,3|1,2,3,2|0,1,1,2,2"], ["1,1,2|0,3,3,2|0,1,1,3,3", "0,2,2|1,2,3,2|0,1,1,3,3", "0,2,2|1,2,3,2|0,1,1,3,3", "0,2,2|0,3,3,2|1,0,1,3,3", "0,2,2|0,2,2,4|1,1,2,1,3"], ["1,0,1|0,3,3,2|0,1,1,4,4", "0,1,1|1,2,2,3|0,1,2,3,4", "0,1,1|1,2,2,3|0,1,2,3,4", "0,1,1|0,3,2,3|1,0,2,3,4", "0,1,1|0,2,3,3|1,1,1,3,4"]];
+const FRAC=[["2,4|1,3,4|1,1,1,3", "1,5|2,2,4|1,1,1,3", "1,5|1,3,4|1,1,2,2", "1,5|1,3,4|0,2,3,1", "1,5|1,3,4|0,1,5,0"], ["1,3|1,2,5|0,0,4,4", "1,3|0,2,6|0,1,5,2", "1,3|0,2,6|0,1,4,3", "0,4|1,2,5|1,0,3,4", "0,4|1,2,5|0,2,2,4"], ["1,1|0,1,7|0,1,3,6", "0,2|1,1,6|0,0,4,6", "0,2|1,1,6|0,0,4,6", "0,2|0,1,7|1,1,1,7", "0,2|0,1,7|0,1,3,6"]];
+const TK=["T", "K", "TT", "TK", "KK", "TTT", "TTK", "TKK", "KKK", "TTTT", "TTTK", "TTKK", "TKKK", "KKKK"];
+const TK_COUNTS=[[7, 8, 11, 22, 11, 5, 11, 11, 5, 1, 2, 3, 2, 1], [3, 4, 8, 15, 8, 7, 16, 15, 7, 2, 4, 5, 4, 2], [2, 2, 5, 7, 5, 8, 16, 16, 8, 4, 7, 9, 7, 4]];
+const PROBABILITIES={"early": {"negative_distribution": {"1": 0.5, "2": 0.5}, "same_op": {"MM": 0.5, "DD": 0.5}, "true_count": {"5": 0.5, "6": 0.5}, "op_plan": {"DD|DM|MD": 0.5, "DM|MD|MM": 0.5}, "sign_reversed": {"0": 0.5, "1": 0.5}}, "late": {"negative_distribution": {"1": 0.25, "2": 0.25, "3": 0.25, "4": 0.25}, "same_op": {"MM": 0.5, "DD": 0.5}, "mixed3": {"MD": 0.5, "DM": 0.5}, "mixed4": {"MMD": 0.16666666666666666, "MDM": 0.16666666666666666, "DMM": 0.16666666666666666, "MDD": 0.16666666666666666, "DMD": 0.16666666666666666, "DDM": 0.16666666666666666}, "op_plan": {"MD|MM|MMD": 0.041666666666666664, "MD|MM|MDM": 0.041666666666666664, "MD|MM|DMM": 0.041666666666666664, "MD|MM|MDD": 0.041666666666666664, "MD|MM|DMD": 0.041666666666666664, "MD|MM|DDM": 0.041666666666666664, "DM|MM|MMD": 0.041666666666666664, "DM|MM|MDM": 0.041666666666666664, "DM|MM|DMM": 0.041666666666666664, "DM|MM|MDD": 0.041666666666666664, "DM|MM|DMD": 0.041666666666666664, "DM|MM|DDM": 0.041666666666666664, "DD|MD|MMD": 0.041666666666666664, "DD|MD|MDM": 0.041666666666666664, "DD|MD|DMM": 0.041666666666666664, "DD|MD|MDD": 0.041666666666666664, "DD|MD|DMD": 0.041666666666666664, "DD|MD|DDM": 0.041666666666666664, "DD|DM|MMD": 0.041666666666666664, "DD|DM|MDM": 0.041666666666666664, "DD|DM|DMM": 0.041666666666666664, "DD|DM|MDD": 0.041666666666666664, "DD|DM|DMD": 0.041666666666666664, "DD|DM|DDM": 0.041666666666666664}, "sign_reversed": {"0": 0.5, "1": 0.5}}};
+const seq=n=>Array.from({length:n},(_,i)=>i);
+const count=(s,c)=>[...s].filter(x=>x===c).length;
+const sum=a=>a.reduce((s,x)=>s+x,0);
+const sort=a=>a.slice().sort();
+const norm=x=>Array.isArray(x)?x.map(norm):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,norm(x[k])])):x;
+const key=x=>JSON.stringify(norm(x));
+const eqs=(a,b)=>key(a)===key(b);
+const gcd=(a,b)=>{a=a<0n?-a:a;b=b<0n?-b:b;while(b)[a,b]=[b,a%b];return a};
+const nums=s=>s.split(',').map(Number),groups=s=>s.split('|').map(nums);
+const counter=(q,f=x=>x)=>{const out={};for(const x of q){const k=typeof f==='string'?x[f]:f(x);out[k]=(out[k]||0)+1}return out};
+const ctable=(ks,ns)=>Object.fromEntries([...ks].map((k,i)=>[k,ns[i]||0]).filter(x=>x[1]));
+const split=(q,ns)=>{let i=0;return ns.map(n=>{let r=q.slice(i,i+n);i+=n;return r})};
+const counts3=(q,f,start)=>[2,3,4].map(a=>seq(a-start+1).map(n=>q.filter(x=>x.terms.length===a&&x[f]===n+start).length));
+const IDS=[];
+for(const op of OPLIST)for(let m=0;m<=count(op,'M')+1;m++)for(let d=0;d<=count(op,'D');d++)if(m||d)IDS.push([op,m,d]);
+function classify(q,ext) {
+ const raw=q.terms,op=q.ops.map(x=>x==='*'?'M':x==='/'?'D':'?').join('');
+ if(!OPLIST.includes(op)||!dense(q.ops)||!dense(raw)||raw.length!==op.length+1||q.ops.length!==op.length)throw Error('arity/op');
+ let a=1n,b=1n,na=1n,nb=1n;const sides=[[],[]];
+ for(let j=0;j<raw.length;j++){
+  const [n,d]=raw[j];if(!dense(raw[j])||raw[j].length!==2||!Number.isSafeInteger(n)||!Number.isSafeInteger(d)||!n||d<1||Math.abs(n)>ext||d>ext||gcd(BigInt(n),BigInt(d))!==1n)throw Error('operand');
+  if(d===1&&Math.abs(n)===1&&!(j===0&&op[0]==='D'))throw Error('integer ±1');
+  const div=j&&op[j-1]==='D',x=BigInt(n),y=BigInt(d);
+  if(div){a*=y;b*=x;na*=y;nb*=x<0n?-x:x}else{a*=x;b*=y;na*=x<0n?-x:x;nb*=y}
+  if(b<0n){a=-a;b=-b}let g=gcd(a,b);a/=g;b/=g;
+  sides[div?1:0].push([n,d]);
+ }
+ if(!raw.some(x=>x[1]>1))throw Error('no fraction');
+ if(a>99n||a< -99n||b>99n)throw Error('answer range');const G=gcd(na,nb),signedRaw=(raw.filter(x=>x[0]<0).length%2?-na:na);if(a!==signedRaw/G||b!==nb/G)throw Error('independent arithmetic mismatch');
+ const types=raw.map(([n,d])=>d===1?'I':Math.abs(n)<d?'T':'K').join(''),fi=types.replace(/[TK]/g,'F'),signs=raw.map(([n])=>n>0?'+':'-').join('');
+ const fm=[...fi].filter((c,j)=>c==='F'&&(j===0||op[j-1]==='M')).length,fd=count(fi,'F')-fm;
+ const tag=String(IDS.findIndex(x=>eqs(x,[op,fm,fd]))),red=gcd(na,nb)>1n,kind=b===1n?'I':a>b||a< -b?'K':'T';
+ return {terms:raw,op,types,fi,tk:[...types.replace(/I/g,'')].sort().reverse().join(''),signs,neg:count(signs,'-'),f:count(fi,'F'),red,kind,pos:a>0n,key:JSON.stringify(sides.map(x=>x.sort((a,b)=>a[0]-b[0]||a[1]-b[1]))),id:tag,answer:[Number(a),Number(b)]};
 }
-function getQuestionLabel(q){return typeof q?.expressionTex==='string'?q.expressionTex:'';}
-function getQuestionIdentity(q){return typeof q?.identity==='string'?q.identity:'';}
-function isCompatibleRound(round){return !!round&&round.generationVersion===settings.generationVersion&&round.problemSetId===settings.problemSetId&&Number.isInteger(round.roundNumber)&&round.roundNumber>=1&&round.roundNumber<=5;}
-function validateQuestion(q){
-  if(!q||!Array.isArray(q.terms)||typeof q.answer!=='string'||typeof q.expressionTex!=='string'||!q.expressionTex)return false;
-  const v=evaluate(q.patternId,q.terms);
-  return !!v&&q.terms.some(x=>x[1]>1)&&v.identity===q.identity&&v.answer===q.answer&&v.reduction===q.reduction&&v.answerType===q.answerType;
+function validateCandidate(q,limit=9,historical=false){try{const d=classify(q,limit),errors=[];if(!dense(q.answer)||!q.answer.every(Number.isSafeInteger)||!eqs(q.answer,d.answer))errors.push('answer');if(historical)return {errors,classification:d};if(q.id!==d.id)errors.push('id');if(!obj(q.attrs)||!eqs(Object.keys(q.attrs).sort(),['answer_kind','block','reduction','signs','types']))errors.push('attrs fields');
+ for(const [k,v] of Object.entries({signs:d.signs,types:d.types,reduction:d.red,answer_kind:d.kind}))if(!eqs(q.attrs?.[k],v))errors.push(k);
+ return {errors,classification:d};}catch(e){return {errors:[String(e)]}}}
+function metrics(q,base,ext){let fs=[{}, {}, {}];const inc=(i,v)=>fs[i][v]=(fs[i][v]||0)+1;for(const x of q)for(const [n,d] of x.terms){if(d===1)inc(0,Math.abs(n));else{inc(1,Math.abs(n));inc(2,d)}}
+ const score=(lo,hi)=>sum(fs.map((f,i)=>{const L=Math.max(lo,i===2?2:1),vs=seq(hi-L+1).map(j=>f[L+j]||0),N=sum(vs);return N?(hi-L+1)*sum(vs.map(n=>n*n))/N**2-1:0}))/3;
+ const expanded=q.filter(x=>x.terms.some(([n,d])=>Math.abs(n)>base||d>base)).length,expanded_components=q.reduce((s,x)=>s+x.terms.reduce((v,[n,d])=>v+Number(Math.abs(n)>base)+Number(d>base),0),0);return {frequency:score(1,base),frequency_base:score(1,base),frequency_extended:score(base+1,ext),frequency_current_range:score(1,expanded?ext:base),frequency_counts:fs,expanded,expanded_components};
 }
-function pack(tuples,rows,stage){
-  const count=stage===null?settings.examConfig.questionCount:100;
-  if(!Array.isArray(tuples)||tuples.length!==count)throw Error('112204: incomplete question set');
-  const questions={},questionOrder=[],keys=new Set();
-  for(let i=0;i<count;i++){
-    const number=(stage===null?0:(stage-1)*100)+i+1;
-    const id=(stage===null?'e':'q')+String(number).padStart(3,'0');
-    const q=questionFromTuple(tuples[i],number,rows?.[i]?.block??null);
-    if(!validateQuestion(q)||keys.has(q.identity))throw Error('112204: invalid or duplicate question');
-    keys.add(q.identity);questions[id]=q;questionOrder.push(id);
+function audit(mode,phase,questions,plan={},historical=false){
+ const errors=[],observations={},eq=(t,a,b)=>{if(!eqs(a,b))errors.push(t+': '+JSON.stringify(a)+' != '+JSON.stringify(b))};
+ if(!['practice','exam'].includes(mode)||!(mode==='practice'?[1,2,3,4,5].includes(phase):['early','late'].includes(phase)))return {errors:['mode/phase'],observations,metrics:{}};
+ const base=mode==='practice'&&phase>=4?20:9,ext=base===20?30:20;
+ if(!Array.isArray(questions))return {errors:['questions'],observations,metrics:{}};
+ eq('question count',questions.length,mode==='practice'?100:6);
+ if(errors.length)return {errors,observations,metrics:{}};
+ const cuts=mode==='exam'?(phase==='early'?[3,6]:[3,5,6]):phase===1?[20,40,50,90,100]:phase===2?[30,60,70,100]:[20,40,60,80,100],qs=[];questions.forEach((q,i)=>{const v=validateCandidate(q,ext);errors.push(...v.errors.map(x=>i+': '+x));eq('number',q.number,(mode==='practice'?(phase-1)*100:0)+i+1);eq('block',q.attrs?.block,1+cuts.findIndex(n=>i<n));if(v.classification)qs.push(v.classification)});
+ if(qs.length!==questions.length)return {errors,observations,metrics:{}};
+ eq('unique',new Set(qs.map(x=>x.key)).size,qs.length);
+ const blockcheck=(b,red,ks)=>{eq('reduction count',sum(b.map(x=>+x.red)),red);eq('answer kind',counter(b,'kind'),ctable('ITK',ks))};
+ if(mode==='exam'){
+  const cfg=phase==='early'?[3,3]:[3,2,1],bs=split(qs,cfg);
+  eq('ordered arities',qs.map(x=>x.terms.length),cfg.flatMap((n,i)=>Array(n).fill(i+2)));
+  eq('2 operand ops',sort(bs[0].map(x=>x.op)),['D','D','M']);
+  const a3=sort(bs[1].map(x=>x.op));
+  if(phase==='early'){if(![['DD','DM','MD'],['DM','MD','MM']].some(x=>eqs(x,a3)))errors.push('early ops')}
+  else {if(a3.filter(x=>['MM','DD'].includes(x)).length!==1||a3.filter(x=>['MD','DM'].includes(x)).length!==1)errors.push('late ops');if(!OPLIST.slice(7,13).includes(bs[2][0].op))errors.push('four operand ops')}
+  const neg=phase==='early'?[[[1,1,2],[2,2,3]],[[1,2,2],[1,2,3]]]:[[[1,1,2],[1,2],[4]],[[1,1,2],[2,3],[2]],[[1,2,2],[1,2],[3]],[[1,2,2],[2,3],[1]]];
+  const dist=neg.findIndex(x=>eqs(x,bs.map(b=>sort(b.map(x=>x.neg)))))+1;
+  if(!dist)errors.push('negative distribution');else{eq('draw negative plan',dist,plan.negative_distribution);observations.negative_distribution=dist}
+  eq('fraction counts per question',bs.map(b=>sort(b.map(x=>x.f))),phase==='early'?[[1,1,2],[2,2,3]]:[[1,1,2],[2,3],[3]]);
+  eq('total negatives',sum(qs.map(x=>x.neg)),11);eq('total integers',sum(qs.map(x=>count(x.types,'I'))),4);
+  const T=sum(qs.map(x=>count(x.types,'T')));if(!(phase==='early'?[5,6]:[6]).includes(T))errors.push('T/K count');
+  eq('T/K draw',T,plan.true_count);blockcheck(qs,4,[2,2,2]);eq('positive types',counter(qs.filter(x=>x.pos),'kind'),{I:1,T:1,K:1});
+  eq('two-term reduction',sum(bs[0].map(x=>+x.red)),1);for(const b of bs.slice(1))eq('>=3 all reductions',sum(b.map(x=>+x.red)),b.length);
+  eq('operation draw',sort(qs.map(x=>x.op)),sort(plan.ops||[]));
+  observations.same_op=a3.find(x=>['MM','DD'].includes(x))||'invalid';
+  if(phase==='early')observations.true_count=T;else{observations.mixed3=a3.find(x=>['MD','DM'].includes(x))||'invalid';observations.mixed4=bs[2][0].op}
+  observations.op_plan=[...a3,...(phase==='late'?[bs[2][0].op]:[])].join('|');observations.sign_reversed=+(sum(bs[0].map(x=>+x.pos))===2);const standard=phase==='early'?[1,2]:[1,1,1],rev=(dist===2||dist===3||dist===4)&& (phase==='early'?dist===2:dist>=3);eq('standard/reversed block signs',bs.map(b=>sum(b.map(x=>+x.pos))),rev?standard.map((v,i)=>cfg[i]-v):standard);
+ }else if(phase===1){
+ const bs=split(qs,[20,20,10,40,10]), reds=[14,14,7,28,7],ks=[[4,8,8],[4,8,8],[2,4,4],[8,16,16],[2,4,4]];
+ bs.forEach((b,i)=>{blockcheck(b,reds[i],ks[i]);eq('block sign',b.every(x=>i<3?x.neg===0:x.neg>0),true)});
+ eq('S1 op order quotas',bs.map(b=>counter(b,'op')),[{M:20},{D:20},ctable(['MM','MD','DM','DD'],[3,3,2,2]),{M:20,D:20},ctable(['MM','MD','DM','DD'],[2,2,3,3])]);
+ const pat=['TT','TK','KT','KK','TI','KI','IT','IK'];
+ for(const [j,b] of [[0,bs[0]],[1,bs[1]],[0,bs[3].filter(x=>x.op==='M')],[1,bs[3].filter(x=>x.op==='D')]])eq('S1 two type',counter(b,'types'),ctable(pat,[3,2,2,3,3-j,2+j,2+j,3-j]));
+ for(const [b,j] of [[bs[0],0],[bs[1],1]]){let i=0;for(const [n,nr,fi] of [[10,3,'FF'],[5,1+j,'FI'],[5,2-j,'IF']]){b.slice(i,i+n).forEach((x,k)=>eq('S1 FI/order',[x.fi,x.red],[fi,k>=nr]));i+=n}}
+ for(const [op,table] of [['M',[[2,2,1],[3,1,1],[5,2,3]]],['D',[[3,1,1],[2,1,2],[5,3,2]]]])['+-','-+','--'].forEach((sig,i)=>eq('S1 fourth sign/FI',counter(bs[3].filter(x=>x.op===op&&x.signs===sig),'fi'),ctable(['FF','FI','IF'],table[i])));
+ [bs[2],bs[4]].forEach((b,j)=>{eq('S1 three FI',counter(b,'fi'),ctable(['FII','IFI','IIF','FFI','FIF','IFF','FFF'],[1,1,1,1,1,1,4]));eq('S1 three TK',counter(b,'tk'),ctable(TK.slice(0,9),[2-j,1+j,1,1,1,1,1,1,1]))});
+ const signKind=(b,t,s)=>b.some(x=>x.types.split('').some((v,i)=>v===t&&x.signs[i]===s));for(const t of ['T','K'])for(const sign of ['+','-'])eq('S1 block4 sign T/K presence',signKind(bs[3],t,sign),true);for(const t of ['I','F'])eq('S1 block5 negative '+t,bs[4].some(x=>x.fi.split('').some((v,i)=>v===t&&x.signs[i]==='-')),true);const sig=counter(bs[4],'signs');eq('single negatives',['++-','+-+','-++'].map(x=>sig[x]||0),[1,1,1]);eq('double negatives',sort(['+--','-+-','--+'].map(x=>sig[x]||0)),[1,2,2]);eq('all negatives',sig['---'],2);
+ eq('S1 global TKI',[...'TKI'].map(c=>sum(qs.map(x=>count(x.types,c)))),[81,81,58]);eq('global f',counter(qs,'f'),ctable([1,2,3],[46,46,8]));eq('positive',sum(qs.map(x=>+x.pos)),75);
+ }else if(phase===2){
+ const [b1,b2,b3,b4]=split(qs,[30,30,10,30]);
+ const opcols=[[15,15,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,8,7,7,8,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,2,2,1,1,1,1,1,1],[5,5,2,3,3,2,1,1,2,2,1,1,1,1]];
+ [b1,b2,b3,b4].forEach((b,j)=>{eq('S2 block ops',counter(b,'op'),ctable(OPLIST,opcols[j]));eq('S2 block neg',counter(b,'neg'),ctable(seq(5),[[0,15,15,0,0],[4,10,11,5,0],[4,2,0,3,1],[2,8,10,7,3]][j]));eq('S2 block frac',counter(b,'f'),ctable([1,2,3,4],[[10,20,0,0],[7,12,11,0],[2,3,4,1],[3,15,9,3]][j]));eq('S2 block ITK',[...'ITK'].map(c=>sum(b.map(x=>count(x.types,c)))),[[10,25,25],[26,32,32],[16,12,12],[18,36,36]][j]);blockcheck(b,[22,23,8,27][j],[[6,12,12],[6,12,12],[2,4,4],[6,12,12]][j]);eq('block positive',sum(b.map(x=>+x.pos)),[15,15,5,15][j])});
+ for(const [op,sc,tc] of [['M',[4,4,7],[2,2,2,2,2,2,1,2]],['D',[3,4,8],[3,3,3,3,1,0,1,1]]]){const b=b1.filter(x=>x.op===op);eq('S2 b1 sign',counter(b,'signs'),ctable(['+-','-+','--'],sc));eq('S2 b1 types',counter(b,'types'),ctable(['TT','TK','KT','KK','TI','KI','IT','IK'],tc))}
+ eq('S2 b2 order',b2.map(x=>x.op),['MM','MD','DM','DD'].flatMap((x,i)=>Array([8,7,7,8][i]).fill(x)));
+ const scs=[[1,1,1,1,1,1,1,1],[1,1,0,1,1,1,0,2],[1,0,1,1,1,1,1,1],[1,1,1,1,1,1,1,1]],fcs=[[1,1,1,2,1,1,1],[0,0,1,0,2,1,3],[0,1,0,2,0,1,3],[0,1,1,1,1,0,4]];
+ OPLIST.slice(2,6).forEach((op,i)=>{const b=b2.filter(x=>x.op===op);eq('S2 b2 sign',counter(b,'signs'),ctable(['+++','++-','+-+','-++','+--','-+-','--+','---'],scs[i]));eq('S2 b2 FI',counter(b,'fi'),ctable(['FII','IFI','IIF','FFI','FIF','IFF','FFF'],fcs[i]))});
+ eq('S2 b2 TK',counter(b2,'tk'),ctable(TK,[4,3,4,4,4,2,3,4,2,0,0,0,0,0]));
+ eq('S2 b3 fixed',b3.map(x=>[x.op,x.signs,x.types]),[['MMM','++++','TIII'],['MMM','-+++','TTII'],['MMD','++++','IIIK'],['MMD','+++-','TIIK'],['MDM','++++','IIKK'],['DMM','++++','TTIT'],['MDD','+---','TITK'],['DMD','-+--','IKKT'],['DDM','--+-','KKKI'],['DDD','----','TKTK']]);
+ eq('S2 b4 neg',counts3(b4,'neg',0),groups('1,5,4|1,3,3,3|0,0,3,4,3'));eq('S2 b4 f',counts3(b4,'f',1),groups('2,8|1,4,5|0,3,4,3'));eq('S2 b4 TK',counter(b4,'tk'),ctable(TK,[2,1,5,5,5,2,3,3,1,0,1,0,1,1]));
+ }else{
+ const s=phase-3,bs=split(qs,[20,20,20,20,20]);
+ const expected=seq(5).map(i=>OPLIST.map((_,j)=>nums(OPS[s][j])[i]));
+ const actual=bs.map(b=>OPLIST.map(o=>b.filter(x=>x.op===o).length));
+ eq('S345 op sets',counter(actual,key),counter(expected,key));eq('S345 neg sets',counter(bs.map(b=>counts3(b,'neg',0)),key),counter(NEG[s].map(groups),key));eq('S345 fraction sets',counter(bs.map(b=>counts3(b,'f',1)),key),counter(FRAC[s].map(groups),key));if(!historical){for(const k of ['idSets','signSets','fractionSets'])eq('plan '+k+' permutation',Array.isArray(plan[k])?plan[k].slice().sort((a,b)=>a-b):null,[1,2,3,4,5]);if(!errors.length){for(let i=0;i<5;i++){eq('plan op set '+i,actual[i],expected[plan.idSets[i]-1]);eq('plan sign set '+i,counts3(bs[i],'neg',0),groups(NEG[s][plan.signSets[i]-1]));eq('plan fraction set '+i,counts3(bs[i],'f',1),groups(FRAC[s][plan.fractionSets[i]-1]));}}}eq('S345 TK combos',counter(qs,'tk'),ctable(TK,TK_COUNTS[s]));
+ for(const b of bs){blockcheck(b,[17,19,20][s],[4,8,8]);eq('S345 block positive',sum(b.map(x=>+x.pos)),10);if(Math.abs(sum(b.map(x=>count(x.types,'T')-count(x.types,'K'))))>1)errors.push('S345 block balance')}
+ eq('S345 global ITK',[...'ITK'].map(c=>sum(qs.map(x=>count(x.types,c)))),[[65,117,118],[48,136,136],[34,153,153]][s]);eq('S345 positive types',counter(qs.filter(x=>x.pos),'kind'),ctable('ITK',[10,20,20]));
+ }
+ return {errors,observations,metrics:metrics(qs,base,ext),classification:qs};
+}
+
+function draw(phase,seed){
+ const text=seed+':112204:exam:plan-v8';let h=0x811c9dc5;for(let i=0;i<text.length;i++)h=Math.imul(h^text.charCodeAt(i),0x01000193);
+ const r=()=>{h=(h+0x6d2b79f5)|0;let t=Math.imul(h^(h>>>15),h|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296};
+ const choose=a=>a[Math.floor(r()*a.length)];
+ const ops=['M','D','D',choose(['MM','DD'])];
+ if(phase==='early')ops.push('MD','DM');else ops.push(choose(['MD','DM']),choose(['MMD','MDM','DMM','MDD','DMD','DDM']));
+ const negative_distribution=1+Math.floor(r()*(phase==='early'?2:4)),true_count=choose(phase==='early'?[5,6]:[6]);
+ return {ops:ops.sort((a,b)=>OPLIST.indexOf(a)-OPLIST.indexOf(b)),negative_distribution,true_count};
+}
+function layerCheck(mode,phase,plan,qs,prior,measure,errors){
+ const ks=mode==='exam'?['ops','negative_distribution','true_count','candidate_layer']:phase>=3?['stage','idSets','signSets','fractionSets','candidate_layer']:['stage','candidate_layer'];
+ const tier=plan.candidate_layer,allowed=mode==='practice'&&phase===1?[0,2]:[0,1,2],prev=allowed.slice(0,allowed.indexOf(tier)),expanded=measure.expanded,overlap=qs.filter(q=>prior.has(q.key)).length;
+ measure.previous_overlap=overlap;measure.candidate_layer=tier;
+ if(!allowed.includes(tier)){errors.push('LAYER invalid candidate_layer');return}
+ if(tier>0)ks.push('layer_proof');
+ if(!eqs(Object.keys(plan).sort(),ks.sort()))errors.push('PLAN shape');
+ if(tier<2&&expanded)errors.push('LAYER expansion without upper proof');
+ if(tier===0&&overlap)errors.push('LAYER prior duplicate in fresh tier');
+ if(tier===1&&!overlap)errors.push('LAYER no prior duplicate in claimed reused tier');
+ if(tier===2&&!expanded)errors.push('LAYER no expansion in claimed expanded tier');
+ if(tier>0){const proof=plan.layer_proof;if(!dense(proof)||proof.length!==prev.length){errors.push('LAYER missing full proof summary');return}
+ for(let i=0;i<proof.length;i++){const p=proof[i];if(!obj(p)||!eqs(Object.keys(p).sort(),['scope','specsVisited','status','tier'])||p.tier!==prev[i]||p.status!=='exhausted'||p.scope!=='all_allowed_placements'||!Number.isSafeInteger(p.specsVisited)||p.specsVisited<1)errors.push('LAYER unproven prior layer');}
+ }
+}
+return {audit,draw,validateCandidate,classify,layerCheck,IDS,PROBABILITIES,dense,obj};
+})();
+
+function validate(request,candidate){
+ const errors=[];let observations={},metrics={};const {dense,obj}=v204,need=(ok,msg)=>{if(!ok)errors.push(msg)};
+ try{
+  if(!obj(request)||!obj(candidate)||request.material!=='112204'||!['practice','exam'].includes(request.mode)||typeof request.seed!=='string'||request.seed.length===0||request.seed.length>1024)throw Error('REQUEST invalid');
+  const {mode,phase,seed}=request,p=mode==='practice',count=p?100:6;
+  if(!(p?[1,2,3,4,5].includes(phase):['early','late'].includes(phase))||request.count!==count||!dense(request.previous)||!(p?request.previous.length===(phase-1)*100:[0,6].includes(request.previous.length)))throw Error('CONTRACT request');
+  if(candidate.material!==request.material||candidate.mode!==mode||candidate.phase!==phase||candidate.seed!==seed||candidate.generationVersion!==metadata.generationVersion||candidate.problemSetId!==metadata.problemSetId||!obj(candidate.plan)||!dense(candidate.questions)||candidate.questions.length!==count)throw Error('CONTRACT response');
+  if(p){const e=root.MathLABEngine??(typeof module==='object'&&module.exports?require('./mathlab_engine.js'):null);if(!e||seed!==e.practiceSeed(metadata,phase))throw Error('CONTRACT practice seed')}
+  const prevKeys=new Set();
+  for(let i=0;i<request.previous.length;i++){
+   const q=request.previous[i];need(obj(q)&&q.number===i+1,'CONTRACT prev number');
+   const stage=Math.floor(i/100)+1,limit=p?(stage>=4?30:20):20,r=v204.validateCandidate(q,limit,!p);errors.push(...r.errors.map(s=>'previous '+(i+1)+' '+s));if(r.classification)prevKeys.add(r.classification.key);
   }
-  return {questions,questionOrder};
-}
-const exerciseCache=new Map();
-const stageSeed=(n,p)=>JSON.stringify([settings.materialId,settings.problemSetId,settings.generationVersion,n,p]);
-function computeStage(n,priorKeys,priorRows){
-  const orderRng=rngFor(n,'placement');
-  const rows=generatePlacement(n,orderRng,priorRows);
-  const result=buildNumeric(rows,{stage:n,seed:stageSeed(n,'numbers'),priorKeys,
-    planner:(rng)=>generatePlacement(n,rng,priorRows)});
-  return {result,round:{generationVersion:settings.generationVersion,problemSetId:settings.problemSetId,roundNumber:n,...pack(result.questions,result.rows,n)}};
-}
-function ensureStages(n){
-  if(!Number.isInteger(n)||n<1||n>5)throw Error('112204: roundNumber must be 1–5');
-  const priorKeys=[],priorRows=[];
-  for(let i=1;i<=n;i++){
-    // Publish only complete stages, and never rely on membership or learning data.
-    if(!exerciseCache.has(i))exerciseCache.set(i,computeStage(i,priorKeys,priorRows));
-    const {round,result}=exerciseCache.get(i);
-    priorKeys.push(...round.questionOrder.map(k=>round.questions[k].identity));
-    priorRows.push(...result.rows);
+  if(p&&!errors.length)for(let s=1;s<phase;s++){
+   const prior=request.previous.slice((s-1)*100,s*100),r=v204.audit('practice',s,prior,{},true);errors.push(...r.errors.map(x=>'previous S'+s+' '+x));
   }
-  return exerciseCache.get(n);
+  if(p)need(candidate.plan.stage===phase,'PLAN stage');
+  else{const expected=v204.draw(phase,seed);for(const k of Object.keys(expected))need(JSON.stringify(candidate.plan[k])===JSON.stringify(expected[k]),'PLAN seed '+k)}
+  if(!errors.length){let r=v204.audit(mode,phase,candidate.questions,candidate.plan);errors.push(...r.errors);observations=r.observations;metrics=r.metrics;
+   if(!errors.length)v204.layerCheck(mode,phase,candidate.plan,r.classification,prevKeys,metrics,errors);
+  }
+ }catch(e){errors.push(String(e.message||e))}
+ return {ok:errors.length===0,errors:errors.map(detail=>({code:detail.startsWith('CONTRACT')?'CONTRACT':detail.startsWith('REQUEST')?'REQUEST':detail.startsWith('LAYER')?'LAYER':'INDEPENDENT_VALIDATION',detail})),observations,metrics};
 }
-function generateRound({roundNumber}={}){return copy(ensureStages(roundNumber).round);}
-function exerciseDiagnostics(roundNumber){return copy(ensureStages(roundNumber).result);}
-function resetGenerationCacheForTests(){exerciseCache.clear();}
-
-function freshExamSeed(){
-  // Independent of practice seed, member identity and saved learning data.
-  if(!globalThis.crypto?.getRandomValues)throw Error('112204: secure random seed unavailable');
-  return Array.from(globalThis.crypto.getRandomValues(new Uint32Array(4))).join(':');
-}
-function previousKeys({previousQuestionIds,previousExam}){
-  if(Array.isArray(previousQuestionIds)&&[6,10].includes(previousQuestionIds.length)&&new Set(previousQuestionIds).size===previousQuestionIds.length&&previousQuestionIds.every(x=>typeof x==='string'&&x.trim()))return previousQuestionIds.slice();
-  if(Array.isArray(previousExam?.questionIdentities)&&[6,10].includes(previousExam.questionIdentities.length)&&new Set(previousExam.questionIdentities).size===previousExam.questionIdentities.length&&previousExam.questionIdentities.every(x=>typeof x==='string'&&x.trim()))return previousExam.questionIdentities.slice();
-  // Old records lacking all ten identifiers: no fabricated identifiers.
-  return [];
-}
-function generateExam({previousQuestionIds,previousExam,seed,fixedIds,examPhase='early',negativeDistribution,trueCount}={}){
-  const result=generateExamRaw({seed:seed??freshExamSeed(),previousQuestionIds:previousKeys({previousQuestionIds,previousExam}),fixedIds,examPhase,negativeDistribution,trueCount});
-  return {...pack(result.questions,result.rows,null),examPhase};
-}
-const generationInterface=Object.freeze({...settings,generateRound,generateExam,isCompatibleRound,getQuestionLabel,getQuestionIdentity,validateQuestion});
-
-return {settings:settings,getQuestionLabel:getQuestionLabel,getQuestionIdentity:getQuestionIdentity,isCompatibleRound:isCompatibleRound,validateQuestion:validateQuestion,generateRound:generateRound,exerciseDiagnostics:exerciseDiagnostics,resetGenerationCacheForTests:resetGenerationCacheForTests,generateExam:generateExam,generationInterface:generationInterface};})();
-root.MathLab112204Generation=modules["generation-interface"].generationInterface;
-})(globalThis);
-/* 112204 第9-4・9-5工程: 判定・ヒント専用。生成処理・保存処理は変更しない。 */
-(function(root){
-'use strict';
-const generation=root.MathLab112204Generation;
-if(!generation)throw new Error('112204: generation adapter unavailable');
-const verdict=(result,stage=null)=>({result,stage});
-const incorrect=()=>verdict('incorrect');
-const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
-const prod=a=>a.reduce((p,v)=>p*v,1n);
-const abs=n=>n<0n?-n:n;
-const gcd=(a,b)=>{a=abs(a);b=abs(b);while(b){[a,b]=[b,a%b];}return a;};
-// Only typographic normalization. In particular, do not expand compatibility
-// characters such as superscripts or normalize signed/parenthesized structure.
-function normalizeInput(input){
- if(typeof input!=='string'||input.length>1024)return null;
- return input.replace(/[０-９＋－（）＊／]/g,k=>String.fromCharCode(k.charCodeAt(0)-0xfee0))
-  .replace(/[×✕]/g,'*').replace(/[−]/g,'-').replace(/\s/g,'');
-}
-// Recursive descent for the actual HTML serializer: fraction=(expr)/(expr).
-// AST retains explicit group, unary sign, product operators and factor order.
-function parseInput(input){
- const s=normalizeInput(input);if(!s)return null;
- let i=0;
- function fail(){throw new SyntaxError('112204 expression');}
- function primary(depth){
-   if(depth>20)fail();
-   if(s[i]==='('){
-     i++;const inner=expression(depth+1);if(s[i++]!==')')fail();
-     if(s[i]==='/'){
-       i++;if(s[i++]!=='(')fail();const denominator=expression(depth+1);
-       if(s[i++]!==')')fail();return {kind:'fraction',n:inner,d:denominator};
+// ---- 判定・学習支援：112204 正式仕様第7・8章 ----
+const judgmentAPI=(()=>{
+ const abs=n=>n<0n?-n:n,gcd=(a,b)=>{a=abs(a);b=abs(b);while(b){[a,b]=[b,a%b];}return a;};
+ const prod=a=>a.reduce((p,v)=>p*v,1n),eq=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+ const norm=v=>typeof v==='string'&&v.length<=1024&&!/[0-9０-９]\s+[0-9０-９]/.test(v)?v.trim().replace(/[０-９＋－（）＊／]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/−/g,'-').replace(/[×✕]/g,'*').replace(/\s/g,''):'\u0000';
+ const pos=/^[1-9][0-9]*$/;
+ function split(s,mark){
+   let depth=0,start=0,out=[];
+   for(let i=0;i<s.length;i++){if(s[i]==='(')depth++;else if(s[i]===')')depth--;else if(depth===0&&s[i]===mark){out.push(s.slice(start,i));start=i+1;}if(depth<0)return null;}
+   if(depth!==0)return null;out.push(s.slice(start));return out;
+ }
+ function ungroup(s){
+   if(s[0]!=='('||s.at(-1)!==')')return {s,wrapped:false};
+   let k=0;for(let i=0;i<s.length;i++){if(s[i]==='(')k++;else if(s[i]===')')k--;if(k<0||k===0&&i<s.length-1)return {s,wrapped:false};}
+   return k===0?{s:s.slice(1,-1),wrapped:true}:{s,wrapped:false};
+ }
+ function unwrap(s){let u;while((u=ungroup(s)).wrapped)s=u.s;return s;}
+ function signOf(s){return /^[+-]/.test(s)?{s:s.slice(1),sign:s[0]==='-'?-1n:1n,mark:s[0]}:{s,sign:1n,mark:''};}
+ function info(ctx){
+   const q=ctx.question;
+   if(!q||!Array.isArray(q.terms)||q.terms.length<2||q.terms.length>4||!Array.isArray(q.ops)||q.ops.length!==q.terms.length-1||q.ops.some(o=>o!=='*'&&o!=='/')||
+    !q.terms.every(t=>Array.isArray(t)&&t.length===2&&Number.isSafeInteger(t[0])&&Number.isSafeInteger(t[1])&&t[0]!==0&&t[1]>0&&gcd(BigInt(t[0]),BigInt(t[1]))===1n))return null;
+   const terms=q.terms.map(([n,d],i)=>{
+     const a=abs(BigInt(n)),b=BigInt(d),inverse=i>0&&q.ops[i-1]==='/';
+     return {n:inverse?b:a,d:inverse?a:b,sign:n<0?-1n:1n};
+   });
+   const n=terms.map(t=>t.n),d=terms.map(t=>t.d),sign=terms.reduce((s,t)=>s*t.sign,1n),a=prod(n),b=prod(d),g=gcd(a,b);
+   const exam=ctx.mode==='exam',learn=!exam&&ctx.roundNumber===1&&((q.number>=41&&q.number<=50)||(q.number>=91&&q.number<=100));
+   return {terms,n,d,sign,div:q.ops.includes('/'),red:g>1n,answer:[sign*a/g,b/g],exam,learn};
+ }
+ function atom(text){
+   const u=ungroup(text),a=signOf(unwrap(text)),parts=split(a.s,'/');
+   if(!parts||parts.length>2)return null;
+   const n=unwrap(parts[0]),d=parts.length===2?unwrap(parts[1]):'1';
+   if(!pos.test(n)||!pos.test(d)||a.mark==='+'||a.sign<0n&&!u.wrapped)return null;
+   return {n:BigInt(n),d:BigInt(d),sign:a.sign,fraction:parts.length===2};
+ }
+ function product(text,x){
+   const u=signOf(text);let absolute=false,body=text;
+   if(u.mark&&ungroup(u.s).wrapped){absolute=true;body=unwrap(u.s);}
+   else if(!u.mark&&ungroup(u.s).wrapped){absolute=true;body=unwrap(u.s);}
+   const parts=split(body,'*');if(!parts||parts.length!==x.terms.length)return null;
+   const ts=parts.map(atom);if(ts.some(t=>!t))return null;
+   if(ts.some((t,i)=>t.n!==x.terms[i].n||t.d!==x.terms[i].d||t.fraction!==(x.terms[i].d!==1n)))return null;
+   const signed=ts.every((t,i)=>t.sign===x.terms[i].sign),magnitudes=ts.every(t=>t.sign===1n);
+   if(absolute)return magnitudes&&u.sign===x.sign?2:null;
+   if(x.div&&signed)return 1;
+   if(magnitudes&&x.sign===1n)return 2;
+   return null;
+ }
+ function factors(text){
+   const a=split(unwrap(text),'*');
+   if(!a||!a.length||a.length>4||!a.every(t=>pos.test(t)))return null;
+   return a.map(BigInt);
+ }
+ function integrated(text){
+   const u=signOf(text),q=split(unwrap(u.s),'/');
+   if(!q||q.length!==2)return null;
+   const n=factors(q[0]),d=factors(q[1]);
+   return n&&d?{n,d,sign:u.sign,mark:u.mark}:null;
+ }
+ function reductionParts(text){
+   const p=integrated(text);if(p)return p;
+   // A denominator made entirely of units may vanish. A product of at
+   // least two factors remains a stage 4 expression, never a final answer.
+   const u=signOf(text),n=factors(u.s);
+   return n&&n.length>=2?{n,d:[],sign:u.sign,mark:u.mark}:null;
+ }
+ function stage3(x,it){
+   if(!it||it.sign!==x.sign||!eq(x.n,it.n))return false;
+   function go(i,j){
+    if(i===x.d.length)return j===it.d.length;
+    return j<it.d.length&&x.d[i]===it.d[j]&&go(i+1,j+1)||x.d[i]===1n&&go(i+1,j);
+   }
+   return go(0,0);
+ }
+ // An input slot must be reached by replacing exactly one earlier slot
+ // with a divisor. Skipping an earlier slot means reducing it to 1 and
+ // omitting that 1. Original numerator units cannot be skipped. Store
+ // every possible origin mask, because values may coincide.
+ // A skipped slot is absent from all later bases: no unit may resurrect.
+ function mappings(old,next,masks){
+   if(next.length>old.length)return [];
+   const result=new Set();
+   for(const mask of masks){
+     function go(i,j,newMask){
+       if(i===old.length){if(j===next.length)result.add(newMask);return;}
+       if(old.length-i<next.length-j)return;
+       const required=(mask>>i)&1;
+       if(j<next.length&&old[i]%next[j]===0n)go(i+1,j+1,newMask|(required<<j));
+       if(!required)go(i+1,j,newMask);
      }
-     return {kind:'group',inner};
+     go(0,0,0);
    }
-   const start=i;while(i<s.length&&s[i]>='0'&&s[i]<='9')i++;
-   if(i===start||s[start]==='0'||i-start>12)fail();
-   return {kind:'int',value:BigInt(s.slice(start,i))};
+   return [...result];
  }
- function factor(depth){
-   if(s[i]==='+'||s[i]==='-'){const mark=s[i++];return {kind:'sign',mark,inner:primary(depth)};}
-   return primary(depth);
+ const initial=x=>({stage:0,n:x.n.slice(),d:x.d.slice(),masks:[x.n.reduce((mask,v,i)=>v===1n?mask|(1<<i):mask,0)]});
+ function reducible(x,s,it){
+   if(!x.red||!it||it.sign!==x.sign||!it.n.length)return null;
+   const A=prod(s.n),B=prod(s.d),C=prod(it.n),D=prod(it.d);
+   if(C>=A||D>=B||A%C!==0n||B%D!==0n||A/C!==B/D||A/C<=1n)return null;
+   const nr=mappings(s.n,it.n,s.masks),dr=mappings(s.d,it.d,[0]);
+   return nr.length&&dr.length?{stage:4,n:it.n.slice(),d:it.d.slice(),masks:nr}:null;
  }
- function expression(depth){
-   let factors=[factor(depth)],ops=[];
-   while(s[i]==='*'||s[i]==='÷'){ops.push(s[i++]);factors.push(factor(depth));if(factors.length>16)fail();}
-   return ops.length?{kind:'product',factors,ops}:factors[0];
- }
- try{const result=expression(0);return i===s.length?result:null;}catch(e){if(e instanceof SyntaxError)return null;throw e;}
-}
-function unsignedList(ast){
- if(ast?.kind==='int')return [ast.value];
- if(ast?.kind==='product'&&ast.ops.every(x=>x==='*')&&ast.factors.every(x=>x.kind==='int'))return ast.factors.map(x=>x.value);
- return null;
-}
-function signed(ast){
- return ast?.kind==='sign'?{mark:ast.mark,sign:ast.mark==='-'?-1:1,inner:ast.inner}:{mark:'',sign:1,inner:ast};
-}
-function unsignedTerm(ast,n,d){
- if(d===1n)return ast?.kind==='int'&&ast.value===n;
- return ast?.kind==='fraction'&&ast.n.kind==='int'&&ast.d.kind==='int'&&ast.n.value===n&&ast.d.value===d;
-}
-function expected(q){
- if(!q||!Array.isArray(q.terms)||!Array.isArray(q.operators)||q.terms.length<2||q.terms.length>4||q.operators.length!==q.terms.length-1||q.operators.some(x=>!['M','D'].includes(x)))return null;
- if(q.terms.some(t=>!Array.isArray(t)||t.length!==2||!Number.isSafeInteger(t[0])||!Number.isSafeInteger(t[1])||!t[0]||t[1]<1))return null;
- const terms=q.terms.map(([n,d],i)=>{const a=BigInt(Math.abs(n)),b=BigInt(d);return i&&q.operators[i-1]==='D'?{sign:Math.sign(n),n:b,d:a}:{sign:Math.sign(n),n:a,d:b};});
- const a=terms.map(t=>t.n),b=terms.map(t=>t.d),sign=terms.reduce((s,t)=>s*t.sign,1);
- const A=prod(a),B=prod(b),g=gcd(A,B);
- return {terms,a,b,sign,div:q.operators.includes('D'),answerN:A/g,answerD:B/g};
-}
-function allMultiplication(ast,n){
- return ast?.kind==='product'&&ast.factors.length===n&&ast.ops.every(x=>x==='*');
-}
-function checkStage1(ast,e){
- return e.div&&allMultiplication(ast,e.terms.length)&&e.terms.every((t,i)=>{
-   const f=ast.factors[i];
-   if(t.sign<0)return f.kind==='group'&&f.inner.kind==='sign'&&f.inner.mark==='-'&&unsignedTerm(f.inner.inner,t.n,t.d);
-   return unsignedTerm(f,t.n,t.d);
- });
-}
-function checkStage2(ast,e){
- const u=signed(ast);
- return u.sign===e.sign&&u.inner.kind==='group'&&allMultiplication(u.inner.inner,e.terms.length)&&e.terms.every((t,i)=>unsignedTerm(u.inner.inner.factors[i],t.n,t.d));
-}
-function fractionParts(ast){
- const u=signed(ast);if(u.inner?.kind!=='fraction')return null;
- const a=unsignedList(u.inner.n),b=unsignedList(u.inner.d);
- return a&&b?{a,b,sign:u.sign,mark:u.mark}:null;
-}
-// Denominator ones are optional in the integrated fraction. All other slots
-// must match in order. A literal 1 is required if the whole denominator is 1.
-function matchesWithOptionalOnes(old,next){
- function go(i,j){
-   if(i===old.length)return j===next.length;
-   return (j<next.length&&old[i]===next[j]&&go(i+1,j+1))||(old[i]===1n&&go(i+1,j));
- }
- return go(0,0);
-}
-function checkStage3(f,e){return !!f&&f.sign===e.sign&&same(f.a,e.a)&&matchesWithOptionalOnes(e.b,f.b);}
-function reductionParts(ast){
- const f=fractionParts(ast);if(f)return f;
- const u=signed(ast);
- // A denominator consisting wholly of ones may be omitted, leaving a product.
- // A lone integer is only a final answer (no redundant + or parentheses).
- if(u.inner?.kind==='group'){
-   let a=unsignedList(u.inner.inner);
-   return a&&a.length>1?{a,b:[],sign:u.sign,mark:u.mark}:null;
- }
- if(u.inner?.kind==='product'&&u.inner.ops.every(x=>x==='*')){
-   const fs=u.inner.factors,first=signed(fs[0]),rest=fs.slice(1);
-   if(u.mark&&first.mark)return null;
-   if(first.inner?.kind==='int'&&rest.every(x=>x.kind==='int')){
-     return {a:[first.inner.value,...rest.map(x=>x.value)],b:[],sign:u.sign*first.sign,mark:u.mark||first.mark};
+ const fmt=(n,d)=>d===1n?String(n):(n<0n?'-':'')+'('+abs(n)+')/('+d+')';
+ const final=x=>fmt(...x.answer);
+ const finalForm=(text,x)=>text===final(x)||x.answer[1]>1n&&text===x.answer[0]+'/'+x.answer[1];
+ const wrong=()=>({result:'incorrect',stage:null}),pending=()=>({result:'pending',stage:null,reason:'requiredStep'});
+ const step=(stage,state)=>({result:'intermediate',stage,state});
+ function evaluate(x,s,text){
+   if(!text)return {result:'ignored',stage:null,reason:'empty'};
+   if(finalForm(text,x))return x.learn&&s.stage<3?pending():{result:'correct',stage:5};
+   const p=product(text,x);
+   if(p!==null){
+     if(s.stage>=p||s.stage>=3)return wrong();
+     // For a positive-only converted product, a cosmetically wrapped or
+     // explicitly + expression after stage 1 is not another operation.
+     if(p===2&&s.stage===1&&x.terms.every(t=>t.sign>0n))return wrong();
+     return step(p,{...s,stage:p});
    }
+   const it=integrated(text);
+   // Irreducible noninteger results in nonstandard final notation
+   // (e.g. positive leading '+') are not intermediate answers.
+   if(it&&it.n.length===1&&it.d.length===1&&it.d[0]>1n&&gcd(it.n[0],it.d[0])===1n)return wrong();
+   if(s.stage<3&&stage3(x,it))return step(3,{...s,stage:3,n:it.n.slice(),d:it.d.slice()});
+   const next=reducible(x,s,reductionParts(text));
+   if(!next)return wrong();
+   if(x.learn&&s.stage<3)return pending();
+   return step(4,next);
  }
- return null;
-}
-// Ordered all-correspondence search: consume one input factor or omit the
-// old slot after reducing it to one. Products below verify common multiplier.
-function orderedDivisors(old,next){
- if(next.length>old.length)return false;
- function go(i,j){
-   if(j===next.length)return true;
-   if(i===old.length||old.length-i<next.length-j)return false;
-   return (old[i]%next[j]===0n&&go(i+1,j+1))||go(i+1,j);
+ function replay(x,ctx){
+   let s=initial(x);
+   const rows=ctx.acceptedStageSteps?.length?ctx.acceptedStageSteps:((ctx.acceptedSteps??[]).map(input=>({input})));
+   for(const row of rows){
+     const r=evaluate(x,s,norm(row.input));
+     if(r.result!=='intermediate'||row.stage!==undefined&&row.stage!==r.stage)return null;
+     s=r.state;
+   }
+   return s;
  }
- return go(0,0);
-}
-function validReduction(parts,last,e){
- if(!parts||parts.sign!==e.sign||!parts.a.length)return false;
- const A=prod(last.a),B=prod(last.b),C=prod(parts.a),D=prod(parts.b);
- return C<A&&D<B&&A%C===0n&&B%D===0n&&A/C===B/D&&orderedDivisors(last.a,parts.a)&&orderedDivisors(last.b,parts.b);
-}
-function checkFinal(ast,e){
- const u=signed(ast);if(u.mark==='+'||u.sign!==e.sign)return false;
- if(e.answerD===1n)return u.inner?.kind==='int'&&u.inner.value===e.answerN;
- const f=fractionParts(ast);
- return f!==null&&f.a.length===1&&f.b.length===1&&f.a[0]===e.answerN&&f.b[0]===e.answerD;
-}
-function getJudgmentState(ctx,e){
- let reached=Number.isInteger(ctx.reachedStage)?Math.max(0,ctx.reachedStage):0,third=null,fourth=null;
- for(const entry of Array.isArray(ctx.acceptedStageSteps)?ctx.acceptedStageSteps:[]){
-   if(!entry||!Number.isInteger(entry.stage)||entry.stage<1||entry.stage>4)continue;
-   reached=Math.max(reached,entry.stage);
-   if(entry.stage===3){const f=fractionParts(parseInput(entry.input));if(checkStage3(f,e))third=f;}
-   if(entry.stage===4){const f=reductionParts(parseInput(entry.input));if(f&&f.sign===e.sign)fourth=f;}
+ function judgeInput(ctx){
+   const x=info(ctx),s=x&&replay(x,ctx);if(!x||!s)return wrong();
+   const r=evaluate(x,s,norm(ctx.input));
+   if(!x.exam&&Number.isInteger(ctx.forceTarget)&&(r.result==='correct'||r.result==='intermediate'&&r.stage>ctx.forceTarget))return pending();
+   const {state,...verdict}=r;return verdict;
  }
- return {reached,last:fourth||third||{a:e.a,b:e.b,sign:e.sign}};
-}
-function judgeInput(ctx={}){
- const e=expected(ctx.question),ast=parseInput(ctx.input);if(!e||!ast)return incorrect();
- const {reached,last}=getJudgmentState(ctx,e);
- const exam=ctx.mode==='exam',review=ctx.roundNumber===1&&Number.isInteger(ctx.question?.problemNumber)&&ctx.question.problemNumber>=1&&(ctx.question.problemNumber<=40||ctx.question.problemNumber>=51&&ctx.question.problemNumber<=90);
- const required=!exam&&ctx.roundNumber===1&&!review&&reached<3;
- const target=exam?null:ctx.forceTarget;
- const forced=target==='final'||Number.isInteger(target)&&target>=1&&target<=4;
- const candidates=[false,checkStage1(ast,e),checkStage2(ast,e),checkStage3(fractionParts(ast),e),validReduction(reductionParts(ast),last,e),checkFinal(ast,e)];
- const permissible=stage=>candidates[stage]&&(stage>=4||stage>reached||forced&& (target==='final'||stage<=target));
- const accept=stage=>verdict(stage===5?'correct':'intermediate',stage);
- if(forced&&target==='final'&&candidates[5]&&!required)return accept(5);
- if(forced&&typeof target==='number'&&candidates[target])return accept(target);
- if(required&&candidates[3]&&(!forced||target==='final'||target>=3))return accept(3);
- const ceiling=forced&&typeof target==='number'?target:required?3:5;
- if(ceiling===5&&candidates[5])return accept(5);
- for(let stage=Math.min(4,ceiling);stage>=1;stage--)if(permissible(stage))return accept(stage);
- // Pending only for a genuinely correct, otherwise admissible later form;
- // repeated/non-progressing or structurally invalid input is incorrect.
- if(!exam&&candidates.some((ok,stage)=>ok&&stage>ceiling&&permissible(stage)))return verdict('pending');
- return incorrect();
-}
-function getForcedStage(ctx={}){
- const e=expected(ctx.question);if(!e||ctx.mode==='exam')return 'final';
- return getJudgmentState(ctx,e).reached<3?3:'final';
-}
-// 9-5: pure hint selection; the common HTML owns counting, locking,
-// pending header, input/cursor, history, and hint persistence.
-const hints=Object.freeze(['','わり算をかけ算になおそう。','積の符号を決めよう。','1つの分数にまとめよう。','約分できるところを探そう。','答えを求めよう。']);
-function getNormalHint(ctx={}){
- const e=expected(ctx.question);
- if(!e||ctx.mode==='exam'||ctx.roundNumber!==1||ctx.forceTarget!=null)return '';
- const {reached,last}=getJudgmentState(ctx,e);
- if(reached>=5)return '';
- if(ctx.pending&&reached<3)return hints[3];
- if(reached<1&&e.div)return hints[1];
- if(reached<2)return hints[2];
- if(reached<3)return hints[3];
- return gcd(prod(last.a),prod(last.b))>1n?hints[4]:hints[5];
-}
-function getForcedHint(ctx={}){
- if(ctx.mode==='exam'||!expected(ctx.question)||ctx.forceTarget==null)return '';
- if(ctx.forceTarget==='final')return hints[5];
- // In normal operation the only numeric forced target is 3.
- return ctx.forceTarget===3?hints[3]:'';
-}
-function getForcedModel(ctx={}){const q=ctx.question;if(!q||ctx.mode==='exam')return '';const e=expected(q);if(!e)return '';const sign=e.sign<0?'-':'';return ctx.forceTarget==='final'?sign+(e.answerD===1n?String(e.answerN):'('+e.answerN+')/('+e.answerD+')'):sign+'('+e.a.join('*')+')/('+e.b.join('*')+')';}
-root.MathLabMaterial=Object.freeze({getForcedModel,...generation,allowedInputKeys:Object.freeze([...'0123456789+-*()','frac','left','right']),judgeInput,getForcedStage,getNormalHint,getForcedHint});
+ const needed=(x,s)=>s.stage<3?3:'final';
+ const hints={1:'わり算をかけ算になおそう',2:'積の符号を決めよう',3:'1つの分数にまとめよう',4:'約分できるところを探そう',5:'答えを求めよう',final:'答えを求めよう'};
+ function getInitialStage(ctx){const x=info(ctx);if(!x)return 'final';return x.div?0:1;}
+ function getForcedStage(ctx){const x=info(ctx),s=x&&replay(x,ctx);return !x||!s||x.exam?'final':needed(x,s);}
+ function getIncorrectStage(ctx){return getForcedStage(ctx);}
+ function getForcedModel(ctx){
+   const x=info(ctx),s=x&&replay(x,ctx);if(!x||!s||x.exam)return null;
+   const target=ctx.forceTarget??needed(x,s);
+   if(target==='final'||target===5)return final(x);
+   if(target===3)return (x.sign<0n?'-':'')+'('+x.n.join('*')+')/('+x.d.join('*')+')';
+   // Only stages 3 and final are actual learning-support destinations.
+   return null;
+ }
+ function getNormalHint(ctx){
+   if(ctx.mode!=='practice'||ctx.roundNumber!==1)return null;
+   const x=info(ctx),s=x&&replay(x,ctx);if(!x||!s)return null;
+   if(ctx.pending&&s.stage<3)return hints[3];
+   const stage=s.stage<1&&x.div?1:s.stage<2&&!(s.stage===1&&x.terms.every(t=>t.sign>0n))?2:s.stage<3?3:gcd(prod(s.n),prod(s.d))>1n?4:5;
+   return hints[ctx.forceTarget??stage]??hints[5];
+ }
+ const getOperationHint=ctx=>getNormalHint(ctx);
+ function getForcedHint(ctx){if(ctx.mode==='exam')return null;return hints[ctx.forceTarget??getForcedStage(ctx)]??hints[5];}
+ return {judgeInput,getInitialStage,getForcedStage,getIncorrectStage,getNormalHint,getForcedHint,getOperationHint,getForcedModel};
+})();
+// ---- 共通エンジンとのAPI接続 ----
+root.MathLabMaterial={metadata,materialType:"calculation",...generatorAPI,validate,...judgmentAPI};
+if(typeof module==="object"&&module.exports)module.exports=root.MathLabMaterial;
 })(globalThis);

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import legacy204 from './fixtures/legacy-112204.cjs';
 // Match a real browser script realm: window and globalThis are one object.
 // The formal nested metadata must be normalized by the actual common engine.
 const context=vm.createContext({});
@@ -58,7 +59,7 @@ const cases=[
   await check('112102',false,'error',async id=>id==='112102'?invalid:configs[id]);
   // 112203 is now formal nested metadata. Its valid/invalid control
   // is independently kept; the old top-level legacy negative control moves
-  // to the sole remaining unconnected product 112204.
+  // to the previous 112204 adapter bytes, isolated from all formal product paths.
   data.delete('mathlab_test_112202');data.delete('mathlab_test_112203');
   context.metadataFixture=configs['112203'];
   const valid203=vm.runInContext('({...metadataFixture,metadata:{...metadataFixture.metadata}})',context);
@@ -66,6 +67,12 @@ const cases=[
   await check('112203',false,'locked',async id=>id==='112203'?valid203:configs[id]);
   await check('112203',false,'error',async id=>id==='112203'?invalid203:configs[id]);
   context.metadataFixture=configs['112204'];
+  const valid204=vm.runInContext('({...metadataFixture,metadata:{...metadataFixture.metadata}})',context);
+  const invalid204=vm.runInContext('({...metadataFixture,metadata:{...metadataFixture.metadata,learningStageEnd:6}})',context);
+  await check('112204',false,'locked',async id=>id==='112204'?valid204:configs[id]);
+  await check('112204',false,'error',async id=>id==='112204'?invalid204:configs[id]);
+  vm.runInContext(legacy204.source,context,{filename:'previous-112204_mathlab.js'});
+  context.metadataFixture=context.MathLabMaterial;
   const legacyValid=vm.runInContext('({...metadataFixture})',context);
   const legacyInvalid=vm.runInContext('({...metadataFixture,learningStageEnd:0})',context);
   await check('112204',false,'locked',async id=>id==='112204'?legacyValid:configs[id]);

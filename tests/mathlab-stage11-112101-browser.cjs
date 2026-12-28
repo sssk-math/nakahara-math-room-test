@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 'use strict';
+const legacy204=require('./fixtures/legacy-112204.cjs');
 /* Independent actual product HTML + actual Worker/controller/policy/runtime +
  * IDB/LocalStorage integration using only synthetic disposable fixtures.
  * No product code or real learner data is selected or modified by the suite. */
@@ -16,6 +17,7 @@ const allowed=new Set(['fast','slowgen','timeoutgen','valFail','legacy','oldView
 const server=http.createServer((req,res)=>{
  const url=new URL(req.url,'http://localhost'),m=url.pathname.match(/^\/fx\/([A-Za-z0-9]+)\/(.+)$/);if(!m||!allowed.has(m[1]))return res.writeHead(404).end();
  const [_,scenario,file]=m;if(file==='blank.html'){res.setHeader('content-type','text/html');return res.end('<!doctype html><title>isolated external writer</title>')}const material=file.match(/^(112\d{3})_mathlab\.js$/);
+ if(scenario==='legacy'&&file==='112204_mathlab.js'){res.setHeader('content-type','text/javascript');return res.end(legacy204.bytes);}
  if(Object.hasOwn(files,file)){res.setHeader('content-type',file.endsWith('.html')?'text/html':file.endsWith('.css')?'text/css':'text/javascript');return res.end(files[file])}
  const p=path.resolve(root,file);if(!p.startsWith(root+path.sep))return res.writeHead(403).end();
  fs.readFile(p,(e,b)=>{if(e)return res.writeHead(404).end();res.setHeader('content-type',file.endsWith('.html')?'text/html':file.endsWith('.css')?'text/css':file.endsWith('.js')?'text/javascript':file.endsWith('.png')?'image/png':file.endsWith('.svg')?'image/svg+xml':'application/octet-stream');res.end(b)})
@@ -133,6 +135,39 @@ function check112203Early(questions,A){
  A.equal(cnt(three,r=>r.neg===2),2);A.deepEqual([cnt(three,r=>r.neg===1),cnt(three,r=>r.neg===3)].sort(asc),[1,2]);
  A.deepEqual([cnt(rows,r=>r.ansD===1&&r.sgn===1),cnt(rows,r=>r.ansD===1&&r.sgn===-1),cnt(rows,r=>r.ansD!==1&&r.sgn===1),cnt(rows,r=>r.ansD!==1&&r.sgn===-1)],[2,2,1,1]);
  A.equal(cnt(rows,r=>r.ansD===1&&r.reduced),4);A.equal(cnt(rows,r=>r.ansD!==1&&r.reduced),1);A.equal(cnt(rows,r=>r.ansD!==1&&!r.reduced),1);A.ok(cnt(rows,r=>r.ansN===1&&r.ansD===1)<=1);
+}
+
+function check112204Early(questions,A){
+ // Independent integer arithmetic and exact source-side classification: formal §2/4/5.
+ const ids=new Map([['*,1,0',0],['*,2,0',1],['/,0,1',2],['/,1,0',3],['/,1,1',4],
+ ['**,1,0',5],['**,2,0',6],['**,3,0',7],['*/,0,1',8],['*/,1,0',9],['*/,1,1',10],['*/,2,0',11],['*/,2,1',12],
+ ['/*,0,1',13],['/*,1,0',14],['/*,1,1',15],['/*,2,0',16],['/*,2,1',17],
+ ['//,0,1',18],['//,0,2',19],['//,1,0',20],['//,1,1',21],['//,1,2',22]]);
+ const gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a),mul=xs=>xs.reduce((a,b)=>a*b,1),cnt=(xs,f)=>xs.filter(f).length,asc=(a,b)=>a-b;
+ A.equal(questions.length,6);const rows=[],keys=new Set();
+ for(const [i,q] of questions.entries()){
+  const size=i<3?2:3,ts=q.terms,o=q.ops;A.equal(q.number,i+1);A.equal(ts.length,size);A.equal(o.length,size-1);A.ok(o.every(v=>v==='*'||v==='/'));
+  A.ok(ts.every(t=>Array.isArray(t)&&t.length===2&&t.every(Number.isSafeInteger)&&t[0]!==0&&t[1]>0&&Math.abs(t[0])<=20&&t[1]<=20&&gcd(Math.abs(t[0]),t[1])===1));
+  A.ok(ts.every(([n,d],j)=>d!==1||Math.abs(n)!==1||j===0&&o[0]==='/'));
+  const M=[ts[0]],D=[];for(let j=0;j<o.length;j++)(o[j]==='/'?D:M).push(ts[j+1]);
+  const mf=cnt(M,v=>v[1]>1),df=cnt(D,v=>v[1]>1),keyName=o.join('')+','+mf+','+df;
+  A.ok(mf+df>=1);A.ok(ids.has(keyName));A.equal(q.id,String(ids.get(keyName)));
+  const N=mul(M.map(t=>Math.abs(t[0])))*mul(D.map(t=>t[1])),B=mul(M.map(t=>t[1]))*mul(D.map(t=>Math.abs(t[0]))),g=gcd(N,B),n=N/g,d=B/g;
+  const negative=cnt(ts,t=>t[0]<0),sign=negative%2?-1:1;
+  A.ok(negative>=1&&n<=99&&d<=99);A.deepEqual(q.answer,[sign*n,d]);
+  const sort=xs=>xs.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]),k=JSON.stringify([sort(M),sort(D)]);
+  A.ok(!keys.has(k));keys.add(k);
+  rows.push({size,ops:o.join(''),negative,sign,f:mf+df,t:cnt(ts,([a,b])=>b>1&&Math.abs(a)<b),k:cnt(ts,([a,b])=>b>1&&Math.abs(a)>b),reduction:g>1,answer:d===1?'I':n<d?'T':'K'});
+ }
+ const two=rows.slice(0,3),three=rows.slice(3);
+ A.equal(cnt(two,r=>r.ops==='*'),1);A.equal(cnt(two,r=>r.ops==='/'),2);A.equal(cnt(three,r=>r.ops==='*/'),1);A.equal(cnt(three,r=>r.ops==='/*'),1);A.equal(cnt(three,r=>r.ops==='**'||r.ops==='//'),1);
+ A.deepEqual(two.map(r=>r.f).sort(asc),[1,1,2]);A.deepEqual(three.map(r=>r.f).sort(asc),[2,2,3]);
+ const neg2=two.map(r=>r.negative).sort(asc),neg3=three.map(r=>r.negative).sort(asc);
+ A.ok(JSON.stringify([neg2,neg3])===JSON.stringify([[1,1,2],[2,2,3]])||JSON.stringify([neg2,neg3])===JSON.stringify([[1,2,2],[1,2,3]]));
+ A.equal(rows.reduce((n,r)=>n+r.negative,0),11);A.equal(rows.reduce((n,r)=>n+r.f,0),11);
+ A.deepEqual([rows.reduce((n,r)=>n+r.t,0),rows.reduce((n,r)=>n+r.k,0)].sort(asc),[5,6]);
+ A.equal(cnt(rows,r=>!r.reduction),2);A.ok(three.every(r=>r.reduction));
+ for(const kind of ['I','T','K'])for(const sign of [-1,1])A.equal(cnt(rows,r=>r.answer===kind&&r.sign===sign),1);
 }
 
 async function test(name,kind,fn){if(arg('--only',null)&&!name.includes(arg('--only',null)))return;let t=Date.now();try{let observed=await fn();report.cases.push({name,kind,pass:true,ms:Date.now()-t,observed});console.log('PASS',name)}catch(e){report.cases.push({name,kind,pass:false,ms:Date.now()-t,error:e.stack||String(e),diagnostics:e.diagnostics});console.error('FAIL',name,e.message)}}
@@ -253,8 +288,22 @@ const reset=async(p,scope)=>{await p.locator('[data-reset-scope="'+scope+'"]').c
  await test('B08 previous schema/mismatched generation raw remains protected without automatic reset','actual formal product',()=>withContext(browser,async c=>{
   let r=JSON.parse(record(MATERIAL));r.round.currentRound.generationVersion=Math.max(0,r.round.currentRound.generationVersion-1);const raw=JSON.stringify(r),p=await setup(c,base,{raw,member:'9999'});const b=await read(p);if(await p.locator('#learningSaveFailureDialog').isVisible())await p.locator('#learningSaveFailureDialog').getByRole('button',{name:'閉じる'}).click();await p.locator('[data-menu="問題演習"]').click();await p.locator('#learningSaveFailureDialog').waitFor({state:'visible'});assert.equal(await read(p),b);assert.equal((await getAudit(p)).writeCalls.filter(x=>x.done).length,0);return 'previous generated record protected'
  }));
- for(const id of ['112102','112103','112104','112201','112202','112203','112204'])await test('B09 '+id+(['112102','112103','112104','112201','112202','112203'].includes(id)?' newly connected actual formal product Worker success':' unconnected actual legacy product material formal exam safety stop'),'actual product (not synthetic adapter)',()=>withContext(browser,async c=>{
+ for(const id of ['112102','112103','112104','112201','112202','112203','112204'])await test('B09 '+id+(id==='112204'?' formal product Worker success; previous 112204 refusal preserved':' newly connected actual formal product Worker success'),'actual product (not synthetic adapter)',()=>withContext(browser,async c=>{
+  if(id==='112204'){
+   await withContext(browser,async oldContext=>{
+    const lp=await setup(oldContext,base,{id,member:'9999',raw:null,scenario:'legacy'}),oldRaw=await read(lp,id),oldAll=await allRaw(lp);
+    assert.equal(await lp.evaluate(()=>MathLabMaterial.materialId==='112204'&&typeof MathLabMaterial.generateRound==='function'&&typeof MathLabMaterial.generateExam==='function'&&typeof MathLabMaterial.generate!=='function'),true);
+    await menu(lp);await lp.locator('#learningSaveFailureDialog').waitFor({state:'visible'});assert.notEqual(await lp.locator('#practiceScreen').getAttribute('data-exam-state'),'active');
+    assert.equal((await getAudit(lp)).created,0);assert.equal(await read(lp,id),oldRaw);assert.deepEqual(await allRaw(lp),oldAll);
+   });
+  }
   const p=await setup(c,base,{id,member:'9999',raw:null});const b=await read(p,id);
+  if(id==='112204'){
+   const beforeAll=await allRaw(p);await active(p,{teacherPhase:'early'});const set=await actualExam(p),a=await getAudit(p);
+   assert.equal(a.created,1);assert.equal(a.requests.length,1);assert.equal(a.responses.length,1);assert.equal(set.material,id);assert.equal(set.mode,'exam');assert.equal(set.phase,'early');assert.equal(set.questions.length,6);
+   assert.equal(await p.evaluate(({r,s})=>MathLabMaterial.validate(r,s).ok,{r:a.requests[0].request,s:set}),true);check112204Early(set.questions,assert);
+   expectPoint(await displays(p),5,3);assert.equal(await read(p,id),b);assert.deepEqual(await allRaw(p),beforeAll);assert.equal(a.writeCalls.filter(x=>x.formal&&x.done).length,0);return {id,formalConnected:true,previousAdapterSafeRefusal:true,questions:6,seed:set.seed};
+  }
   if(id==='112203'){
    const beforeAll=await allRaw(p);await active(p,{teacherPhase:'early'});const set=await actualExam(p),a=await getAudit(p);
    assert.equal(a.created,1);assert.equal(a.requests.length,1);assert.equal(a.responses.length,1);assert.equal(set.material,id);assert.equal(set.mode,'exam');assert.equal(set.phase,'early');assert.equal(set.questions.length,6);

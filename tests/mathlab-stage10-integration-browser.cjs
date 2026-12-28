@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 'use strict';
+const legacy204=require('./fixtures/legacy-112204.cjs');
 /* Independent actual product HTML + actual Worker/controller/policy/runtime +
  * IDB/LocalStorage integration using only synthetic disposable fixtures.
  * No product code or real learner data is selected or modified by the suite. */
@@ -13,11 +14,13 @@ const hash=b=>createHash('sha256').update(b).digest('hex');
 const files=Object.fromEntries(fs.readdirSync(root).filter(n=>n==='index.html'||/^mathlab.*\.(js|html|css)$/.test(n)).map(n=>[n,fs.readFileSync(path.join(root,n))]));
 const assetFiles=[];function assetWalk(dir){for(const x of fs.readdirSync(dir,{withFileTypes:true})){const f=path.join(dir,x.name);if(x.isDirectory())assetWalk(f);else if(/\.(png|svg)$/.test(x.name))assetFiles.push([path.relative(root,f),fs.readFileSync(f)])}}assetWalk(path.join(root,'images/badges'));
 const report={axes:{},scope:'New continuous integration scenarios, actual product HTML and common files, native browser Worker/IndexedDB/LocalStorage; isolated synthetic adapters and records. Real-clock vs injected clock cases marked. No product material generation/physical device acceptance.',artifacts:Object.fromEntries([...Object.entries(files),['mathlab-generation-material.js',fixture],['mathlab-exam-runtime-adapter.js',adapter],['mathlab-result-adapter.js',resultAdapter],['mathlab-reset-adapter.js',resetAdapter],['mathlab-stage10-integration-browser.cjs',fs.readFileSync(__filename)],...assetFiles].map(([n,b])=>[n,hash(b)])),browser:null,cases:[],fatal:null};
-const allowed=new Set(['fast','slowgen','timeoutgen','valFail','legacy','oldView','resetNever','resetSlow','resetBeyondExamLimit','resetThrown','resetValidatorReject','resetValidatorThrow','genFail','badMath','badCount','badId','badDuplicate','nestedOnly','nestedInvalid','nestedS0']);
+const allowed=new Set(['fast','slowgen','timeoutgen','valFail','legacy','oldView','resetNever','resetSlow','resetBeyondExamLimit','resetThrown','resetValidatorReject','resetValidatorThrow','genFail','badMath','badCount','badId','badDuplicate','nestedOnly','nestedInvalid','nestedS0','formal204','bad204']);
 const server=http.createServer((req,res)=>{
  const url=new URL(req.url,'http://localhost'),m=url.pathname.match(/^\/fx\/([A-Za-z0-9]+)\/(.+)$/);if(!m||!allowed.has(m[1]))return res.writeHead(404).end();
  const [_,scenario,file]=m;if(file==='blank.html'){res.setHeader('content-type','text/html');return res.end('<!doctype html><title>isolated external writer</title>')}const material=file.match(/^(112\d{3})_mathlab\.js$/);
- if(material&&scenario!=='legacy'){
+ if(scenario==='legacy'&&file==='112204_mathlab.js'){res.setHeader('content-type','text/javascript');return res.end(legacy204.bytes);}
+ if(scenario==='bad204'&&file==='112204_mathlab.js'){res.setHeader('content-type','text/javascript');return res.end(fs.readFileSync(path.join(root,file),'utf8')+'\n globalThis.MathLabMaterial={...MathLabMaterial,validate:undefined};');}
+ if(material&&!['legacy','formal204','bad204'].includes(scenario)){
   res.setHeader('content-type','text/javascript');return res.end('globalThis.__fixtureId='+JSON.stringify(material[1])+';globalThis.__fixtureScenario='+JSON.stringify(scenario)+';'+fixture+'\n'+adapter+'\n'+resultAdapter+'\n' +resetAdapter+'\n'+(scenario==='nestedOnly'||scenario==='nestedS0'?"for(const k of ['materialId','materialName','generationVersion','problemSetId','learningStageEnd','learningClearRate','prerequisiteMaterials','supportsExam','supportsStageNavigation','allowedInputKeys'])delete MathLabMaterial[k];"+(scenario==='nestedS0'?"MathLabMaterial.metadata.learningStageEnd=0;":""):scenario==='nestedInvalid'?"MathLabMaterial.metadata.learningClearRate=0.7;":""))
  }
  if(Object.hasOwn(files,file)){res.setHeader('content-type',file.endsWith('.html')?'text/html':file.endsWith('.css')?'text/css':'text/javascript');return res.end(files[file])}
@@ -81,7 +84,7 @@ async function setup(c,base,{id='112101',member='1111',raw=record(id),scenario='
    window.addEventListener('DOMContentLoaded',()=>{const status=document.querySelector('#resetStatus');if(status)new MutationObserver(()=>{let saved;try{let r=JSON.parse(localStorage.getItem(key));saved={practice:r?.practice?.resetEpoch,exam:r?.exam?.resetEpoch}}catch{}stage105Audit.resetStatus.push({text:status.textContent,epochs:saved,writes:stage105Audit.writeCalls.filter(x=>x.reset&&x.done).length})}).observe(status,{childList:true,characterData:true,subtree:true});const screen=document.querySelector('#practiceScreen');if(screen)new MutationObserver(rs=>{for(const r of rs)stage105Audit.states.push({attribute:r.attributeName,previous:r.oldValue,current:screen.getAttribute(r.attributeName),time:performance.now(),total:document.querySelector('#examElapsedDisplay').textContent,row:document.querySelector('#rowTimerDisplay').textContent,lp:document.querySelector('#examLP').getAttribute('aria-label'),tp:document.querySelector('#examTP').getAttribute('aria-label')})}).observe(screen,{attributes:true,attributeOldValue:true,attributeFilter:['data-exam-state','data-generation-state']})});
  },{id,member,raw,faultNotice,controlled,wallTime,idbFault});
  await p.goto(base+'/fx/'+scenario+'/mathlab.html?material='+id,{waitUntil:'domcontentloaded'});
- await p.waitForFunction(()=>document.querySelector('#stage')?.style.visibility==='visible',null,{timeout:15000});
+ if(scenario==='bad204')await p.getByText('教材を読み込めませんでした。教材JSのファイル名・設定を確認してください。',{exact:true}).waitFor({state:'visible'});else await p.waitForFunction(()=>document.querySelector('#stage')?.style.visibility==='visible',null,{timeout:15000});
  return p
 }
 const waitState=(p,s)=>p.waitForFunction(s=>document.querySelector('#practiceScreen')?.dataset.examState===s,s,{timeout:12000});
@@ -89,6 +92,39 @@ const menu=p=>p.locator('[data-menu="検定に挑戦"]').click();
 const begin=p=>p.locator('#judgeDerivationButton').click();
 const back=p=>p.locator('#backControlButton').click();
 const read=(p,id='112101')=>p.evaluate(k=>localStorage.getItem(k),examKey(id));
+function check112204Early(questions,A){
+ // Independent integer arithmetic and exact source-side classification: formal §2/4/5.
+ const ids=new Map([['*,1,0',0],['*,2,0',1],['/,0,1',2],['/,1,0',3],['/,1,1',4],
+ ['**,1,0',5],['**,2,0',6],['**,3,0',7],['*/,0,1',8],['*/,1,0',9],['*/,1,1',10],['*/,2,0',11],['*/,2,1',12],
+ ['/*,0,1',13],['/*,1,0',14],['/*,1,1',15],['/*,2,0',16],['/*,2,1',17],
+ ['//,0,1',18],['//,0,2',19],['//,1,0',20],['//,1,1',21],['//,1,2',22]]);
+ const gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a),mul=xs=>xs.reduce((a,b)=>a*b,1),cnt=(xs,f)=>xs.filter(f).length,asc=(a,b)=>a-b;
+ A.equal(questions.length,6);const rows=[],keys=new Set();
+ for(const [i,q] of questions.entries()){
+  const size=i<3?2:3,ts=q.terms,o=q.ops;A.equal(q.number,i+1);A.equal(ts.length,size);A.equal(o.length,size-1);A.ok(o.every(v=>v==='*'||v==='/'));
+  A.ok(ts.every(t=>Array.isArray(t)&&t.length===2&&t.every(Number.isSafeInteger)&&t[0]!==0&&t[1]>0&&Math.abs(t[0])<=20&&t[1]<=20&&gcd(Math.abs(t[0]),t[1])===1));
+  A.ok(ts.every(([n,d],j)=>d!==1||Math.abs(n)!==1||j===0&&o[0]==='/'));
+  const M=[ts[0]],D=[];for(let j=0;j<o.length;j++)(o[j]==='/'?D:M).push(ts[j+1]);
+  const mf=cnt(M,v=>v[1]>1),df=cnt(D,v=>v[1]>1),keyName=o.join('')+','+mf+','+df;
+  A.ok(mf+df>=1);A.ok(ids.has(keyName));A.equal(q.id,String(ids.get(keyName)));
+  const N=mul(M.map(t=>Math.abs(t[0])))*mul(D.map(t=>t[1])),B=mul(M.map(t=>t[1]))*mul(D.map(t=>Math.abs(t[0]))),g=gcd(N,B),n=N/g,d=B/g;
+  const negative=cnt(ts,t=>t[0]<0),sign=negative%2?-1:1;
+  A.ok(negative>=1&&n<=99&&d<=99);A.deepEqual(q.answer,[sign*n,d]);
+  const sort=xs=>xs.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]),k=JSON.stringify([sort(M),sort(D)]);
+  A.ok(!keys.has(k));keys.add(k);
+  rows.push({size,ops:o.join(''),negative,sign,f:mf+df,t:cnt(ts,([a,b])=>b>1&&Math.abs(a)<b),k:cnt(ts,([a,b])=>b>1&&Math.abs(a)>b),reduction:g>1,answer:d===1?'I':n<d?'T':'K'});
+ }
+ const two=rows.slice(0,3),three=rows.slice(3);
+ A.equal(cnt(two,r=>r.ops==='*'),1);A.equal(cnt(two,r=>r.ops==='/'),2);A.equal(cnt(three,r=>r.ops==='*/'),1);A.equal(cnt(three,r=>r.ops==='/*'),1);A.equal(cnt(three,r=>r.ops==='**'||r.ops==='//'),1);
+ A.deepEqual(two.map(r=>r.f).sort(asc),[1,1,2]);A.deepEqual(three.map(r=>r.f).sort(asc),[2,2,3]);
+ const neg2=two.map(r=>r.negative).sort(asc),neg3=three.map(r=>r.negative).sort(asc);
+ A.ok(JSON.stringify([neg2,neg3])===JSON.stringify([[1,1,2],[2,2,3]])||JSON.stringify([neg2,neg3])===JSON.stringify([[1,2,2],[1,2,3]]));
+ A.equal(rows.reduce((n,r)=>n+r.negative,0),11);A.equal(rows.reduce((n,r)=>n+r.f,0),11);
+ A.deepEqual([rows.reduce((n,r)=>n+r.t,0),rows.reduce((n,r)=>n+r.k,0)].sort(asc),[5,6]);
+ A.equal(cnt(rows,r=>!r.reduction),2);A.ok(three.every(r=>r.reduction));
+ for(const kind of ['I','T','K'])for(const sign of [-1,1])A.equal(cnt(rows,r=>r.answer===kind&&r.sign===sign),1);
+}
+
 const getAudit=p=>p.evaluate(()=>structuredClone(stage105Audit));
 const displays=async p=>({total:await p.locator('#examElapsedDisplay').innerText(),row:await p.locator('#rowTimerDisplay').innerText(),lp:await p.locator('#examLP').getAttribute('aria-label'),tp:await p.locator('#examTP').getAttribute('aria-label'),input:await p.locator('#answerInput').innerText(),label:await p.locator('#practiceScreen .question-label').innerText()});
 const setOffset=(p,delta)=>p.evaluate(d=>{window.__clockOffset+=d},delta);
@@ -224,7 +260,19 @@ async function expectStopped(p){await waitState(p,'entry');let d=await displays(
    const m='112101',p=await setup(c,base,{id:m,scenario:'slowgen',controlled:true});await enter(p);const b=await read(p,m);await begin(p);await waitState(p,'generating');let peer=await c.newPage();await peer.goto(base+'/fx/fast/blank.html');await peer.evaluate(()=>localStorage.setItem('mathlab_number','2111'));await p.waitForTimeout(950);assert.equal(await read(p,m),b);assert.equal((await getAudit(p)).writeCalls.filter(x=>x.formal&&x.done).length,0);assert.notEqual(await p.locator('#practiceScreen').getAttribute('data-exam-state'),'active');return 'late response rejected'
  }));
  await axes([18,21],'I09 unconnected legacy material cannot enter formal exam and cannot create Worker','actual legacy product material',()=>withContext(browser,async c=>{
-   const m='112204',p=await setup(c,base,{id:m,scenario:'legacy',member:'9999',raw:record(m)});assert.equal(await p.evaluate(()=>window.MathLabMaterial?.materialId==='112204'&&typeof window.MathLabMaterial.generateRound==='function'&&typeof window.MathLabMaterial.generateExam==='function'&&!(typeof window.MathLabMaterial.generate==='function'&&typeof window.MathLabMaterial.validate==='function')),true);let b=await read(p,m);await menu(p);await p.locator('#learningSaveFailureDialog').waitFor({state:'visible'});assert.equal((await getAudit(p)).created,0);assert.equal(await read(p,m),b);assert.equal(await p.locator('[data-menu="検定に挑戦"]').isVisible(),true);assert.notEqual(await p.locator('#practiceScreen').getAttribute('data-exam-state'),'active');return 'safe stop' 
+   const m='112204',p=await setup(c,base,{id:m,scenario:'legacy',member:'9999',raw:record(m)});assert.equal(await p.evaluate(()=>window.MathLabMaterial?.materialId==='112204'&&typeof window.MathLabMaterial.generateRound==='function'&&typeof window.MathLabMaterial.generateExam==='function'&&!(typeof window.MathLabMaterial.generate==='function'&&typeof window.MathLabMaterial.validate==='function')),true);let b=await read(p,m);await menu(p);await p.locator('#learningSaveFailureDialog').waitFor({state:'visible'});assert.equal((await getAudit(p)).created,0);assert.equal(await read(p,m),b);assert.equal(await p.locator('[data-menu="検定に挑戦"]').isVisible(),true);assert.notEqual(await p.locator('#practiceScreen').getAttribute('data-exam-state'),'active');
+   let validRaw;
+   await withContext(browser,async nc=>{
+    const np=await setup(nc,base,{id:m,scenario:'formal204',member:'9999',raw:null});
+    validRaw=await read(np,m);assert.ok(validRaw);
+    const all=await allRaw(np);await active(np,{teacherPhase:'early'});const a=await getAudit(np),reply=a.responses[0].result;
+    assert.equal(a.created,1);assert.equal(a.requests.length,1);assert.equal(a.responses.length,1);assert.equal(reply.ok,true);
+    check112204Early(reply.set.questions,assert);assert.equal(await np.evaluate(({r,s})=>MathLabMaterial.validate(r,s).ok,{r:a.requests[0].request,s:reply.set}),true);expectPoint(await displays(np),5,3);assert.deepEqual(await allRaw(np),all);
+   });
+   await withContext(browser,async bc=>{
+    const bp=await setup(bc,base,{id:m,scenario:'bad204',member:'9999',raw:validRaw});assert.equal(await bp.evaluate(()=>MathLabMaterial.metadata.materialId==='112204'&&typeof MathLabMaterial.generate==='function'&&typeof MathLabMaterial.validate==='undefined'),true);
+    assert.equal(await bp.locator('#stage').isVisible(),false);assert.equal(await read(bp,m),validRaw);assert.deepEqual(await allRaw(bp),{mathlab_number:'9999',mathlab_nickname:'isolated fixture',mathlab_handedness:'right',mathlab_other_setting:'untouched',['mathlab_test_'+m]:validRaw,mathlab_test_112203:'synthetic other',['mathlab_'+m]:'production sentinel'});const audit=await getAudit(bp);assert.equal(audit.created,0);assert.equal(audit.writeCalls.filter(x=>x.done).length,0);assert.notEqual(await bp.locator('#practiceScreen').getAttribute('data-exam-state'),'active');
+   });return 'previous adapter and independently malformed formal adapter safe stop; real formal positive control' 
  }));
  await axes([16,19],'I10 malformed exercise region must not suppress valid exam record or badge rendering','actual read-only record UI, malformed fixture',()=>withContext(browser,async c=>{
    const m='112101',r=JSON.parse(crossing(m));r.round.currentRound.questionOrder='broken';r.exam.phases.early.examCount=10;r.examBadges.attempt[0]='2026-12-27';const p=await setup(c,base,{id:m,raw:JSON.stringify(r)});let b=await read(p,m);if(await p.locator('#learningSaveFailureDialog').isVisible())await p.locator('#learningSaveFailureDialog').getByRole('button',{name:'閉じる'}).click();await startRecords(p);assert.equal(await p.locator('#recordAttempts').innerText(),'10回');assert.equal(await p.locator('#recordClears').innerText(),'9回');assert.equal(await p.locator('#recordExamAttemptBadges .badge-earned').count()>0,true);assert.equal(await read(p,m),b);assert.ok(!p.__console.some(x=>/TypeError/.test(x)));return 'valid exam isolated'
