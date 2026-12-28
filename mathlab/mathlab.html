@@ -1591,7 +1591,7 @@ img,a{-webkit-user-drag:none}
 
 </main></div>
 <div id="directAccess" class="shade" style="position:fixed;display:none;z-index:10000"><section class="panel" style="box-sizing:border-box;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);overflow:hidden;padding:22px 30px;display:flex;flex-direction:column" role="dialog" aria-modal="true" aria-labelledby="directAccessTitle"><h1 id="directAccessTitle" style="flex:none">入室条件</h1><p id="directAccessMessage" style="flex:none"></p><div id="directAccessDetails" style="min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;flex:0 1 auto"></div><button class="primary" id="directAccessClose" style="flex:none" type="button">閉じる</button></section></div>
-<script src="./mathlab_access.js?v=1.01"></script>
+<script src="./mathlab_access.js?v=1.02"></script>
 <script src="./mathlab_badges.js"></script>
 <script src="./mathlab_exam_badges.js"></script>
 <script src="./mathlab_storage_gate.js"></script>
@@ -1615,6 +1615,16 @@ function showDirectAccess(result){document.getElementById('directAccessMessage')
 function returnToPlatform(){location.replace('./index.html');}
 document.getElementById('directAccessClose').addEventListener('click',returnToPlatform);
 document.addEventListener('keydown',e=>{if(accessDialog.style.display==='grid'){e.stopImmediatePropagation();if(e.key==='Escape'){e.preventDefault();returnToPlatform();}else if(e.key==='Tab'){e.preventDefault();document.getElementById('directAccessClose').focus();}}},true);
+// Prevent auto-repeat from activating the next screen immediately after a modal action.
+const examModalHeldKeys=new Set();
+document.addEventListener('keyup',e=>examModalHeldKeys.delete(e.key),true);
+document.addEventListener('keydown',e=>{
+ if(e.repeat&&examModalHeldKeys.has(e.key)){e.preventDefault();e.stopImmediatePropagation();return;}
+ if(!e.repeat){
+  examModalHeldKeys.delete(e.key);
+  if(['Enter','Backspace','Escape'].includes(e.key)&&['examResultDialog','examResultSaveFailureDialog','examBadgeAwardDialog','badgeAwardDialog'].some(id=>document.getElementById(id)?.open))examModalHeldKeys.add(e.key);
+ }
+},true);
 let accessEpoch=0,authorizedMember=null,writeAuthoritySerial=0;
 async function verifyDirectAccess(reveal=false){const epoch=++accessEpoch,memberAtStart=localStorage.getItem('mathlab_number');authorizedMember=null;accessStage.inert=true;accessStage.style.visibility='hidden';let result;try{if(!window.MathLabAccess.validMember(localStorage.getItem('mathlab_number')))result={allowed:false,reason:'unregistered'};else result=materialId==='000000'?{allowed:true}:await window.MathLabAccess.evaluate(materialId,usesGenerationContract?{loader:id=>id===materialId?Promise.resolve(materialConfig):window.MathLabAccess.loadMaterial(id)}:{});}catch(e){result={allowed:false,reason:'error'};}if(epoch!==accessEpoch)return false;if(localStorage.getItem('mathlab_number')!==memberAtStart)result={allowed:false,reason:'error'};if(result.reason==='unregistered'){returnToPlatform();return false;}if(!result.allowed){showDirectAccess(result);return false;}authorizedMember=memberAtStart;accessDialog.style.display='none';if(reveal){accessStage.inert=false;accessStage.style.visibility='visible';}return true;}
 function hasStrictMaterialContract(a){
@@ -3831,7 +3841,7 @@ function showBadgeAward(award){
    button('badgeAwardOK','OK',()=>{if(combined)badgeStageNoticeRound=award.completedStage;close();});
    if(combined)button('badgeAwardNextStage','「ステージ'+(award.completedStage+1)+'」へ',()=>{badgeStageNoticeRound=award.completedStage;advanceMaterialStage(award.completedStage,dialog,buttons[1]);});
  }
- dialog.append(actions);document.body.append(dialog);dialog.addEventListener('cancel',e=>e.preventDefault());dialog.showModal();(review.disabled?retryExam:review).focus();buttons[0].focus();
+ dialog.append(actions);document.body.append(dialog);dialog.addEventListener('cancel',e=>e.preventDefault());dialog.showModal();buttons[0].focus();
 }
 function openBadgeModal(){return [$('examBadgeAwardDialog'),$('badgeAwardDialog')].find(d=>d?.open);}
 for(const type of ['pointerdown','click','touchstart']){
@@ -4529,7 +4539,7 @@ function examShowResult(result,saved,stats={}){
  const finish=document.createElement('button');finish.id='examResultFinish';finish.textContent='終了する';finish.style.cssText='width:100%;height:52px;border:2px solid #a9cbe2;border-radius:12px;background:#eaf3fa;color:#214c70;font-size:16px;font-weight:800;cursor:pointer;';finish.addEventListener('click',()=>{dialog.close();dialog.remove();const st=phaseRuntime.snapshot();phaseRuntime.returnBefore(st.token);discardExamUi();showView('start');});
  actions.append(review,retryExam,finish);dialog.append(title);if(isClear){const comment=document.createElement('p');comment.textContent=stats.noMistakeQuestionCount===questionCount?'ノーミスクリア！':'ミスありクリア！';dialog.append(comment);}if(['rowTimeoutLimit','mistakeLimit'].includes(result.result)){const message=document.createElement('p');message.style.whiteSpace='pre-line';message.textContent=(result.result==='rowTimeoutLimit'?examSettings().rowTimeSeconds+'秒の時間切れが'+(examSettings().rowTimeoutMode==='consecutive'?'連続':'')+examSettings().rowTimeoutLimit+'回になったよ。':'ミスが5回になったよ。')+'\nさらに力をつけて、また挑戦しよう！';dialog.append(message);}dialog.append(summary);
 
- dialog.append(actions);document.body.append(dialog);dialog.addEventListener('cancel',e=>e.preventDefault());dialog.showModal();
+ dialog.append(actions);document.body.append(dialog);dialog.addEventListener('cancel',e=>e.preventDefault());dialog.showModal();(review.disabled?retryExam:review).focus();
 }
 // Structured old history is read-only. Where the old generation's material
 // label is unavailable, present only its saved rational operands and operators;
