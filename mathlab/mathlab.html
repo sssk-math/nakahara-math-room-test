@@ -1425,6 +1425,7 @@ img,a{-webkit-user-drag:none}
 #examBadgeAwardDialog .exam-badge-icon{width:76px;height:76px}
 #examBadgeAwardDialog{max-height:calc(100vh - 32px);overflow:auto}
 
+#examResultDialog button:focus-visible{outline:3px solid #247fc4;outline-offset:3px}
 </style></head><body>
 <script>window.MathJax={loader:{load:['[tex]/color']},tex:{packages:{'[+]':['color']}}};</script>
 <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" onerror="this.dataset.loadFailed='true'"></script><div class="stage-wrap"><main class="stage" id="stage" aria-label="数学LAB開始画面" inert style="visibility:hidden">
@@ -3830,7 +3831,7 @@ function showBadgeAward(award){
    button('badgeAwardOK','OK',()=>{if(combined)badgeStageNoticeRound=award.completedStage;close();});
    if(combined)button('badgeAwardNextStage','「ステージ'+(award.completedStage+1)+'」へ',()=>{badgeStageNoticeRound=award.completedStage;advanceMaterialStage(award.completedStage,dialog,buttons[1]);});
  }
- dialog.append(actions);document.body.append(dialog);dialog.addEventListener('cancel',e=>e.preventDefault());dialog.showModal();buttons[0].focus();
+ dialog.append(actions);document.body.append(dialog);dialog.addEventListener('cancel',e=>e.preventDefault());dialog.showModal();(review.disabled?retryExam:review).focus();buttons[0].focus();
 }
 function openBadgeModal(){return [$('examBadgeAwardDialog'),$('badgeAwardDialog')].find(d=>d?.open);}
 for(const type of ['pointerdown','click','touchstart']){
@@ -4707,6 +4708,15 @@ document.addEventListener('keydown',event=>{
  if(!d)return;
  if(event.key==='Tab')return;
  event.stopImmediatePropagation();
+ if(event.isComposing){event.preventDefault();return;}
+ if(d.id==='examResultDialog'&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)){
+  event.preventDefault();
+  const buttons=[...d.querySelectorAll('button:not(:disabled)')],retry=buttons.find(b=>b.id==='examResultSaveRetry'),actions=buttons.filter(b=>b!==retry),i=actions.indexOf(document.activeElement);
+  if(event.key==='ArrowUp'){retry?.focus();return;}
+  if(event.key==='ArrowDown'){if(i<0)actions[0]?.focus();return;}
+  if(i<0){actions[0]?.focus();return;}
+  actions[Math.max(0,Math.min(actions.length-1,i+(event.key==='ArrowLeft'?-1:1)))]?.focus();return;
+ }
  if(event.key==='Backspace'||event.key==='Escape'){event.preventDefault();if(d.id==='examAbortDialog')$('examAbortCancel')?.click();else if(d.id==='examPhaseNoticeDialog')$('examPhaseNoticeCancel')?.click();else if(d.id==='examTeacherPhaseDialog')$('examTeacherPhaseCancel')?.click();else if(d.id==='examEligibilityDialog')$('examEligibilityOK')?.click();else if(d.id==='examNoReviewDialog')$('examNoReviewClose')?.click();else if(d.id==='examResultDialog'&&event.key==='Backspace')$('examResultFinish')?.click();return;}
  if(event.key==='Enter'&&!event.repeat&&!event.isComposing){event.preventDefault();const button=document.activeElement;if(button?.tagName==='BUTTON'&&d.contains(button)&&!button.disabled)button.click();return;}
  event.preventDefault();
