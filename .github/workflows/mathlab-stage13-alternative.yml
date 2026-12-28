@@ -1,0 +1,39 @@
+name: MathLAB stage 13 alternative cross engine
+on:
+  push:
+    branches: ['verify/mathlab-stage13-device-check']
+jobs:
+  cross-engine:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: install real browser engine and MathJax
+        working-directory: verification/stage13
+        run: |
+          npm install --no-package-lock --no-audit --no-fund playwright@1.51.1 mathjax@3.2.2
+          npx playwright install ${{ matrix.browser }} --with-deps
+      - name: fixed product and alternative browser
+        working-directory: verification/stage13
+        env:
+          BROWSER_ENGINE: ${{ matrix.browser }}
+        run: |
+          mkdir -p evidence
+          node ci-prepare.cjs | tee evidence/fixed-product.txt
+          node make-fixtures.cjs | tee evidence/fixtures.log
+          node ci-server.cjs &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          sleep 1
+          set -o pipefail
+          if [ "$BROWSER_ENGINE" = webkit ]; then node test-stage13-ipad.cjs 2>&1 | tee evidence/alternate.log; else node test-alternate.cjs 2>&1 | tee evidence/alternate.log; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage13-alternative-${{ matrix.browser }}
+          path: verification/stage13/evidence/
