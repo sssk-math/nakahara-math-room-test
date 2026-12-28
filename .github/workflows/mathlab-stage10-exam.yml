@@ -1,7 +1,7 @@
 name: MathLAB stage 10 exam state and timing
 on:
   push:
-    branches: [mathlab-stage10, mathlab-stage11]
+    branches: [mathlab-stage10, mathlab-stage11, mathlab-stage13-reconcile]
 jobs:
   exam-unit:
     runs-on: ubuntu-latest
