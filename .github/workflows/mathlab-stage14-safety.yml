@@ -4,7 +4,7 @@ on:
     branches: [verify/mathlab-stage14-safety]
 jobs:
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: npm install --no-save playwright@1.51.1 mathjax@3.2.2
+      - run: npm install --no-save playwright mathjax@3.2.2
       - run: npx playwright install --with-deps chromium
       - name: Verify fixed product tree before isolated test
         shell: bash
