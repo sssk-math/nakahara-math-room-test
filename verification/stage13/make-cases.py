@@ -43,7 +43,7 @@ for name,mode,steps,expected in [
  ('QUOTA','quota',['模擬ページで演習の未クリア問を正解、保存失敗案内を確認。'],['既存raw保護、未保存の★・バッジを確定しない。']),
  ('IDB','idb',['模擬ページで検定開始を試す。'],['IDB利用不可時は読取専用・開始拒否。'])
 ]:
- add('FAULT-'+name,'6' if mode in ['delay','timeout','stale','workerfail'] else '8',f'異常系模擬：{name}','共通5.3・8・9章',{'member':'9999','profile':'prerequisites','target':'custom','stars':80,'clear':100},steps,expected,material='112101',fault=mode)
+ add('FAULT-'+name,'6' if mode in ['delay','timeout','stale','workerfail'] else '8',f'異常系模擬：{name}','共通5.3・8・9章',({'member':'9999','profile':'prerequisites','target':'round99','stage':3} if mode=='quota' else {'member':'9999','profile':'prerequisites','target':'custom','stars':80,'clear':100}),steps,expected,material='112101',fault=mode)
 add('LAYOUT','9','3:2・横画面・表示倍率','共通3.1～3.3',{'member':'9999','profile':'all','target':'phase','phase':'late'},['演習で2～4因子の正式問題、長い分数入力・ノートを表示。','横画面・回転・ピンチで拡大後復帰。','入力枠とノートが重ならず、表示倍率を記録。'],['960×640基準の縦横同比例fit、18px下限。正式範囲で欠けなし、MathJax安定。'],material='112204')
 add('KEYS','10','既存タッチ・物理キー操作','共通3.3～3.4',{'member':'9999','profile':'all','target':'empty'},['メニューの矢印／Enter、テンキーA/B、入力の移動・削除、確定後Enter/Backspaceを確認。','中断確認No/Yes、背景操作、戻る後フォーカスを確認。'],['選択・入力・削除・画面遷移が正式状態に従う。判定は明示操作のみ。'],material='112104')
 add('EXTREME17','9','別観測：未提出17因子','共通3.3（正式範囲外・観測）',{'member':'9999','profile':'all','target':'empty'},['入力可能な範囲で長い未提出17因子相当の式を入力。送信／判定しない。','18px到達と枠外の有無を記録し消去。'],['正式問題2～4因子の合否へ計上しない。発生状況を記録。'],material='112204',optional=True)

@@ -2337,9 +2337,8 @@
     "setup": {
       "member": "9999",
       "profile": "prerequisites",
-      "target": "custom",
-      "stars": 80,
-      "clear": 100
+      "target": "round99",
+      "stage": 3
     },
     "steps": [
       "模擬ページで演習の未クリア問を正解、保存失敗案内を確認。"
