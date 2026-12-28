@@ -1,0 +1,224 @@
+name: MathLAB stage 15 post-deployment isolated final regression
+on:
+  push:
+    branches: [verify/mathlab-stage15-postlive]
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [112101,112102,112103,112104,112201,112202,112203,112204,reset,storage,exam,badges,judgment,records,generation,integration,origin,version]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save playwright mathjax@3.2.2
+      - run: npx playwright install chromium
+      - name: Verify fixed product tree before isolated test
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p stage15-evidence
+          git fetch --depth=1 origin b08e61a9f91c5026d5a961021a19add3f2de8d2c
+          git diff --exit-code b08e61a9f91c5026d5a961021a19add3f2de8d2c HEAD -- mathlab/
+          test "$(git diff --name-only b08e61a9f91c5026d5a961021a19add3f2de8d2c HEAD)" = ".github/workflows/mathlab-stage15-postlive.yml"
+          git rev-parse HEAD > stage15-evidence/ci-commit.txt
+          git rev-parse HEAD:mathlab b08e61a9f91c5026d5a961021a19add3f2de8d2c:mathlab > stage15-evidence/product-tree.txt
+      - name: Actual isolated Chromium regression (no production origin)
+        shell: bash
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: |
+          set -euo pipefail
+          case "$SUITE" in
+            112*) node tests/mathlab-stage11-"$SUITE"-browser.cjs --json stage15-evidence/browser.json ;;
+            reset) node tests/mathlab-stage10-reset-browser.cjs --json stage15-evidence/browser.json ;;
+            storage)
+              node tests/mathlab-stage10-storage-browser.cjs --json stage15-evidence/browser.json
+              node tests/mathlab-stage10-storage-ui.cjs
+              node tests/mathlab-stage10-storage-profile.cjs
+              node tests/mathlab-stage10-storage-practice.cjs
+              cp stage10-storage-ui.json stage10-storage-profile.json stage15-evidence/
+              ;;
+            exam|badges|judgment|integration) node tests/mathlab-stage10-"$SUITE"-browser.cjs --json stage15-evidence/browser.json ;;
+            records) node tests/mathlab-stage10-result-browser.cjs --json stage15-evidence/browser.json ;;
+            generation)
+              node tests/mathlab-stage10-generation-browser.cjs --json stage15-evidence/browser.json
+              node tests/mathlab-stage10-generation-html.cjs
+              ;;
+            version)
+              node - <<'NODE'
+          'use strict';
+          const assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path'),{chromium}=require('playwright');
+          const root=path.resolve('mathlab'), mathJaxDir=path.dirname(require.resolve('mathjax/es5/tex-chtml.js'));
+          const mime=f=>f.endsWith('.html')?'text/html':f.endsWith('.js')?'application/javascript':f.endsWith('.css')?'text/css':f.endsWith('.png')?'image/png':f.endsWith('.svg')?'image/svg+xml':'application/octet-stream';
+          const server=http.createServer((req,res)=>{const file=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname);if(!file.startsWith(root+path.sep))return res.writeHead(403).end();fs.readFile(file,(e,b)=>{if(e)return res.writeHead(404).end();res.setHeader('content-type',mime(file));res.end(b)})});
+          (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;let browser;const results=[];const check=(name,actual,expected)=>{assert.equal(actual,expected,name);results.push({name,actual,expected,pass:true})};
+          try{browser=await chromium.launch();for(const member of [null,'9999']){const ctx=await browser.newContext({viewport:{width:960,height:640}});await ctx.route('**/*',r=>{const u=r.request().url();if(u.startsWith(base))return r.continue();const prefix='https://cdn.jsdelivr.net/npm/mathjax@3/es5/';if(u.startsWith(prefix)){const f=path.resolve(mathJaxDir,u.slice(prefix.length).split('?')[0]);return fs.existsSync(f)?r.fulfill({path:f,headers:{'access-control-allow-origin':'*','content-type':mime(f)}}):r.abort()}return r.abort()});if(member)await ctx.addInitScript(()=>{localStorage.setItem('mathlab_number','9999');localStorage.setItem('mathlab_nickname','isolated version fixture');localStorage.setItem('mathlab_handedness','right')});const p=await ctx.newPage();await p.goto(base+'/index.html');await p.waitForFunction(()=>document.querySelector('#platformVersion')?.textContent==='ver.7.00');check('platform top label '+(member||'fresh'),await p.locator('#platformVersion').textContent(),'ver.7.00');check('platform metadata '+(member||'fresh'),await p.locator('#stage').getAttribute('data-version'),'1.44');if(member){await p.waitForFunction(()=>!document.querySelector('main').inert);await p.locator('#platformVersion').click();check('platform app info',await p.locator('#appVersion').textContent(),'ver.7.00（6.56／1.44）');check('platform app info visible',await p.locator('#appInfoOverlay').getAttribute('aria-hidden'),'false');for(const id of ['112101','112102','112103','112104','112201','112202','112203','112204']){const requests=[];const listener=req=>{if(req.url().includes(id+'_mathlab.js'))requests.push(req.url())};p.on('request',listener);await p.goto(base+'/mathlab.html?material='+id);await p.waitForFunction(()=>document.querySelector('#versionLabel')?.textContent==='ver.7.00');check(id+' material top label',await p.locator('#versionLabel').textContent(),'ver.7.00');check(id+' common metadata',await p.locator('meta[name="mathlab-version"]').getAttribute('content'),'6.56');await p.waitForFunction(id=>document.querySelector('#startMaterialNumber')?.textContent.includes(id),id);await p.locator('#versionLabel').click();check(id+' app info',await p.locator('#appVersion').textContent(),'ver.7.00（6.56／1.44）');check(id+' app info visible',await p.locator('#appInfoOverlay').getAttribute('aria-hidden'),'false');check(id+' cache version',requests.some(x=>new URL(x).searchParams.get('v')==='6.56'),true);p.off('request',listener)}}await ctx.close()}}
+          finally{fs.writeFileSync('stage15-evidence/version.json',JSON.stringify({scope:'actual Chromium, isolated loopback and synthetic teacher; no real learning data',browser:browser?.version(),results},null,2));if(browser)await browser.close();server.close();}
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          NODE
+              ;;
+            origin)
+              node - <<'NODE' | tee stage15-evidence/origin.json
+          const {chromium}=require('playwright');
+          const http=require('node:http'), assert=require('node:assert/strict');
+          const fs=require('node:fs');
+          async function listen(){const s=http.createServer((req,res)=>{res.writeHead(200,{'Content-Type':'text/html'});res.end('<!doctype html><title>isolated synthetic origin test</title>');});await new Promise(r=>s.listen(0,'127.0.0.1',r));return s;}
+          (async()=>{const a=await listen(),b=await listen();let browser;const result=[];const k='mathlab_test_112101',profile='mathlab_number';
+          try{browser=await chromium.launch({headless:true});const c=await browser.newContext();const c2=await browser.newContext();const p=await c.newPage(),q=await c.newPage(),r=await c2.newPage();
+          const url=(s,path)=>'http://127.0.0.1:'+s.address().port+path;
+          const check=(name,actual,expected)=>{assert.deepEqual(actual,expected);result.push({name,actual,expected,pass:true});};
+          await p.goto(url(a,'/release/index.html'));await p.evaluate(({k,profile})=>{localStorage.setItem(k,'SYNTHETIC-OLD');localStorage.setItem(profile,'SYNTHETIC-PROFILE');},{k,profile});
+          await q.goto(url(a,'/preview/index.html'));check('same origin different path exposes same synthetic data',await q.evaluate(({k,profile})=>[localStorage.getItem(k),localStorage.getItem(profile)],{k,profile}),['SYNTHETIC-OLD','SYNTHETIC-PROFILE']);
+          await q.goto(url(b,'/preview/index.html'));check('different port independent origin',await q.evaluate(({k,profile})=>[localStorage.getItem(k),localStorage.getItem(profile)],{k,profile}),[null,null]);
+          await q.evaluate(({k,profile})=>{localStorage.setItem(k,'SYNTHETIC-NEW');localStorage.setItem(profile,'SYNTHETIC-OTHER');},{k,profile});check('other origin write not visible to original',await p.evaluate(({k,profile})=>[localStorage.getItem(k),localStorage.getItem(profile)],{k,profile}),['SYNTHETIC-OLD','SYNTHETIC-PROFILE']);
+          await r.goto(url(a,'/release/index.html'));check('independent browser context at same origin',await r.evaluate(({k,profile})=>[localStorage.getItem(k),localStorage.getItem(profile)],{k,profile}),[null,null]);
+          await p.evaluate(()=>localStorage.setItem('mathlab_112101','SYNTHETIC-DIFFERENT-PREFIX'));check('separate material keys do not separate shared profile key',await p.evaluate(({k,profile})=>[localStorage.getItem(k),localStorage.getItem('mathlab_112101'),localStorage.getItem(profile)],{k,profile}),['SYNTHETIC-OLD','SYNTHETIC-DIFFERENT-PREFIX','SYNTHETIC-PROFILE']);
+          console.log(JSON.stringify({browser:browser.version(),environment:'two loopback servers and two isolated fresh contexts; synthetic only',results:result},null,2));}finally{if(browser)await browser.close();a.close();b.close();}})().catch(e=>{console.error(e);process.exitCode=1});
+          NODE
+              ;;
+          esac
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage15-browser-${{ matrix.suite }}
+          path: stage15-evidence/
+          if-no-files-found: warn
+  node-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Fixed candidate Node regression and independent contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p stage15-evidence
+          git fetch --depth=1 origin b08e61a9f91c5026d5a961021a19add3f2de8d2c
+          git diff --exit-code b08e61a9f91c5026d5a961021a19add3f2de8d2c HEAD -- mathlab/
+          git rev-parse HEAD > stage15-evidence/ci-commit.txt
+          git rev-parse HEAD:mathlab b08e61a9f91c5026d5a961021a19add3f2de8d2c:mathlab > stage15-evidence/product-tree.txt
+          node --test mathlab/tests/*.test.cjs | tee stage15-evidence/node-unit.tap
+          for suite in integration exam judgment records badges reset; do
+            node tests/mathlab-stage10-$suite-contract.cjs 2>&1 | tee stage15-evidence/contract-$suite.log
+          done
+          node tests/mathlab-stage10-generation-independent.cjs | tee stage15-evidence/generation-independent.log
+          node tests/mathlab-stage10-storage-audit.cjs | tee stage15-evidence/storage-audit.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage15-node-regression
+          path: stage15-evidence/
+          if-no-files-found: warn
+
+  live-public:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save playwright mathjax@3.2.2
+      - run: npx playwright install chromium
+      - name: Confirm exactly deployed bytes
+        run: |
+          mkdir -p stage15-evidence
+          python3 - <<'SCRIPT'
+          from pathlib import Path
+          import hashlib, json, subprocess, urllib.request, time
+          base='https://sssk-math.github.io/nakahara-math-room-test/'
+          sha='b08e61a9f91c5026d5a961021a19add3f2de8d2c'
+          paths=subprocess.check_output(['git','ls-files','mathlab/'],text=True).splitlines()
+          files=[p for p in paths if not p.startswith('mathlab/tests/') and Path(p).suffix.lower() in {'.html','.js','.css','.png','.svg','.jpg','.jpeg','.webp'}]
+          assert len(files)==38
+          results=[]
+          for p in files:
+              expected=hashlib.sha256(Path(p).read_bytes()).hexdigest()
+              for i in range(4):
+                  try:
+                      req=urllib.request.Request(base+p+'?releaseVerification='+sha,headers={'Cache-Control':'no-cache','User-Agent':'MathLAB-release-validation'})
+                      with urllib.request.urlopen(req,timeout=30) as response:
+                          body=response.read(); status=response.status; url=response.url
+                      actual=hashlib.sha256(body).hexdigest()
+                      if status==200 and actual==expected:break
+                  except Exception as ex:
+                      status=None;actual=None;url=str(ex)
+                  time.sleep(3)
+              results.append({'path':p,'status':status,'expected':expected,'actual':actual,'url':url,'match':status==200 and actual==expected})
+              print(p,status,actual==expected)
+          Path('stage15-evidence/live-runtime.json').write_text(json.dumps(results,indent=2))
+          assert all(x['match'] for x in results)
+          SCRIPT
+      - name: Actual public browser display and access, isolated contexts only
+        run: |
+          node - <<'SCRIPT'
+          'use strict';
+          const assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path'),{chromium}=require('playwright');
+          (async()=>{const base='https://sssk-math.github.io/nakahara-math-room-test/mathlab';let browser;const results=[];const check=(name,actual,expected)=>{assert.equal(actual,expected,name);results.push({name,actual,expected,pass:true})};
+          try{browser=await chromium.launch();for(const member of [null,'9999']){const ctx=await browser.newContext({viewport:{width:960,height:640}});if(member)await ctx.addInitScript(()=>{localStorage.setItem('mathlab_number','9999');localStorage.setItem('mathlab_nickname','isolated version fixture');localStorage.setItem('mathlab_handedness','right')});const p=await ctx.newPage();await p.goto(base+'/index.html');await p.waitForFunction(()=>document.querySelector('#platformVersion')?.textContent==='ver.7.00');check('platform top label '+(member||'fresh'),await p.locator('#platformVersion').textContent(),'ver.7.00');check('platform metadata '+(member||'fresh'),await p.locator('#stage').getAttribute('data-version'),'1.44');if(member){await p.waitForFunction(()=>!document.querySelector('main').inert);await p.locator('#platformVersion').click();check('platform app info',await p.locator('#appVersion').textContent(),'ver.7.00（6.56／1.44）');check('platform app info visible',await p.locator('#appInfoOverlay').getAttribute('aria-hidden'),'false');for(const id of ['112101','112102','112103','112104','112201','112202','112203','112204']){const requests=[];const listener=req=>{if(req.url().includes(id+'_mathlab.js'))requests.push(req.url())};p.on('request',listener);await p.goto(base+'/mathlab.html?material='+id);await p.waitForFunction(()=>document.querySelector('#versionLabel')?.textContent==='ver.7.00');check(id+' material top label',await p.locator('#versionLabel').textContent(),'ver.7.00');check(id+' common metadata',await p.locator('meta[name="mathlab-version"]').getAttribute('content'),'6.56');await p.waitForFunction(id=>document.querySelector('#startMaterialNumber')?.textContent.includes(id),id);await p.locator('#versionLabel').click();check(id+' app info',await p.locator('#appVersion').textContent(),'ver.7.00（6.56／1.44）');check(id+' app info visible',await p.locator('#appInfoOverlay').getAttribute('aria-hidden'),'false');check(id+' cache version',requests.some(x=>new URL(x).searchParams.get('v')==='6.56'),true);p.off('request',listener)}}await ctx.close()}}
+          finally{fs.writeFileSync('stage15-evidence/version.json',JSON.stringify({scope:'actual Chromium, live public URL, newly created isolated context and synthetic teacher; no real learning data',browser:browser?.version(),results},null,2));if(browser)await browser.close();}
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          SCRIPT
+          set -euo pipefail
+          BASE_URL=https://sssk-math.github.io/nakahara-math-room-test node tests/mathlab-access-browser.mjs | tee stage15-evidence/live-access.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage15-live-public
+          path: stage15-evidence/
+  live-material:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        material: [112101,112102,112103,112104,112201,112202,112203,112204]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save playwright mathjax@3.2.2
+      - run: npx playwright install chromium
+      - name: Actual public URL isolated synthetic participant
+        env:
+          MATERIAL: ${{ matrix.material }}
+        run: |
+          node - <<'SCRIPT'
+          'use strict';
+          const assert=require('node:assert/strict'),fs=require('node:fs'),{chromium}=require('playwright');
+          const base='https://sssk-math.github.io/nakahara-math-room-test/mathlab',id=process.env.MATERIAL;
+          const phases=id==='112202'?['early','middle','late']:['early','late'];
+          const counts={'112101':10,'112102':10,'112103':8,'112104':6,'112201':10,'112202':8,'112203':6,'112204':6};
+          const key='mathlab_test_'+id,report={scope:'Live public URL, fresh isolated Chromium context, synthetic teacher profile only; generated exams actually use live Worker, standard MathJax CDN; independent exact arithmetic',id,counts:counts[id],cases:[],errors:[],failedRequests:[]};
+          const gcd=(a,b)=>b?gcd(b,a%b):a<0n?-a:a;
+          function exact(q){let [n,d]=q.terms[0].map(BigInt);if(q.ops[0]==='recip'){assert.notEqual(n,0n);[n,d]=[d,n]}else for(let i=0;i<q.ops.length;i++){const [a,b]=q.terms[i+1].map(BigInt);switch(q.ops[i]){case '+':n=n*b+a*d;d*=b;break;case '-':n=n*b-a*d;d*=b;break;case '*':n*=a;d*=b;break;case '/':assert.notEqual(a,0n);n*=b;d*=a;break;default:throw Error('unknown op')}}assert.notEqual(d,0n);if(d<0n){n=-n;d=-d}const g=gcd(n,d);return [Number(n/g),Number(d/g)]}
+          const check=(name,value)=>{assert.ok(value,name);report.cases.push({name,pass:true})};
+          const view=(p,s)=>p.waitForFunction(s=>document.querySelector('#stage')?.dataset.view===s,s);
+          const state=(p,s)=>p.waitForFunction(s=>document.querySelector('#practiceScreen')?.dataset.examState===s,s);
+          const raw=p=>p.evaluate(k=>localStorage.getItem(k),key);const obj=async p=>JSON.parse(await raw(p));
+          async function put(p,n,d){if(await p.locator('#backControlButton').innerText()==='全消去')await p.locator('#backControlButton').click();await p.locator('#answerEditor').focus();if(n<0)await p.keyboard.press('-');if(d===1){for(const c of String(Math.abs(n)))await p.keyboard.press(c)}else{for(const c of String(d))await p.keyboard.press(c);await p.locator('[data-math-key="frac"]').click();for(const c of String(Math.abs(n)))await p.keyboard.press(c);await p.keyboard.press('ArrowRight')}}
+          (async()=>{let browser,ctx;try{browser=await chromium.launch({headless:true});report.browser=browser.version();ctx=await browser.newContext({viewport:{width:960,height:640}});const p=await ctx.newPage();p.setDefaultTimeout(20000);p.on('pageerror',e=>report.errors.push(e.message));p.on('requestfailed',r=>report.failedRequests.push({url:r.url(),error:r.failure()?.errorText}));p.on('response',r=>{if(r.status()>=400)report.failedRequests.push({url:r.url(),status:r.status()})});
+          await p.goto(base+'/index.html');await p.waitForFunction(()=>document.querySelector('#platformVersion')?.textContent==='ver.7.00');check('new context, no existing learner',await p.evaluate(()=>localStorage.getItem('mathlab_number')===null&&!Object.keys(localStorage).some(k=>k.startsWith('mathlab_test_'))));
+          await p.addInitScript(()=>{if(!sessionStorage.getItem('liveSyntheticProfile')){localStorage.setItem('mathlab_number','9999');localStorage.setItem('mathlab_nickname','isolated-public-verification');localStorage.setItem('mathlab_handedness','right');sessionStorage.setItem('liveSyntheticProfile','1')}const Native=window.Worker;window.liveWorkerResponses=[];window.Worker=class extends Native{constructor(...a){super(...a);this.addEventListener('message',e=>window.liveWorkerResponses.push(e.data))}}});
+          await p.goto(base+'/mathlab.html?material='+id);await p.waitForFunction(()=>document.querySelector('#stage')?.style.visibility==='visible');await p.waitForFunction(()=>document.querySelector('#versionLabel')?.textContent==='ver.7.00');check('live start and version',(await p.locator('#startMaterialNumber').textContent()).includes(id));
+          await p.locator('[data-menu="問題演習"]').click();await view(p,'selection');await p.waitForFunction(k=>{try{return JSON.parse(localStorage.getItem(k)).round.currentRound.questionOrder.length===100}catch{return false}},key);const a=await obj(p);assert.equal(a.schemaVersion,2);const round=a.round.currentRound;assert.equal(round.roundNumber,1);for(const k of round.questionOrder){const q=round.questions[k];assert.deepEqual(q.answer,exact(q))}check('live S1 100 native-generated, exact answers',round.questionOrder.length===100);
+          await p.locator('#selectionGrid button').first().click();await view(p,'practice');await p.locator('#practiceScreen .question-formula mjx-container').waitFor({state:'visible',timeout:25000});check('standard external MathJax actual rendered question',await p.locator('#practiceScreen .question-formula mjx-container').count()>0);check('hint available',(await p.locator('#derivationHintBody').innerText()).length>0);let q=round.questions[round.questionOrder[0]];let [qn,qd]=exact(q);await put(p,qn+qd,qd);await p.locator('#judgeDerivationButton').click();await p.waitForFunction(k=>{try{return JSON.parse(localStorage.getItem(k)).practice.totalIncorrect>=1}catch{return false}},key);check('manual incorrect judgment recorded',(await obj(p)).practice.totalIncorrect>=1);
+          if(await p.locator('#backControlButton').innerText()==='全消去')await p.locator('#backControlButton').click();await p.locator('#backControlButton').click();await view(p,'selection');await p.locator('#selectionBack').click();await view(p,'start');
+          for(const phase of phases){await p.locator('[data-menu="検定に挑戦"]').click();await p.locator('#examTeacherPhaseDialog [data-exam-phase="'+phase+'"]').click();await state(p,'entry');const notice=p.locator('#examPhaseNoticeOK');if(await notice.isVisible()){await notice.click();await p.locator('#examPhaseNoticeDialog').waitFor({state:'hidden'})}const before=await obj(p);await p.locator('#judgeDerivationButton').click();await state(p,'active');const set=await p.evaluate(()=>window.liveWorkerResponses.filter(r=>r.result?.ok).at(-1)?.result.set);assert.equal(set.phase,phase);assert.equal(set.questions.length,counts[id]);check(phase+' native Worker exact count',true);const answerRows=set.questions.map(q=>{const x=exact(q);assert.deepEqual(q.answer,x);return x});for(let i=0;i<answerRows.length;i++){const label=await p.locator('#practiceScreen .question-label').innerText();await put(p,...answerRows[i]);await p.locator('#judgeDerivationButton').click();if(i<answerRows.length-1)await p.waitForFunction(l=>document.querySelector('#practiceScreen .question-label')?.textContent!==l,label)}const result=p.locator('#examResultDialog');await result.waitFor({state:'visible'});await state(p,'finished');const saved=await obj(p);assert.equal(saved.exam.history.result,'clear');assert.equal(saved.exam.history.correctCount,counts[id]);assert.equal(saved.exam.phases[phase].examCount,(before.exam?.phases?.[phase]?.examCount||0)+1);assert.deepEqual(saved.round,before.round);assert.deepEqual(saved.practice,before.practice);check(phase+' all correct, saved exam and separated practice',true);const stable=await raw(p);await result.getByRole('button',{name:'結果を見る',exact:true}).click();await p.locator('#practiceScreen[data-review-mode="true"]').waitFor({state:'visible'});await p.keyboard.press('ArrowRight');await p.keyboard.press('Backspace');await result.waitFor({state:'visible'});await result.getByRole('button',{name:'終了する',exact:true}).click();await view(p,'start');assert.equal(await raw(p),stable);check(phase+' review returns unchanged record',true)}
+          await p.locator('[data-menu="学習記録"]').click();await view(p,'records');check('records and exercise badges rendered',await p.locator('#recordPracticeTotal').isVisible()&&await p.locator('#recordBadges').isVisible());await p.locator('#recordBack').click();await view(p,'start');await p.locator('#versionLabel').click();check('app information version',(await p.locator('#appVersion').textContent())==='ver.7.00（6.56／1.44）');await p.keyboard.press('Escape');if(await p.locator('#appInfoOverlay').isVisible())await p.locator('#appInfoOverlay').click({position:{x:1,y:1}});await p.locator('#exitRoom').click();await p.waitForURL('**/mathlab/index.html*');check('exit to actual public platform',await p.locator('main').isVisible());check('no uncaught JavaScript errors',report.errors.length===0);report.pass=true;
+          }catch(e){report.fatal=e.stack;console.error(e);process.exitCode=1}finally{fs.mkdirSync('stage15-evidence',{recursive:true});fs.writeFileSync('stage15-evidence/live-material.json',JSON.stringify(report,null,2));if(ctx)await ctx.close();if(browser)await browser.close();console.log(JSON.stringify(report))}})();
+          SCRIPT
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage15-live-material-${{ matrix.material }}
+          path: stage15-evidence/
