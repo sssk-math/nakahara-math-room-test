@@ -50,7 +50,7 @@ jobs:
           - mathlab-stage10-exam-browser
           - mathlab-stage10-judgment-browser
           - mathlab-stage10-result-browser
-          - mathlab-stage10-badges-browser
+          - mathlab-stage13-webkit-badges-browser
           - mathlab-stage10-reset-browser
           - mathlab-stage10-integration-browser
           - mathlab-stage10-storage-ui
@@ -75,7 +75,6 @@ jobs:
           echo 'Engine Playwright WebKit; iPad Pro 11 landscape descriptor; no real iPad' | tee -a verification/stage13/evidence/webkit-${{ matrix.suite }}-env.txt
           sha256sum tests/${{ matrix.suite }}.cjs verification/stage13/webkit-preload.cjs | tee -a verification/stage13/evidence/webkit-${{ matrix.suite }}-env.txt
           preload=webkit-preload.cjs
-          if [ "${{ matrix.suite }}" = mathlab-stage10-badges-browser ]; then preload=webkit-preload-diagnostic.cjs; fi
           node --require "$PWD/verification/stage13/$preload" tests/${{ matrix.suite }}.cjs --json verification/stage13/evidence/webkit-${{ matrix.suite }}.json 2>&1 | tee verification/stage13/evidence/webkit-${{ matrix.suite }}.log
       - uses: actions/upload-artifact@v4
         if: always()
@@ -108,4 +107,56 @@ jobs:
         if: always()
         with:
           name: stage13-pc-practice-supplement
+          path: verification/stage13/evidence/
+
+  ipad-supplement:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Browser dependencies
+        working-directory: verification/stage13
+        run: |
+          npm install --no-package-lock --no-audit --no-fund playwright@1.51.1 mathjax@3.2.2
+          npx playwright install webkit --with-deps
+      - name: iPad equivalent additional check
+        working-directory: verification/stage13
+        run: |
+          mkdir -p evidence
+          node ci-prepare.cjs
+          node make-fixtures.cjs
+          set -o pipefail
+          node test-stage13-ipad-supplement.cjs 2>&1 | tee evidence/ipad-supplement.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage13-ipad-supplement
+          path: verification/stage13/evidence/
+
+  ipad-practice:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Browser dependencies
+        working-directory: verification/stage13
+        run: |
+          npm install --no-package-lock --no-audit --no-fund playwright@1.51.1 mathjax@3.2.2
+          npx playwright install webkit --with-deps
+      - name: iPad equivalent additional check
+        working-directory: verification/stage13
+        run: |
+          mkdir -p evidence
+          node ci-prepare.cjs
+          node make-fixtures.cjs
+          set -o pipefail
+          node test-stage13-ipad-practice.cjs 2>&1 | tee evidence/ipad-practice.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage13-ipad-practice
           path: verification/stage13/evidence/
