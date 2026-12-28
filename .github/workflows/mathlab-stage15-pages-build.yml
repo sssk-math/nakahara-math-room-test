@@ -1,0 +1,52 @@
+name: MathLAB Stage 15 isolated Pages build rehearsal (no deployment)
+on:
+  push:
+    branches: [verify/mathlab-stage15-pages-build]
+permissions:
+  contents: read
+jobs:
+  build-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify candidate product
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin e52d22b1c5e374ee07456f94f9cc0f64eeb7d1b5
+          git diff --exit-code e52d22b1c5e374ee07456f94f9cc0f64eeb7d1b5 HEAD -- mathlab/
+          test "$(git diff --name-only e52d22b1c5e374ee07456f94f9cc0f64eeb7d1b5 HEAD)" = ".github/workflows/mathlab-stage15-pages-build.yml"
+      - name: Build with same Jekyll action as previous public legacy run (no deploy)
+        uses: actions/jekyll-build-pages@v1
+        with:
+          source: .
+          destination: ./_site
+      - name: Compare runtime output against fixed source bytes
+        run: |
+          set -euo pipefail
+          mkdir -p stage15-build-evidence
+          git rev-parse HEAD > stage15-build-evidence/ci-commit.txt
+          git rev-parse HEAD:mathlab e52d22b1c5e374ee07456f94f9cc0f64eeb7d1b5:mathlab > stage15-build-evidence/product-tree.txt
+          python3 - <<'PY'
+          import subprocess,pathlib,hashlib,json
+          paths=subprocess.check_output(['git','ls-files','mathlab/'],text=True).splitlines()
+          files=[p for p in paths if not p.startswith('mathlab/tests/') and pathlib.Path(p).suffix.lower() in {'.html','.js','.css','.png','.svg','.jpg','.jpeg','.webp'}]
+          results=[]
+          for p in files:
+              a=pathlib.Path(p); b=pathlib.Path('_site')/p
+              h=hashlib.sha256(a.read_bytes()).hexdigest()
+              actual=hashlib.sha256(b.read_bytes()).hexdigest() if b.is_file() else None
+              results.append({'path':p,'expected':h,'actual':actual,'pass':actual==h})
+          assert len(files)==38, len(files)
+          report={'scope':'build only, no Pages deploy action','total':len(results),'passed':sum(x['pass'] for x in results),'files':results}
+          pathlib.Path('stage15-build-evidence/build-runtime.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
+          print(json.dumps(report,ensure_ascii=False))
+          assert report['passed']==report['total']
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage15-pages-build-evidence
+          path: stage15-build-evidence/
+          if-no-files-found: warn
