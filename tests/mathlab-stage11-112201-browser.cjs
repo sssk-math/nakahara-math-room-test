@@ -68,6 +68,38 @@ function check112202Early(questions,A){
  A.equal(nonReduced,1);A.equal(reduced,3);A.ok(minusOne<=1);
 }
 
+function check112203Early(questions,A){
+ // Independent strict integer oracle from formal 112203 §2,4,5 (not generator metadata).
+ const ids={'*/':0,'/*':1,'//':2,'**/':3,'*/*':4,'/**':5,'*//':6,'/*/':7,'//*':8,'///':9};
+ const gcd=(a,b)=>b?gcd(b,a%b):a,prod=xs=>xs.reduce((n,x)=>n*x,1),cnt=(xs,p)=>xs.filter(p).length,asc=(a,b)=>a-b;
+ const subset=(a,b)=>{const bag=b.slice();for(const v of a){const j=bag.indexOf(v);if(j<0)return false;bag.splice(j,1);}return true;};
+ A.equal(questions.length,6);const rows=[];
+ for(const [i,q] of questions.entries()){
+  const terms=q.terms,ops=q.ops,size=i===5?4:3;A.equal(q.number,i+1);A.equal(terms.length,size);A.equal(ops.length,size-1);
+  A.ok(terms.every(t=>Array.isArray(t)&&t.length===2&&t[1]===1&&Number.isSafeInteger(t[0])&&Math.abs(t[0])>=2&&Math.abs(t[0])<=(size===3?9:6)));
+  const id=ids[ops.join('')];A.ok(Number.isInteger(id));A.equal(q.id,String(id));A.ok(i<5?id<=2:id>=3&&id<=8);
+  const values=terms.map(t=>t[0]),abs=values.map(Math.abs),neg=cnt(values,v=>v<0),N=[abs[0]],D=[];
+  for(let j=0;j<ops.length;j++)(ops[j]==='/'?D:N).push(abs[j+1]);
+  N.sort(asc);D.sort(asc);const num=prod(N),den=prod(D),g=gcd(num,den),ansN=num/g,ansD=den/g,sgn=neg%2?-1:1;
+  A.ok(neg>=1);A.ok(num<=(size===3?81:180)&&den<=(size===3?81:180));A.ok(ansN<=81&&ansD<=81);
+  A.deepEqual(q.answer,[sgn*ansN,ansD]);A.ok([...new Set(abs)].every(x=>cnt(abs,v=>v===x)<=2));
+  let direct=0,ds=D.slice();for(const n of N){const j=ds.indexOf(n);if(j>=0){direct++;ds.splice(j,1);}}A.ok(direct<=1);
+  for(const r of rows){
+   A.ok(ansN!==r.ansN||ansD!==r.ansD);A.ok(ansN!==r.ansD||ansD!==r.ansN);
+   const sameN=JSON.stringify(N)===JSON.stringify(r.N),sameD=JSON.stringify(D)===JSON.stringify(r.D);
+   A.ok(!(sameN&&sameD),'absolute mathematical key collision');
+   if(size!==r.size)A.ok(!(subset(r.N,N)&&subset(r.D,D)),'three-number subset collision');
+  }
+  rows.push({size,id,neg,N,D,ansN,ansD,sgn,reduced:g>1});
+ }
+ const three=rows.slice(0,5),four=rows[5];
+ A.deepEqual([0,1,2].map(id=>cnt(three,r=>r.id===id)).sort(asc),[1,2,2]);
+ A.equal(cnt(three,r=>r.ansD===1),3);A.equal(four.ansD,1);A.ok([2,4].includes(four.neg));
+ A.equal(cnt(three,r=>r.neg===2),2);A.deepEqual([cnt(three,r=>r.neg===1),cnt(three,r=>r.neg===3)].sort(asc),[1,2]);
+ A.deepEqual([cnt(rows,r=>r.ansD===1&&r.sgn===1),cnt(rows,r=>r.ansD===1&&r.sgn===-1),cnt(rows,r=>r.ansD!==1&&r.sgn===1),cnt(rows,r=>r.ansD!==1&&r.sgn===-1)],[2,2,1,1]);
+ A.equal(cnt(rows,r=>r.ansD===1&&r.reduced),4);A.equal(cnt(rows,r=>r.ansD!==1&&r.reduced),1);A.equal(cnt(rows,r=>r.ansD!==1&&!r.reduced),1);A.ok(cnt(rows,r=>r.ansN===1&&r.ansD===1)<=1);
+}
+
 async function test(name,kind,fn){if(arg('--only',null)&&!name.includes(arg('--only',null)))return;let t=Date.now();try{let observed=await fn();report.cases.push({name,kind,pass:true,ms:Date.now()-t,observed});console.log('PASS',name)}catch(e){report.cases.push({name,kind,pass:false,ms:Date.now()-t,error:e.stack||String(e),diagnostics:e.diagnostics});console.error('FAIL',name,e.message)}}
 async function withContext(browser,fn){let c=await browser.newContext({viewport:{width:960,height:640}});try{return await fn(c)}catch(e){const diagnostics=[];for(const p of c.pages())try{diagnostics.push(await p.evaluate(()=>({url:location.href,view:document.querySelector('#stage')?.dataset.view,label:document.querySelector('#practiceScreen .question-label')?.textContent,heading:document.querySelector('#derivationHintHeading')?.textContent,hint:document.querySelector('#derivationHintBody')?.textContent,answer:document.querySelector('#answerEditor')?.textContent,note:document.querySelector('#derivationNotebook')?.textContent,response:window.stage105Audit?.responses?.at(-1),points:{lp:document.querySelector('#examLP')?.getAttribute('aria-label'),tp:document.querySelector('#examTP')?.getAttribute('aria-label'),row:document.querySelector('#rowTimerDisplay')?.textContent,total:document.querySelector('#examElapsedDisplay')?.textContent},exam:document.querySelector('#practiceScreen')?.dataset.examState,reset:{overlay:document.querySelector('#resetOverlay')?.className,confirm:document.querySelector('#resetConfirmOverlay')?.className,status:document.querySelector('#resetStatus')?.textContent,progress:document.querySelector('#resetConfirmProgress')?.textContent},dialogs:[...document.querySelectorAll('dialog[open]')].map(d=>({id:d.id,text:d.textContent})),raw:Object.fromEntries(Object.keys(localStorage).filter(k=>k.startsWith('mathlab_test_')).map(k=>{try{let r=JSON.parse(localStorage.getItem(k));return [k,{history:r.exam?.history,phases:r.exam?.phases,summary:r.exam?.summary,practice:r.practice?.totalCorrect}]}catch{return[k,'sentinel']}})),judgments:window.stage105Audit?.judgments?.slice(-5),writes:window.stage105Audit?.writeCalls,events:window.stage105Audit?.states?.slice(-5)})))}catch(err){diagnostics.push(String(err))}for(let i=0;i<diagnostics.length;i++)if(diagnostics[i]&&typeof diagnostics[i]==='object')diagnostics[i].console=c.pages()[i]?.__console?.slice(-15);e.diagnostics=diagnostics;console.error('DIAGNOSTICS',JSON.stringify(diagnostics));throw e}finally{await c.close()}}
 async function setup(c,base,{id='112201',member='1111',raw=record(id),scenario='fast',faultNotice=false,controlled=false,failImages=false,wallTime=null,mathJax=false,idbFault=null,preRaw=record('112101',{round:2,stars:80,clear:100}),pre2Raw=record('112102',{round:1,stars:80,clear:100}),pre3Raw=record('112103',{round:1,stars:80,clear:100}),pre4Raw=record('112104',{round:1,stars:80,clear:100})}={}){
@@ -204,8 +236,16 @@ const reset=async(p,scope)=>{await p.locator('[data-reset-scope="'+scope+'"]').c
  await test('B08 previous schema/mismatched generation raw remains protected without automatic reset','actual formal product',()=>withContext(browser,async c=>{
   let r=JSON.parse(record(MATERIAL));r.round.currentRound.generationVersion=Math.max(0,r.round.currentRound.generationVersion-1);const raw=JSON.stringify(r),p=await setup(c,base,{raw,member:'9999'});const b=await read(p);if(await p.locator('#learningSaveFailureDialog').isVisible())await p.locator('#learningSaveFailureDialog').getByRole('button',{name:'閉じる'}).click();await p.locator('[data-menu="問題演習"]').click();await p.locator('#learningSaveFailureDialog').waitFor({state:'visible'});assert.equal(await read(p),b);assert.equal((await getAudit(p)).writeCalls.filter(x=>x.done).length,0);return 'previous generated record protected'
  }));
- for(const id of ['112202','112203','112204'])await test('B09 '+id+(id==='112202'?' newly connected actual formal product Worker success':' unconnected actual legacy product material formal exam safety stop'),'actual product (not synthetic adapter)',()=>withContext(browser,async c=>{
+ for(const id of ['112202','112203','112204'])await test('B09 '+id+(['112202','112203'].includes(id)?' newly connected actual formal product Worker success':' unconnected actual legacy product material formal exam safety stop'),'actual product (not synthetic adapter)',()=>withContext(browser,async c=>{
   const p=await setup(c,base,{id,member:'9999',raw:null});const b=await read(p,id);
+  if(id==='112203'){
+   const beforeAll=await allRaw(p);await active(p,{teacherPhase:'early'});const set=await actualExam(p),a=await getAudit(p);
+   assert.equal(a.created,1);assert.equal(a.requests.length,1);assert.equal(a.responses.length,1);assert.equal(set.material,id);assert.equal(set.mode,'exam');assert.equal(set.phase,'early');assert.equal(set.questions.length,6);
+   assert.equal(await p.evaluate(({r,s})=>MathLabMaterial.validate(r,s).ok,{r:a.requests[0].request,s:set}),true);
+   check112203Early(set.questions,assert);
+   expectPoint(await displays(p),5,3);assert.equal(await read(p,id),b);assert.deepEqual(await allRaw(p),beforeAll);assert.equal(a.writeCalls.filter(x=>x.formal&&x.done).length,0);return {id,formalConnected:true,questions:6,seed:set.seed};
+  }
+
   if(id==='112202'){
    const beforeAll=await allRaw(p);await active(p,{teacherPhase:'early'});const set=await actualExam(p),a=await getAudit(p);
    assert.equal(a.created,1);assert.equal(a.requests.length,1);assert.equal(a.responses.length,1);assert.equal(set.material,id);assert.equal(set.mode,'exam');assert.equal(set.phase,'early');assert.equal(set.questions.length,8);

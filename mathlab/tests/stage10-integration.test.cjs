@@ -120,8 +120,49 @@ function check112202Early(questions,A){
  A.equal(nonReduced,1);A.equal(reduced,3);A.ok(minusOne<=1);
 }
 
-for(const id of Object.keys(layout))test(id+(['112101','112102','112103','112104','112201','112202'].includes(id)?' connected formal material actual Worker success and independent check':' unconnected former material Worker safe failure'),async()=>{
- if(!['112101','112102','112103','112104','112201','112202'].includes(id)){const m=metadata(id),g=await generation(m,'early',{actual:true});A.equal(g.ok,false);A.ok(['WORKER_FAILED','INVALID_SETTINGS'].includes(g.code));return;}
+function check112203Early(questions,A){
+ // Independent strict integer oracle from formal 112203 §2,4,5 (not generator metadata).
+ const ids={'*/':0,'/*':1,'//':2,'**/':3,'*/*':4,'/**':5,'*//':6,'/*/':7,'//*':8,'///':9};
+ const gcd=(a,b)=>b?gcd(b,a%b):a,prod=xs=>xs.reduce((n,x)=>n*x,1),cnt=(xs,p)=>xs.filter(p).length,asc=(a,b)=>a-b;
+ const subset=(a,b)=>{const bag=b.slice();for(const v of a){const j=bag.indexOf(v);if(j<0)return false;bag.splice(j,1);}return true;};
+ A.equal(questions.length,6);const rows=[];
+ for(const [i,q] of questions.entries()){
+  const terms=q.terms,ops=q.ops,size=i===5?4:3;A.equal(q.number,i+1);A.equal(terms.length,size);A.equal(ops.length,size-1);
+  A.ok(terms.every(t=>Array.isArray(t)&&t.length===2&&t[1]===1&&Number.isSafeInteger(t[0])&&Math.abs(t[0])>=2&&Math.abs(t[0])<=(size===3?9:6)));
+  const id=ids[ops.join('')];A.ok(Number.isInteger(id));A.equal(q.id,String(id));A.ok(i<5?id<=2:id>=3&&id<=8);
+  const values=terms.map(t=>t[0]),abs=values.map(Math.abs),neg=cnt(values,v=>v<0),N=[abs[0]],D=[];
+  for(let j=0;j<ops.length;j++)(ops[j]==='/'?D:N).push(abs[j+1]);
+  N.sort(asc);D.sort(asc);const num=prod(N),den=prod(D),g=gcd(num,den),ansN=num/g,ansD=den/g,sgn=neg%2?-1:1;
+  A.ok(neg>=1);A.ok(num<=(size===3?81:180)&&den<=(size===3?81:180));A.ok(ansN<=81&&ansD<=81);
+  A.deepEqual(q.answer,[sgn*ansN,ansD]);A.ok([...new Set(abs)].every(x=>cnt(abs,v=>v===x)<=2));
+  let direct=0,ds=D.slice();for(const n of N){const j=ds.indexOf(n);if(j>=0){direct++;ds.splice(j,1);}}A.ok(direct<=1);
+  for(const r of rows){
+   A.ok(ansN!==r.ansN||ansD!==r.ansD);A.ok(ansN!==r.ansD||ansD!==r.ansN);
+   const sameN=JSON.stringify(N)===JSON.stringify(r.N),sameD=JSON.stringify(D)===JSON.stringify(r.D);
+   A.ok(!(sameN&&sameD),'absolute mathematical key collision');
+   if(size!==r.size)A.ok(!(subset(r.N,N)&&subset(r.D,D)),'three-number subset collision');
+  }
+  rows.push({size,id,neg,N,D,ansN,ansD,sgn,reduced:g>1});
+ }
+ const three=rows.slice(0,5),four=rows[5];
+ A.deepEqual([0,1,2].map(id=>cnt(three,r=>r.id===id)).sort(asc),[1,2,2]);
+ A.equal(cnt(three,r=>r.ansD===1),3);A.equal(four.ansD,1);A.ok([2,4].includes(four.neg));
+ A.equal(cnt(three,r=>r.neg===2),2);A.deepEqual([cnt(three,r=>r.neg===1),cnt(three,r=>r.neg===3)].sort(asc),[1,2]);
+ A.deepEqual([cnt(rows,r=>r.ansD===1&&r.sgn===1),cnt(rows,r=>r.ansD===1&&r.sgn===-1),cnt(rows,r=>r.ansD!==1&&r.sgn===1),cnt(rows,r=>r.ansD!==1&&r.sgn===-1)],[2,2,1,1]);
+ A.equal(cnt(rows,r=>r.ansD===1&&r.reduced),4);A.equal(cnt(rows,r=>r.ansD!==1&&r.reduced),1);A.equal(cnt(rows,r=>r.ansD!==1&&!r.reduced),1);A.ok(cnt(rows,r=>r.ansN===1&&r.ansD===1)<=1);
+}
+
+for(const id of Object.keys(layout))test(id+(['112101','112102','112103','112104','112201','112202','112203'].includes(id)?' connected formal material actual Worker success and independent check':' unconnected former material Worker safe failure'),async()=>{
+ if(!['112101','112102','112103','112104','112201','112202','112203'].includes(id)){const m=metadata(id),g=await generation(m,'early',{actual:true});A.equal(g.ok,false);A.ok(['WORKER_FAILED','INVALID_SETTINGS'].includes(g.code));return;}
+ if(id==='112203'){
+  const actual=require('../112203_mathlab.js'),m=actual.metadata;
+  A.equal(E.metadataValid(m),true);A.equal(m.materialId,id);A.equal(m.learningStageEnd,1);A.deepEqual(m.prerequisiteMaterials,['112201','112202']);
+  A.deepEqual(m.examConfig.phases,['early','late']);A.equal(m.examConfig.questionCount,6);A.equal(m.examConfig.rowTimeSeconds,45);A.equal(m.examConfig.tpLimit,3);
+  A.deepEqual(m.examConfig.transitions,[{phase:'late',completedStage:2,cumulativeStars:200}]);
+  const g=await generation(m,'early',{actual:true});A.equal(g.ok,true,JSON.stringify(g));A.equal(g.set.questions.length,6);A.equal(g.set.generationVersion,m.generationVersion);A.equal(g.set.problemSetId,m.problemSetId);
+  const request={material:id,mode:'exam',phase:'early',seed:g.set.seed,count:6,previous:[]};A.equal(actual.validate(request,g.set).ok,true);
+  check112203Early(g.set.questions,A);for(const q of g.set.questions)A.equal(E.exact(q),true);return;
+ }
  if(id==='112202'){
   const actual=require('../112202_mathlab.js'),m=actual.metadata;
   A.equal(E.metadataValid(m),true);A.equal(m.materialId,id);A.equal(m.learningStageEnd,2);A.deepEqual(m.prerequisiteMaterials,['112201']);

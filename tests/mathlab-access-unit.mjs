@@ -9,7 +9,7 @@ const script=name=>vm.runInContext(readFileSync(new URL('../mathlab/'+name,impor
 script('mathlab_engine.js');script('mathlab_access.js');
 const access=context.MathLabAccess;
 const configs={};
-for(const id of ['112101','112102','112103','112201','112202','112203']){
+for(const id of ['112101','112102','112103','112201','112202','112203','112204']){
  script(id+'_mathlab.js');configs[id]=context.MathLabMaterial;
  assert.equal(configs[id].metadata?.materialId??configs[id].materialId,id);
 }
@@ -56,15 +56,20 @@ const cases=[
   const invalid=vm.runInContext('({...metadataFixture,metadata:{...metadataFixture.metadata,learningStageEnd:6}})',context);
   await check('112102',false,'locked',async id=>id==='112102'?valid:configs[id]);
   await check('112102',false,'error',async id=>id==='112102'?invalid:configs[id]);
-  // 112202 now uses validated nested formal metadata. Keep the actual
-  // legacy top-level invalid-field check on unconnected 112203 with a
-  // same-realm valid control and no deliberately corrupted prerequisite.
-  data.delete('mathlab_test_112202');
+  // 112203 is now formal nested metadata. Its valid/invalid control
+  // is independently kept; the old top-level legacy negative control moves
+  // to the sole remaining unconnected product 112204.
+  data.delete('mathlab_test_112202');data.delete('mathlab_test_112203');
   context.metadataFixture=configs['112203'];
+  const valid203=vm.runInContext('({...metadataFixture,metadata:{...metadataFixture.metadata}})',context);
+  const invalid203=vm.runInContext('({...metadataFixture,metadata:{...metadataFixture.metadata,learningStageEnd:6}})',context);
+  await check('112203',false,'locked',async id=>id==='112203'?valid203:configs[id]);
+  await check('112203',false,'error',async id=>id==='112203'?invalid203:configs[id]);
+  context.metadataFixture=configs['112204'];
   const legacyValid=vm.runInContext('({...metadataFixture})',context);
   const legacyInvalid=vm.runInContext('({...metadataFixture,learningStageEnd:0})',context);
-  await check('112203',false,'locked',async id=>id==='112203'?legacyValid:configs[id]);
-  await check('112203',false,'error',async id=>id==='112203'?legacyInvalid:configs[id]);
+  await check('112204',false,'locked',async id=>id==='112204'?legacyValid:configs[id]);
+  await check('112204',false,'error',async id=>id==='112204'?legacyInvalid:configs[id]);
  }]
 ];
 let failed=0;

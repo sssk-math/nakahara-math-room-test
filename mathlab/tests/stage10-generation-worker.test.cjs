@@ -153,13 +153,45 @@ function check112202Early(questions,A){
  A.equal(nonReduced,1);A.equal(reduced,3);A.ok(minusOne<=1);
 }
 
-test('actual six connected formal materials succeed and two window-dependent unconnected materials fail safely; no mock adoption',async()=>{
+function check112203Early(questions,A){
+ // Independent strict integer oracle from formal 112203 §2,4,5 (not generator metadata).
+ const ids={'*/':0,'/*':1,'//':2,'**/':3,'*/*':4,'/**':5,'*//':6,'/*/':7,'//*':8,'///':9};
+ const gcd=(a,b)=>b?gcd(b,a%b):a,prod=xs=>xs.reduce((n,x)=>n*x,1),cnt=(xs,p)=>xs.filter(p).length,asc=(a,b)=>a-b;
+ const subset=(a,b)=>{const bag=b.slice();for(const v of a){const j=bag.indexOf(v);if(j<0)return false;bag.splice(j,1);}return true;};
+ A.equal(questions.length,6);const rows=[];
+ for(const [i,q] of questions.entries()){
+  const terms=q.terms,ops=q.ops,size=i===5?4:3;A.equal(q.number,i+1);A.equal(terms.length,size);A.equal(ops.length,size-1);
+  A.ok(terms.every(t=>Array.isArray(t)&&t.length===2&&t[1]===1&&Number.isSafeInteger(t[0])&&Math.abs(t[0])>=2&&Math.abs(t[0])<=(size===3?9:6)));
+  const id=ids[ops.join('')];A.ok(Number.isInteger(id));A.equal(q.id,String(id));A.ok(i<5?id<=2:id>=3&&id<=8);
+  const values=terms.map(t=>t[0]),abs=values.map(Math.abs),neg=cnt(values,v=>v<0),N=[abs[0]],D=[];
+  for(let j=0;j<ops.length;j++)(ops[j]==='/'?D:N).push(abs[j+1]);
+  N.sort(asc);D.sort(asc);const num=prod(N),den=prod(D),g=gcd(num,den),ansN=num/g,ansD=den/g,sgn=neg%2?-1:1;
+  A.ok(neg>=1);A.ok(num<=(size===3?81:180)&&den<=(size===3?81:180));A.ok(ansN<=81&&ansD<=81);
+  A.deepEqual(q.answer,[sgn*ansN,ansD]);A.ok([...new Set(abs)].every(x=>cnt(abs,v=>v===x)<=2));
+  let direct=0,ds=D.slice();for(const n of N){const j=ds.indexOf(n);if(j>=0){direct++;ds.splice(j,1);}}A.ok(direct<=1);
+  for(const r of rows){
+   A.ok(ansN!==r.ansN||ansD!==r.ansD);A.ok(ansN!==r.ansD||ansD!==r.ansN);
+   const sameN=JSON.stringify(N)===JSON.stringify(r.N),sameD=JSON.stringify(D)===JSON.stringify(r.D);
+   A.ok(!(sameN&&sameD),'absolute mathematical key collision');
+   if(size!==r.size)A.ok(!(subset(r.N,N)&&subset(r.D,D)),'three-number subset collision');
+  }
+  rows.push({size,id,neg,N,D,ansN,ansD,sgn,reduced:g>1});
+ }
+ const three=rows.slice(0,5),four=rows[5];
+ A.deepEqual([0,1,2].map(id=>cnt(three,r=>r.id===id)).sort(asc),[1,2,2]);
+ A.equal(cnt(three,r=>r.ansD===1),3);A.equal(four.ansD,1);A.ok([2,4].includes(four.neg));
+ A.equal(cnt(three,r=>r.neg===2),2);A.deepEqual([cnt(three,r=>r.neg===1),cnt(three,r=>r.neg===3)].sort(asc),[1,2]);
+ A.deepEqual([cnt(rows,r=>r.ansD===1&&r.sgn===1),cnt(rows,r=>r.ansD===1&&r.sgn===-1),cnt(rows,r=>r.ansD!==1&&r.sgn===1),cnt(rows,r=>r.ansD!==1&&r.sgn===-1)],[2,2,1,1]);
+ A.equal(cnt(rows,r=>r.ansD===1&&r.reduced),4);A.equal(cnt(rows,r=>r.ansD!==1&&r.reduced),1);A.equal(cnt(rows,r=>r.ansD!==1&&!r.reduced),1);A.ok(cnt(rows,r=>r.ansN===1&&r.ansD===1)<=1);
+}
+
+test('actual seven connected formal materials succeed and one window-dependent unconnected material fails safely; no mock adoption',async()=>{
  for(const [material,count] of [['112101',10],['112102',10],['112103',8],['112104',6],['112201',10],['112202',8],['112203',6],['112204',6]]){
   const h=harness(null,{actual:true}),r=request({material,count});await h.post(msg(r));
   assert.equal(h.messages.length,1);assert.equal(h.messages[0].token,1);assert.equal(h.closed(),1);
   assert.deepEqual(h.imports,['mathlab_engine.js',material+'_mathlab.js']);
   const result=h.messages[0].result;
-  if(!['112101','112102','112103','112104','112201','112202'].includes(material)){
+  if(!['112101','112102','112103','112104','112201','112202','112203'].includes(material)){
    assert.equal(result.ok,false);assert.ok(['WORKER_FAILED','INVALID_SETTINGS'].includes(result.code));continue;
   }
   // Formal 112101/112102/112103/112104 use actual product Worker/engine/material scripts (VM
@@ -167,6 +199,10 @@ test('actual six connected formal materials succeed and two window-dependent unc
   // the material's independent validator again in its own realm.
   assert.equal(result.ok,true,JSON.stringify(result));assert.equal(result.set.questions.length,count);
   assert.equal(result.set.material,material);assert.equal(result.set.mode,'exam');assert.equal(result.set.phase,'early');assert.equal(result.set.seed,r.seed);
+  if(material==='112203'){
+   check112203Early(result.set.questions,assert);
+   h.ctx.verifyArgs=JSON.stringify([r,result.set]);assert.equal(vm.runInContext('MathLabMaterial.validate(...JSON.parse(verifyArgs)).ok',h.ctx),true);continue;
+  }
   if(material==='112202'){
    check112202Early(result.set.questions,assert);
    h.ctx.verifyArgs=JSON.stringify([r,result.set]);assert.equal(vm.runInContext('MathLabMaterial.validate(...JSON.parse(verifyArgs)).ok',h.ctx),true);continue;
