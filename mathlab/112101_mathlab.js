@@ -118,6 +118,11 @@ function practice(r){
    update(picked,freq,uses,last,stage);questions.push(mk(picked,d));
   }
  }
+ // S1 opening exercise correction: preserve the original seeded selection and all other questions.
+ if(stage===1){
+  questions[0]=mk([1,2,3],B);
+  questions[2]=mk([4,5,9],B);
+ }
  const selected=[...questions];
  if(stage>=3)placePractice(questions,seeded(r,'place'));
  questions.forEach((q,i)=>q.number=(stage-1)*100+i+1);
