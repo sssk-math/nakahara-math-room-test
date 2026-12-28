@@ -1,0 +1,68 @@
+name: MathLAB final published runtime exact verification
+on:
+  push:
+    branches: [verify/mathlab-stage15-final-distribution]
+jobs:
+  distribution:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save playwright mathjax@3.2.2
+      - run: npx playwright install chromium
+      - name: Exact 38 runtime files from actual public URL
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p stage15-evidence
+          git fetch --depth=1 origin 691a410d028361e76cb4ce98ec8c8e7a52b29250
+          git diff --exit-code 691a410d028361e76cb4ce98ec8c8e7a52b29250 HEAD -- mathlab/
+          test "$(git rev-parse HEAD:mathlab)" = "50022e909a25b38e1cef1541edbc879ccc5688ca"
+          git rev-parse HEAD > stage15-evidence/ci-commit.txt
+          git rev-parse HEAD:mathlab 691a410d028361e76cb4ce98ec8c8e7a52b29250:mathlab > stage15-evidence/product-tree.txt
+          python3 - <<'SCRIPT'
+          from pathlib import Path
+          import hashlib, json, subprocess, urllib.request, time
+          base='https://sssk-math.github.io/nakahara-math-room-test/'
+          sha='691a410d028361e76cb4ce98ec8c8e7a52b29250'
+          paths=subprocess.check_output(['git','ls-files','mathlab/'],text=True).splitlines()
+          files=[p for p in paths if not p.startswith('mathlab/tests/') and Path(p).suffix.lower() in {'.html','.js','.css','.png','.svg','.jpg','.jpeg','.webp'}]
+          assert len(files)==38
+          results=[]
+          for p in files:
+              expected=hashlib.sha256(Path(p).read_bytes()).hexdigest()
+              for i in range(4):
+                  try:
+                      req=urllib.request.Request(base+p+'?releaseVerification='+sha,headers={'Cache-Control':'no-cache','User-Agent':'MathLAB-release-validation'})
+                      with urllib.request.urlopen(req,timeout=30) as response:
+                          body=response.read(); status=response.status; url=response.url
+                      actual=hashlib.sha256(body).hexdigest()
+                      if status==200 and actual==expected:break
+                  except Exception as ex:
+                      status=None;actual=None;url=str(ex)
+                  time.sleep(3)
+              results.append({'path':p,'status':status,'expected':expected,'actual':actual,'url':url,'match':status==200 and actual==expected})
+              print(p,status,actual==expected)
+          Path('stage15-evidence/live-runtime.json').write_text(json.dumps(results,indent=2))
+          assert all(x['match'] for x in results)
+          SCRIPT
+      - name: Actual live ver.7.00 on new isolated context
+        shell: bash
+        run: |
+          set -euo pipefail
+          node - <<'SCRIPT'
+          'use strict';
+          const assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path'),{chromium}=require('playwright');
+          (async()=>{const base='https://sssk-math.github.io/nakahara-math-room-test/mathlab';let browser;const results=[];const check=(name,actual,expected)=>{assert.equal(actual,expected,name);results.push({name,actual,expected,pass:true})};
+          try{browser=await chromium.launch();for(const member of [null,'9999']){const ctx=await browser.newContext({viewport:{width:960,height:640}});if(member)await ctx.addInitScript(()=>{localStorage.setItem('mathlab_number','9999');localStorage.setItem('mathlab_nickname','isolated version fixture');localStorage.setItem('mathlab_handedness','right')});const p=await ctx.newPage();await p.goto(base+'/index.html');await p.waitForFunction(()=>document.querySelector('#platformVersion')?.textContent==='ver.7.00');check('platform top label '+(member||'fresh'),await p.locator('#platformVersion').textContent(),'ver.7.00');check('platform metadata '+(member||'fresh'),await p.locator('#stage').getAttribute('data-version'),'1.44');if(member){await p.waitForFunction(()=>!document.querySelector('main').inert);await p.locator('#platformVersion').click();check('platform app info',await p.locator('#appVersion').textContent(),'ver.7.00（6.56／1.44）');check('platform app info visible',await p.locator('#appInfoOverlay').getAttribute('aria-hidden'),'false');for(const id of ['112101','112102','112103','112104','112201','112202','112203','112204']){const requests=[];const listener=req=>{if(req.url().includes(id+'_mathlab.js'))requests.push(req.url())};p.on('request',listener);await p.goto(base+'/mathlab.html?material='+id);await p.waitForFunction(()=>document.querySelector('#versionLabel')?.textContent==='ver.7.00');check(id+' material top label',await p.locator('#versionLabel').textContent(),'ver.7.00');check(id+' common metadata',await p.locator('meta[name="mathlab-version"]').getAttribute('content'),'6.56');await p.waitForFunction(id=>document.querySelector('#startMaterialNumber')?.textContent.includes(id),id);await p.locator('#versionLabel').click();check(id+' app info',await p.locator('#appVersion').textContent(),'ver.7.00（6.56／1.44）');check(id+' app info visible',await p.locator('#appInfoOverlay').getAttribute('aria-hidden'),'false');check(id+' cache version',requests.some(x=>new URL(x).searchParams.get('v')==='6.56'),true);p.off('request',listener)}}await ctx.close()}}
+          finally{fs.writeFileSync('stage15-evidence/version.json',JSON.stringify({scope:'actual Chromium, live public URL, newly created isolated context and synthetic teacher; no real learning data',browser:browser?.version(),results},null,2));if(browser)await browser.close();}
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          SCRIPT
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: final-published-runtime
+          path: stage15-evidence/
