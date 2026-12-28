@@ -1,0 +1,40 @@
+name: MathLAB stage 11 division recent-history additional verification
+on:
+  push:
+    branches: [mathlab-stage11, mathlab-stage13-reconcile]
+jobs:
+  recent-history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {series: A, phase: early}
+          - {series: A, phase: middle}
+          - {series: A, phase: late}
+          - {series: B, phase: early}
+          - {series: B, phase: middle}
+          - {series: B, phase: late}
+          - {series: known, phase: middle}
+          - {series: known, phase: late}
+          - {series: practice, phase: all}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Reconstruct preserved baseline
+        run: git worktree add --detach "$RUNNER_TEMP/mathlab-baseline" 1a9849980cdfc38994e0aa87a40b6c130f720257
+      - name: Baseline comparison (same runner)
+        run: node tests/mathlab-stage11-112202-additional.cjs --material-dir "$RUNNER_TEMP/mathlab-baseline/mathlab" --oracle tests/mathlab-stage11-112202-contract.cjs --fixtures tests/fixtures/stage11-112202-additional --output evidence --version old --series ${{ matrix.series }} --phase ${{ matrix.phase }}
+      - name: New implementation, independent check and full replay
+        run: node tests/mathlab-stage11-112202-additional.cjs --material-dir mathlab --oracle tests/mathlab-stage11-112202-contract.cjs --fixtures tests/fixtures/stage11-112202-additional --output evidence --version new --series ${{ matrix.series }} --phase ${{ matrix.phase }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage11-112202-additional-${{ matrix.series }}-${{ matrix.phase }}
+          path: evidence/
+          if-no-files-found: error

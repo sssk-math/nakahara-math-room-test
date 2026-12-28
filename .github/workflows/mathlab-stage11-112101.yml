@@ -1,0 +1,38 @@
+name: MathLAB stage 11 formal addition 112101
+on:
+  push:
+    branches: [mathlab-stage11, mathlab-stage13-reconcile]
+jobs:
+  material-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test mathlab/tests/stage11-112101-*.test.cjs
+      - run: node tests/mathlab-stage11-112101-contract.cjs --json 112101-contract.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage11-112101-contract-results
+          path: 112101-contract.json
+          if-no-files-found: warn
+  material-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save playwright mathjax@3.2.2
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/mathlab-stage11-112101-browser.cjs --json 112101-browser.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage11-112101-browser-results
+          path: 112101-browser.json
+          if-no-files-found: warn

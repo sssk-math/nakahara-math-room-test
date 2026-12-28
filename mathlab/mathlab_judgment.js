@@ -1,0 +1,134 @@
+/* MathLAB shared manual-judgment attempt state. No DOM, storage, recursive
+ * grading, automatic input or exam timing. Candidates commit after caller's
+ * existing save succeeds; the mathematical adapter remains authoritative. */
+(function(root,factory){
+ 'use strict';
+ const node=typeof module==='object'&&module.exports;
+ const api=factory(node?require('./mathlab_engine.js'):root.MathLABEngine);
+ if(node)module.exports=api;else root.MathLabJudgment=api;
+})(typeof globalThis==='object'?globalThis:this,function(E){
+ 'use strict';
+ const uint=n=>Number.isSafeInteger(n)&&n>=0,stage=v=>v==='final'||uint(v);
+ const plain=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+ const clone=x=>JSON.parse(JSON.stringify(x));
+ const fail=code=>({ok:false,code});
+ const deepFreeze=x=>{if(x&&typeof x==='object'){Object.values(x).forEach(deepFreeze);Object.freeze(x);}return x;};
+ const verdicts=['correct','intermediate','incorrect','pending','ignored'];
+ function classify(adapter,ctx,{legacy=false}={}){
+  if(!plain(ctx)||typeof ctx.input!=='string')throw TypeError('JudgeContext');
+  let v;
+  if(legacy){
+   // Explicit compatibility path for unconverted stage11教材 only.
+   if(!ctx.input.trim())return {result:'ignored',stage:null,reason:'empty'};
+   v=adapter.judgeInput(clone(ctx));
+   if(!plain(v)||!verdicts.includes(v.result)||!(v.stage===null||uint(v.stage))||
+      (['intermediate','correct'].includes(v.result)&&!uint(v.stage)))throw TypeError('JudgeResult');
+  }else {if(!E.judgeContextValid(ctx,adapter)||!E.exact(ctx.question))throw TypeError('JudgeContext');v=E.judgeInput(clone(ctx),adapter);}
+  if(v.result==='intermediate'&&!uint(v.stage)||['incorrect','pending','ignored'].includes(v.result)&&v.stage!==null)throw TypeError('JudgeResult stage');
+  // Existing forced-target barrier. New adapter decides mathematical stage
+  // validity; do not infer ordering violations from arbitrary numeric IDs.
+  if(ctx.mode==='practice'&&ctx.forceTarget!==null&&ctx.forceTarget!=='final'&&
+     (v.result==='correct'||legacy&&v.result==='intermediate'&&v.stage>ctx.forceTarget))
+    return {result:'pending',stage:null,reason:'requiredStep'};
+  return clone(v);
+ }
+ function create({adapter,question,mode='practice',phase=null,roundNumber=null,token,legacy=false}={}){
+  if(!adapter||typeof adapter.judgeInput!=='function'||typeof token==='undefined'||token===null||!['practice','exam'].includes(mode))throw TypeError('attempt');
+  if(!legacy&&(!E.question(question)||!E.exact(question)))throw TypeError('Question');
+  const q=clone(question),base={question:q,mode,phase,roundNumber};
+  let state={acceptedSteps:[],acceptedStageSteps:[],answerHistory:[],reachedStage:0,currentStage:1,
+   stageIncorrectCount:0,materialIncorrectCount:0,forceTarget:null,wrongStageCounts:{},modelShown:{},locked:false};
+  let active=null,cancelled=false;
+  function context(input='',s=state){return {...clone(base),input,acceptedSteps:clone(s.acceptedSteps),acceptedStageSteps:clone(s.acceptedStageSteps),answerHistory:clone(s.answerHistory),reachedStage:s.reachedStage,currentStage:s.currentStage,stageIncorrectCount:s.stageIncorrectCount,materialIncorrectCount:s.materialIncorrectCount,forceTarget:s.forceTarget};}
+  function callStage(name,ctx,{optional=false}={}){
+   if(typeof adapter[name]!=='function'){if(optional)return null;throw TypeError(name);}
+   const v=legacy?adapter[name](clone(ctx)):E[name](adapter,clone(ctx));
+   if(legacy&&v===null&&optional)return null;
+   if(!stage(v))throw TypeError(name);
+   return v;
+  }
+  const initial=callStage('getInitialStage',context(),{optional:legacy});
+  if(uint(initial)){state.reachedStage=initial;state.currentStage=initial+1;}
+  else if(initial==='final')state.currentStage='final';
+  if(!legacy&&!E.judgeContextValid(context(),adapter))throw TypeError('JudgeContext');
+  function begin(input,requestToken){
+   if(cancelled||requestToken!==token||state.locked)return fail('STALE_RESPONSE');
+   if(active)return fail('PENDING_JUDGMENT');
+   try{
+    const ctx=context(input),judged=classify(adapter,ctx,{legacy}),result=judged.result,next=clone(state);
+    let wrongTarget=null,wrongCount=0;
+    // A real exam judge invocation is recorded even when ignored/pending.
+    if(mode==='exam'||!['ignored','pending'].includes(result))next.answerHistory.push({input,result,stage:judged.stage});
+    if(result==='intermediate'){
+     next.acceptedSteps.push(input);next.acceptedStageSteps.push({input,stage:judged.stage});
+     const advanced=uint(next.reachedStage)&&judged.stage>next.reachedStage;
+     const forcedAccepted=next.forceTarget===judged.stage||(!legacy&&uint(next.forceTarget)&&judged.answerStage===next.forceTarget&&judged.stage>=next.forceTarget);
+     if(advanced){next.reachedStage=judged.stage;next.currentStage=judged.stage+1;}
+     if(forcedAccepted)next.forceTarget=null;
+     if(advanced||forcedAccepted){
+      // A permitted intermediate before the mandatory destination is real
+      // progress but not acceptance of that destination. Keep its own count
+      // and display marker; discard only old, completed-stage state.
+      const ongoing=next.forceTarget;
+      const count=ongoing===null?0:(next.wrongStageCounts[ongoing]||0);
+      const shown=ongoing!==null&&next.modelShown[ongoing]===true;
+      next.stageIncorrectCount=count;
+      next.wrongStageCounts=count?{[ongoing]:count}:{};
+      next.modelShown=shown?{[ongoing]:true}:{};
+     }
+    }else if(result==='correct'){
+     if(uint(judged.stage)&&uint(next.reachedStage))next.reachedStage=Math.max(next.reachedStage,judged.stage);
+     next.currentStage=next.reachedStage;next.forceTarget=null;next.stageIncorrectCount=0;next.wrongStageCounts={};next.modelShown={};next.locked=true;
+    }else if(result==='incorrect'){
+     if(!uint(next.materialIncorrectCount+1)||!uint(next.stageIncorrectCount+1))throw Error('counter overflow');
+     next.materialIncorrectCount++;
+     if(mode==='exam'){next.stageIncorrectCount++;}else{
+      // The current mandatory forced target takes precedence. Otherwise ask
+      // the material to classify the *actual* wrong expression.
+      const target=next.forceTarget??(next.currentStage==='final'?'final':callStage('getIncorrectStage',ctx,{optional:legacy})??next.currentStage);
+      const count=(next.wrongStageCounts[target]||0)+1;
+      if(!uint(count))throw Error('counter overflow');
+      next.wrongStageCounts[target]=count;next.stageIncorrectCount=count;
+      wrongTarget=target;wrongCount=count;
+     }
+    }
+    const plan=deepFreeze({ok:true,result,judged:clone(judged),candidate:next,
+     requiresSave:mode==='practice'&&['correct','incorrect'].includes(result),model:null,forceChanged:false});
+    active={plan,wrongTarget,wrongCount};return plan;
+   }catch(error){return {ok:false,code:'JUDGMENT_FAILED',reason:String(error?.message||error)};}
+  }
+  function finish(plan,{saved=true,token:requestToken}={}){
+   if(cancelled||requestToken!==token||!active||active.plan!==plan)return fail('STALE_RESPONSE');
+   const pending=active;active=null;
+   if(saved!==true)return fail('SAVE_FAILED');
+   state=clone(plan.candidate);
+   let model=null,forceChanged=false,supportError=null;
+   if(mode==='practice'&&plan.result==='incorrect'){
+    const target=pending.wrongTarget,count=pending.wrongCount;
+    // No educational follow-up provider is invoked until the actual mistaken
+    // input's save succeeded. The committed wrong answer can never be
+    // rolled back by a failed optional display/model provider.
+    try{
+     if(state.forceTarget===null&&(legacy?count>=2:state.materialIncorrectCount>=2)){
+      const lastInput=state.answerHistory.at(-1)?.input??'';
+      const force=callStage('getForcedStage',context(lastInput),{optional:legacy});
+      if(force!==null&&!(force==='final'&&state.currentStage==='final')){
+       state.forceTarget=force;state.stageIncorrectCount=0;state.wrongStageCounts={};state.modelShown={};forceChanged=true;
+      }
+     }
+     if(!forceChanged&&count>=2&&!state.modelShown[target]){
+      const modelCtx={...context(''),forceTarget:target,currentStage:target,stageIncorrectCount:count};
+      const value=legacy?adapter.getForcedModel?.(clone(modelCtx)):E.getForcedModel(adapter,clone(modelCtx));
+      if(typeof value!=='string'||!value.trim())throw Error('MODEL_UNAVAILABLE');
+      // A model row exists only in the display candidate. Never place it in
+      // accepted steps, actual answer history, input or recursive judge.
+      model={input:value,stage:target,model:true};state.modelShown[target]=true;
+     }
+    }catch(error){supportError=String(error?.message||error);}
+   }
+   return {ok:true,result:plan.result,judged:clone(plan.judged),state:clone(state),candidate:clone(state),model:clone(model),forceChanged,...(supportError?{supportError}:{})};
+  }
+  return Object.freeze({snapshot:()=>clone(state),context:input=>context(input),begin,finish,cancel(){active=null;cancelled=true;},busy:()=>active!==null});
+ }
+ return Object.freeze({create,classify});
+});

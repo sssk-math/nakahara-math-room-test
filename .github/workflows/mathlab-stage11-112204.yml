@@ -1,0 +1,49 @@
+name: MathLAB stage 11 formal fraction multiplication and division 112204
+on:
+  push:
+    branches: [mathlab-stage11, mathlab-stage13-reconcile]
+jobs:
+  material-112204-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {series: A, phase: practice}
+          - {series: A, phase: early}
+          - {series: A, phase: late}
+          - {series: B, phase: early}
+          - {series: B, phase: late}
+          - {series: C, phase: all}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - if: matrix.phase == 'practice'
+        run: node --test mathlab/tests/stage11-112204-*.test.cjs
+      - run: node tests/mathlab-stage11-112204-contract.cjs --series ${{ matrix.series }} --phase ${{ matrix.phase }} --output evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage11-112204-${{ matrix.series }}-${{ matrix.phase }}-contract-results
+          path: evidence/
+          if-no-files-found: error
+  material-112204-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save playwright mathjax@3.2.2
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/mathlab-stage11-112204-browser.cjs --json 112204-browser.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage11-112204-browser-results
+          path: 112204-browser.json
+          if-no-files-found: error

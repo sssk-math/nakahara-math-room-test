@@ -4,17 +4,42 @@
 const VERSION="1.02", N=100, MAX=5, validId=id=>typeof id==="string"&&/^\d{6}$/.test(id), validMember=id=>typeof id==="string"&&/^(?:[1-3][1-5](?:0[1-9]|[12][0-9]|3[0-5])|6113|1013|0201|9999)$/.test(id);
 const object=v=>!!v&&typeof v==="object"&&!Array.isArray(v);
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+// V2 advancement is not itself evidence of a completed prior stage. Keep the
+// legacy read-only projection, but require persisted completion proof for V2.
+function completedAtValid(value){
+ if(typeof value!=="string")return false;
+ const m=value.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,3})?(Z|[+-]\d{2}:\d{2})$/);
+ if(!m||+m[1]<1||+m[2]<1||+m[2]>12||+m[3]<1||+m[4]>23||+m[5]>59||+m[6]>59||!Number.isFinite(Date.parse(value)))return false;
+ const y=+m[1],leap=y%4===0&&(y%100!==0||y%400===0);if(+m[3]>[31,leap?29:28,31,30,31,30,31,31,30,31,30,31][+m[2]-1])return false;
+ return m[7]==="Z"||(+m[7].slice(1,3)<=23&&+m[7].slice(4)<=59);
+}
+function formalPastStage(data,stage){
+ const records=data?.round?.roundRecords;
+ if(!Array.isArray(records))return false;
+ const matches=records.filter(r=>r?.roundNumber===stage);
+ if(matches.length!==1)return false;
+ const r=matches[0];
+ return Number.isSafeInteger(r.noMissClearCount)&&r.noMissClearCount>=0&&Number.isSafeInteger(r.clearCount)&&r.clearCount>=0&&r.noMissClearCount+r.clearCount===N&&completedAtValid(r.completedAt);
+}
 const cache=new Map();let queue=Promise.resolve();
 const base=root.document?.currentScript?.src;
+const validatedProjections=new WeakSet();
 function metadata(id,c){
- if(!validId(id)||!object(c)||c.materialId!==id||!Number.isInteger(c.learningStageEnd)||c.learningStageEnd<1||c.learningStageEnd>MAX||typeof c.learningClearRate!=="number"||!Number.isFinite(c.learningClearRate)||c.learningClearRate<0||c.learningClearRate>1||!Array.isArray(c.prerequisiteMaterials)||!c.prerequisiteMaterials.every(p=>validId(p)&&p!==id)||new Set(c.prerequisiteMaterials).size!==c.prerequisiteMaterials.length)throw Error("教材設定が不正です: "+id);
- return Object.freeze({materialId:id,materialName:String(c.materialName||id),learningStageEnd:c.learningStageEnd,learningClearRate:c.learningClearRate,prerequisiteMaterials:Object.freeze([...c.prerequisiteMaterials])});
+ if(!validId(id)||!object(c))throw Error("教材設定が不正です: "+id);
+ if(validatedProjections.has(c)){if(c.materialId!==id)throw Error("教材設定が不正です: "+id);return c;}
+ // The new contract has exactly one metadata authority. A malformed nested
+ // value must never fall back to the old top-level compatibility fields.
+ const nested=own(c,"metadata"),m=nested?c.metadata:c;
+ if(nested&&(!root.MathLABEngine?.metadataValid(m)||m.materialId!==id))throw Error("教材設定が不正です: "+id);
+ if(!object(m)||m.materialId!==id||!Number.isInteger(m.learningStageEnd)||m.learningStageEnd<(nested?0:1)||m.learningStageEnd>MAX||typeof m.learningClearRate!=="number"||!Number.isFinite(m.learningClearRate)||m.learningClearRate<0||m.learningClearRate>1||!Array.isArray(m.prerequisiteMaterials)||!m.prerequisiteMaterials.every(p=>validId(p)&&p!==id)||new Set(m.prerequisiteMaterials).size!==m.prerequisiteMaterials.length)throw Error("教材設定が不正です: "+id);
+ const projection=Object.freeze({materialId:id,materialName:String(m.materialName||id),learningStageEnd:m.learningStageEnd,learningClearRate:m.learningClearRate,prerequisiteMaterials:Object.freeze([...m.prerequisiteMaterials])});
+ validatedProjections.add(projection);return projection;
 }
 function loadMaterial(id){
  if(!validId(id))return Promise.reject(Error("教材番号が不正です"));
  if(cache.has(id))return cache.get(id);
  const task=queue.then(async()=>{
-  if(root.MathLabMaterial?.materialId===id)return metadata(id,root.MathLabMaterial);
+  if(root.MathLabMaterial?.metadata?.materialId===id||root.MathLabMaterial?.materialId===id)return metadata(id,root.MathLabMaterial);
   const previous=root.MathLabMaterial,had=own(root,"MathLabMaterial");
   const script=root.document.createElement("script");
   try{
@@ -28,11 +53,21 @@ function loadMaterial(id){
 }
 function stageCounts(data,stage){
  if(!Number.isInteger(stage)||stage<1||stage>MAX)throw Error("ステージ番号が不正です");
+ if(data&&own(data,"schemaVersion")&&data.schemaVersion!==2)throw Error("正式完了記録を確認できません");
  const round=data?.round?.currentRound;
  const result=(star,clear)=>({stage,starCount:star,clearCount:clear,missClearCount:clear-star,total:N});
  if(round==null)return result(0,0);
  if(!object(round)||!Number.isInteger(round.roundNumber)||round.roundNumber<1||round.roundNumber>MAX||!Array.isArray(round.questionOrder)||round.questionOrder.length!==N||!round.questionOrder.every(id=>typeof id==="string"&&id.length>0)||new Set(round.questionOrder).size!==N||!object(round.questions)||!round.questionOrder.every(id=>own(round.questions,id)&&object(round.questions[id]))||!object(round.progress))throw Error("学習記録が不正です");
- if(stage<round.roundNumber)return result(N,N);
+ if(data?.schemaVersion===2){
+  for(const [id,p] of Object.entries(round.progress)){
+   if(!own(round.questions,id)||!round.questionOrder.includes(id)||!object(p)||typeof p.isCleared!=="boolean"||typeof p.hasFirstAttemptMistake!=="boolean"||
+      own(p,"latestClearNoMiss")&&typeof p.latestClearNoMiss!=="boolean"||p.isCleared!==true&&p.latestClearNoMiss===true)throw Error("学習記録が不正です");
+  }
+ }
+ if(stage<round.roundNumber){
+  if(own(data,"schemaVersion")&&(data.schemaVersion!==2||!formalPastStage(data,stage)))throw Error("正式完了記録を確認できません");
+  return result(N,N);
+ }
  if(stage>round.roundNumber)return result(0,0);
  let star=0,clear=0;
  for(const id of round.questionOrder){const p=own(round.progress,id)?round.progress[id]:null;if(p?.isCleared===true){clear++;if(p.latestClearNoMiss===undefined?!p.hasFirstAttemptMistake:p.latestClearNoMiss===true)star++;}}
@@ -52,7 +87,7 @@ async function evaluate(id,{storage=root.localStorage,loader=loadMaterial}={}){
   const target=metadata(id,await loader(id));
   if(member==="9999")return {...response,allowed:true,reason:"teacher"};
   for(const p of target.prerequisiteMaterials){
-   const config=metadata(p,await loader(p)),data=readData(p,storage),required=Math.ceil(N*config.learningClearRate);
+   const config=metadata(p,await loader(p)),data=config.learningStageEnd===0?null:readData(p,storage),required=Math.ceil(N*config.learningClearRate);
    const stages=Array.from({length:config.learningStageEnd},(_,i)=>{const counts=stageCounts(data,i+1);return {...counts,requiredStarCount:required,remainingStarCount:Math.max(0,required-counts.starCount),remainingClearCount:N-counts.clearCount,complete:counts.clearCount===N&&counts.starCount>=required};});
    response.prerequisites.push({materialId:p,materialName:config.materialName,stages,complete:stages.every(s=>s.complete)});
   }

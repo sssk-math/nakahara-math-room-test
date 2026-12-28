@@ -1,0 +1,62 @@
+name: MathLAB stage 12 independent new corpus and real Worker
+on:
+  push:
+    branches: [mathlab-stage11, mathlab-stage13-reconcile]
+jobs:
+  independent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        material: ['112101','112102','112103','112104','112201','112202','112203','112204']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Fixed stage 12 seed list and independent raw validation
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/base evidence/focus
+          m=${{ matrix.material }}
+          t=tests/mathlab-stage12-$m-contract.cjs
+          case "$m" in
+            112101|112102|112103|112201) node "$t" --json evidence/base/$m.json ;;
+            112104)
+              for p in practice early late; do node "$t" --phase "$p" --json evidence/base/$p.json; done
+              for p in early late; do STAGE12_SERIES=focus node "$t" --phase "$p" --json evidence/focus/$p.json; done ;;
+            112202)
+              for p in practice early middle late; do node "$t" --phase "$p" --json evidence/base/$p.json; done ;;
+            112203|112204)
+              for p in practice early late; do node "$t" --series A --phase "$p" --output evidence/base; done
+              if [[ "$m" == 112204 ]]; then for p in early late; do STAGE12_SERIES=focus node "$t" --series A --phase "$p" --output evidence/focus; done; fi ;;
+          esac
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage12-independent-${{ matrix.material }}
+          path: evidence/
+          if-no-files-found: error
+  real-worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        group: ['base-112101-early','base-112101-late','base-112102-early','base-112102-late','base-112103-early','base-112103-late','base-112104-early','base-112104-late','focus-112104-early','focus-112104-late','base-112201-early','base-112201-late','base-112202-early','base-112202-middle','base-112202-late','base-112203-early','base-112203-late','base-112204-early','base-112204-late','focus-112204-early','focus-112204-late']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/mathlab-stage12-worker.cjs ${{ matrix.group }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage12-worker-${{ matrix.group }}
+          path: evidence/worker/
+          if-no-files-found: error

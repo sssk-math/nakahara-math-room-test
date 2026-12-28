@@ -1,0 +1,37 @@
+name: MathLAB stage 10 badges and collection
+on:
+  push:
+    branches: [mathlab-stage10, mathlab-stage11, mathlab-stage13-reconcile]
+jobs:
+  badges-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test mathlab/tests/stage10-practice-badges.test.cjs mathlab/tests/stage10-exam-badges.test.cjs
+      - run: node tests/mathlab-stage10-badges-contract.cjs --json badges-contract.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage10-badges-contract-results
+          path: badges-contract.json
+          if-no-files-found: warn
+  badges-browser:
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save playwright mathjax@3.2.2
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/mathlab-stage10-badges-browser.cjs --json badges-browser.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage10-badges-browser-results
+          path: badges-browser.json
+          if-no-files-found: warn

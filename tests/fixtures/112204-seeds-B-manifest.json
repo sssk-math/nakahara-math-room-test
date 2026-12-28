@@ -1,0 +1,11 @@
+{
+  "registeredAt": "2026-12-28T03:00:35.692440+00:00",
+  "method": "SHA256(stage11-112204-independent-B|salt|phase|i).slice(0,32)",
+  "salt": "3d3576518b438efb985c09e4ba61270f388b8b1f96f0397314e57158c3215421",
+  "countPerPhase": 600,
+  "seedListSHA256": {
+    "early": "e864d4010e38cb24fb65c40f8c90296e67224e1e7aa3b86a31de644e86ca42de",
+    "late": "400207cad22a46ec98e146d524408ea22c8bd6c8e39cfeb13893a6b91f02819e"
+  },
+  "originalSHA256": "a624b6de0ebcded4326fbe54adee91cf4eca8178e1d466440fd6b74329bd6f0f"
+}
