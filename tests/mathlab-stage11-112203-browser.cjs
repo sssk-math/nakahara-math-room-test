@@ -166,7 +166,9 @@ const reset=async(p,scope)=>{await p.locator('[data-reset-scope="'+scope+'"]').c
 const accepted=p=>p.locator('#derivationNotebook .note-row.is-correct:not([data-model="true"])');
 const modelRows=p=>p.locator('#derivationNotebook .note-row[data-model="true"]');
 async function clearEntry(p){
- if(cleanTex(await p.locator('#answerEditor').textContent())){await p.locator('#backControlButton').click();assert.equal(cleanTex(await p.locator('#answerEditor').textContent()),'');assert.equal(await p.locator('#examAbortDialog').isVisible(),false);}
+ // Rendered MathJax cursor is a literal bar, whereas unrendered TeX has a colored \vert. Neither is input.
+ const visible=async()=>cleanTex(await p.locator('#answerEditor').textContent()).replace(/\|/g,'');
+ if(await visible()){await p.locator('#backControlButton').click();assert.equal(await visible(),'');assert.equal(await p.locator('#examAbortDialog').isVisible(),false);}
  await p.locator('#answerEditor').focus();
 }
 const times=xs=>xs.join('*');
