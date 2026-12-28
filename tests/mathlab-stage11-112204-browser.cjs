@@ -251,11 +251,30 @@ function oneCancellation(q){const [N,D]=factors(q);for(let i=0;i<N.length;i++)fo
  await merged(p,q,N,D);expectPoint(await displays(p),4,3);await fractionInput(p,q,N,D);await judge(p);await p.waitForFunction(()=>document.querySelector('#examLP').getAttribute('aria-label')==='LP 残り3');assert.equal(await modelRows(p).count(),0);assert.equal(await read(p),before);
  await clearEntry(p);await submit(p,exact(q));if(i<5){await p.waitForFunction(n=>document.querySelector('#practiceScreen .question-label').textContent.includes('第 '+n+' 問'),i+2);await setOffset(p,300001)}await waitResult(p);const h=(await obj(p)).exam.history;assert.deepEqual(h.questions[i].answers.map(x=>x.result),['incorrect','intermediate','incorrect','correct']);assert.equal(h.correctCount,i+1);return {q,history:h.questions[i].answers}
  }));
+ // Freeze only this cancellation coverage fixture's exam draw. Native
+ // Worker and cryptographic calls outside examSeed still use the product.
+ async function fixedExamSeed(p,seed){await p.evaluate(seed=>{
+  const native=crypto.getRandomValues.bind(crypto);let used=false;
+  Object.defineProperty(crypto,'getRandomValues',{configurable:true,value:function(v){
+   if(!used&&v instanceof Uint8Array&&v.length===16&&new Error().stack.includes('examSeed')){
+    v.set(seed.match(/../g).map(x=>parseInt(x,16)));used=true;return v;
+   }return native(v);
+  }});
+ },seed)}
  for(const phase of ['early','late'])await test('B31 '+phase+' exam actual fraction integration, gcd cancellation, final standard answer','actual native Worker',()=>withContext(browser,async c=>{
- const p=await setup(c,base,{raw:record(MATERIAL,{round:phase==='late'?3:1,notice:phase==='late'?{late:true}:{}}),controlled:true});await active(p);const set=await actualExam(p);checkExam(set.questions,phase);const i=set.questions.findIndex(q=>q.answer[1]===1);assert.ok(i>=0);
+ const p=await setup(c,base,{raw:record(MATERIAL,{round:phase==='late'?3:1,notice:phase==='late'?{late:true}:{}}),controlled:true});
+ const seed=phase==='early'?'45da131eb700818405de178941e0398c':'981eecb15718a6a4bd7bbf58d4026ac5';await fixedExamSeed(p,seed);await active(p);const set=await actualExam(p);assert.equal(set.seed,seed);checkExam(set.questions,phase);const i=set.questions.findIndex(q=>q.answer[1]===1&&q.attrs.reduction===true);assert.ok(i>=0);
  for(let j=0;j<i;j++){await submit(p,exact(set.questions[j]));await p.waitForFunction(n=>document.querySelector('#practiceScreen .question-label').textContent.includes('第 '+n+' 問'),j+2)}
  const q=set.questions[i],[N,D]=factors(q),a=N.slice(),b=D.slice();let pair=null;outer:for(let x=0;x<a.length;x++)for(let y=0;y<b.length;y++){const g=gcd(a[x],b[y]);if(g>1){a[x]/=g;b[y]/=g;pair={x,y,g};break outer}}assert.ok(pair);
  await merged(p,q,N,D);await merged(p,q,a,b);expectPoint(await displays(p),5,3);await submit(p,exact(q));if(i<5){await p.waitForFunction(n=>document.querySelector('#practiceScreen .question-label').textContent.includes('第 '+n+' 問'),i+2);await setOffset(p,300001)}await waitResult(p);const h=(await obj(p)).exam.history;assert.deepEqual(h.questions[i].answers.map(x=>x.result),['intermediate','intermediate','correct']);return {q,a,b,pair}
+ }));
+ await test('B31b integer answer without any cancellation (initial CI counterexample) remains valid','actual native Worker fixed counterexample',()=>withContext(browser,async c=>{
+ const p=await setup(c,base,{raw:record(MATERIAL),controlled:true});const seed='869d41ada7ebfd3b5b63605be5ff20cf';await fixedExamSeed(p,seed);await active(p);const set=await actualExam(p);assert.equal(set.seed,seed);checkExam(set.questions,'early');
+ const i=set.questions.findIndex(q=>q.answer[1]===1&&!q.attrs.reduction);assert.ok(i>=0);
+ for(let j=0;j<i;j++){await submit(p,exact(set.questions[j]));await p.waitForFunction(n=>document.querySelector('#practiceScreen .question-label').textContent.includes('第 '+n+' 問'),j+2)}
+ const q=set.questions[i],[N,D]=factors(q);assert.ok(N.every(n=>D.every(d=>gcd(n,d)===1)));await submit(p,exact(q));
+ if(i<5){await p.waitForFunction(n=>document.querySelector('#practiceScreen .question-label').textContent.includes('第 '+n+' 問'),i+2);await setOffset(p,300001)}
+ await waitResult(p);const h=(await obj(p)).exam.history;assert.deepEqual(h.questions[i].answers.map(x=>x.result),['correct']);assert.equal(h.correctCount,i+1);return {seed,q}
  }));
  await test('B24 mathematical identity exact signed rational side multisets','actual material',()=>withContext(browser,async c=>{
  const p=await setup(c,base),q=generatedRounds[1].questions.find(q=>q.ops.join('')==='**'&&q.terms[0][0]!==q.terms[1][0]);assert.ok(q);const flipped={...q,terms:q.terms.map(([n,d])=>[-n,d])},reordered={...q,terms:[q.terms[1],q.terms[0],q.terms[2]]};const obs=await p.evaluate(({q,flipped,reordered})=>['practice','exam'].map(mode=>[q,flipped,reordered].map(x=>MathLabMaterial.getQuestionIdentity(x,{mode,phase:mode==='practice'?1:'early'}))),{q,flipped,reordered});assert.deepEqual(obs,[[key(q),key(flipped),key(reordered)],[key(q),key(flipped),key(reordered)]]);assert.notEqual(key(q),key(flipped));assert.equal(key(q),key(reordered));return obs
