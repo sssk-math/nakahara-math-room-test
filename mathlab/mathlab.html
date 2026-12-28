@@ -3,7 +3,7 @@
 <head>
 <meta name="mathlab-version" content="5.70">
 <script>
-if(!/^(?:[1-3][1-5](?:0[1-9]|[12][0-9]|3[0-5])|6113|9999)$/.test(localStorage.getItem('mathlab_number')||'')){document.documentElement.style.visibility='hidden';location.replace('./index.html');}
+if(!/^(?:[1-3][1-5](?:0[1-9]|[12][0-9]|3[0-5])|6113|1013|0201|9999)$/.test(localStorage.getItem('mathlab_number')||'')){document.documentElement.style.visibility='hidden';location.replace('./index.html');}
 </script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>数学LAB</title>
@@ -1603,7 +1603,7 @@ img,a{-webkit-user-drag:none}
 <script src="./mathlab_records.js"></script>
 <script>
 (async()=>{
-if(!/^(?:[1-3][1-5](?:0[1-9]|[12][0-9]|3[0-5])|6113|9999)$/.test(localStorage.getItem('mathlab_number')||''))return;
+if(!/^(?:[1-3][1-5](?:0[1-9]|[12][0-9]|3[0-5])|6113|1013|0201|9999)$/.test(localStorage.getItem('mathlab_number')||''))return;
 const requestedMaterialId=new URLSearchParams(window.location.search).get('material');
 const materialId=/^\d{6}$/.test(requestedMaterialId||'')?requestedMaterialId:'000000';
 const accessStage=document.getElementById('stage');
@@ -1701,8 +1701,8 @@ function typesetMathIn(elements,onComplete){
 document.addEventListener('DOMContentLoaded',()=>typesetMathIn([$('keypadAPage'),$('keypadBPage'),$('selectionGrid'),$('derivationHintBody'),$('derivationHintFormula')]));
 applyAppConfig();
 
-function isValidStudentNo(no){return /^(?:[1-3][1-5](?:0[1-9]|[12][0-9]|3[0-5])|6113|9999)$/.test(no)}
-function displayStudent(){const no=localStorage.getItem(KEY_NO);const box=$('studentDisplay');box.replaceChildren();if(!no)return;const line1=document.createElement('div');line1.className='line1';const line2=document.createElement('div');line2.className='line2';if(no==='9999'){line1.textContent='9999';line2.textContent='MathLAB MASTER'}else{line1.textContent=`${no[0]}年${no[1]}組${no.slice(2)}番`;line2.textContent=localStorage.getItem(KEY_NAME)||('LABメンバー'+no)}box.append(line1,line2)}
+function isValidStudentNo(no){return /^(?:[1-3][1-5](?:0[1-9]|[12][0-9]|3[0-5])|6113|1013|0201|9999)$/.test(no)}
+function displayStudent(){const no=localStorage.getItem(KEY_NO);const box=$('studentDisplay');box.replaceChildren();if(!no)return;const line1=document.createElement('div');line1.className='line1';const line2=document.createElement('div');line2.className='line2';if(no==='9999'){line1.textContent='9999';line2.textContent='MathLAB MASTER'}else{line1.textContent=['1013','0201'].includes(no)?no:`${no[0]}年${no[1]}組${no.slice(2)}番`;line2.textContent=localStorage.getItem(KEY_NAME)||('LABメンバー'+no)}box.append(line1,line2)}
 function applyHandedness(){
   const hand=localStorage.getItem('mathlab_handedness')||'right';
   $('practiceScreen').classList.toggle('is-left-handed',hand==='left');
@@ -2983,7 +2983,7 @@ function updateCommonStudent(id){
   const name=localStorage.getItem(KEY_NAME)||'';
   const el=$(id);if(!el)return;
   if(!no){el.textContent='';return}
-  el.textContent=no==='9999'?'9999　MathLAB MASTER':no[0]+'年'+no[1]+'組'+no.slice(2)+'番'+(name?'　'+name:'');
+  el.textContent=no==='9999'?'9999　MathLAB MASTER':(['1013','0201'].includes(no)?no:no[0]+'年'+no[1]+'組'+no.slice(2)+'番')+(name?'　'+name:'');
 }
 document.querySelector('[data-menu="問題演習"]').addEventListener('click',async()=>{if(storageWritePending||!await ensureMaterialRoundSafely())return;viewingPastRoundNumber=null;showView('selection')});
 document.querySelector('[data-menu="検定に挑戦"]').addEventListener('click',()=>openExamMenu());
