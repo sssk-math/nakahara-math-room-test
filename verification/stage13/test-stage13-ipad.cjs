@@ -34,10 +34,11 @@ await check('IPAD-ENV WebKit/iPad user-agent, touch, DPR, 3:2 logical viewport',
  return {...r,engine:browser.version(),simulation:'Playwright WebKit, not physical Safari'};
 });
 for(const id of ['112104','112202','112203','112204'])await check('IPAD-FRACTION-TOUCH '+id,async()=>{
- await prep(id+'-F');let q=await material(id);try{
+ // The original -F fixture represents a completed phase and is read-only; use the same material's round99 fixture and its last unfinished exercise.
+ await prep(id+'-D');let q=await material(id);try{
  await visible(q);await q.locator('[data-menu="問題演習"]').tap();
  await q.waitForFunction(()=>document.querySelector('#stage').dataset.view==='selection');
- await q.locator('#selectionGrid button').first().tap();
+ await q.locator('#selectionGrid button').nth(99).tap();
  await q.waitForFunction(()=>document.querySelector('#stage').dataset.view==='practice');
  await q.waitForFunction(()=>window.MathJax?.version==='3.2.2'&&document.querySelector('#practiceScreen .question-formula mjx-container'));
  // Touchscreen taps, not direct DOM event dispatch.

@@ -1,0 +1,83 @@
+name: MathLAB stage 13 supplementary PC and iPad regressions
+on:
+  push:
+    branches: ['verify/mathlab-stage13-device-check']
+jobs:
+  pc-supplement:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Browser dependencies
+        working-directory: verification/stage13
+        run: |
+          npm install --no-package-lock --no-audit --no-fund playwright@1.51.1 mathjax@3.2.2
+          npx playwright install chromium --with-deps
+      - name: PC additional checks
+        working-directory: verification/stage13
+        run: |
+          mkdir -p evidence
+          node ci-prepare.cjs
+          node make-fixtures.cjs
+          set -o pipefail
+          node test-stage13-pc.cjs 2>&1 | tee evidence/pc-supplement.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage13-pc-supplement
+          path: verification/stage13/evidence/
+  webkit-regression:
+    name: WebKit iPad-equivalent ${{ matrix.suite }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 16
+      matrix:
+        suite:
+          - mathlab-stage11-112101-browser
+          - mathlab-stage11-112102-browser
+          - mathlab-stage11-112103-browser
+          - mathlab-stage11-112104-browser
+          - mathlab-stage11-112201-browser
+          - mathlab-stage11-112202-browser
+          - mathlab-stage11-112203-browser
+          - mathlab-stage11-112204-browser
+          - mathlab-stage10-storage-browser
+          - mathlab-stage10-generation-browser
+          - mathlab-stage10-exam-browser
+          - mathlab-stage10-judgment-browser
+          - mathlab-stage10-result-browser
+          - mathlab-stage10-badges-browser
+          - mathlab-stage10-reset-browser
+          - mathlab-stage10-integration-browser
+          - mathlab-stage10-storage-ui
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Install WebKit and MathJax (same version as preparation)
+        working-directory: verification/stage13
+        run: |
+          npm install --no-package-lock --no-audit --no-fund playwright@1.51.1 mathjax@3.2.2
+          npx playwright install webkit --with-deps
+      - name: Execute original fixture and assertions, iPad browser adapter only
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p verification/stage13/evidence
+          export NODE_PATH="$PWD/verification/stage13/node_modules"
+          export MATHLAB_CHROMIUM_EXECUTABLE=
+          export CHROMIUM_PATH=
+          echo "checkout=$(git rev-parse HEAD)" | tee verification/stage13/evidence/webkit-${{ matrix.suite }}-env.txt
+          echo 'Engine Playwright WebKit; iPad Pro 11 landscape descriptor; no real iPad' | tee -a verification/stage13/evidence/webkit-${{ matrix.suite }}-env.txt
+          sha256sum tests/${{ matrix.suite }}.cjs verification/stage13/webkit-preload.cjs | tee -a verification/stage13/evidence/webkit-${{ matrix.suite }}-env.txt
+          node --require "$PWD/verification/stage13/webkit-preload.cjs" tests/${{ matrix.suite }}.cjs --json verification/stage13/evidence/webkit-${{ matrix.suite }}.json 2>&1 | tee verification/stage13/evidence/webkit-${{ matrix.suite }}.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: webkit-regression-${{ matrix.suite }}
+          path: verification/stage13/evidence/
+
