@@ -1,0 +1,33 @@
+name: MathLAB stage 13 isolated device preparation
+on:
+  push:
+    branches: ['verify/mathlab-stage13-device-check']
+jobs:
+  isolate-autobrowser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: install actual Chromium and MathJax
+        working-directory: verification/stage13
+        run: |
+          npm install --no-package-lock --no-audit --no-fund playwright@1.51.1 mathjax@3.2.2
+          npx playwright install chromium --with-deps
+      - name: reconstruct fixed device site and verify
+        working-directory: verification/stage13
+        run: |
+          mkdir -p evidence
+          node ci-prepare.cjs | tee evidence/fixed-product.txt
+          node make-fixtures.cjs | tee evidence/fixtures.log
+          node ci-server.cjs &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          sleep 1
+          set -o pipefail
+          node test-stage13.cjs 2>&1 | tee evidence/automated.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage13-device-prep-evidence
+          path: verification/stage13/evidence/
