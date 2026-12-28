@@ -1,0 +1,106 @@
+name: MathLAB stage 15 public candidate isolated final regression
+on:
+  push:
+    branches: [verify/mathlab-stage15-candidate-ci]
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [112101,112102,112103,112104,112201,112202,112203,112204,reset,storage,exam,badges,judgment,records,generation,integration,origin]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save playwright mathjax@3.2.2
+      - run: npx playwright install chromium
+      - name: Verify fixed product tree before isolated test
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p stage15-evidence
+          git fetch --depth=1 origin e52d22b1c5e374ee07456f94f9cc0f64eeb7d1b5
+          git diff --exit-code e52d22b1c5e374ee07456f94f9cc0f64eeb7d1b5 HEAD -- mathlab/
+          test "$(git diff --name-only e52d22b1c5e374ee07456f94f9cc0f64eeb7d1b5 HEAD)" = ".github/workflows/mathlab-stage15-candidate.yml"
+          git rev-parse HEAD > stage15-evidence/ci-commit.txt
+          git rev-parse HEAD:mathlab e52d22b1c5e374ee07456f94f9cc0f64eeb7d1b5:mathlab > stage15-evidence/product-tree.txt
+      - name: Actual isolated Chromium regression (no production origin)
+        shell: bash
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: |
+          set -euo pipefail
+          case "$SUITE" in
+            112*) node tests/mathlab-stage11-"$SUITE"-browser.cjs --json stage15-evidence/browser.json ;;
+            reset) node tests/mathlab-stage10-reset-browser.cjs --json stage15-evidence/browser.json ;;
+            storage)
+              node tests/mathlab-stage10-storage-browser.cjs --json stage15-evidence/browser.json
+              node tests/mathlab-stage10-storage-ui.cjs
+              node tests/mathlab-stage10-storage-profile.cjs
+              node tests/mathlab-stage10-storage-practice.cjs
+              cp stage10-storage-ui.json stage10-storage-profile.json stage15-evidence/
+              ;;
+            exam|badges|judgment|integration) node tests/mathlab-stage10-"$SUITE"-browser.cjs --json stage15-evidence/browser.json ;;
+            records) node tests/mathlab-stage10-result-browser.cjs --json stage15-evidence/browser.json ;;
+            generation)
+              node tests/mathlab-stage10-generation-browser.cjs --json stage15-evidence/browser.json
+              node tests/mathlab-stage10-generation-html.cjs
+              ;;
+            origin)
+              node - <<'NODE' | tee stage15-evidence/origin.json
+          const {chromium}=require('playwright');
+          const http=require('node:http'), assert=require('node:assert/strict');
+          const fs=require('node:fs');
+          async function listen(){const s=http.createServer((req,res)=>{res.writeHead(200,{'Content-Type':'text/html'});res.end('<!doctype html><title>isolated synthetic origin test</title>');});await new Promise(r=>s.listen(0,'127.0.0.1',r));return s;}
+          (async()=>{const a=await listen(),b=await listen();let browser;const result=[];const k='mathlab_test_112101',profile='mathlab_number';
+          try{browser=await chromium.launch({headless:true});const c=await browser.newContext();const c2=await browser.newContext();const p=await c.newPage(),q=await c.newPage(),r=await c2.newPage();
+          const url=(s,path)=>'http://127.0.0.1:'+s.address().port+path;
+          const check=(name,actual,expected)=>{assert.deepEqual(actual,expected);result.push({name,actual,expected,pass:true});};
+          await p.goto(url(a,'/release/index.html'));await p.evaluate(({k,profile})=>{localStorage.setItem(k,'SYNTHETIC-OLD');localStorage.setItem(profile,'SYNTHETIC-PROFILE');},{k,profile});
+          await q.goto(url(a,'/preview/index.html'));check('same origin different path exposes same synthetic data',await q.evaluate(({k,profile})=>[localStorage.getItem(k),localStorage.getItem(profile)],{k,profile}),['SYNTHETIC-OLD','SYNTHETIC-PROFILE']);
+          await q.goto(url(b,'/preview/index.html'));check('different port independent origin',await q.evaluate(({k,profile})=>[localStorage.getItem(k),localStorage.getItem(profile)],{k,profile}),[null,null]);
+          await q.evaluate(({k,profile})=>{localStorage.setItem(k,'SYNTHETIC-NEW');localStorage.setItem(profile,'SYNTHETIC-OTHER');},{k,profile});check('other origin write not visible to original',await p.evaluate(({k,profile})=>[localStorage.getItem(k),localStorage.getItem(profile)],{k,profile}),['SYNTHETIC-OLD','SYNTHETIC-PROFILE']);
+          await r.goto(url(a,'/release/index.html'));check('independent browser context at same origin',await r.evaluate(({k,profile})=>[localStorage.getItem(k),localStorage.getItem(profile)],{k,profile}),[null,null]);
+          await p.evaluate(()=>localStorage.setItem('mathlab_112101','SYNTHETIC-DIFFERENT-PREFIX'));check('separate material keys do not separate shared profile key',await p.evaluate(({k,profile})=>[localStorage.getItem(k),localStorage.getItem('mathlab_112101'),localStorage.getItem(profile)],{k,profile}),['SYNTHETIC-OLD','SYNTHETIC-DIFFERENT-PREFIX','SYNTHETIC-PROFILE']);
+          console.log(JSON.stringify({browser:browser.version(),environment:'two loopback servers and two isolated fresh contexts; synthetic only',results:result},null,2));}finally{if(browser)await browser.close();a.close();b.close();}})().catch(e=>{console.error(e);process.exitCode=1});
+          NODE
+              ;;
+          esac
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage15-browser-${{ matrix.suite }}
+          path: stage15-evidence/
+          if-no-files-found: warn
+  node-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Fixed candidate Node regression and independent contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p stage15-evidence
+          git fetch --depth=1 origin e52d22b1c5e374ee07456f94f9cc0f64eeb7d1b5
+          git diff --exit-code e52d22b1c5e374ee07456f94f9cc0f64eeb7d1b5 HEAD -- mathlab/
+          git rev-parse HEAD > stage15-evidence/ci-commit.txt
+          git rev-parse HEAD:mathlab e52d22b1c5e374ee07456f94f9cc0f64eeb7d1b5:mathlab > stage15-evidence/product-tree.txt
+          node --test mathlab/tests/*.test.cjs | tee stage15-evidence/node-unit.tap
+          for suite in integration exam judgment records badges reset; do
+            node tests/mathlab-stage10-$suite-contract.cjs 2>&1 | tee stage15-evidence/contract-$suite.log
+          done
+          node tests/mathlab-stage10-generation-independent.cjs | tee stage15-evidence/generation-independent.log
+          node tests/mathlab-stage10-storage-audit.cjs | tee stage15-evidence/storage-audit.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage15-node-regression
+          path: stage15-evidence/
+          if-no-files-found: warn
