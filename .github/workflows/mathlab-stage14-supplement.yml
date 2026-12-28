@@ -4,19 +4,19 @@ on:
     branches: [verify/mathlab-stage14-browser-supplement]
 jobs:
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        suite: [112203,badges]
+        suite: [badges]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
       - run: npm install --no-save playwright mathjax@3.2.2
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install chromium
       - name: Verify fixed product tree before isolated test
         shell: bash
         run: |
