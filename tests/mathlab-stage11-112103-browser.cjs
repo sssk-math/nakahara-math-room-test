@@ -87,6 +87,26 @@ function check112201Early(questions,A){
  A.deepEqual(counts,{PN:3,NP:3,NN:4});
 }
 
+function check112202Early(questions,A){
+ const gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a),counts={PN:0,NP:0,NN:0},dkeys=new Set,mkeys=new Set,answers=new Set;
+ let integers=0,positiveInteger=0,fractions=0,reduced=0,nonReduced=0,minusOne=0;
+ A.equal(questions.length,8);
+ for(const [i,q] of questions.entries()){
+  A.equal(q.number,i+1);A.equal(q.terms.length,2);A.deepEqual(q.ops,['/']);
+  A.ok(q.terms.every(t=>Array.isArray(t)&&t.length===2&&t[1]===1&&Number.isSafeInteger(t[0])&&t[0]!==0));
+  const [a,b]=q.terms.map(t=>t[0]);A.notEqual(b,1);A.ok(a<0||b<0);minusOne+=Number(b===-1);
+  const g=gcd(a,b),n=a*Math.sign(b)/g,d=Math.abs(b)/g;A.deepEqual(q.answer,[n,d]);A.equal(q.id,d===1?'0':'1');
+  if(d===1){integers++;positiveInteger+=Number(n>0);A.ok(Math.abs(a)<=81&&Math.abs(b)<=9&&Math.abs(n)<=9);}
+  else{fractions++;A.ok(Math.abs(a)<=18&&Math.abs(b)<=18&&Math.abs(n)<=18&&d<=18);if(g===1)nonReduced++;else reduced++;}
+  A.ok(Math.abs(a)<=81&&Math.abs(b)<=81);
+  counts[a>0?'PN':b>0?'NP':'NN']++;
+  const dk=[Math.abs(a),Math.abs(b)].sort((x,y)=>x-y).join(','),mk=[Math.abs(a)+'/1','1/'+Math.abs(b)].sort().join(',');
+  A.ok(!dkeys.has(dk));dkeys.add(dk);A.ok(!mkeys.has(mk));mkeys.add(mk);const ak=Math.abs(n)+'/'+d;A.ok(!answers.has(ak));answers.add(ak);
+ }
+ A.equal(integers,4);A.equal(fractions,4);A.ok([1,2].includes(positiveInteger));A.equal(counts.NN,3);A.deepEqual([counts.PN,counts.NP].sort(),[2,3]);
+ A.equal(nonReduced,1);A.equal(reduced,3);A.ok(minusOne<=1);
+}
+
 async function test(name,kind,fn){if(arg('--only',null)&&!name.includes(arg('--only',null)))return;let t=Date.now();try{let observed=await fn();report.cases.push({name,kind,pass:true,ms:Date.now()-t,observed});console.log('PASS',name)}catch(e){report.cases.push({name,kind,pass:false,ms:Date.now()-t,error:e.stack||String(e),diagnostics:e.diagnostics});console.error('FAIL',name,e.message)}}
 async function withContext(browser,fn){let c=await browser.newContext({viewport:{width:960,height:640}});try{return await fn(c)}catch(e){const diagnostics=[];for(const p of c.pages())try{diagnostics.push(await p.evaluate(()=>({url:location.href,view:document.querySelector('#stage')?.dataset.view,exam:document.querySelector('#practiceScreen')?.dataset.examState,reset:{overlay:document.querySelector('#resetOverlay')?.className,confirm:document.querySelector('#resetConfirmOverlay')?.className,status:document.querySelector('#resetStatus')?.textContent,progress:document.querySelector('#resetConfirmProgress')?.textContent},dialogs:[...document.querySelectorAll('dialog[open]')].map(d=>({id:d.id,text:d.textContent})),raw:Object.fromEntries(Object.keys(localStorage).filter(k=>k.startsWith('mathlab_test_')).map(k=>{try{let r=JSON.parse(localStorage.getItem(k));return [k,{history:r.exam?.history,phases:r.exam?.phases,summary:r.exam?.summary,practice:r.practice?.totalCorrect}]}catch{return[k,'sentinel']}})),judgments:window.stage105Audit?.judgments?.slice(-5),writes:window.stage105Audit?.writeCalls,events:window.stage105Audit?.states?.slice(-5)})))}catch(err){diagnostics.push(String(err))}for(let i=0;i<diagnostics.length;i++)if(diagnostics[i]&&typeof diagnostics[i]==='object')diagnostics[i].console=c.pages()[i]?.__console?.slice(-15);e.diagnostics=diagnostics;console.error('DIAGNOSTICS',JSON.stringify(diagnostics));throw e}finally{await c.close()}}
 async function setup(c,base,{id='112103',member='1111',raw=record(id),scenario='fast',faultNotice=false,controlled=false,failImages=false,wallTime=null,mathJax=false,idbFault=null,preRaw=record('112101',{round:2,stars:80,clear:100}),pre2Raw=record('112102',{round:1,stars:80,clear:100})}={}){
@@ -220,8 +240,16 @@ const reset=async(p,scope)=>{await p.locator('[data-reset-scope="'+scope+'"]').c
  await test('B08 previous schema/mismatched generation raw remains protected without automatic reset','actual formal product',()=>withContext(browser,async c=>{
   let r=JSON.parse(record(MATERIAL));r.round.currentRound.generationVersion=Math.max(0,r.round.currentRound.generationVersion-1);const raw=JSON.stringify(r),p=await setup(c,base,{raw,member:'9999'});const b=await read(p);if(await p.locator('#learningSaveFailureDialog').isVisible())await p.locator('#learningSaveFailureDialog').getByRole('button',{name:'閉じる'}).click();await p.locator('[data-menu="問題演習"]').click();await p.locator('#learningSaveFailureDialog').waitFor({state:'visible'});assert.equal(await read(p),b);assert.equal((await getAudit(p)).writeCalls.filter(x=>x.done).length,0);return 'previous generated record protected'
  }));
- for(const id of ['112104','112201','112202','112203','112204'])await test('B09 '+id+(['112104','112201'].includes(id)?' newly connected actual formal product Worker success':' unconnected actual legacy product material formal exam safety stop'),'actual product (not synthetic adapter)',()=>withContext(browser,async c=>{
+ for(const id of ['112104','112201','112202','112203','112204'])await test('B09 '+id+(['112104','112201','112202'].includes(id)?' newly connected actual formal product Worker success':' unconnected actual legacy product material formal exam safety stop'),'actual product (not synthetic adapter)',()=>withContext(browser,async c=>{
   const p=await setup(c,base,{id,member:'9999',raw:null});const b=await read(p,id);
+  if(id==='112202'){
+   const beforeAll=await allRaw(p);await active(p,{teacherPhase:'early'});const set=await actualExam(p),a=await getAudit(p);
+   assert.equal(a.created,1);assert.equal(a.requests.length,1);assert.equal(a.responses.length,1);assert.equal(set.material,id);assert.equal(set.mode,'exam');assert.equal(set.phase,'early');assert.equal(set.questions.length,8);
+   assert.equal(await p.evaluate(({r,s})=>MathLabMaterial.validate(r,s).ok,{r:a.requests[0].request,s:set}),true);
+   check112202Early(set.questions,assert);
+   expectPoint(await displays(p),5,3);assert.equal(await read(p,id),b);assert.deepEqual(await allRaw(p),beforeAll);assert.equal(a.writeCalls.filter(x=>x.formal&&x.done).length,0);return {id,formalConnected:true,questions:8,seed:set.seed};
+  }
+
   if(id==='112201'){
    const beforeAll=await allRaw(p);await active(p,{teacherPhase:'early'});const set=await actualExam(p),a=await getAudit(p);
    assert.equal(a.created,1);assert.equal(a.requests.length,1);assert.equal(a.responses.length,1);assert.equal(set.material,id);assert.equal(set.mode,'exam');assert.equal(set.phase,'early');assert.equal(set.questions.length,10);

@@ -100,8 +100,37 @@ function check112201Early(questions,A){
  A.deepEqual(counts,{PN:3,NP:3,NN:4});
 }
 
-for(const id of Object.keys(layout))test(id+(['112101','112102','112103','112104','112201'].includes(id)?' connected formal material actual Worker success and independent check':' unconnected former material Worker safe failure'),async()=>{
- if(!['112101','112102','112103','112104','112201'].includes(id)){const m=metadata(id),g=await generation(m,'early',{actual:true});A.equal(g.ok,false);A.ok(['WORKER_FAILED','INVALID_SETTINGS'].includes(g.code));return;}
+function check112202Early(questions,A){
+ const gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a),counts={PN:0,NP:0,NN:0},dkeys=new Set,mkeys=new Set,answers=new Set;
+ let integers=0,positiveInteger=0,fractions=0,reduced=0,nonReduced=0,minusOne=0;
+ A.equal(questions.length,8);
+ for(const [i,q] of questions.entries()){
+  A.equal(q.number,i+1);A.equal(q.terms.length,2);A.deepEqual(q.ops,['/']);
+  A.ok(q.terms.every(t=>Array.isArray(t)&&t.length===2&&t[1]===1&&Number.isSafeInteger(t[0])&&t[0]!==0));
+  const [a,b]=q.terms.map(t=>t[0]);A.notEqual(b,1);A.ok(a<0||b<0);minusOne+=Number(b===-1);
+  const g=gcd(a,b),n=a*Math.sign(b)/g,d=Math.abs(b)/g;A.deepEqual(q.answer,[n,d]);A.equal(q.id,d===1?'0':'1');
+  if(d===1){integers++;positiveInteger+=Number(n>0);A.ok(Math.abs(a)<=81&&Math.abs(b)<=9&&Math.abs(n)<=9);}
+  else{fractions++;A.ok(Math.abs(a)<=18&&Math.abs(b)<=18&&Math.abs(n)<=18&&d<=18);if(g===1)nonReduced++;else reduced++;}
+  A.ok(Math.abs(a)<=81&&Math.abs(b)<=81);
+  counts[a>0?'PN':b>0?'NP':'NN']++;
+  const dk=[Math.abs(a),Math.abs(b)].sort((x,y)=>x-y).join(','),mk=[Math.abs(a)+'/1','1/'+Math.abs(b)].sort().join(',');
+  A.ok(!dkeys.has(dk));dkeys.add(dk);A.ok(!mkeys.has(mk));mkeys.add(mk);const ak=Math.abs(n)+'/'+d;A.ok(!answers.has(ak));answers.add(ak);
+ }
+ A.equal(integers,4);A.equal(fractions,4);A.ok([1,2].includes(positiveInteger));A.equal(counts.NN,3);A.deepEqual([counts.PN,counts.NP].sort(),[2,3]);
+ A.equal(nonReduced,1);A.equal(reduced,3);A.ok(minusOne<=1);
+}
+
+for(const id of Object.keys(layout))test(id+(['112101','112102','112103','112104','112201','112202'].includes(id)?' connected formal material actual Worker success and independent check':' unconnected former material Worker safe failure'),async()=>{
+ if(!['112101','112102','112103','112104','112201','112202'].includes(id)){const m=metadata(id),g=await generation(m,'early',{actual:true});A.equal(g.ok,false);A.ok(['WORKER_FAILED','INVALID_SETTINGS'].includes(g.code));return;}
+ if(id==='112202'){
+  const actual=require('../112202_mathlab.js'),m=actual.metadata;
+  A.equal(E.metadataValid(m),true);A.equal(m.materialId,id);A.equal(m.learningStageEnd,2);A.deepEqual(m.prerequisiteMaterials,['112201']);
+  A.deepEqual(m.examConfig.phases,['early','middle','late']);A.equal(m.examConfig.questionCount,8);A.equal(m.examConfig.rowTimeSeconds,30);A.equal(m.examConfig.tpLimit,3);
+  A.deepEqual(m.examConfig.transitions,[{phase:'middle',completedStage:1,cumulativeStars:100},{phase:'late',completedStage:3,cumulativeStars:300}]);
+  const g=await generation(m,'early',{actual:true});A.equal(g.ok,true,JSON.stringify(g));A.equal(g.set.questions.length,8);A.equal(g.set.generationVersion,m.generationVersion);A.equal(g.set.problemSetId,m.problemSetId);
+  const request={material:id,mode:'exam',phase:'early',seed:g.set.seed,count:8,previous:[]};A.equal(actual.validate(request,g.set).ok,true);
+  check112202Early(g.set.questions,A);for(const q of g.set.questions)A.equal(E.exact(q),true);return;
+ }
  if(id==='112201'){
   const actual=require('../112201_mathlab.js'),m=actual.metadata;
   A.equal(E.metadataValid(m),true);A.equal(m.materialId,id);A.equal(m.learningStageEnd,1);A.deepEqual(m.prerequisiteMaterials,['112103']);
