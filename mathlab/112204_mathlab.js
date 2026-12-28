@@ -715,15 +715,28 @@ function exam(req){
  const fixedIds=E.makeIds(phase,r), dist=1+Math.floor(r()*cfg.negative.length), trueCount=cfg.trueCounts[Math.floor(r()*cfg.trueCounts.length)];
  const prior=new Set((req.previous||[]).map(keyFrom));let candidates=0;
  let draws=120,attempt=0,output=null,lastRows=null;const deadline=performance.now()+2500;let exact=null;
+ // Compare complete frequency scores from both first feasible selectors,
+ // with identical fixed plan and history. No local greedy improvement
+ // is assumed to improve the whole set. Both stay in the base tier.
+ let balanced=null,plain=null;
  for(attempt=0;attempt<32;attempt++){
   if(performance.now()>deadline)break;
   const layout=E.generateExamLayout(req.seed,{attempt,fixedIds,examPhase:phase,negativeDistribution:dist,trueCount});
   lastRows=layout.rows;const failure={};
   if(attempt===8)draws=300;
   if(attempt===16)draws=600;
-  output=E.select(layout.rows,prior,req.seed+':'+attempt,draws,req.optimize,{failure});
-  candidates+=draws*layout.rows.length;
-  if(output)break;
+  if(!req.optimize){
+   output=E.select(layout.rows,prior,req.seed+':'+attempt,draws,false,{failure});
+   candidates+=draws*layout.rows.length;
+   if(output)break;
+  }else{
+   if(!balanced){balanced=E.select(layout.rows,prior,req.seed+':'+attempt,draws,true,{failure});candidates+=draws*layout.rows.length;}
+   if(!plain){plain=E.select(layout.rows,prior,req.seed+':'+attempt,draws,false,{failure:{}});candidates+=draws*layout.rows.length;}
+   if(balanced&&plain)break;
+  }
+ }
+ if(req.optimize&&!output){
+  output=!balanced?plain:!plain?balanced:plain.score[0]<balanced.score[0]?plain:balanced;
  }
  if(!output){
   exact=exactAllPlans(()=>[examSpec(fixedIds,phase,dist,trueCount)],{base:9,ext:20,prior,seed:req.seed,optimize:req.optimize,deadline,preferredLayouts:[lastRows,...range(4).map(i=>E.generateExamLayout(req.seed,{attempt:32+i,fixedIds,examPhase:phase,negativeDistribution:dist,trueCount}).rows)].filter(Boolean)});

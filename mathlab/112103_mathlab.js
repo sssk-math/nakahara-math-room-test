@@ -129,20 +129,20 @@ function exam(phase,seed,previous){
   }return [...pool.values()]
  }
  let pools=slots.map((_,i)=>samplePool(i,64));
- function solve(exact,maxNodes=120000){
+ function solve(exact,maxNodes=120000,noRecent=false,maxBandL1=0){
   const ch=Array(8).fill(null),rem={...sgTarget},rb=[...bandTarget],used=new Set(),freq=new Map();
   let local=0;
   // Only one actual representation per signed answer need be considered at a node:
   // absolute-answer uniqueness implies mathematical key uniqueness at every selected node.
   // Choose its best candidate by history then frequency; retain all distinct signed answers.
   function rec(todo){
-   if(!todo.length)return true;if(local>=maxNodes)return false;
+   if(!todo.length)return !noRecent||rb.reduce((n,v)=>n+Math.abs(v),0)<=maxBandL1;if(local>=maxNodes)return false;
    let best=null,idx=-1;
    for(const i of todo){
     let candidates=new Map();
     for(const x of pools[i]){
      if(local>=maxNodes)return false;local++;
-     if(rem[x.sg]<=0||used.has(Math.abs(x.a))||exact&&rb[x.b]<=0)continue;
+     if(rem[x.sg]<=0||used.has(Math.abs(x.a))||exact&&rb[x.b]<=0||noRecent&&prevKey.has(x.ky))continue;
      let score=0;for(const [a,c] of x.f){const d=2*get(freq,a)*c+c*c;score+=phase==='early'?d:d*(a<10?9/(29-digitCount)**2:11/digitCount**2)/2}
      const sc=[Number(!exact&&rb[x.b]<=0),Number(prevKey.has(x.ky)),score];
      const old=candidates.get(x.a);
@@ -164,6 +164,15 @@ function exam(phase,seed,previous){
  if(!ch)ch=solve(false);
  if(!ch){pools=pools.map((p,i)=>p.concat(samplePool(i,400,false)));ch=solve(false)}
  if(!ch)return {ok:false,code:'SEARCH_LIMIT_UNPROVEN'};
+ // Preserve the achieved answer-band level; only repair an actual prior-key hit.
+ // No mathematical exhaustion claim results from this bounded goal search.
+ if(ch.some(x=>prevKey.has(x.ky))){
+  const counts=[0,0,0,0,0];for(const x of ch)counts[x.b]++;
+  const maxBandL1=counts.reduce((n,v,i)=>n+Math.abs(v-bandTarget[i]),0);
+  let clean=solve(maxBandL1===0,120000,true,maxBandL1);
+  if(!clean){pools=pools.map((p,i)=>p.concat(samplePool(i,160)));clean=solve(maxBandL1===0,120000,true,maxBandL1)}
+  if(clean)ch=clean;
+ }
  const result=r.shuffle(ch.map(({v,o})=>q(v,o,v.flatMap((x,i)=>x<0?[i]:[]))));
  result.forEach((x,i)=>x.number=i+1);
  return {questions:result,plan:{positive_answers:posTarget,two_digit_questions:digitCount}};

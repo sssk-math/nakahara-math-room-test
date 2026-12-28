@@ -111,14 +111,14 @@ function exam(phase,seed,previous){
  const pools=new Map(),poolFor=(n,digit)=>{const k=n+','+digit;if(!pools.has(k))pools.set(k,absPool(n,phase,digit));return pools.get(k)};
  const order=range(0,slots.length-1).sort((i,j)=>poolFor(slots[i][0],slots[i][2]).length-poolFor(slots[j][0],slots[j][2]).length);
  const chosen=Array(slots.length).fill(null),products=new Set(),keys=new Set(),freqs={2:new Map(),3:new Map(),4:new Map()},rem=[...target];
- function search(exact,limit){
+ function search(exact,limit,noRecent=false,maxBandL1=0){
   let nodes=0,stopped=false;
   function dfs(k){
-   if(k===order.length)return true;
+   if(k===order.length)return !noRecent||rem.reduce((n,v)=>n+Math.abs(v),0)<=maxBandL1;
    const i=order[k],[n,,digit]=slots[i],pool=shuffle(rng,[...poolFor(n,digit)]),candidates=[];
    for(const [v,p,b] of pool){
     if(nodes>=limit){stopped=true;return false}
-    nodes++;const key=sortKey(v);if(products.has(p)||keys.has(key)||(exact&&rem[b]<=0))continue;
+    nodes++;const key=sortKey(v);if(products.has(p)||keys.has(key)||(exact&&rem[b]<=0)||(noRecent&&prevKeys.has(key)))continue;
     const sc=[...(exact?[]:[Number(rem[b]<=0)]),Number(prevKeys.has(key)),frequencyScore(freqs[n],v)];candidates.push({v,p,b,key,sc});
    }
    candidates.sort((a,b)=>lexLess(a.sc,b.sc)?-1:lexLess(b.sc,a.sc)?1:0);
@@ -137,6 +137,17 @@ function exam(phase,seed,previous){
   // Only the target band changes, never the predefined signed/digit slots.
   const fixedResult=search(false,300000);
   if(fixedResult!=='feasible')return {ok:false,code:fixedResult==='infeasible'?'EXHAUSTED_PROVEN':'SEARCH_LIMIT_UNPROVEN'};
+ }
+ // If the achieved assignment overlaps the previous set, search the full
+ // existing fixed-domain pools again with history excluded. Never worsen
+ // the higher-priority answer-band deviation; retain the valid assignment
+ // if the bounded effort search does not produce a better witness.
+ if(chosen.some(v=>prevKeys.has(sortKey(v)))){
+  const original=chosen.slice(),maxBandL1=rem.reduce((n,v)=>n+Math.abs(v),0);
+  chosen.fill(null);products.clear();keys.clear();for(const f of Object.values(freqs))f.clear();
+  target.forEach((v,i)=>rem[i]=v);
+  const clean=search(maxBandL1===0,300000,true,maxBandL1);
+  if(clean!=='feasible')original.forEach((v,i)=>chosen[i]=v);
  }
  let result=[];
  for(let i=0;i<slots.length;i++){
