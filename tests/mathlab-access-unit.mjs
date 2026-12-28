@@ -56,10 +56,15 @@ const cases=[
   const invalid=vm.runInContext('({...metadataFixture,metadata:{...metadataFixture.metadata,learningStageEnd:6}})',context);
   await check('112102',false,'locked',async id=>id==='112102'?valid:configs[id]);
   await check('112102',false,'error',async id=>id==='112102'?invalid:configs[id]);
-  // Retain the old top-level invalid field check on a still-legacy adapter.
-  context.metadataFixture=configs['112201'];
+  // 112201 now uses validated nested formal metadata. Keep the actual
+  // legacy top-level invalid-field check on unconnected 112202 with a
+  // same-realm valid control and no deliberately corrupted prerequisite.
+  data.delete('mathlab_test_112201');
+  context.metadataFixture=configs['112202'];
+  const legacyValid=vm.runInContext('({...metadataFixture})',context);
   const legacyInvalid=vm.runInContext('({...metadataFixture,learningStageEnd:0})',context);
-  await check('112201',false,'error',async id=>id==='112201'?legacyInvalid:configs[id]);
+  await check('112202',false,'locked',async id=>id==='112202'?legacyValid:configs[id]);
+  await check('112202',false,'error',async id=>id==='112202'?legacyInvalid:configs[id]);
  }]
 ];
 let failed=0;

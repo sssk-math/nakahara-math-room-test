@@ -88,8 +88,28 @@ function check112104Early(questions,A){
  A.ok(patterns.slice(2).some(x=>x==='M5'||x==='M7'));A.equal(new Set(patterns).size,6);
 }
 
-for(const id of Object.keys(layout))test(id+(['112101','112102','112103','112104'].includes(id)?' connected formal material actual Worker success and independent check':' unconnected former material Worker safe failure'),async()=>{
- if(!['112101','112102','112103','112104'].includes(id)){const m=metadata(id),g=await generation(m,'early',{actual:true});A.equal(g.ok,false);A.ok(['WORKER_FAILED','INVALID_SETTINGS'].includes(g.code));return;}
+function check112201Early(questions,A){
+ A.equal(questions.length,10);const counts={PN:0,NP:0,NN:0},keys=new Set,answers=new Set;
+ for(const [i,q] of questions.entries()){
+  A.equal(q.number,i+1);A.equal(q.terms.length,2);A.deepEqual(q.ops,['*']);
+  A.ok(q.terms.every(t=>Array.isArray(t)&&t.length===2&&t[1]===1&&Number.isSafeInteger(t[0])&&Math.abs(t[0])>=2&&Math.abs(t[0])<=9));
+  const [a,b]=q.terms.map(t=>t[0]);A.ok(a<0||b<0);const ans=a*b;A.ok(Math.abs(ans)<=81&&ans!==0);A.deepEqual(q.answer,[ans,1]);A.equal(q.id,String(Number(a<0)+Number(b<0)));
+  const k=[Math.abs(a),Math.abs(b)].sort((x,y)=>x-y).join(',');A.ok(!keys.has(k));keys.add(k);A.ok(!answers.has(Math.abs(ans)));answers.add(Math.abs(ans));
+  counts[a<0?(b<0?'NN':'NP'):'PN']++;
+ }
+ A.deepEqual(counts,{PN:3,NP:3,NN:4});
+}
+
+for(const id of Object.keys(layout))test(id+(['112101','112102','112103','112104','112201'].includes(id)?' connected formal material actual Worker success and independent check':' unconnected former material Worker safe failure'),async()=>{
+ if(!['112101','112102','112103','112104','112201'].includes(id)){const m=metadata(id),g=await generation(m,'early',{actual:true});A.equal(g.ok,false);A.ok(['WORKER_FAILED','INVALID_SETTINGS'].includes(g.code));return;}
+ if(id==='112201'){
+  const actual=require('../112201_mathlab.js'),m=actual.metadata;
+  A.equal(E.metadataValid(m),true);A.equal(m.materialId,id);A.equal(m.learningStageEnd,1);A.deepEqual(m.prerequisiteMaterials,['112103']);
+  A.deepEqual(m.examConfig.phases,['early','late']);A.equal(m.examConfig.questionCount,10);A.equal(m.examConfig.rowTimeSeconds,20);A.equal(m.examConfig.tpLimit,3);
+  const g=await generation(m,'early',{actual:true});A.equal(g.ok,true,JSON.stringify(g));A.equal(g.set.questions.length,10);A.equal(g.set.generationVersion,m.generationVersion);A.equal(g.set.problemSetId,m.problemSetId);
+  const request={material:id,mode:'exam',phase:'early',seed:g.set.seed,count:10,previous:[]};A.equal(actual.validate(request,g.set).ok,true);
+  check112201Early(g.set.questions,A);for(const q of g.set.questions)A.equal(E.exact(q),true);return;
+ }
  if(id==='112104'){
   const actual=require('../112104_mathlab.js'),m=actual.metadata;
   A.equal(E.metadataValid(m),true);A.equal(m.materialId,id);A.equal(m.learningStageEnd,2);A.deepEqual(m.prerequisiteMaterials,['112103']);

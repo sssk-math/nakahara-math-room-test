@@ -121,13 +121,25 @@ function check112104Early(questions,A){
  A.ok(patterns.slice(2).some(x=>x==='M5'||x==='M7'));A.equal(new Set(patterns).size,6);
 }
 
-test('actual four connected formal materials succeed and four window-dependent unconnected materials fail safely; no mock adoption',async()=>{
+function check112201Early(questions,A){
+ A.equal(questions.length,10);const counts={PN:0,NP:0,NN:0},keys=new Set,answers=new Set;
+ for(const [i,q] of questions.entries()){
+  A.equal(q.number,i+1);A.equal(q.terms.length,2);A.deepEqual(q.ops,['*']);
+  A.ok(q.terms.every(t=>Array.isArray(t)&&t.length===2&&t[1]===1&&Number.isSafeInteger(t[0])&&Math.abs(t[0])>=2&&Math.abs(t[0])<=9));
+  const [a,b]=q.terms.map(t=>t[0]);A.ok(a<0||b<0);const ans=a*b;A.ok(Math.abs(ans)<=81&&ans!==0);A.deepEqual(q.answer,[ans,1]);A.equal(q.id,String(Number(a<0)+Number(b<0)));
+  const k=[Math.abs(a),Math.abs(b)].sort((x,y)=>x-y).join(',');A.ok(!keys.has(k));keys.add(k);A.ok(!answers.has(Math.abs(ans)));answers.add(Math.abs(ans));
+  counts[a<0?(b<0?'NN':'NP'):'PN']++;
+ }
+ A.deepEqual(counts,{PN:3,NP:3,NN:4});
+}
+
+test('actual five connected formal materials succeed and three window-dependent unconnected materials fail safely; no mock adoption',async()=>{
  for(const [material,count] of [['112101',10],['112102',10],['112103',8],['112104',6],['112201',10],['112202',8],['112203',6],['112204',6]]){
   const h=harness(null,{actual:true}),r=request({material,count});await h.post(msg(r));
   assert.equal(h.messages.length,1);assert.equal(h.messages[0].token,1);assert.equal(h.closed(),1);
   assert.deepEqual(h.imports,['mathlab_engine.js',material+'_mathlab.js']);
   const result=h.messages[0].result;
-  if(!['112101','112102','112103','112104'].includes(material)){
+  if(!['112101','112102','112103','112104','112201'].includes(material)){
    assert.equal(result.ok,false);assert.ok(['WORKER_FAILED','INVALID_SETTINGS'].includes(result.code));continue;
   }
   // Formal 112101/112102/112103/112104 use actual product Worker/engine/material scripts (VM
@@ -135,6 +147,10 @@ test('actual four connected formal materials succeed and four window-dependent u
   // the material's independent validator again in its own realm.
   assert.equal(result.ok,true,JSON.stringify(result));assert.equal(result.set.questions.length,count);
   assert.equal(result.set.material,material);assert.equal(result.set.mode,'exam');assert.equal(result.set.phase,'early');assert.equal(result.set.seed,r.seed);
+  if(material==='112201'){
+   check112201Early(result.set.questions,assert);
+   h.ctx.verifyArgs=JSON.stringify([r,result.set]);assert.equal(vm.runInContext('MathLabMaterial.validate(...JSON.parse(verifyArgs)).ok',h.ctx),true);continue;
+  }
   if(material==='112104'){
    check112104Early(result.set.questions,assert);
    h.ctx.verifyArgs=JSON.stringify([r,result.set]);assert.equal(vm.runInContext('MathLabMaterial.validate(...JSON.parse(verifyArgs)).ok',h.ctx),true);continue;
