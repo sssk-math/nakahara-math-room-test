@@ -1,0 +1,12 @@
+{
+  "registeredAt": "2026-12-28T01:37:13.793046+00:00",
+  "method": "SHA256('stage11-112202-additional-independent-B-v1|'+salt+'|'+phase+'|'+i).slice(0,32)",
+  "salt": "b13d58dc0c46424ccdc474f2d807ebfdb2d83999366b671845df0fdbbdea6077",
+  "countPerPhase": 2000,
+  "seedListSHA256": {
+    "early": "09753659bf0640ace32a7f2c6ad38f5d258c365c5d675e7de6c5fa7230c2353e",
+    "middle": "70532817668ec31fe011e693104ac3a7db2e52105166b7790761ac5589f121f6",
+    "late": "4f9d70ecfafc58c34b1faba68933b820249823aa613ceeb0843144f64fca9cfb"
+  },
+  "fullPreregisteredFileSHA256": "b77caf78f260c5a6260bd87ab89716180641a93a2cdf6c19734661ebdab1b266"
+}

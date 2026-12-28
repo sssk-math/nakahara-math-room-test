@@ -76,11 +76,18 @@ function step(di){if(di.count>=di.limit)throw Error("SEARCH_LIMIT_UNPROVEN");di.
 function concrete(template,r,di,prior){let order=shuffle(r,seq(8)).sort((a,b)=>template[a].qs.length-template[b].qs.length),rows=Array(8).fill(null);
  function rec(d){if(d===8)return true;let i=order[d];for(const q of shuffle(r,template[i].qs).sort((a,b)=>overlaps(a,prior)-overlaps(b,prior))){step(di);if(conflicts(q,rows))continue;rows[i]=q;if(rec(d+1))return true;rows[i]=null}return false}return rec(0)?rows:null
 }
-function layout(p,slots,twod,r,di,prior){let {groups}=build(p,slots),gg=slots.map(k=>{let red=k.at(-1),m=x=>[...(groups.get(sig(...k.slice(0,-1),x))?.values()??[])];return shuffle(r,red===null?[...m(false),...m(true)]:m(red))});if(gg.some(x=>!x.length))return null;
+function layout(p,slots,twod,r,di,prior,{groups=build(p,slots).groups,excludePrevious=false,maxDev=Infinity}={}){
+ // 直近重複ゼロを探索する場合は、候補群を数学キーで絞ってから
+ // 固定枠・属性ベクトルの全体割当を再探索する。空の群は枝から除く。
+ const gg=slots.map(k=>{let red=k.at(-1),m=x=>[...(groups.get(sig(...k.slice(0,-1),x))?.values()??[])];
+  let list=red===null?[...m(false),...m(true)]:m(red);
+  if(excludePrevious)list=list.map(g=>({...g,qs:g.qs.filter(q=>!overlaps(q,prior))})).filter(g=>g.qs.length);
+  return shuffle(r,list);
+ });if(gg.some(x=>!x.length))return null;
  let order=shuffle(r,seq(8)).sort((a,b)=>gg[a].length-gg[b].length),mn=Array(9),mx=Array(9),selected=Array(8);mn[8]=mx[8]=zero(15);
  for(let d=7;d>=0;d--){let xs=gg[order[d]];mn[d]=seq(15).map(j=>Math.min(...xs.map(g=>g.vec[j]))+mn[d+1][j]);mx[d]=seq(15).map(j=>Math.max(...xs.map(g=>g.vec[j]))+mx[d+1][j])}
  function search(rem,neg,ff,d){step(di);if(rem.some((x,j)=>x<mn[d][j]||x>mx[d][j]))return null;if(d===8){if(p==='middle'&&!ff.includes('TT')||rem.some(Boolean))return null;return concrete(selected,r,di,prior)}let i=order[d];for(const g of gg[i]){if(neg+g.neg1>(p==='middle'?0:1)||p==='late'&&g.combo&&ff.includes(g.combo)||rem.some((x,j)=>x<g.vec[j]))continue;selected[i]=g;let v=search(rem.map((x,j)=>x-g.vec[j]),neg+g.neg1,g.combo?[...ff,g.combo]:ff,d+1);if(v)return v}return null}
- for(const [dev,target] of targets(p)){step(di);let rows=search([...HARD[p],twod,...target],0,[],0);if(rows)return {template:[...selected],rows,dev}}return null
+ for(const [dev,target] of targets(p)){if(dev>maxDev)break;step(di);let rows=search([...HARD[p],twod,...target],0,[],0);if(rows)return {template:[...selected],rows,dev,groups}}return null
 }
 function update(c,v,sign=1){for(const x of v)c.set(x,(c.get(x)||0)+sign)}
 function freq(c,p){
@@ -236,10 +243,23 @@ function practice(stage,seed,previous){
  return {questions,plan:{stage,slots:order.map(i=>ROWS[i][0]),...(optimum?{reuse_fallback:true,reused:optimum,proof}:{})}};
 }
 function exam(phase,seed,previous){
- const {slots,log,twod}=plan(phase,rngFor(seed,'plan')),di={count:0,limit:300000},prior=priorKeys(previous),layoutResult=layout(phase,slots,twod,rngFor(seed,'layout'),di,prior);
+ const {slots,log,twod}=plan(phase,rngFor(seed,'plan')),di={count:0,limit:300000},prior=priorKeys(previous);
+ let layoutResult=layout(phase,slots,twod,rngFor(seed,'layout'),di,prior);
  if(!layoutResult)return {ok:false,code:'EXHAUSTED_PROVEN'};
  let rows=layoutResult.rows;
- if(previous.length)rows=improve(phase,layoutResult.template,rows,rngFor(seed,'history'),di,prior,false);
+ if(previous.length){
+  const historyRng=rngFor(seed,'history');
+  rows=improve(phase,layoutResult.template,rows,historyRng,di,prior,false);
+  if(rows.some(q=>overlaps(q,prior))){
+   // 局所交換の停滞は枯渇の証明ではない。同一の抽選計画と
+   // 最小目標偏差を保ち、属性割当も含めた重複ゼロの配置を探索する。
+   // 探索上限に到達した場合は step() が未証明の安全停止を返す。
+   const fresh=layout(phase,slots,twod,historyRng,di,prior,{groups:layoutResult.groups,excludePrevious:true,maxDev:layoutResult.dev});
+   if(fresh){layoutResult=fresh;rows=fresh.rows}
+   // 完全探索で同偏差の重複ゼロが不成立なら、既存の必須条件適合解を
+   // 維持する。重複回避は努力目標で、上位の目標偏差を悪化させない。
+  }
+ }
  rows=improve(phase,layoutResult.template,rows,rngFor(seed,'frequency'),di,prior,true);
  const r=rngFor(seed,'order');rows=phase==='middle'?[...shuffle(r,rows.filter(q=>q.t==='R')),...shuffle(r,rows.filter(q=>q.t!=='R'))]:shuffle(r,rows);
  const questions=rows.map(q=>model(q));questions.forEach((q,i)=>q.number=i+1);
