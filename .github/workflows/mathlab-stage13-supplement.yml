@@ -74,10 +74,38 @@ jobs:
           echo "checkout=$(git rev-parse HEAD)" | tee verification/stage13/evidence/webkit-${{ matrix.suite }}-env.txt
           echo 'Engine Playwright WebKit; iPad Pro 11 landscape descriptor; no real iPad' | tee -a verification/stage13/evidence/webkit-${{ matrix.suite }}-env.txt
           sha256sum tests/${{ matrix.suite }}.cjs verification/stage13/webkit-preload.cjs | tee -a verification/stage13/evidence/webkit-${{ matrix.suite }}-env.txt
-          node --require "$PWD/verification/stage13/webkit-preload.cjs" tests/${{ matrix.suite }}.cjs --json verification/stage13/evidence/webkit-${{ matrix.suite }}.json 2>&1 | tee verification/stage13/evidence/webkit-${{ matrix.suite }}.log
+          preload=webkit-preload.cjs
+          if [ "${{ matrix.suite }}" = mathlab-stage10-badges-browser ]; then preload=webkit-preload-diagnostic.cjs; fi
+          node --require "$PWD/verification/stage13/$preload" tests/${{ matrix.suite }}.cjs --json verification/stage13/evidence/webkit-${{ matrix.suite }}.json 2>&1 | tee verification/stage13/evidence/webkit-${{ matrix.suite }}.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: webkit-regression-${{ matrix.suite }}
           path: verification/stage13/evidence/
 
+
+  pc-practice:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Browser dependencies
+        working-directory: verification/stage13
+        run: |
+          npm install --no-package-lock --no-audit --no-fund playwright@1.51.1 mathjax@3.2.2
+          npx playwright install chromium --with-deps
+      - name: PC practice checks
+        working-directory: verification/stage13
+        run: |
+          mkdir -p evidence
+          node ci-prepare.cjs
+          node make-fixtures.cjs
+          set -o pipefail
+          node test-stage13-pc-practice.cjs 2>&1 | tee evidence/pc-practice-supplement.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage13-pc-practice-supplement
+          path: verification/stage13/evidence/
