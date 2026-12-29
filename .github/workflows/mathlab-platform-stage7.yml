@@ -14,7 +14,7 @@ jobs:
       - run: |
           set -o pipefail
           mkdir -p evidence
-          node tests/mathlab-112104-platform7-contract.cjs practice evidence/practice.json
+          node tests/mathlab-112104-v707-contract.cjs practice evidence/practice.json
           python3 tests/mathlab-112104-revision-independent.py evidence/practice.json --v5 | tee evidence/independent.log
           node tests/mathlab-stage11-112104-contract.cjs --phase practice --json evidence/stage11.json
           node tests/mathlab-stage12-112104-contract.cjs --phase practice --json evidence/stage12.json
@@ -37,7 +37,7 @@ jobs:
       - run: |
           mkdir -p evidence
           if [ "${{ matrix.suite }}" = exact ]; then
-            node tests/mathlab-112104-platform7-contract.cjs ${{ matrix.phase }} evidence/exact.json
+            node tests/mathlab-112104-v707-contract.cjs ${{ matrix.phase }} evidence/exact.json
           else
             node tests/mathlab-stage12-112104-contract.cjs --phase ${{ matrix.phase }} --json evidence/contract.json
           fi

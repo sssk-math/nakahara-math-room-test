@@ -10,7 +10,7 @@ const raw=()=>p.evaluate(()=>Object.fromEntries(Object.keys(localStorage).sort()
 const index=async()=>{await p.goto(url+'/mathlab/index.html');await p.waitForFunction(()=>document.querySelector('main')?.style.visibility==='visible');};
 const direct=async id=>{await p.goto(url+'/mathlab/mathlab.html?material='+id,{waitUntil:'domcontentloaded'});};
 const count=async()=>{await p.locator('#platformVersion').click();await p.locator('#appInfoOverlay').waitFor({state:'visible'});const s=await p.locator('#totalMaterials').textContent();await p.keyboard.press('Escape');return s};
-await index();const before=await raw(p);A.equal(await p.evaluate(()=>typeof MathLabMaterials),'undefined');checks.push('warm old index and immutable old collection');A.ok(requests.some(r=>r.mode==='old'&&r.url.endsWith('/mathlab_collection.js')));
+await index();await direct('112101');await p.locator('#startMaterialNumber').waitFor({state:'visible'});await p.waitForFunction(()=>localStorage.getItem('mathlab_test_112101')!==null);await p.locator('#exitRoom').click();await p.locator('#materialView').waitFor({state:'visible'});await index();const before=await raw(p);A.equal(await p.evaluate(()=>typeof MathLabMaterials),'undefined');checks.push('warm old index and immutable old collection');A.ok(requests.some(r=>r.mode==='old'&&r.url.endsWith('/mathlab_collection.js')));
 mode='new';await index();A.equal(await count(),'8／94 教材');A.equal(await p.evaluate(()=>MathLabMaterials.materials.length),94);A.ok(requests.some(r=>r.mode==='new'&&r.url.endsWith('mathlab_materials.js?v=1')));A.ok(requests.some(r=>r.mode==='new'&&r.url.endsWith('mathlab_collection.js?v=2')));checks.push('warm old cache -> versioned registry and collection');
 await p.reload();await p.waitForFunction(()=>document.querySelector('main')?.style.visibility==='visible');A.equal(await count(),'8／94 教材');checks.push('reload');
 await p.locator('#collectionEntry').click();await p.locator('#collectionView').waitFor({state:'visible'});A.equal(await p.locator('.collection-row').count(),8);checks.push('collection new code');
@@ -19,6 +19,20 @@ await direct('112101');await p.locator('#startMaterialNumber').waitFor({state:'v
 mode='oldIndex';await index();A.equal(await p.evaluate(()=>typeof MathLabMaterials),'undefined');await direct('211101');await p.locator('#directAccess').waitFor({state:'visible'});checks.push('old index + new direct guard');
 mode='oldRoom';await index();A.equal(await count(),'8／94 教材');await p.goto(url+'/mathlab/index.html?unit=212');await p.locator('#materialView').waitFor({state:'visible'});A.equal(await p.locator('[data-material-id="211101"]').getAttribute('href'),null);await direct('112101');await p.locator('#startMaterialNumber').waitFor({state:'visible'});A.equal(await p.locator('#startMaterialNumber').textContent(),'112101');await p.locator('#exitRoom').click();await p.locator('#materialView').waitFor({state:'visible'});checks.push('new index + cached old room opens existing and returns, no pending link');
 mode='rollback';await index();A.equal(await p.evaluate(()=>typeof MathLabMaterials),'undefined');checks.push('rollback old index with warm new assets');
-A.deepEqual(await raw(p),before);checks.push('synthetic localStorage unchanged');
+A.deepEqual(await raw(p),before);checks.push('synthetic localStorage unchanged after expected old-version first-use initialization');
+mode='new';const c2=await b.newContext(),p2=await c2.newPage();
+await c2.addInitScript(()=>{localStorage.setItem('mathlab_number','9999');localStorage.setItem('mathlab_nickname','synthetic cross-grade');});
+const source=fs.readFileSync(path.join(root,'mathlab_materials.js'),'utf8');
+const opened=['121101','122101','211101','222101','321101'];
+let fixture=source;for(const id of opened){const re=new RegExp('("id": "'+id+'"[\\s\\S]*?"status": )"pending"');fixture=fixture.replace(re,'$1"open"');}
+A.notEqual(source,fixture);await p2.route('**/mathlab_materials.js?*',r=>r.fulfill({body:fixture,contentType:'application/javascript'}));
+for(const id of opened)await p2.route('**/'+id+'_mathlab.js?*',r=>r.fulfill({contentType:'application/javascript',body:'window.MathLabMaterial='+JSON.stringify({materialId:id,materialName:'synthetic',learningStageEnd:1,learningClearRate:.8,prerequisiteMaterials:[]})+';'}));
+await p2.goto(url+'/mathlab/index.html');await p2.waitForFunction(()=>document.querySelector('main')?.style.visibility==='visible');
+const cRaw=()=>p2.evaluate(()=>Object.fromEntries(Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)]))),cBefore=await cRaw();
+await p2.locator('#platformVersion').click();A.equal(await p2.locator('#totalMaterials').textContent(),'13／94 教材');await p2.keyboard.press('Escape');await p2.locator('#collectionEntry').click();await p2.locator('#collectionView').waitFor({state:'visible'});
+for(const [i,expected] of [['1',['112101','112102','112103','112104','112201','112202','112203','112204','121101','122101']],['2',['211101','222101']],['3',['321101']]]){
+ const ids=await p2.locator('.collection-row').evaluateAll(es=>es.map(e=>e.dataset.materialId));A.deepEqual(ids,expected);A.equal(new Set(ids).size,ids.length);A.match(await p2.locator('#collectionGradeLabel').textContent(),new RegExp('第'+i+'学年'));if(i!=='3')await p2.locator('#collectionGradeNext').click();
+}
+A.deepEqual(await cRaw(),cBefore);checks.push('synthetic cross-grade / multi-unit / multi-series collection 13 unique, no write');await c2.close();
 fs.writeFileSync(process.argv[2]||'cache.json',JSON.stringify({browser:b.version(),checks,requests,pass:true},null,2));console.log(JSON.stringify({checks,passed:checks.length,requests:requests.length}));
 }finally{if(b)await b.close();server.close()}})().catch(e=>{console.error(e);process.exitCode=1});
