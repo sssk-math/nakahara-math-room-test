@@ -77,3 +77,11 @@ if '--v4' in sys.argv:
   q=qs[i];assert q['terms']==[[a,d],[b,d]] and q['ops']==[o]
   assert all(1<=n<=9 and 2<=dd<=9 for n,dd in q['terms'])
  print('v4 approved first eight exact and single-digit 8/8')
+
+if '--v5' in sys.argv:
+ adopted=[(7,1,9,'+'),(4,6,7,'+'),(3,2,5,'-'),(9,5,4,'+'),(7,5,6,'-'),(3,1,8,'-'),(1,8,3,'+'),(9,2,7,'-'),(2,4,5,'+')]
+ for i,(a,b,d,o) in enumerate(adopted):
+  q=qs[i];assert q['terms']==[[a,d],[b,d]] and q['ops']==[o]
+  if i<8:assert all(1<=n<=9 and 2<=dd<=9 for n,dd in q['terms'])
+ assert all(all(1<=d<=9 for n,d in q['terms']) for q in qs[:100])
+ print('v5 approved nine exact, first eight single-digit, S1 denominator 100/100')

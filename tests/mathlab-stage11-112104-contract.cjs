@@ -224,7 +224,7 @@ if(!process.argv.includes('--pilot'))main().catch(e=>{console.error(e);process.e
 async function runPractice(M,off,source){
  await t('M04 metadata and 12 connection methods',()=>{
  const m=M.metadata,want={materialId:'112104',learningStageEnd:2,learningClearRate:.8,prerequisiteMaterials:['112103'],supportsExam:true,examConfig:{phases:['early','late'],questionCount:6,rowTimeSeconds:45,totalTimeSeconds:300,lpLimit:5,tpLimit:3,rowTimeoutMode:'cumulative',transitions:[{phase:'late',completedStage:2,cumulativeStars:200}]}};
- A.ok(E.metadataMatchesExpected(m,want));A.equal(m.generationVersion,4);A.equal(m.problemSetId,'112104-main');A.equal(m.supportsStageNavigation,true);A.deepEqual(new Set(m.allowedInputKeys),new Set([...'0123456789+-()','frac','left','right']));for(const f of ['generate','validate','getQuestionLabel','getQuestionIdentity','judgeInput','getInitialStage','getIncorrectStage','getForcedStage','getNormalHint','getForcedHint','getOperationHint','getForcedModel'])A.equal(typeof M[f],'function');
+ A.ok(E.metadataMatchesExpected(m,want));A.equal(m.generationVersion,5);A.equal(m.problemSetId,'112104-main');A.equal(m.supportsStageNavigation,true);A.deepEqual(new Set(m.allowedInputKeys),new Set([...'0123456789+-()','frac','left','right']));for(const f of ['generate','validate','getQuestionLabel','getQuestionIdentity','judgeInput','getInitialStage','getIncorrectStage','getForcedStage','getNormalHint','getForcedHint','getOperationHint','getForcedModel'])A.equal(typeof M[f],'function');
  });
  await t('R02 34 IDs raw terms+ops and mathematical identity equivalence',()=>{
   A.equal(ids.size,34);const vals=[[1,2],[-2,3],[1,5]];for(const [shOp,id] of ids){const sh=shOp.match(/^[IF]+/)[0],ops=[...shOp.slice(sh.length)],q=mk([...sh].map((v,i)=>v==='I'?[i+1,1]:vals[i]),ops);A.equal(q.id,id);A.ok(E.exact(q));A.throws(()=>E.getQuestionIdentity(M,q));}
@@ -234,12 +234,12 @@ async function runPractice(M,off,source){
  A.ok(source.includes(marker));const oldSource=require('node:child_process').execFileSync('git',['show','940e3b0e5e28fcc1e42e505ea898a93b55e5e75d:mathlab/112104_mathlab.js'],{cwd:path.resolve(__dirname,'..'),encoding:'utf8'});A.ok(oldSource.includes(marker));const alt=loadCopy(oldSource.replace(marker,''),'ARCHIVED_V3_ALT_SEED'),altOff=loadCopy(oldSource.replace(marker,'').replace('f+=BigInt(2*(freq[g].get(n)||0)*c+c*c)*weights[g]','f+=0n').replace('freqCmp(f,fs)<0','false'),'ALT_SEED_OFF');
  await t('formal arbitrary practice seed rejected',async()=>{const bad=await M.generate({material:'112104',mode:'practice',phase:1,seed:seed('practice-2',1),count:100,previous:[]});A.deepEqual(bad,{ok:false,code:'INVALID_SETTINGS'});});
  for(const series of [1,2]){let previous=[];
-  for(let s=1;s<=5;s++){let status={series,stage:s,seed:series===1?'mathlab:112104:4:'+s+':practice':seed('practice-2',s)};result.practice.push(status);
+  for(let s=1;s<=5;s++){let status={series,stage:s,seed:series===1?'mathlab:112104:5:'+s+':practice':seed('practice-2',s)};result.practice.push(status);
    const active=series===1?M:alt,contra=series===1?off:altOff,req={material:'112104',mode:'practice',phase:s,seed:status.seed,count:100,previous:clone(previous)};
    await t('series '+series+' S'+s+' mathematical fixed quotas, independent attributes, replay & actual judge',async()=>{
     const {got,times}=await timed(active,req);status.times=times;status.ok=got.ok;status.code=got.code??null;A.ok(got.ok,got.code);
     status.questions=got.set.questions;status.plan=got.set.plan;
-    const v=analyze(got.set.questions,'practice',s,previous);if(series===1&&s===1){const adopted=[[[7,9],[1,9],'+'],[[4,7],[6,7],'+'],[[3,5],[2,5],'-'],[[9,4],[5,4],'+'],[[7,6],[5,6],'-'],[[3,8],[1,8],'-'],[[1,3],[8,3],'+'],[[9,7],[2,7],'-']];A.deepEqual(got.set.questions.slice(0,8).map(q=>[...q.terms,q.ops[0]]),adopted);}status.metrics=v.metrics;identityAudit(active,got.set.questions,v.rs,'practice',s);
+    const v=analyze(got.set.questions,'practice',s,previous);if(series===1&&s===1){const adopted=[[[7,9],[1,9],'+'],[[4,7],[6,7],'+'],[[3,5],[2,5],'-'],[[9,4],[5,4],'+'],[[7,6],[5,6],'-'],[[3,8],[1,8],'-'],[[1,3],[8,3],'+'],[[9,7],[2,7],'-'],[[2,5],[4,5],'+']];A.deepEqual(got.set.questions.slice(0,9).map(q=>[...q.terms,q.ops[0]]),adopted);A.ok(got.set.questions.every(q=>q.terms.every(t=>t[1]<=9)));}status.metrics=v.metrics;identityAudit(active,got.set.questions,v.rs,'practice',s);
     for(let j=0;j<v.rs.length;j++)auditQuestion(active,got.set.questions[j],v.rs[j],'practice',s);
     status.replay=eq((await timed(active,req)).got,got);A.equal(status.replay,true);
     if(v.metrics.overlap){A.equal(got.set.plan.reuse_fallback,true);A.equal(got.set.plan.reused,v.metrics.overlap);A.equal(got.set.plan.exactProof.status,'infeasible');}else A.ok(!got.set.plan.reuse_fallback);
@@ -254,7 +254,7 @@ async function runPractice(M,off,source){
    }else break;
   }
  }
- await t('500 current v4 + 500 archived v3 alternate-seed, both independently regenerated',()=>{A.equal(result.practice.filter(r=>r.ok&&r.replay).length,10);A.equal(sum(result.practice.map(r=>r.questions?.length??0)),1000);});
+ await t('500 current v5 + 500 archived v3 alternate-seed, both independently regenerated',()=>{A.equal(result.practice.filter(r=>r.ok&&r.replay).length,10);A.equal(sum(result.practice.map(r=>r.questions?.length??0)),1000);});
  await runBounds(M,source);
  await runJudgment(M);
 }
@@ -287,7 +287,7 @@ async function runBounds(M,source){
  await t('real generator safe stop injected empty sample and full enumeration cap',async()=>{
   const before='exactMaxChecks=18000000',target='try{return practice(phase,seed,previous)}catch(e){';A.ok(source.includes(before)&&source.includes(target));
   const injected=loadCopy(source.replace(before,'exactMaxChecks=0').replace(target,"try{throw Error('practice candidate pool exhausted')}catch(e){"),'UNPROVEN');
-  const req={material:'112104',mode:'practice',phase:1,seed:'mathlab:112104:4:1:practice',count:100,previous:[]};A.deepEqual(await injected.generate(req),{ok:false,code:'SEARCH_LIMIT_UNPROVEN'});
+  const req={material:'112104',mode:'practice',phase:1,seed:'mathlab:112104:5:1:practice',count:100,previous:[]};A.deepEqual(await injected.generate(req),{ok:false,code:'SEARCH_LIMIT_UNPROVEN'});
  });
  await t('formal validator negative test mutation against valid practice/exam',async()=>{
  const pr=result.practice.find(x=>x.series===1&&x.stage===1&&x.ok);A.ok(pr);

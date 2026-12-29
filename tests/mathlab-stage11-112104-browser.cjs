@@ -291,7 +291,7 @@ const reset=async(p,scope)=>{await p.locator('[data-reset-scope="'+scope+'"]').c
   await p.locator('[data-menu="問題演習"]').click();await p.locator('#learningSaveFailureDialog').waitFor({state:'visible'});
   assert.equal(await read(p),raw);await p.locator('#learningSaveFailureDialog').getByRole('button',{name:'閉じる'}).click();
   await openReset(p);await reset(p,'practice');const a=await obj(p),after=await allRaw(p);
-  assert.equal(a.round.currentRound.generationVersion,4);assert.notEqual(a.practice.resetEpoch,r.practice.resetEpoch);
+  assert.equal(a.round.currentRound.generationVersion,5);assert.notEqual(a.practice.resetEpoch,r.practice.resetEpoch);
   assert.deepEqual(a.exam,r.exam);assert.deepEqual(a.examBadges,r.examBadges);assert.deepEqual(a.round.currentRound.questionOrder.map(k=>a.round.currentRound.questions[k]),generatedRounds[1].questions);
   delete others[examKey(MATERIAL)];delete after[examKey(MATERIAL)];assert.deepEqual(after,others);
   const saved=await read(p);await reopen(p);assert.equal(await read(p),saved);return {generationVersion:a.round.currentRound.generationVersion};
@@ -304,7 +304,20 @@ const reset=async(p,scope)=>{await p.locator('[data-reset-scope="'+scope+'"]').c
   await p.locator('[data-menu="問題演習"]').click();await p.locator('#learningSaveFailureDialog').waitFor({state:'visible'});
   assert.equal(await read(p),raw);await p.locator('#learningSaveFailureDialog').getByRole('button',{name:'閉じる'}).click();
   await openReset(p);await reset(p,'practice');const a=await obj(p),after=await allRaw(p);
-  assert.equal(a.round.currentRound.generationVersion,4);assert.notEqual(a.practice.resetEpoch,r.practice.resetEpoch);
+  assert.equal(a.round.currentRound.generationVersion,5);assert.notEqual(a.practice.resetEpoch,r.practice.resetEpoch);
+  assert.deepEqual(a.exam,r.exam);assert.deepEqual(a.examBadges,r.examBadges);assert.deepEqual(a.round.currentRound.questionOrder.map(k=>a.round.currentRound.questions[k]),generatedRounds[1].questions);
+  delete others[examKey(MATERIAL)];delete after[examKey(MATERIAL)];assert.deepEqual(after,others);
+  const saved=await read(p);await reopen(p);assert.equal(await read(p),saved);return {generationVersion:a.round.currentRound.generationVersion};
+ }));
+ await test('REVISION old authentic v4 exercise fixture protected, manual practice-only Worker reset preserves exam and other keys','isolated actual product and old generated mathematical record',()=>withContext(browser,async c=>{
+  const r=JSON.parse(crossing('early',1,80)),old=require('./fixtures/112104-v4-practice.json'),order=r.round.currentRound.questionOrder;
+  r.round.currentRound.questions=Object.fromEntries(old.map((q,i)=>[order[i],q]));r.round.currentRound.generationVersion=4;r.round.currentRound.seed='mathlab:112104:4:1:practice';
+  const raw=JSON.stringify(r),p=await setup(c,base,{raw,member:'9999'}),others=await allRaw(p);
+  if(await p.locator('#learningSaveFailureDialog').isVisible())await p.locator('#learningSaveFailureDialog').getByRole('button',{name:'閉じる'}).click();
+  await p.locator('[data-menu="問題演習"]').click();await p.locator('#learningSaveFailureDialog').waitFor({state:'visible'});
+  assert.equal(await read(p),raw);await p.locator('#learningSaveFailureDialog').getByRole('button',{name:'閉じる'}).click();
+  await openReset(p);await reset(p,'practice');const a=await obj(p),after=await allRaw(p);
+  assert.equal(a.round.currentRound.generationVersion,5);assert.notEqual(a.practice.resetEpoch,r.practice.resetEpoch);
   assert.deepEqual(a.exam,r.exam);assert.deepEqual(a.examBadges,r.examBadges);assert.deepEqual(a.round.currentRound.questionOrder.map(k=>a.round.currentRound.questions[k]),generatedRounds[1].questions);
   delete others[examKey(MATERIAL)];delete after[examKey(MATERIAL)];assert.deepEqual(after,others);
   const saved=await read(p);await reopen(p);assert.equal(await read(p),saved);return {generationVersion:a.round.currentRound.generationVersion};

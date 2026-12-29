@@ -11,7 +11,7 @@ const fixture=`
 `;
 const req={material:'112101',mode:'practice',phase:1,seed:'mathlab:112101:7:1:practice',count:100,previous:[]};
 function worker(material=fixture,{actual=false}={}){
- let closed=0;const output=[],imports=[];const ctx=vm.createContext({postMessage:m=>output.push(JSON.parse(JSON.stringify(m))),close:()=>closed++,importScripts(f){imports.push(f);if(f==='mathlab_engine.js')vm.runInContext(code(f),ctx);else{assert.ok(/^\d{6}_mathlab\.js\?v=6\.62$/.test(f));if(actual)vm.runInContext(code(f.split('?')[0]),ctx);else vm.runInContext(material,ctx)}}});
+ let closed=0;const output=[],imports=[];const ctx=vm.createContext({postMessage:m=>output.push(JSON.parse(JSON.stringify(m))),close:()=>closed++,importScripts(f){imports.push(f);if(f==='mathlab_engine.js')vm.runInContext(code(f),ctx);else{assert.ok(/^\d{6}_mathlab\.js\?v=6\.63$/.test(f));if(actual)vm.runInContext(code(f.split('?')[0]),ctx);else vm.runInContext(material,ctx)}}});
  vm.runInContext(code('mathlab_generation_worker.js'),ctx);const handle=ctx.onmessage;
  return {output,imports,closed:()=>closed,async post(request=req,token=1){ctx.input=JSON.stringify({data:{type:'generate',token,request}});await handle(vm.runInContext('JSON.parse(input)',ctx));return output.at(-1)?.result}};
 }

@@ -4,7 +4,7 @@ const expected={materialId:'112104',materialName:'分数の加法・減法',lear
 const practice=(phase,previous)=>({material:'112104',mode:'practice',phase,count:100,seed:E.practiceSeed(a.metadata,phase),previous});
 const exam=(phase,seed='1'.repeat(32),previous=[])=>({material:'112104',mode:'exam',phase,seed,count:6,previous});
 test('formal metadata, new version and all 12 API functions',()=>{
- A.equal(E.metadataMatchesExpected(a.metadata,expected),true);A.equal(a.metadata.materialName,expected.materialName);A.equal(a.metadata.supportsStageNavigation,true);A.equal(a.metadata.generationVersion,4);A.equal(a.metadata.problemSetId,'112104-main');
+ A.equal(E.metadataMatchesExpected(a.metadata,expected),true);A.equal(a.metadata.materialName,expected.materialName);A.equal(a.metadata.supportsStageNavigation,true);A.equal(a.metadata.generationVersion,5);A.equal(a.metadata.problemSetId,'112104-main');
  for(const k of ['generate','validate','getQuestionIdentity','getQuestionLabel','judgeInput','getInitialStage','getIncorrectStage','getForcedStage','getNormalHint','getForcedHint','getOperationHint','getForcedModel'])A.equal(typeof a[k],'function',k);
  for(const change of [m=>m.prerequisiteMaterials=[],m=>m.learningStageEnd=1,m=>m.examConfig.questionCount=8,m=>m.examConfig.rowTimeSeconds=30,m=>m.examConfig.tpLimit=2,m=>m.examConfig.transitions[0].completedStage=3]){const m=structuredClone(a.metadata);change(m);A.equal(E.metadataMatchesExpected(m,expected),false);}
 });
@@ -28,7 +28,7 @@ test('S1 12 fixed blocks, new prefix and adjacent denominator exclusion',async()
  for(const n of [13,13,13,13,7,7,7,7,7,7,3,3]){const b=qs.slice(start,start+n);A.equal(b.length,n);start+=n}A.equal(start,100);const d=q=>q.terms.map(t=>t[1]).sort((a,b)=>a-b).join(':');A.ok(qs.every((q,i)=>!i||d(qs[i-1])!==d(q)));A.equal(qs.slice(0,13).map(q=>q.ops[0]).join(''),'++-+--+-+-+-+');
 });
 test('old version incompatible; arbitrary practice seed and generation parameters refuse',async()=>{
- const x=await E.execute(practice(1,[]),a);A.equal(x.ok,true);A.equal(E.isCompatibleRound({...x.set,generationVersion:1},a.metadata),false);A.equal(E.isCompatibleRound({...x.set,generationVersion:2},a.metadata),false);A.equal(E.isCompatibleRound({...x.set,generationVersion:3},a.metadata),false);A.equal(E.isCompatibleRound({...x.set,problemSetId:'other'},a.metadata),false);
+ const x=await E.execute(practice(1,[]),a);A.equal(x.ok,true);A.equal(E.isCompatibleRound({...x.set,generationVersion:1},a.metadata),false);A.equal(E.isCompatibleRound({...x.set,generationVersion:2},a.metadata),false);A.equal(E.isCompatibleRound({...x.set,generationVersion:3},a.metadata),false);A.equal(E.isCompatibleRound({...x.set,generationVersion:4},a.metadata),false);A.equal(E.isCompatibleRound({...x.set,problemSetId:'other'},a.metadata),false);
  A.equal((await E.execute({...practice(1,[]),seed:'different'},a)).code,'INVALID_SETTINGS');A.equal((await E.execute({...practice(1,[]),count:99},a)).code,'INVALID_COUNT');A.equal((await E.execute({...practice(1,[]),phase:6},a)).code,'INVALID_PHASE');
 });
 const q=(t,o)=>({number:1,id:'0',terms:t,ops:o,attrs:{},answer:[0,1]});
