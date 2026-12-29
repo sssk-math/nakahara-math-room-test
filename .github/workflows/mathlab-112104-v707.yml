@@ -12,6 +12,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: '24'}
       - run: |
+          set -o pipefail
           mkdir -p evidence
           node tests/mathlab-112104-v707-contract.cjs practice evidence/practice.json
           python3 tests/mathlab-112104-revision-independent.py evidence/practice.json --v5 | tee evidence/independent.log
