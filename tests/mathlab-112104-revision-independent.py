@@ -70,3 +70,10 @@ for j in range(5):
  if j==1:assert all(len(r['ts'])==2 for r in rows[:80]) and [r['sh'] for r in rows[80:]]==sum(([s]*n for s,n in zip(shapes[3:],PI[1][3:])),[])
  if j in [2,3]:counts(rows[:50 if j==2 else 30],'sh',shapes,([40,5,5] if j==2 else [24,3,3])+[0]*7)
 print('Independent arithmetic/ID/attrs 500/500; exact stage quota 5/5; adjacency 499/499; boundaries 4/4; prefix all; unique 500/500')
+
+if '--v4' in sys.argv:
+ adopted=[(7,1,9,'+'),(4,6,7,'+'),(3,2,5,'-'),(9,5,4,'+'),(7,5,6,'-'),(3,1,8,'-'),(1,8,3,'+'),(9,2,7,'-')]
+ for i,(a,b,d,o) in enumerate(adopted):
+  q=qs[i];assert q['terms']==[[a,d],[b,d]] and q['ops']==[o]
+  assert all(1<=n<=9 and 2<=dd<=9 for n,dd in q['terms'])
+ print('v4 approved first eight exact and single-digit 8/8')

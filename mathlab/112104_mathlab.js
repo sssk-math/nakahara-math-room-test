@@ -1,7 +1,7 @@
 (function(root){
 'use strict';
 // ---- 1. 教材設定・識別情報 ----
-const MATERIAL_ID='112104', GENERATION_VERSION=3, PROBLEM_SET_ID='112104-main';
+const MATERIAL_ID='112104', GENERATION_VERSION=4, PROBLEM_SET_ID='112104-main';
 const metadata={
  materialId:MATERIAL_ID,materialName:'分数の加法・減法',generationVersion:GENERATION_VERSION,problemSetId:PROBLEM_SET_ID,
  learningStageEnd:2,learningClearRate:0.8,prerequisiteMaterials:['112103'],
@@ -373,13 +373,34 @@ function practiceWithProof(phase,seed,previous){
   return practice(phase,seed,previous,true,false,r.exactProof);
  }
 }
+// Generation version 4 is a teacher-approved eight-question delta, not a
+// new random series. Preserve the version-3 mathematical stream for 009–500.
+// Reconstruct the hidden original prefix before passing prior-stage history
+// to the unchanged version-3 allocator; the actual v4 history is separately
+// validated by the independent validator, including new mathematical keys.
+const APPROVED_PREFIX_V4=Object.freeze([[7,1,9,'+'],[4,6,7,'+'],[3,2,5,'-'],[9,5,4,'+'],[7,5,6,'-'],[3,1,8,'-'],[1,8,3,'+'],[9,2,7,'-']].map(Object.freeze));
+function sameDenQuestion(raw,o,index){
+ const e=effective(raw,o),d=raw[0][1],N=sum(e.map(x=>x[0])),g=gcd(N,d),a=[N/g,d/g],r=!N?3:a[1]===1?2:g>1?1:0;
+ const q=question({id:0,e,a,c:'A',r},o,pattern(raw,o,N));q.number=index+1;q.attrs.learning=true;return q;
+}
+function practiceRevision4(r){
+ const oldSeed=phase=>engine().practiceSeed({...metadata,generationVersion:3},phase);
+ const historical=r.phase===1?[]:(()=>{
+  const original=elementaryPrefix(oldSeed(1)).slice(0,8).map((x,i)=>sameDenQuestion(x.raw,x.o,i));
+  return original.concat(r.previous.slice(8));
+ })();
+ const generated=practiceWithProof(r.phase,oldSeed(r.phase),historical);
+ if(generated.ok===false||r.phase!==1)return generated;
+ const revised=APPROVED_PREFIX_V4.map(([a,b,d,o],i)=>sameDenQuestion([[a,d],[b,d]],o,i));
+ return {...generated,questions:revised.concat(generated.questions.slice(8))};
+}
 function generate(r){
  const e=engine();if(!e)return {ok:false,code:'INVALID_SETTINGS'};
  const bad=e.requestError(r,metadata);if(bad)return {ok:false,code:bad};
  if(r.mode==='practice'&&r.seed!==e.practiceSeed(metadata,r.phase))return {ok:false,code:'INVALID_SETTINGS'};
  if(!r.previous.every(validHistoryQuestion))return {ok:false,code:'INVALID_REQUEST'};
  let result;
- try{result=r.mode==='practice'?practiceWithProof(r.phase,r.seed,r.previous):exam(r.phase,r.seed,r.previous)}
+ try{result=r.mode==='practice'?practiceRevision4(r):exam(r.phase,r.seed,r.previous)}
  catch(error){return {ok:false,code:/^(EXACT_|PREFIX_SEARCH_|practice (candidate pool exhausted|quota residual))/.test(error?.message||'')?'SEARCH_LIMIT_UNPROVEN':'GENERATOR_FAILURE'}}
  if(result.ok===false)return result;
  return {material:r.material,mode:r.mode,phase:r.phase,seed:r.seed,generationVersion:metadata.generationVersion,problemSetId:metadata.problemSetId,...result};
@@ -425,6 +446,7 @@ function read(q,mode,phase,i,chk,historical=false){
  if(historical)return {z,o,sh,e,a};
  const large=phase==='late'&&z.length===2,early=phase==='early',c=denClass(z.map(x=>x[1])),[im,nm,dm,lim]=mode==='practice'?LIM[phase-1]:early?[5,9,9,24]:large?[9,15,12,60]:[5,9,9,c==='H'?60:36];
  const first13=mode==='practice'&&phase===1&&i<13;
+ const first8=first13&&i<8;if(first8)bad(z.every(([n,d])=>n>=1&&n<=9&&d>=2&&d<=9),'001-008 single-digit operand numerator/denominator');
  if(!z.every(([n,d])=>first13?d>=2&&d<=12&&n>0&&n<3*d:d===1?Math.abs(n)<=im:Math.abs(n)<=nm&&d<=dm)){bad(false,'operand range');return null;}
  let L=z.map(x=>x[1]).reduce(lcm),ns=e.map(([n,d])=>n*L/d),N=sum(ns),r=!a[0]?3:a[1]===1?2:gcd(N,L)>1?1:0,tk=z.filter(x=>x[1]>1).map(([n,d])=>Math.abs(n)<d?'T':'K').join(''),kind=!a[0]?'zero':a[1]===1?'integer':Math.abs(a[0])<a[1]?'T':'K';
  let f=z[0][0]>0,h=z[1][0]>0,p=z.length===3?o:o==='+'?(f?(h?'P1':'M1'):(h?'M2':'M3')):(f?(h?(a[0]>=0?'P2':'M4'):'M5'):(h?'M6':'M7'));
@@ -454,6 +476,10 @@ function audit(mode,phase,questions,plan,previous=[]){const errors=[],observatio
  const denominators=m=>m.z.map(t=>t[1]).sort((a,b)=>a-b).join(':');
  for(let j=0;j<ms.length;j++){const prev=j?ms[j-1]:previous.at(-1);if(prev)chk(denominators(prev)!==denominators(ms[j]),'adjacent denominator combination Q'+((phase-1)*100+j+1))}
  if(phase===1){const first=ms.slice(0,13);
+  // Independent literal transcription of approved v4 order; arithmetic and
+  // attributes have already been recomputed in read(), never supplied by generator.
+  const adopted=[[[7,9],[1,9],'+'],[[4,7],[6,7],'+'],[[3,5],[2,5],'-'],[[9,4],[5,4],'+'],[[7,6],[5,6],'-'],[[3,8],[1,8],'-'],[[1,3],[8,3],'+'],[[9,7],[2,7],'-']];
+  chk(first.slice(0,8).every((m,j)=>eq([...m.z,m.o],adopted[j])),'001-008 approved exact ordering');
   chk(first.every(m=>m.sh==='FF'&&m.c==='A'&&m.z.every(t=>t[0]>0&&t[0]<3*t[1]&&t[1]>=2&&t[1]<=12)&&m.a[0]>=0),'001-013 positive same-denominator');
   chk(first.map(m=>m.o).join('')==='++-+--+-+-+-+','001-013 fixed operations');
   chkq('tk',['TT','TK','KT','KK'],[9,1,2,1],first);chk(first[0].tk==='TT','001 TT');

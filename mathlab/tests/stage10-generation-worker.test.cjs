@@ -30,7 +30,7 @@ function harness(material=goodMaterial, {badEngine=false,actual=false,prior204=f
     if(badEngine)throw Error('no engine');
     vm.runInContext(engineText,ctx,{filename:file});return;
    }
-   if(!/^\d{6}_mathlab\.js\?v=6\.61$/.test(file))throw Error('bad import path');file=file.split('?')[0];
+   if(!/^\d{6}_mathlab\.js\?v=6\.62$/.test(file))throw Error('bad import path');file=file.split('?')[0];
    if(actual){vm.runInContext(prior204&&file==='112204_mathlab.js'?legacy204.source:fs.readFileSync(path.join(base,file),'utf8'),ctx,{filename:file});if(badContract204&&file==='112204_mathlab.js')vm.runInContext('globalThis.MathLabMaterial={...MathLabMaterial,validate:undefined}',ctx);return;}
    if(file!=='112101_mathlab.js')throw Error('not found');
    if(material===null)throw Error('network fail');
@@ -51,13 +51,13 @@ test('isolated fixture executes real common engine; response exactly correlated 
  assert.deepEqual(Object.keys(h.messages[0]).sort(),['result','token','type']);
  assert.equal(h.messages[0].result.ok,true);
  assert.equal(h.messages[0].result.set.questions.length,10);
- assert.deepEqual(h.imports,['mathlab_engine.js','112101_mathlab.js?v=6.61']);assert.equal(h.closed(),1);
+ assert.deepEqual(h.imports,['mathlab_engine.js','112101_mathlab.js?v=6.62']);assert.equal(h.closed(),1);
 });
 test('no second request/result/import, even while async generation pending',async()=>{
  const source=goodMaterial.replace('globalThis.MathLabMaterial={metadata,generate,validate};','globalThis.MathLabMaterial={metadata,generate:async r=>{await Promise.resolve();return generate(r);},validate};');
  const h=harness(source);await Promise.all([h.post(msg()),h.post(msg(request(),2))]);
  assert.equal(h.messages.length,1);assert.equal(h.messages[0].token,1);assert.equal(h.closed(),1);
- assert.deepEqual(h.imports,['mathlab_engine.js','112101_mathlab.js?v=6.61']);
+ assert.deepEqual(h.imports,['mathlab_engine.js','112101_mathlab.js?v=6.62']);
 });
 test('path traversal, slash, query, non-six-digit material never imports',async()=>{
  for(const material of ['../112101','112101/','112101?x','x112101','１２１２０１','11210',112101]){
@@ -223,12 +223,12 @@ test('actual eight connected formal materials succeed; previous 112204 adapter a
  for(const [material,count] of [['112101',10],['112102',10],['112103',8],['112104',6],['112201',10],['112202',8],['112203',6],['112204',6]]){
   const h=harness(null,{actual:true}),r=request({material,count});await h.post(msg(r));
   assert.equal(h.messages.length,1);assert.equal(h.messages[0].token,1);assert.equal(h.closed(),1);
-  assert.deepEqual(h.imports,['mathlab_engine.js',material+'_mathlab.js?v=6.61']);
+  assert.deepEqual(h.imports,['mathlab_engine.js',material+'_mathlab.js?v=6.62']);
   const result=h.messages[0].result;
   if(material==='112204'){
    for(const options of [{actual:true,prior204:true},{actual:true,badContract204:true}]){
     const neg=harness(null,options);await neg.post(msg(r));assert.equal(neg.messages.length,1);assert.equal(neg.messages[0].token,1);assert.equal(neg.closed(),1);
-    assert.deepEqual(neg.imports,['mathlab_engine.js','112204_mathlab.js?v=6.61']);assert.equal(neg.messages[0].result.ok,false);assert.ok(['WORKER_FAILED','INVALID_SETTINGS'].includes(neg.messages[0].result.code));
+    assert.deepEqual(neg.imports,['mathlab_engine.js','112204_mathlab.js?v=6.62']);assert.equal(neg.messages[0].result.ok,false);assert.ok(['WORKER_FAILED','INVALID_SETTINGS'].includes(neg.messages[0].result.code));
    }
   }
   // Formal 112101/112102/112103/112104 use actual product Worker/engine/material scripts (VM
