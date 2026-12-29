@@ -63,4 +63,31 @@ await run('P11 missing catalog fail closed index and direct', '9999',async p=>{
 await run('P08 iPad-sized landscape teacher all 8 lists, card text fitted', '9999',async p=>{
  await start(p);for(const g of [1,2,3])for(const u of [...new Set(expected.filter(r=>r.grade===g).map(r=>r.unit))]){await p.goto(index+'?unit='+g+u+'2');await vis(p,'#materialView');const card=p.locator('[data-series="'+g+u+'2"] .room');const fits=await card.evaluateAll(es=>es.map(e=>{const x=e.querySelector('.name'),v=x.querySelector('.name-lines');return v.offsetWidth<=x.clientWidth-12+1;}));assert.ok(fits.every(Boolean));}
 },{viewport:{width:1194,height:834},isMobile:true,hasTouch:true,deviceScaleFactor:2});
+await run('P03/P09 synthetic release across 121/122, grouped same unit; no record creation', '9999',async p=>{
+ const source=fs.readFileSync(new URL('../mathlab/mathlab_materials.js',import.meta.url),'utf8');
+ const changed=source.replace(/("id": "121101"[\s\S]*?"status": )"pending"/,'$1"open"').replace(/("id": "122101"[\s\S]*?"status": )"pending"/,'$1"open"');
+ assert.notEqual(source,changed);
+ await p.route('**/mathlab_materials.js?*',r=>r.fulfill({body:changed,contentType:'text/javascript'}));
+ for(const id of ['121101','122101'])await p.route('**/'+id+'_mathlab.js?*',r=>r.fulfill({contentType:'text/javascript',body:'window.MathLabMaterial='+JSON.stringify({materialId:id,materialName:'合成メタデータ',learningStageEnd:1,learningClearRate:.8,prerequisiteMaterials:[]})+';'}));
+ await start(p);const before=await raw(p);await p.locator('#platformVersion').click();assert.equal(await p.locator('#totalMaterials').textContent(),'10／94 教材');await p.keyboard.press('Escape');
+ await p.locator('#collectionEntry').click();await vis(p,'#collectionView');
+ assert.equal(await p.locator('.collection-row').count(),10);
+ assert.deepEqual(await p.locator('.collection-unit').allTextContents(),['第1単元　正の数・負の数','第2単元　文字の式']);
+ assert.deepEqual(await p.locator('.collection-row').evaluateAll(es=>es.slice(-2).map(e=>e.dataset.materialId)),['121101','122101']);
+ assert.deepEqual(await p.locator('.collection-material-name > span').evaluateAll(es=>es.slice(-2).map(e=>e.textContent)),['文字式の表し方','加法・減法']);
+ assert.deepEqual(await raw(p),before);
+});
+await run('P07 synthetic grade2 release still denies grade1 direct before JS', '1234',async p=>{
+ const source=fs.readFileSync(new URL('../mathlab/mathlab_materials.js',import.meta.url),'utf8');
+ const changed=source.replace(/("id": "211101"[\s\S]*?"status": )"pending"/,'$1"open"');
+ await p.route('**/mathlab_materials.js?*',r=>r.fulfill({body:changed,contentType:'text/javascript'}));
+ const fetched=[];p.on('request',r=>{if(r.url().includes('211101_mathlab.js'))fetched.push(r.url());});
+ await start(p);assert.equal(await p.locator('[data-grade="2"]').getAttribute('data-state'),'locked');await p.goto(direct('211101'));await vis(p,'#directAccess');assert.equal(fetched.length,0);
+});
+for(const id of expected.filter(r=>r.status==='開放済み').map(r=>r.id))await run('P06/P07 direct entry and exit '+id,'9999',async p=>{
+ // Do not seed the deliberately malformed 112104 value for exercise startup.
+ await start(p);await p.evaluate(()=>localStorage.removeItem('mathlab_test_112104'));
+ await p.goto(direct(id));await vis(p,'#appTitle');assert.equal(await p.locator('#startMaterialNumber').textContent(),id);
+ await p.locator('#exitRoom').click();await vis(p,'#materialView');assert.equal(await p.locator('[data-series="112"]').isVisible(),true);
+});
 await browser.close();const passed=results.filter(r=>r.pass).length;console.log(JSON.stringify({passed,total:results.length,results}));if(passed!==results.length)process.exitCode=1;
