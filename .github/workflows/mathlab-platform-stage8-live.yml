@@ -1,0 +1,50 @@
+name: MathLAB platform 7.09 live distribution verification
+on:
+  push:
+    branches: [verify/mathlab-platform-stage8-live]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [platform, access, worker]
+    env:
+      BASE_URL: https://sssk-math.github.io/nakahara-math-room-test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Wait for approved actual public bytes
+        run: |
+          set -e
+          mkdir -p evidence
+          for attempt in $(seq 1 90); do
+            curl -fsS "$BASE_URL/mathlab/index.html?stage8=$attempt" -o evidence/index.html || true
+            curl -fsS "$BASE_URL/mathlab/mathlab.html?stage8=$attempt" -o evidence/mathlab.html || true
+            if cmp -s evidence/index.html mathlab/index.html && cmp -s evidence/mathlab.html mathlab/mathlab.html; then break; fi
+            sleep 5
+          done
+          cmp evidence/index.html mathlab/index.html
+          cmp evidence/mathlab.html mathlab/mathlab.html
+      - name: Run isolated browsers against actual public URL
+        shell: bash
+        run: |
+          set -o pipefail
+          if [ "${{ matrix.suite }}" = "platform" ]; then
+            node tests/mathlab-platform-stage6-browser.mjs | tee evidence/platform.log
+          elif [ "${{ matrix.suite }}" = "access" ]; then
+            node tests/mathlab-access-browser.mjs | tee evidence/access.log
+          else
+            node tests/mathlab-platform-stage8-live-worker.cjs | tee evidence/worker.log
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage8-live-${{ matrix.suite }}
+          path: evidence/
