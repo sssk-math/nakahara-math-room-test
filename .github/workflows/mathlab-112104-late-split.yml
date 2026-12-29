@@ -1,0 +1,27 @@
+name: MathLAB 112104 late exact and independent split
+on:
+  push:
+    branches: [verify/mathlab-112104-revision-late-split]
+jobs:
+  late:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [exact, independent]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: |
+          mkdir -p evidence
+          if [ "${{ matrix.suite }}" = exact ]; then
+            node tests/mathlab-112104-revision.cjs late evidence/exact.json
+          else
+            node tests/mathlab-stage11-112104-contract.cjs --phase late --json evidence/contract.json
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "revision-late-split-${{ matrix.suite }}", path: evidence/}
