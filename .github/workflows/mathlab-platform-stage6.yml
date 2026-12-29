@@ -1,0 +1,42 @@
+name: MathLAB platform stage 6 implementation checks
+on:
+  push:
+    branches: [feature/mathlab-platform-stage6]
+  workflow_dispatch:
+jobs:
+  stage6-unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: |
+          set -o pipefail
+          mkdir -p evidence
+          node --test mathlab/tests/*.test.cjs | tee evidence/unit.log
+          node tests/mathlab-stage10-storage-audit.cjs | tee evidence/storage.log
+          node tests/mathlab-access-unit.mjs | tee evidence/access.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: platform-stage6-unit, path: evidence/}
+  stage6-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          set -o pipefail
+          mkdir -p evidence
+          python3 -m http.server 4173 > evidence/server.log 2>&1 &
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:4173/mathlab/index.html >/dev/null; then break; fi
+            sleep 1
+          done
+          node tests/mathlab-platform-stage6-browser.mjs | tee evidence/platform.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: platform-stage6-browser, path: evidence/}

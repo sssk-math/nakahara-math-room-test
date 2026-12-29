@@ -31,8 +31,7 @@ function create({materials,getMember,show,back,isActive,interactionAllowed}){
  let grade=1,selected=-1,opened=null,rows=[],epoch=0,previousScroll=0;
  const names=Object.freeze({learning:"修了バッジ",proficiency:"習熟バッジ",mastery:"制覇バッジ"});
  const colors=["#2474d2","#c43c3c","#7b42ba"];
- const labels=Object.freeze({"112":"正の数・負の数","122":"文字の式","132":"方程式","142":"比例と反比例","152":"平面図形","162":"空間図形","172":"データの活用"});
- const models=materials.filter(m=>/^\d{6}$/.test(m.id)).sort((a,b)=>a.id.localeCompare(b.id));
+ const models=materials.filter(m=>/^\d{6}$/.test(m.id)&&Number.isInteger(m.grade)&&typeof m.unitId==="string"&&Number.isInteger(m.unitNumber)&&typeof m.unitName==="string").sort((a,b)=>a.grade-b.grade||a.unitNumber-b.unitNumber||a.order-b.order);
  function ensureVisible(row){
   if(!row)return;
   const a=list.getBoundingClientRect(),b=row.getBoundingClientRect(),scale=a.height/list.offsetHeight;
@@ -94,7 +93,7 @@ function create({materials,getMember,show,back,isActive,interactionAllowed}){
   try{const raw=root.localStorage.getItem("mathlab_test_"+item.id);if(raw!==null){data=JSON.parse(raw);if(!object(data))throw Error("not a record");}}catch(_){rawOkay=false;item.error=true;}
   try{metadata=await root.MathLabAccess.loadMaterial(item.id);}catch(_){item.error=true;}
   if(ticket!==epoch||!isActive())return;
-  if(metadata?.materialName)item.name.textContent=metadata.materialName;
+  // 正式教材名・所属単元は教材管理データの表示を維持する。
   if(rawOkay){
    try{if(!root.MathLabBadges?.inspect)throw Error();item.practice=root.MathLabBadges.inspect(data,metadata?.learningStageEnd);if(!item.practice.valid||!item.practice.thresholds||PRACTICE.some(k=>item.practice.known?.[k]===false))item.error=true;}catch(_){item.error=true;}
    try{if(!root.MathLabExamBadges?.inspect)throw Error();item.exam=root.MathLabExamBadges.inspect(data,{materialId:item.id});if(!item.exam?.valid||EXAM.some(s=>item.exam.series?.[s]?.valid!==true||item.exam.series?.[s]?.levels?.some(lv=>lv.known===false)))item.error=true;}catch(_){item.error=true;}
@@ -116,12 +115,12 @@ function create({materials,getMember,show,back,isActive,interactionAllowed}){
  function render(){
   closeDetail(false);const ticket=++epoch;selected=-1;rows=[];list.replaceChildren();
   label.textContent="コレクション\n第"+grade+"学年";prev.disabled=grade===1;next.disabled=grade===3;
-  const visible=models.filter(m=>Number(m.id[0])===grade);empty.hidden=visible.length!==0;
+  const visible=models.filter(m=>m.grade===grade);empty.hidden=visible.length!==0;
   if(!visible.length){list.append(empty);list.scrollTop=0;view.focus({preventScroll:true});return;}
   const headings=add(list,"div","collection-columns");for(const t of ["教材","演習","受検","クリア","ノーミス"])add(headings,"span","",t);
   let unit="";
   for(const material of visible){
-   const u=material.id.slice(0,3);if(u!==unit){unit=u;add(list,"h3","collection-unit","第"+u[1]+"単元"+(labels[u]?"　"+labels[u]:""));}
+   const u=material.unitId;if(u!==unit){unit=u;add(list,"h3","collection-unit","第"+material.unitNumber+"単元　"+material.unitName);}
    const row=add(list,"button","collection-row");row.type="button";row.dataset.materialId=material.id;row.setAttribute("aria-haspopup","dialog");row.setAttribute("aria-controls","collectionDialog");
    add(row,"span","collection-material-number",material.id);
    const nameBox=add(row,"span","collection-material-name"),name=add(nameBox,"span","",material.name),warning=add(nameBox,"small","collection-warning collection-row-warning","記録確認不可");warning.hidden=true;

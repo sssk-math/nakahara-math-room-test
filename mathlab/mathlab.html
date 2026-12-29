@@ -1591,6 +1591,7 @@ img,a{-webkit-user-drag:none}
 
 </main></div>
 <div id="directAccess" class="shade" style="position:fixed;display:none;z-index:10000"><section class="panel" style="box-sizing:border-box;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);overflow:hidden;padding:22px 30px;display:flex;flex-direction:column" role="dialog" aria-modal="true" aria-labelledby="directAccessTitle"><h1 id="directAccessTitle" style="flex:none">入室条件</h1><p id="directAccessMessage" style="flex:none"></p><div id="directAccessDetails" style="min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;flex:0 1 auto"></div><button class="primary" id="directAccessClose" style="flex:none" type="button">閉じる</button></section></div>
+<script src="./mathlab_materials.js?v=1"></script>
 <script src="./mathlab_access.js?v=1.02"></script>
 <script src="./mathlab_badges.js"></script>
 <script src="./mathlab_exam_badges.js"></script>
@@ -1626,7 +1627,7 @@ document.addEventListener('keydown',e=>{
  }
 },true);
 let accessEpoch=0,authorizedMember=null,writeAuthoritySerial=0;
-async function verifyDirectAccess(reveal=false){const epoch=++accessEpoch,memberAtStart=localStorage.getItem('mathlab_number');authorizedMember=null;accessStage.inert=true;accessStage.style.visibility='hidden';let result;try{if(!window.MathLabAccess.validMember(localStorage.getItem('mathlab_number')))result={allowed:false,reason:'unregistered'};else result=materialId==='000000'?{allowed:true}:await window.MathLabAccess.evaluate(materialId,usesGenerationContract?{loader:id=>id===materialId?Promise.resolve(materialConfig):window.MathLabAccess.loadMaterial(id)}:{});}catch(e){result={allowed:false,reason:'error'};}if(epoch!==accessEpoch)return false;if(localStorage.getItem('mathlab_number')!==memberAtStart)result={allowed:false,reason:'error'};if(result.reason==='unregistered'){returnToPlatform();return false;}if(!result.allowed){showDirectAccess(result);return false;}authorizedMember=memberAtStart;accessDialog.style.display='none';if(reveal){accessStage.inert=false;accessStage.style.visibility='visible';}return true;}
+async function verifyDirectAccess(reveal=false){const epoch=++accessEpoch,memberAtStart=localStorage.getItem('mathlab_number');authorizedMember=null;accessStage.inert=true;accessStage.style.visibility='hidden';let result;try{if(!window.MathLabAccess.validMember(localStorage.getItem('mathlab_number')))result={allowed:false,reason:'unregistered'};else if(materialId!=='000000'&&!window.MathLabMaterials?.canEnterMaterial(materialId,memberAtStart))result={allowed:false,reason:'error'};else result=materialId==='000000'?{allowed:true}:await window.MathLabAccess.evaluate(materialId,usesGenerationContract?{loader:id=>id===materialId?Promise.resolve(materialConfig):window.MathLabAccess.loadMaterial(id)}:{});}catch(e){result={allowed:false,reason:'error'};}if(epoch!==accessEpoch)return false;if(localStorage.getItem('mathlab_number')!==memberAtStart)result={allowed:false,reason:'error'};if(result.reason==='unregistered'){returnToPlatform();return false;}if(!result.allowed){showDirectAccess(result);return false;}authorizedMember=memberAtStart;accessDialog.style.display='none';if(reveal){accessStage.inert=false;accessStage.style.visibility='visible';}return true;}
 function hasStrictMaterialContract(a){
  const methods=['generateRound','isCompatibleRound','getQuestionLabel','judgeInput','getForcedStage','getNormalHint','getForcedHint','getQuestionIdentity'];
  const e=a?.examConfig;
@@ -1637,7 +1638,9 @@ let materialConfig=null,materialDefinition=null,usesGenerationContract=false,loa
 function hasNewGenerationContract(adapter){
  return !!adapter&&window.MathLABEngine?.metadataValid(adapter.metadata)===true&&adapter.metadata.materialId===materialId&&['generate','validate','judgeInput','getQuestionLabel','getQuestionIdentity','getInitialStage','getIncorrectStage','getForcedStage','getNormalHint','getForcedHint','getOperationHint','getForcedModel'].every(name=>typeof adapter[name]==='function');
 }
+if(requestedMaterialId!==null&&!/^\d{6}$/.test(requestedMaterialId)){showDirectAccess({reason:'error'});return;}
 if(materialId!=='000000'){
+  if(!window.MathLabMaterials?.canEnterMaterial(materialId,localStorage.getItem('mathlab_number'))){showDirectAccess({reason:'error'});return;}
   await new Promise((resolve,reject)=>{
     const script=document.createElement('script');
     script.src='./'+materialId+'_mathlab.js?v='+document.querySelector('meta[name="mathlab-version"]').content;
@@ -1655,7 +1658,7 @@ if(materialId!=='000000'){
   if(usesGenerationContract)loadedGenerationMetadata=JSON.stringify(materialDefinition.metadata);
 }
 if(!await verifyDirectAccess())return;
-if(/^\d{6}$/.test(materialId)&&materialId!=='000000')document.getElementById('exitRoom').href='index.html?unit='+materialId.slice(0,3);
+if(materialId!=='000000')document.getElementById('exitRoom').href='index.html?unit='+window.MathLabMaterials.find(materialId).unitId+'2';
 function combinedVersion(common,platform){const c=/^(\d+)\.(\d{2})$/.exec(common||''),p=/^(\d+)\.(\d{2})$/.exec(platform||'');if(!c||!p)return 'ver.--';const n=Number(c[1])*100+Number(c[2])+Number(p[2]);return 'ver.'+Math.floor(n/100)+'.'+String(n%100).padStart(2,'0');}
 const APP_CONFIG={appName:'数学LAB',materialId,materialName:materialConfig?.materialName||'教材未選択',version:'ver.--'};
 let displayVersionRequest=0;
