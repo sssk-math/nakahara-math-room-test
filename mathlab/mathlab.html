@@ -2778,6 +2778,19 @@ function renderFittedNotebookMath(row,output,scale,refit=false){
   const shift=(center-(extent.top+extent.bottom)/2)/scale;
   if(Number.isFinite(shift)&&Math.abs(shift)>.01)output.style.transform='translateY('+shift.toFixed(3)+'px)';
 }
+// WebKit can include MathJax's already-clipped, absolute assistive
+// MathML auto-width box in the notebook scrollable overflow. Limit only
+// that proven zero-ink box; preserve the native MathML subtree, its
+// accessibility attributes and the visible 18px CHTML unchanged.
+const reviewContainedAssistive=new WeakSet();
+function containReviewClippedAssistive(output){
+  for(const element of output.querySelectorAll('mjx-assistive-mml')){
+    if(reviewContainedAssistive.has(element)||!notebookClippedAssistive(element))continue;
+    for(const property of ['width','max-width','height','max-height'])element.style.setProperty(property,'1px','important');
+    element.style.setProperty('contain','layout paint','important');
+    reviewContainedAssistive.add(element);
+  }
+}
 function reviewRenderedMathWidth(output){
   if(!output)return 0;
   const rects=[output,...output.querySelectorAll('*')].filter(e=>!notebookClippedAssistive(e)).map(e=>e.getBoundingClientRect()).filter(r=>r.width>0&&r.height>0);
@@ -2805,6 +2818,7 @@ function measureNotebookRows(rows,ready=false,refit=false){
     const box=row.getBoundingClientRect(),scale=box.height/row.offsetHeight;
     if(!(scale>0))continue;
     for(const output of row.querySelectorAll('mjx-container')){
+      if(row.classList.contains('review-error-row'))containReviewClippedAssistive(output);
       renderFittedNotebookMath(row,output,scale,refit);
       if(row.classList.contains('review-error-row')){
         sizeReviewReasonRow(row,output);adjust();renderFittedNotebookMath(row,output,scale);

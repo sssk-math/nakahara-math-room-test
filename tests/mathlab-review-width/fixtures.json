@@ -5,7 +5,8 @@
     "oldSourceEvidenceLibrary": "libfile_a6f83894b2088191bde2d30f407902d4",
     "widthConvention": "Normalized CSS px; PC/iPad transform removed by stage bounds/offsetWidth. CHTML visible ink, not SVG-only.",
     "approved": "2026-12-31 07:07:19 第8B long-only reason next rule / 第9A readonly / 第5B selected-only explanation",
-    "scope": "Test-only synthetic viewer records; no real learner record or product write."
+    "scope": "Test-only synthetic viewer records; no real learner record or product write.",
+    "existing14Boundary": "2026-12-31 added 14 cases ×3 arbitrary 35-node editor inputs. Do not declare clip0 if wide chain exceeds the full formula frame."
   },
   "cases": [
     {
@@ -1550,6 +1551,838 @@
         0
       ],
       "scope": "One viewer projection per existing material, short/fraction/incorrect duplicate; not generation or physical-device acceptance."
+    },
+    {
+      "name": "existing14-boundary-112101",
+      "context": {
+        "materialId": "112101",
+        "questionType": "numeric"
+      },
+      "answers": [
+        {
+          "kind": "judge",
+          "value": "12345678901234567890123456789012345",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "9+9+9+9+9+9+9+9+9+9+9+9+9+9+9+9+9+9",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(-(1)/(2))+(-(3)/(4))+(-(5)/(6))+(-(7)/(8))+(-9)+9+",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expected": [
+        {
+          "probe": "digit35",
+          "value": "12345678901234567890123456789012345",
+          "reason": "不正解",
+          "layout": "inline",
+          "fraction": false,
+          "requiresGeometry": true,
+          "inputNodeCount": 35
+        },
+        {
+          "probe": "wide-operator35",
+          "value": "9+9+9+9+9+9+9+9+9+9+9+9+9+9+9+9+9+9",
+          "reason": "不正解",
+          "layout": "below",
+          "fraction": false,
+          "requiresGeometry": true,
+          "inputNodeCount": 35
+        },
+        {
+          "probe": "mixed-fraction35",
+          "value": "(-(1)/(2))+(-(3)/(4))+(-(5)/(6))+(-(7)/(8))+(-9)+9+",
+          "reason": "式未完成",
+          "layout": "measured-boundary",
+          "fraction": true,
+          "requiresGeometry": true,
+          "inputNodeCount": 35
+        }
+      ],
+      "inputNodeCount": 35,
+      "existing14ArbitraryBoundary": true,
+      "scope": "Synthetic recorded arbitrary wrong inputs, each exactly35 editor nodes (not product generation or fresh judgment). Every visible formula must fit; actual excess is a separate mandatory-display unresolved finding, not hidden by the test."
+    },
+    {
+      "name": "existing14-boundary-112102",
+      "context": {
+        "materialId": "112102",
+        "questionType": "numeric"
+      },
+      "answers": [
+        {
+          "kind": "judge",
+          "value": "12345678901234567890123456789012345",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "9+9+9+9+9+9+9+9+9+9+9+9+9+9+9+9+9+9",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(-(1)/(2))+(-(3)/(4))+(-(5)/(6))+(-(7)/(8))+(-9)+9+",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expected": [
+        {
+          "probe": "digit35",
+          "value": "12345678901234567890123456789012345",
+          "reason": "不正解",
+          "layout": "inline",
+          "fraction": false,
+          "requiresGeometry": true,
+          "inputNodeCount": 35
+        },
+        {
+          "probe": "wide-operator35",
+          "value": "9+9+9+9+9+9+9+9+9+9+9+9+9+9+9+9+9+9",
+          "reason": "不正解",
+          "layout": "below",
+          "fraction": false,
+          "requiresGeometry": true,
+          "inputNodeCount": 35
+        },
+        {
+          "probe": "mixed-fraction35",
+          "value": "(-(1)/(2))+(-(3)/(4))+(-(5)/(6))+(-(7)/(8))+(-9)+9+",
+          "reason": "式未完成",
+          "layout": "measured-boundary",
+          "fraction": true,
+          "requiresGeometry": true,
+          "inputNodeCount": 35
+        }
+      ],
+      "inputNodeCount": 35,
+      "existing14ArbitraryBoundary": true,
+      "scope": "Synthetic recorded arbitrary wrong inputs, each exactly35 editor nodes (not product generation or fresh judgment). Every visible formula must fit; actual excess is a separate mandatory-display unresolved finding, not hidden by the test."
+    },
+    {
+      "name": "existing14-boundary-112103",
+      "context": {
+        "materialId": "112103",
+        "questionType": "numeric"
+      },
+      "answers": [
+        {
+          "kind": "judge",
+          "value": "12345678901234567890123456789012345",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "9+9+9+9+9+9+9+9+9+9+9+9+9+9+9+9+9+9",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(-(1)/(2))+(-(3)/(4))+(-(5)/(6))+(-(7)/(8))+(-9)+9+",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expected": [
+        {
+          "probe": "digit35",
+          "value": "12345678901234567890123456789012345",
+          "reason": "不正解",
+          "layout": "inline",
+          "fraction": false,
+          "requiresGeometry": true,
+          "inputNodeCount": 35
+        },
+        {
+          "probe": "wide-operator35",
+          "value": "9+9+9+9+9+9+9+9+9+9+9+9+9+9+9+9+9+9",
+          "reason": "不正解",
+          "layout": "below",
+          "fraction": false,
+          "requiresGeometry": true,
+          "inputNodeCount": 35
+        },
+        {
+          "probe": "mixed-fraction35",
+          "value": "(-(1)/(2))+(-(3)/(4))+(-(5)/(6))+(-(7)/(8))+(-9)+9+",
+          "reason": "式未完成",
+          "layout": "measured-boundary",
+          "fraction": true,
+          "requiresGeometry": true,
+          "inputNodeCount": 35
+        }
+      ],
+      "inputNodeCount": 35,
+      "existing14ArbitraryBoundary": true,
+      "scope": "Synthetic recorded arbitrary wrong inputs, each exactly35 editor nodes (not product generation or fresh judgment). Every visible formula must fit; actual excess is a separate mandatory-display unresolved finding, not hidden by the test."
+    },
+    {
+      "name": "existing14-boundary-112104",
+      "context": {
+        "materialId": "112104",
+        "questionType": "numeric"
+      },
+      "answers": [
+        {
+          "kind": "judge",
+          "value": "12345678901234567890123456789012345",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "9+9+9+9+9+9+9+9+9+9+9+9+9+9+9+9+9+9",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(-(1)/(2))+(-(3)/(4))+(-(5)/(6))+(-(7)/(8))+(-9)+9+",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expected": [
+        {
+          "probe": "digit35",
+          "value": "12345678901234567890123456789012345",
+          "reason": "不正解",
+          "layout": "inline",
+          "fraction": false,
+          "requiresGeometry": true,
+          "inputNodeCount": 35
+        },
+        {
+          "probe": "wide-operator35",
+          "value": "9+9+9+9+9+9+9+9+9+9+9+9+9+9+9+9+9+9",
+          "reason": "不正解",
+          "layout": "below",
+          "fraction": false,
+          "requiresGeometry": true,
+          "inputNodeCount": 35
+        },
+        {
+          "probe": "mixed-fraction35",
+          "value": "(-(1)/(2))+(-(3)/(4))+(-(5)/(6))+(-(7)/(8))+(-9)+9+",
+          "reason": "式未完成",
+          "layout": "measured-boundary",
+          "fraction": true,
+          "requiresGeometry": true,
+          "inputNodeCount": 35
+        }
+      ],
+      "inputNodeCount": 35,
+      "existing14ArbitraryBoundary": true,
+      "scope": "Synthetic recorded arbitrary wrong inputs, each exactly35 editor nodes (not product generation or fresh judgment). Every visible formula must fit; actual excess is a separate mandatory-display unresolved finding, not hidden by the test."
+    },
+    {
+      "name": "existing14-boundary-112201",
+      "context": {
+        "materialId": "112201",
+        "questionType": "numeric"
+      },
+      "answers": [
+        {
+          "kind": "judge",
+          "value": "12345678901234567890123456789012345",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "9+9+9+9+9+9+9+9+9+9+9+9+9+9+9+9+9+9",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(-(1)/(2))+(-(3)/(4))+(-(5)/(6))+(-(7)/(8))+(-9)+9+",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expected": [
+        {
+          "probe": "digit35",
+          "value": "12345678901234567890123456789012345",
+          "reason": "不正解",
+          "layout": "inline",
+          "fraction": false,
+          "requiresGeometry": true,
+          "inputNodeCount": 35
+        },
+        {
+          "probe": "wide-operator35",
+          "value": "9+9+9+9+9+9+9+9+9+9+9+9+9+9+9+9+9+9",
+          "reason": "不正解",
+          "layout": "below",
+          "fraction": false,
+          "requiresGeometry": true,
+          "inputNodeCount": 35
+        },
+        {
+          "probe": "mixed-fraction35",
+          "value": "(-(1)/(2))+(-(3)/(4))+(-(5)/(6))+(-(7)/(8))+(-9)+9+",
+          "reason": "式未完成",
+          "layout": "measured-boundary",
+          "fraction": true,
+          "requiresGeometry": true,
+          "inputNodeCount": 35
+        }
+      ],
+      "inputNodeCount": 35,
+      "existing14ArbitraryBoundary": true,
+      "scope": "Synthetic recorded arbitrary wrong inputs, each exactly35 editor nodes (not product generation or fresh judgment). Every visible formula must fit; actual excess is a separate mandatory-display unresolved finding, not hidden by the test."
+    },
+    {
+      "name": "existing14-boundary-112202",
+      "context": {
+        "materialId": "112202",
+        "questionType": "numeric"
+      },
+      "answers": [
+        {
+          "kind": "judge",
+          "value": "12345678901234567890123456789012345",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "9+9+9+9+9+9+9+9+9+9+9+9+9+9+9+9+9+9",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(-(1)/(2))+(-(3)/(4))+(-(5)/(6))+(-(7)/(8))+(-9)+9+",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expected": [
+        {
+          "probe": "digit35",
+          "value": "12345678901234567890123456789012345",
+          "reason": "不正解",
+          "layout": "inline",
+          "fraction": false,
+          "requiresGeometry": true,
+          "inputNodeCount": 35
+        },
+        {
+          "probe": "wide-operator35",
+          "value": "9+9+9+9+9+9+9+9+9+9+9+9+9+9+9+9+9+9",
+          "reason": "不正解",
+          "layout": "below",
+          "fraction": false,
+          "requiresGeometry": true,
+          "inputNodeCount": 35
+        },
+        {
+          "probe": "mixed-fraction35",
+          "value": "(-(1)/(2))+(-(3)/(4))+(-(5)/(6))+(-(7)/(8))+(-9)+9+",
+          "reason": "式未完成",
+          "layout": "measured-boundary",
+          "fraction": true,
+          "requiresGeometry": true,
+          "inputNodeCount": 35
+        }
+      ],
+      "inputNodeCount": 35,
+      "existing14ArbitraryBoundary": true,
+      "scope": "Synthetic recorded arbitrary wrong inputs, each exactly35 editor nodes (not product generation or fresh judgment). Every visible formula must fit; actual excess is a separate mandatory-display unresolved finding, not hidden by the test."
+    },
+    {
+      "name": "existing14-boundary-112203",
+      "context": {
+        "materialId": "112203",
+        "questionType": "numeric"
+      },
+      "answers": [
+        {
+          "kind": "judge",
+          "value": "12345678901234567890123456789012345",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "9+9+9+9+9+9+9+9+9+9+9+9+9+9+9+9+9+9",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(-(1)/(2))+(-(3)/(4))+(-(5)/(6))+(-(7)/(8))+(-9)+9+",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expected": [
+        {
+          "probe": "digit35",
+          "value": "12345678901234567890123456789012345",
+          "reason": "不正解",
+          "layout": "inline",
+          "fraction": false,
+          "requiresGeometry": true,
+          "inputNodeCount": 35
+        },
+        {
+          "probe": "wide-operator35",
+          "value": "9+9+9+9+9+9+9+9+9+9+9+9+9+9+9+9+9+9",
+          "reason": "不正解",
+          "layout": "below",
+          "fraction": false,
+          "requiresGeometry": true,
+          "inputNodeCount": 35
+        },
+        {
+          "probe": "mixed-fraction35",
+          "value": "(-(1)/(2))+(-(3)/(4))+(-(5)/(6))+(-(7)/(8))+(-9)+9+",
+          "reason": "式未完成",
+          "layout": "measured-boundary",
+          "fraction": true,
+          "requiresGeometry": true,
+          "inputNodeCount": 35
+        }
+      ],
+      "inputNodeCount": 35,
+      "existing14ArbitraryBoundary": true,
+      "scope": "Synthetic recorded arbitrary wrong inputs, each exactly35 editor nodes (not product generation or fresh judgment). Every visible formula must fit; actual excess is a separate mandatory-display unresolved finding, not hidden by the test."
+    },
+    {
+      "name": "existing14-boundary-112204",
+      "context": {
+        "materialId": "112204",
+        "questionType": "numeric"
+      },
+      "answers": [
+        {
+          "kind": "judge",
+          "value": "12345678901234567890123456789012345",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "9+9+9+9+9+9+9+9+9+9+9+9+9+9+9+9+9+9",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(-(1)/(2))+(-(3)/(4))+(-(5)/(6))+(-(7)/(8))+(-9)+9+",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expected": [
+        {
+          "probe": "digit35",
+          "value": "12345678901234567890123456789012345",
+          "reason": "不正解",
+          "layout": "inline",
+          "fraction": false,
+          "requiresGeometry": true,
+          "inputNodeCount": 35
+        },
+        {
+          "probe": "wide-operator35",
+          "value": "9+9+9+9+9+9+9+9+9+9+9+9+9+9+9+9+9+9",
+          "reason": "不正解",
+          "layout": "below",
+          "fraction": false,
+          "requiresGeometry": true,
+          "inputNodeCount": 35
+        },
+        {
+          "probe": "mixed-fraction35",
+          "value": "(-(1)/(2))+(-(3)/(4))+(-(5)/(6))+(-(7)/(8))+(-9)+9+",
+          "reason": "式未完成",
+          "layout": "measured-boundary",
+          "fraction": true,
+          "requiresGeometry": true,
+          "inputNodeCount": 35
+        }
+      ],
+      "inputNodeCount": 35,
+      "existing14ArbitraryBoundary": true,
+      "scope": "Synthetic recorded arbitrary wrong inputs, each exactly35 editor nodes (not product generation or fresh judgment). Every visible formula must fit; actual excess is a separate mandatory-display unresolved finding, not hidden by the test."
+    },
+    {
+      "name": "existing14-boundary-122101",
+      "context": {
+        "materialId": "122101",
+        "questionType": "linear",
+        "variable": "x"
+      },
+      "answers": [
+        {
+          "kind": "judge",
+          "value": "12345678901234567890123456789012345",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(-(1)/(2))+(-(3)/(4))+(-(5)/(6))+(-(7)/(8))+(-9)+9+",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expected": [
+        {
+          "probe": "digit35",
+          "value": "12345678901234567890123456789012345",
+          "reason": "不正解",
+          "layout": "inline",
+          "fraction": false,
+          "requiresGeometry": true,
+          "inputNodeCount": 35
+        },
+        {
+          "probe": "wide-operator35",
+          "value": "x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x",
+          "reason": "不正解",
+          "layout": "below",
+          "fraction": false,
+          "requiresGeometry": true,
+          "inputNodeCount": 35
+        },
+        {
+          "probe": "mixed-fraction35",
+          "value": "(-(1)/(2))+(-(3)/(4))+(-(5)/(6))+(-(7)/(8))+(-9)+9+",
+          "reason": "式未完成",
+          "layout": "measured-boundary",
+          "fraction": true,
+          "requiresGeometry": true,
+          "inputNodeCount": 35
+        }
+      ],
+      "inputNodeCount": 35,
+      "existing14ArbitraryBoundary": true,
+      "scope": "Synthetic recorded arbitrary wrong inputs, each exactly35 editor nodes (not product generation or fresh judgment). Every visible formula must fit; actual excess is a separate mandatory-display unresolved finding, not hidden by the test."
+    },
+    {
+      "name": "existing14-boundary-122102",
+      "context": {
+        "materialId": "122102",
+        "questionType": "linear",
+        "variable": "x"
+      },
+      "answers": [
+        {
+          "kind": "judge",
+          "value": "12345678901234567890123456789012345",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(-(1)/(2))+(-(3)/(4))+(-(5)/(6))+(-(7)/(8))+(-9)+9+",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expected": [
+        {
+          "probe": "digit35",
+          "value": "12345678901234567890123456789012345",
+          "reason": "不正解",
+          "layout": "inline",
+          "fraction": false,
+          "requiresGeometry": true,
+          "inputNodeCount": 35
+        },
+        {
+          "probe": "wide-operator35",
+          "value": "x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x",
+          "reason": "不正解",
+          "layout": "below",
+          "fraction": false,
+          "requiresGeometry": true,
+          "inputNodeCount": 35
+        },
+        {
+          "probe": "mixed-fraction35",
+          "value": "(-(1)/(2))+(-(3)/(4))+(-(5)/(6))+(-(7)/(8))+(-9)+9+",
+          "reason": "式未完成",
+          "layout": "measured-boundary",
+          "fraction": true,
+          "requiresGeometry": true,
+          "inputNodeCount": 35
+        }
+      ],
+      "inputNodeCount": 35,
+      "existing14ArbitraryBoundary": true,
+      "scope": "Synthetic recorded arbitrary wrong inputs, each exactly35 editor nodes (not product generation or fresh judgment). Every visible formula must fit; actual excess is a separate mandatory-display unresolved finding, not hidden by the test."
+    },
+    {
+      "name": "existing14-boundary-122103",
+      "context": {
+        "materialId": "122103",
+        "questionType": "linear",
+        "variable": "x"
+      },
+      "answers": [
+        {
+          "kind": "judge",
+          "value": "12345678901234567890123456789012345",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(-(1)/(2))+(-(3)/(4))+(-(5)/(6))+(-(7)/(8))+(-9)+9+",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expected": [
+        {
+          "probe": "digit35",
+          "value": "12345678901234567890123456789012345",
+          "reason": "不正解",
+          "layout": "inline",
+          "fraction": false,
+          "requiresGeometry": true,
+          "inputNodeCount": 35
+        },
+        {
+          "probe": "wide-operator35",
+          "value": "x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x",
+          "reason": "不正解",
+          "layout": "below",
+          "fraction": false,
+          "requiresGeometry": true,
+          "inputNodeCount": 35
+        },
+        {
+          "probe": "mixed-fraction35",
+          "value": "(-(1)/(2))+(-(3)/(4))+(-(5)/(6))+(-(7)/(8))+(-9)+9+",
+          "reason": "式未完成",
+          "layout": "measured-boundary",
+          "fraction": true,
+          "requiresGeometry": true,
+          "inputNodeCount": 35
+        }
+      ],
+      "inputNodeCount": 35,
+      "existing14ArbitraryBoundary": true,
+      "scope": "Synthetic recorded arbitrary wrong inputs, each exactly35 editor nodes (not product generation or fresh judgment). Every visible formula must fit; actual excess is a separate mandatory-display unresolved finding, not hidden by the test."
+    },
+    {
+      "name": "existing14-boundary-122201",
+      "context": {
+        "materialId": "122201",
+        "questionType": "linear",
+        "variable": "x"
+      },
+      "answers": [
+        {
+          "kind": "judge",
+          "value": "12345678901234567890123456789012345",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(-(1)/(2))+(-(3)/(4))+(-(5)/(6))+(-(7)/(8))+(-9)+9+",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expected": [
+        {
+          "probe": "digit35",
+          "value": "12345678901234567890123456789012345",
+          "reason": "不正解",
+          "layout": "inline",
+          "fraction": false,
+          "requiresGeometry": true,
+          "inputNodeCount": 35
+        },
+        {
+          "probe": "wide-operator35",
+          "value": "x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x",
+          "reason": "不正解",
+          "layout": "below",
+          "fraction": false,
+          "requiresGeometry": true,
+          "inputNodeCount": 35
+        },
+        {
+          "probe": "mixed-fraction35",
+          "value": "(-(1)/(2))+(-(3)/(4))+(-(5)/(6))+(-(7)/(8))+(-9)+9+",
+          "reason": "式未完成",
+          "layout": "measured-boundary",
+          "fraction": true,
+          "requiresGeometry": true,
+          "inputNodeCount": 35
+        }
+      ],
+      "inputNodeCount": 35,
+      "existing14ArbitraryBoundary": true,
+      "scope": "Synthetic recorded arbitrary wrong inputs, each exactly35 editor nodes (not product generation or fresh judgment). Every visible formula must fit; actual excess is a separate mandatory-display unresolved finding, not hidden by the test."
+    },
+    {
+      "name": "existing14-boundary-122202",
+      "context": {
+        "materialId": "122202",
+        "questionType": "linear",
+        "variable": "x"
+      },
+      "answers": [
+        {
+          "kind": "judge",
+          "value": "12345678901234567890123456789012345",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(-(1)/(2))+(-(3)/(4))+(-(5)/(6))+(-(7)/(8))+(-9)+9+",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expected": [
+        {
+          "probe": "digit35",
+          "value": "12345678901234567890123456789012345",
+          "reason": "不正解",
+          "layout": "inline",
+          "fraction": false,
+          "requiresGeometry": true,
+          "inputNodeCount": 35
+        },
+        {
+          "probe": "wide-operator35",
+          "value": "x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x",
+          "reason": "不正解",
+          "layout": "below",
+          "fraction": false,
+          "requiresGeometry": true,
+          "inputNodeCount": 35
+        },
+        {
+          "probe": "mixed-fraction35",
+          "value": "(-(1)/(2))+(-(3)/(4))+(-(5)/(6))+(-(7)/(8))+(-9)+9+",
+          "reason": "式未完成",
+          "layout": "measured-boundary",
+          "fraction": true,
+          "requiresGeometry": true,
+          "inputNodeCount": 35
+        }
+      ],
+      "inputNodeCount": 35,
+      "existing14ArbitraryBoundary": true,
+      "scope": "Synthetic recorded arbitrary wrong inputs, each exactly35 editor nodes (not product generation or fresh judgment). Every visible formula must fit; actual excess is a separate mandatory-display unresolved finding, not hidden by the test."
+    },
+    {
+      "name": "existing14-boundary-122203",
+      "context": {
+        "materialId": "122203",
+        "questionType": "linear",
+        "variable": "x"
+      },
+      "answers": [
+        {
+          "kind": "judge",
+          "value": "12345678901234567890123456789012345",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(-(1)/(2))+(-(3)/(4))+(-(5)/(6))+(-(7)/(8))+(-9)+9+",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expected": [
+        {
+          "probe": "digit35",
+          "value": "12345678901234567890123456789012345",
+          "reason": "不正解",
+          "layout": "inline",
+          "fraction": false,
+          "requiresGeometry": true,
+          "inputNodeCount": 35
+        },
+        {
+          "probe": "wide-operator35",
+          "value": "x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x",
+          "reason": "不正解",
+          "layout": "below",
+          "fraction": false,
+          "requiresGeometry": true,
+          "inputNodeCount": 35
+        },
+        {
+          "probe": "mixed-fraction35",
+          "value": "(-(1)/(2))+(-(3)/(4))+(-(5)/(6))+(-(7)/(8))+(-9)+9+",
+          "reason": "式未完成",
+          "layout": "measured-boundary",
+          "fraction": true,
+          "requiresGeometry": true,
+          "inputNodeCount": 35
+        }
+      ],
+      "inputNodeCount": 35,
+      "existing14ArbitraryBoundary": true,
+      "scope": "Synthetic recorded arbitrary wrong inputs, each exactly35 editor nodes (not product generation or fresh judgment). Every visible formula must fit; actual excess is a separate mandatory-display unresolved finding, not hidden by the test."
     }
   ]
 }

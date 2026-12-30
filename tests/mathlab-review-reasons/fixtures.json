@@ -7385,6 +7385,342 @@
       "material": "122301",
       "variable": "x",
       "phase": "late"
+    },
+    {
+      "name": "incomplete-negative",
+      "event": {
+        "kind": "judge",
+        "value": "3-2",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 81,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "incomplete-negative",
+      "event": {
+        "kind": "judge",
+        "value": "-6",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 82,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "incomplete-negative",
+      "event": {
+        "kind": "judge",
+        "value": "3+(-2)",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 83,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "parentheses-negative",
+      "event": {
+        "kind": "judge",
+        "value": "(3+2)",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 84,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "parentheses-negative",
+      "event": {
+        "kind": "judge",
+        "value": "((4))",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 85,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "parentheses-negative",
+      "event": {
+        "kind": "judge",
+        "value": "(1)/(2)",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 86,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "illegal-symbol-negative",
+      "event": {
+        "kind": "judge",
+        "value": "3×2",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 87,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "illegal-symbol-negative",
+      "event": {
+        "kind": "judge",
+        "value": "3÷2",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 88,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "illegal-symbol-negative",
+      "event": {
+        "kind": "judge",
+        "value": "-6",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 89,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "wrong-variable-negative",
+      "event": {
+        "kind": "judge",
+        "value": "x",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 90,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "wrong-variable-negative",
+      "event": {
+        "kind": "judge",
+        "value": "2x+3",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 91,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "wrong-variable-negative",
+      "event": {
+        "kind": "judge",
+        "value": "x/2",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 92,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "zero-denominator-negative",
+      "event": {
+        "kind": "judge",
+        "value": "0/3",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 93,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "zero-denominator-negative",
+      "event": {
+        "kind": "judge",
+        "value": "(3)/(1)",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 94,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "zero-denominator-negative",
+      "event": {
+        "kind": "judge",
+        "value": "0/(-3)",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 95,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "zero-divisor-negative",
+      "event": {
+        "kind": "judge",
+        "value": "0÷3",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 96,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "zero-divisor-negative",
+      "event": {
+        "kind": "judge",
+        "value": "3÷(-2)",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 97,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "zero-divisor-negative",
+      "event": {
+        "kind": "judge",
+        "value": "3÷(1+1)",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 98,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "unsupported-expression-negative",
+      "event": {
+        "kind": "judge",
+        "value": "2×x",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 99,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "unsupported-expression-negative",
+      "event": {
+        "kind": "judge",
+        "value": "(x+1)/2",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 100,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "unsupported-expression-negative",
+      "event": {
+        "kind": "judge",
+        "value": "x+x",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 101,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
     }
   ]
 }

@@ -22,6 +22,7 @@ async function geometry(page){return page.evaluate(()=>{
   const range=document.createRange();range.selectNodeContents(status);const rs=union([...range.getClientRects()].map(r=>({left:r.left,top:r.top,right:r.right,bottom:r.bottom,width:r.width,height:r.height})))||rect(status);
   const left=r.left+(row.clientLeft+parseFloat(style.paddingLeft||0))*rx,right=r.left+(row.clientLeft+row.clientWidth-parseFloat(style.paddingRight||0))*rx;
   const frac=row.classList.contains('fraction-row'),baseHeight=frac?54:27,below=row.classList.contains('review-reason-below'),lineBottom=r.top+baseHeight*ry;
+  const assistive=[...math.querySelectorAll('mjx-assistive-mml')].map(e=>{const css=getComputedStyle(e),clip=css.clip.match(/^rect\(\s*(-?\d*\.?\d+)px[,\s]+(-?\d*\.?\d+)px[,\s]+(-?\d*\.?\d+)px[,\s]+(-?\d*\.?\d+)px\s*\)$/);return{position:css.position,clip:css.clip,clipZero:!!clip&&Number(clip[2])<=Number(clip[4])&&Number(clip[3])<=Number(clip[1]),contain:css.contain,display:css.display,visibility:css.visibility,width:css.width,maxWidth:css.maxWidth,height:css.height,maxHeight:css.maxHeight,ariaHidden:e.getAttribute('aria-hidden'),hiddenAncestor:!!e.closest('[aria-hidden="true"]'),role:e.getAttribute('role'),nativeMathCount:e.querySelectorAll('math').length,rect:rect(e)};});
   const availableWidth=(right-left)/rx,formulaWidth=ink.width/rx,labelWidth=rs.width/rx,gap=parseFloat(style.columnGap)||14;
   const overlapX=Math.max(0,ink.right-rs.left),overlapY=Math.min(ink.bottom,rs.bottom)-Math.max(ink.top,rs.top);
   return {value:null,label:status.textContent,fraction:frac,below,overflowFlag:row.dataset.reviewOverflow==='true',font:parseFloat(getComputedStyle(math).fontSize),ownerFont:parseFloat(getComputedStyle(expression).fontSize),formulaWidth,labelWidth,gap,availableWidth,formulaHeight:ink.height/ry,rowHeight:r.height/ry,baseHeight,
@@ -30,20 +31,22 @@ async function geometry(page){return page.evaluate(()=>{
    inlineOverlap:overlapY>1?overlapX/rx:0,belowOverlap:Math.max(0,(ink.bottom-rs.top)/ry),reasonBeforeSecondLine:Math.max(0,(lineBottom-rs.top)/ry),
    oneMathContainer:expression.querySelectorAll('mjx-container').length===1,oneMathRoot:math.querySelectorAll('mjx-math').length===1,whiteSpace:getComputedStyle(expression).whiteSpace,
    red:getComputedStyle(expression).color,reasonColor:getComputedStyle(status).color,ariaPressed:row.getAttribute('aria-pressed'),selected:row.classList.contains('is-review-selected'),role:row.getAttribute('role'),
-   mathTextSource:math.getAttribute('data-mml-node'),fractionScales:[...math.querySelectorAll('mjx-mfrac')].map(x=>({style:x.style.fontSize||null,computed:getComputedStyle(x).fontSize})),
+   assistive,mathTextSource:math.getAttribute('data-mml-node'),fractionScales:[...math.querySelectorAll('mjx-mfrac')].map(x=>({style:x.style.fontSize||null,computed:getComputedStyle(x).fontSize})),
    rects:{row:r,ink,label:rs,content:{left,right,top:r.top,bottom:r.bottom,lineBottom}},scaleX:rx,scaleY:ry};
  });
  return {rows,paneWidth:pane.clientWidth,paneScrollWidth:pane.scrollWidth,paneHeight:pane.clientHeight,paneScrollHeight:pane.scrollHeight,overflowX:getComputedStyle(pane).overflowX,overflowY:getComputedStyle(pane).overflowY,screenClass:document.querySelector('#practiceScreen').className,mathjax:window.MathJax?.version,stageScale:scale,
   leaked:{countLabels:nb.querySelectorAll('.review-answer-number').length,correctRows:nb.querySelectorAll('.is-correct').length,answerMath:document.querySelectorAll('#answerEditor mjx-container,#leftAnswerEditor mjx-container,#derivationHintFormula mjx-container').length},details:document.querySelector('#derivationHintBody').innerText};
 });}
-function checkGeometry(actual,expected,caseName,index){
+function checkGeometry(actual,expected,caseName,index,existing14Boundary=false){
  const {formulaWidth,labelWidth,gap,availableWidth}=actual,fullOver=formulaWidth>availableWidth+tolerance,inlineFit=formulaWidth+gap+labelWidth<=availableWidth-tolerance,inlineFail=formulaWidth+gap+labelWidth>availableWidth+tolerance;
- const arbitrary=/^digit-width-(56|58|64)$/.test(caseName),over=fullOver||actual.formulaOverflowX>tolerance;
+ const arbitrary=/^digit-width-(56|58|64)$/.test(caseName)||existing14Boundary,over=fullOver||actual.formulaOverflowX>tolerance;
  assert.ok(actual.font>=18-0.05,`${caseName}[${index}] reduced math font ${actual.font}`);
  assert.ok(actual.oneMathContainer&&actual.oneMathRoot,`${caseName}[${index}] multiple formula rows`);
  assert.equal(actual.whiteSpace,'nowrap');assert.equal(actual.label,expected.reason,`${caseName}[${index}] incorrect reason`);
  assert.equal(actual.fraction,!!expected.fraction,`${caseName}[${index}] fraction row height classification`);
- assert.equal(actual.role,'button');assert.equal(actual.red,'rgb(220, 38, 38)');assert.equal(actual.reasonColor,'rgb(220, 38, 38)');
+ assert.equal(actual.role,'button');
+ assert.ok(actual.assistive.length>0,`${caseName}[${index}] MathJax native assistive subtree missing`);
+ for(const a of actual.assistive){assert.ok((a.position==='absolute'||a.position==='fixed')&&a.clipZero,`${caseName}[${index}] assistive clip contract`);assert.ok(a.display!=='none'&&a.visibility!=='hidden'&&a.ariaHidden!=='true'&&!a.hiddenAncestor&&a.nativeMathCount===1,`${caseName}[${index}] assistive accessibility lost`);assert.ok(a.contain.split(/\s+/).includes('layout')&&a.contain.split(/\s+/).includes('paint')&&[a.width,a.maxWidth,a.height,a.maxHeight].every(n=>Math.abs(parseFloat(n)-1)<.01),`${caseName}[${index}] clip box containment missing`);}assert.equal(actual.red,'rgb(220, 38, 38)');assert.equal(actual.reasonColor,'rgb(220, 38, 38)');
  assert.ok(Math.abs(actual.rowHeight-(actual.baseHeight+(actual.below?27:0)))<=tolerance,`${caseName}[${index}] unexpected row height ${actual.rowHeight}`);
  if(inlineFit)assert.equal(actual.below,false,`${caseName}[${index}] unnecessary extra reason line`);
  if(inlineFail)assert.equal(actual.below,true,`${caseName}[${index}] missing extra reason line`);
@@ -58,7 +61,7 @@ function checkGeometry(actual,expected,caseName,index){
  assert.ok(actual.reasonOutsideX<=tolerance&&actual.reasonOutsideY<=tolerance,`${caseName}[${index}] clipped reason`);
  if(actual.below){assert.ok(actual.belowOverlap<=tolerance,`${caseName}[${index}] formula/reason overlap`);assert.ok(actual.reasonBeforeSecondLine<=tolerance,`${caseName}[${index}] reason not in next rule`);}
  else assert.ok(actual.inlineOverlap<=tolerance,`${caseName}[${index}] formula/reason overlap`);
- return {residual:arbitrary&&over?{type:'arbitraryWrongInputBeyondFormulaFrame',case:caseName,actualWidth:formulaWidth,availableWidth,overflowX:actual.formulaOverflowX,font:actual.font}:null,measuredBoundary:!inlineFit&&!inlineFail};
+ return {residual:arbitrary&&over?{type:existing14Boundary?'existing14ArbitraryWithin35BeyondFormulaFrame':'arbitraryWrongInputBeyondFormulaFrame',case:caseName,probe:expected.probe??null,actualWidth:formulaWidth,availableWidth,overflowX:actual.formulaOverflowX,font:actual.font}:null,measuredBoundary:!inlineFit&&!inlineFail};
 }
 async function selectChecks(page,c,{touch=false}={}){
  const rows=page.locator('#derivationNotebook .review-error-row'),observed=[];
@@ -83,11 +86,11 @@ async function test(page,c,{touch=false,requireActualMaterial=false}={}){
  const g=await geometry(page);assert.equal(g.mathjax,'3.2.2');assert.equal(g.rows.length,c.expected.length);assert.equal(g.leaked.countLabels,0);assert.equal(g.leaked.correctRows,0);assert.equal(g.leaked.answerMath,0);
  assert.ok(!['scroll','auto'].includes(g.overflowX),`horizontal scrollbar policy ${g.overflowX}`);
  assert.deepEqual(g.rows.map(r=>[r.selected,r.ariaPressed]),g.rows.map((_,i)=>[i===0,String(i===0)]));
- const residuals=[],boundaries=[];for(let i=0;i<g.rows.length;i++){g.rows[i].value=c.expected[i].value;const x=checkGeometry(g.rows[i],c.expected[i],c.name,i);if(x.residual)residuals.push(x.residual);if(x.measuredBoundary)boundaries.push(i);}
+ const residuals=[],boundaries=[];for(let i=0;i<g.rows.length;i++){g.rows[i].value=c.expected[i].value;const x=checkGeometry(g.rows[i],c.expected[i],c.name,i,!!c.existing14ArbitraryBoundary);if(x.residual)residuals.push(x.residual);if(x.measuredBoundary)boundaries.push(i);}
  if(!residuals.length)assert.ok(g.paneScrollWidth<=g.paneWidth+1,`${c.name} hidden horizontal overflow`);
  if(/^digit-width-(58|64)$/.test(c.name))assert.ok(residuals.length>0,`${c.name} expected arbitrary-input residual not observed; investigate measurement`);
  const selected=await selectChecks(page,c,{touch});assert.deepEqual(await snapshotStore(page),storeBefore,`${c.name} review write modified synthetic storage`);
- return {name:c.name,materialContext:c.context.materialId,loadedMaterial:loaded,loadedInputLimit:meta.maxInputNodes,fixtureInputNodes:c.inputNodeCount??null,fixtureWithinActualInputLimit:c.inputNodeCount==null?null:c.inputNodeCount<=meta.maxInputNodes,pass:true,mandatoryViewerGeometry:residuals.length?'UNRESOLVED_ARBITRARY_INPUT':'PASS',scope:c.scope,geometry:g,selected,residuals,boundaries};
+ return {name:c.name,materialContext:c.context.materialId,loadedMaterial:loaded,loadedInputLimit:meta.maxInputNodes,fixtureInputNodes:c.inputNodeCount??null,fixtureWithinActualInputLimit:c.inputNodeCount==null?null:c.inputNodeCount<=meta.maxInputNodes,pass:!(c.existing14ArbitraryBoundary&&residuals.length),mandatoryViewerGeometry:residuals.length?'UNRESOLVED_ARBITRARY_INPUT':'PASS',scope:c.scope,geometry:g,selected,residuals,boundaries};
 }
 async function runWidthCases(page,{materialId=null,touch=false,requireActualMaterial=false,cases=fixture.cases,continueOnFailure=true}={}){
  const selected=materialId?cases.filter(c=>c.context.materialId===materialId):cases,report={scope:fixture.meta.scope,materialFilter:materialId,caseCount:selected.length,cases:[],residuals:[]};
