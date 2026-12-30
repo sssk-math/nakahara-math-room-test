@@ -1,0 +1,44 @@
+name: MathLAB 122301 C display geometry
+on:
+  push:
+    branches:
+      - 'verify/mathlab-122301-display-c-calibration'
+      - 'verify/mathlab-122301-display-c-candidate'
+permissions:
+  contents: read
+jobs:
+  display:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+        viewport: [pc, ipad, ipad-rotated]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright mathjax@3.2.2
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Run native actual pane geometry
+        env:
+          MODE: ${{ endsWith(github.ref, '-calibration') && 'calibrate' || 'candidate' }}
+          BROWSER: ${{ matrix.browser }}
+          VIEWPORT: ${{ matrix.viewport }}
+        run: |
+          mkdir -p evidence/301-display
+          sha256sum mathlab/mathlab.html mathlab/122301_mathlab.js mathlab/mathlab_linear.js mathlab/mathlab_engine.js tests/mathlab-stage301-display-c.cjs > evidence/301-display/source.sha256
+          opts=()
+          if [ "$MODE" = candidate ]; then
+            test -f tests/mathlab-stage301-display-witnesses.json
+            opts+=(--manifest tests/mathlab-stage301-display-witnesses.json)
+          fi
+          node tests/mathlab-stage301-display-c.cjs --repo "$PWD" --browser "$BROWSER" --viewport "$VIEWPORT" --mode "$MODE" --json evidence/301-display/results.json "${opts[@]}" | tee evidence/301-display/run.log
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 'display-c-${{ matrix.browser }}-${{ matrix.viewport }}'
+          path: evidence/301-display/
+          if-no-files-found: error
