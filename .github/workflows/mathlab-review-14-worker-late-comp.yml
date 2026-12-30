@@ -1,0 +1,28 @@
+name: MathLAB review 14-material Chromium late dependency compensation
+on:
+  push:
+    branches: [verify/mathlab-review-14-worker-late-compensation]
+permissions:
+  contents: read
+jobs:
+  real-worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        group: ['base-112103-late']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/mathlab-stage12-worker.cjs ${{ matrix.group }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage434-worker-${{ matrix.group }}
+          path: evidence/worker/
+          if-no-files-found: error
