@@ -1,0 +1,35 @@
+name: MathLAB ver7.16 public delivery synthetic UI verification
+on:
+  push:
+    branches: [verification/mathlab-v716-public-ui]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  public-synthetic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Confirm candidate and build only local synthetic fixture
+        run: |
+          mkdir -p release-evidence bug6-delivery/product
+          git archive 7c9b0deac363b1c94097317d11ec79a7200fd4c7 mathlab | tar -x -C bug6-delivery/product
+          git rev-parse 7c9b0deac363b1c94097317d11ec79a7200fd4c7 >release-evidence/candidate.txt
+          npm install --no-save playwright
+          npx playwright install chromium
+      - name: Verify actual public URL in isolated browser
+        run: |
+          set -o pipefail
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(node -e 'console.log(require("playwright").chromium.executablePath())')"
+          node bug6-delivery/public-ui.cjs release-evidence/public-ui.json | tee release-evidence/public-ui.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-ui-synthetic-ver716
+          path: release-evidence/
