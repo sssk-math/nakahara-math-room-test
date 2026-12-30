@@ -213,7 +213,11 @@ window.__stage301Geometry=Object.freeze({
   if(kind==='notebook'){
     renderNotebookRows([{leftTex:'',rightTex:tex,hasEquals:false,hasFraction:/\\\\(?:d?frac|tfrac)\\b/.test(tex),stageIndex:1,correct:true,mode:'calculation'}]);await notebookTypesetQueue;await settled();
     const row=document.querySelector('#derivationNotebook .note-row'),right=row.querySelector('.note-right');
-    return {kind,tex,geometry:geometry('notebook',right,right.querySelector('mjx-container'))};
+    const g=geometry('notebook',right,right.querySelector('mjx-container')),rowBox=gap(row);
+    g.availableHeight=(rowBox.bottom-rowBox.top)/rowBox.sy;
+    g.overflowY=Math.max(0,rowBox.top-g.ink.top,g.ink.bottom-rowBox.bottom)/rowBox.sy;
+    g.fit=g.overflowX<=.5&&g.overflowY<=.5;
+    return {kind,tex,geometry:g};
   }
   if(kind==='review'){
     scr.classList.add('review-mode');scr.classList.add('has-equals');
@@ -307,6 +311,9 @@ async function runGeometryRows(p,rows){
     const r=judgeNode(row.q,row.text,row.prior||[]);
     const wanted=row.kind==='final'?'correct':'intermediate';
     if(r.result!==wanted)throw Error('independent witness must remain accepted '+JSON.stringify({row,r,wanted}));
+    // Test the actual bound adapter inside the native browser as well as Node.
+    const browserVerdict=await actualVerdict(p,row.q,row.text,'practice',row.prior||[]);
+    if(browserVerdict.result!==wanted)throw Error('native judge changed legal witness '+JSON.stringify({row,browserVerdict,wanted}));
   }
   const panes=rolePanes(row);
   for(const kind of panes){
@@ -336,7 +343,11 @@ async function runGeometryRows(p,rows){
   report.artifacts.geometryHook=crypto.createHash('sha256').update(GEOMETRY_HOOK).digest('hex');
   if(mode==='calibrate'){
    await tc('native pane calibration and previous long failure counterexamples',()=>isolated('open',async p=>{
-    await practice(p,1);const raw=await runGeometryRows(p,[...calibration,...historicalRows()]);assert.ok(raw.observed.some(r=>r.historical&&!r.ok),'negative historical display counterexample must be observed');
+    await practice(p,1);
+    const additional=manifestFile?JSON.parse(fs.readFileSync(manifestFile,'utf8')):[];
+    const manifest=Array.isArray(additional)?additional:additional.rows;
+    assert.ok(Array.isArray(manifest));
+    const raw=await runGeometryRows(p,[...calibration,...historicalRows(),...manifest.map(r=>({...r,historical:true}))]);assert.ok(raw.observed.some(r=>r.historical&&!r.ok),'negative historical display counterexample must be observed');
     return raw;
    },{viewport,touch}));
   }else{
@@ -358,11 +369,11 @@ async function runGeometryRows(p,rows){
     await tc('native generated '+id+' measured maximum real key and judge',()=>isolated('open',async p=>{
      const q=allRounds[stage].questions[ix],raw=await read(p);await practice(p,ix+1);
      for(const t of [...r.prior,r.text]){
-      await clearInput(p);await modelInput(p,t,touch,q.variable);const d=await display(p);
+      await modelInput(p,t,touch,q.variable);const d=await display(p);
       assert.ok(d.font>=18&&d.width<=d.availableWidth+.5&&d.height<=d.availableHeight+.5,JSON.stringify(d));
       await judge(p);await waitVerdict(p,'intermediate');
      }
-     await clearInput(p);await finalInput(p,q,touch);const d=await display(p);
+     await finalInput(p,q,touch);const d=await display(p);
      assert.ok(d.font>=18&&d.width<=d.availableWidth+.5&&d.height<=d.availableHeight+.5,JSON.stringify(d));
      await judge(p);await waitVerdict(p,'correct');
      await checkSentinels(p);assert.notEqual(await read(p),raw);
