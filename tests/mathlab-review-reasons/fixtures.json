@@ -1,0 +1,7726 @@
+{
+  "meta": {
+    "plan": "V01–V08",
+    "source": "独立手書き期待値・正式実装後検証用",
+    "mainPublished": [
+      "112101",
+      "112102",
+      "112103",
+      "112104",
+      "112201",
+      "112202",
+      "112203",
+      "112204"
+    ],
+    "development": [
+      "122101",
+      "122102",
+      "122103",
+      "122201",
+      "122202",
+      "122203",
+      "122301"
+    ]
+  },
+  "fixtures": [
+    {
+      "material": "112101",
+      "name": "single-wrong",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "-6-",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "-6-"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "-6-",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112101",
+      "name": "same-3-old",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "4"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112101",
+      "name": "nonconsecutive-same",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "3",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "4",
+        "3"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112101",
+      "name": "intermediate-to-wrong",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "intermediate",
+          "stage": 1
+        },
+        {
+          "kind": "judge",
+          "value": "3",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "3",
+        "4"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "3",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112101",
+      "name": "wrong-to-correct",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "3",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "correct",
+          "stage": 3
+        }
+      ],
+      "expectedWrong": [
+        "4",
+        "3"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112101",
+      "name": "equivalent-different",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "+4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(4)",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "2+2",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "4",
+        "+4",
+        "(4)",
+        "2+2"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112101",
+      "name": "correct-only",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "9876543",
+          "result": "correct",
+          "stage": 3
+        }
+      ],
+      "expectedWrong": [],
+      "expectedNeutral": [],
+      "expectedSelected": null,
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112101",
+      "name": "intermediate-only",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "8765432",
+          "result": "intermediate",
+          "stage": 1
+        }
+      ],
+      "expectedWrong": [],
+      "expectedNeutral": [],
+      "expectedSelected": null,
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112101",
+      "name": "mixed",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "111111",
+          "result": "pending",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "",
+          "result": "ignored",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(3+2",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "8765432",
+          "result": "intermediate",
+          "stage": 1
+        },
+        {
+          "kind": "judge",
+          "value": "-6-",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "rowTimeout",
+          "value": "3",
+          "result": "rowTimeout",
+          "stage": null
+        },
+        {
+          "kind": "unsubmittedAtTimeUp",
+          "value": "7654321",
+          "result": "unsubmitted",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "(3+2",
+        "-6-"
+      ],
+      "expectedNeutral": [
+        "pending",
+        "ignored",
+        "rowTimeout",
+        "unsubmitted"
+      ],
+      "expectedSelected": "(3+2",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112101",
+      "name": "empty-timeout",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "",
+          "result": "ignored",
+          "stage": null
+        },
+        {
+          "kind": "rowTimeout",
+          "value": "",
+          "result": "rowTimeout",
+          "stage": null
+        },
+        {
+          "kind": "unsubmittedAtTimeUp",
+          "value": "6543210",
+          "result": "unsubmitted",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [],
+      "expectedNeutral": [
+        "ignored",
+        "rowTimeout",
+        "unsubmitted"
+      ],
+      "expectedSelected": null,
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112102",
+      "name": "single-wrong",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "-6-",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "-6-"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "-6-",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112102",
+      "name": "same-3-old",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "4"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112102",
+      "name": "nonconsecutive-same",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "3",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "4",
+        "3"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112102",
+      "name": "intermediate-to-wrong",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "intermediate",
+          "stage": 1
+        },
+        {
+          "kind": "judge",
+          "value": "3",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "3",
+        "4"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "3",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112102",
+      "name": "wrong-to-correct",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "3",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "correct",
+          "stage": 3
+        }
+      ],
+      "expectedWrong": [
+        "4",
+        "3"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112102",
+      "name": "equivalent-different",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "+4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(4)",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "2+2",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "4",
+        "+4",
+        "(4)",
+        "2+2"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112102",
+      "name": "correct-only",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "9876543",
+          "result": "correct",
+          "stage": 3
+        }
+      ],
+      "expectedWrong": [],
+      "expectedNeutral": [],
+      "expectedSelected": null,
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112102",
+      "name": "intermediate-only",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "8765432",
+          "result": "intermediate",
+          "stage": 1
+        }
+      ],
+      "expectedWrong": [],
+      "expectedNeutral": [],
+      "expectedSelected": null,
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112102",
+      "name": "mixed",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "111111",
+          "result": "pending",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "",
+          "result": "ignored",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(3+2",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "8765432",
+          "result": "intermediate",
+          "stage": 1
+        },
+        {
+          "kind": "judge",
+          "value": "-6-",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "rowTimeout",
+          "value": "3",
+          "result": "rowTimeout",
+          "stage": null
+        },
+        {
+          "kind": "unsubmittedAtTimeUp",
+          "value": "7654321",
+          "result": "unsubmitted",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "(3+2",
+        "-6-"
+      ],
+      "expectedNeutral": [
+        "pending",
+        "ignored",
+        "rowTimeout",
+        "unsubmitted"
+      ],
+      "expectedSelected": "(3+2",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112102",
+      "name": "empty-timeout",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "",
+          "result": "ignored",
+          "stage": null
+        },
+        {
+          "kind": "rowTimeout",
+          "value": "",
+          "result": "rowTimeout",
+          "stage": null
+        },
+        {
+          "kind": "unsubmittedAtTimeUp",
+          "value": "6543210",
+          "result": "unsubmitted",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [],
+      "expectedNeutral": [
+        "ignored",
+        "rowTimeout",
+        "unsubmitted"
+      ],
+      "expectedSelected": null,
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112103",
+      "name": "single-wrong",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "-6-",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "-6-"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "-6-",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112103",
+      "name": "same-3-old",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "4"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112103",
+      "name": "nonconsecutive-same",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "3",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "4",
+        "3"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112103",
+      "name": "intermediate-to-wrong",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "intermediate",
+          "stage": 1
+        },
+        {
+          "kind": "judge",
+          "value": "3",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "3",
+        "4"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "3",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112103",
+      "name": "wrong-to-correct",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "3",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "correct",
+          "stage": 3
+        }
+      ],
+      "expectedWrong": [
+        "4",
+        "3"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112103",
+      "name": "equivalent-different",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "+4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(4)",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "2+2",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "4",
+        "+4",
+        "(4)",
+        "2+2"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112103",
+      "name": "correct-only",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "9876543",
+          "result": "correct",
+          "stage": 3
+        }
+      ],
+      "expectedWrong": [],
+      "expectedNeutral": [],
+      "expectedSelected": null,
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112103",
+      "name": "intermediate-only",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "8765432",
+          "result": "intermediate",
+          "stage": 1
+        }
+      ],
+      "expectedWrong": [],
+      "expectedNeutral": [],
+      "expectedSelected": null,
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112103",
+      "name": "mixed",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "111111",
+          "result": "pending",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "",
+          "result": "ignored",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(3+2",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "8765432",
+          "result": "intermediate",
+          "stage": 1
+        },
+        {
+          "kind": "judge",
+          "value": "-6-",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "rowTimeout",
+          "value": "3",
+          "result": "rowTimeout",
+          "stage": null
+        },
+        {
+          "kind": "unsubmittedAtTimeUp",
+          "value": "7654321",
+          "result": "unsubmitted",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "(3+2",
+        "-6-"
+      ],
+      "expectedNeutral": [
+        "pending",
+        "ignored",
+        "rowTimeout",
+        "unsubmitted"
+      ],
+      "expectedSelected": "(3+2",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112103",
+      "name": "empty-timeout",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "",
+          "result": "ignored",
+          "stage": null
+        },
+        {
+          "kind": "rowTimeout",
+          "value": "",
+          "result": "rowTimeout",
+          "stage": null
+        },
+        {
+          "kind": "unsubmittedAtTimeUp",
+          "value": "6543210",
+          "result": "unsubmitted",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [],
+      "expectedNeutral": [
+        "ignored",
+        "rowTimeout",
+        "unsubmitted"
+      ],
+      "expectedSelected": null,
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112104",
+      "name": "single-wrong",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "-6-",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "-6-"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "-6-",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112104",
+      "name": "same-3-old",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "4"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112104",
+      "name": "nonconsecutive-same",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "3",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "4",
+        "3"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112104",
+      "name": "intermediate-to-wrong",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "intermediate",
+          "stage": 1
+        },
+        {
+          "kind": "judge",
+          "value": "3",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "3",
+        "4"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "3",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112104",
+      "name": "wrong-to-correct",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "3",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "correct",
+          "stage": 3
+        }
+      ],
+      "expectedWrong": [
+        "4",
+        "3"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112104",
+      "name": "equivalent-different",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "+4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(4)",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "2+2",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "4",
+        "+4",
+        "(4)",
+        "2+2"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112104",
+      "name": "correct-only",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "9876543",
+          "result": "correct",
+          "stage": 3
+        }
+      ],
+      "expectedWrong": [],
+      "expectedNeutral": [],
+      "expectedSelected": null,
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112104",
+      "name": "intermediate-only",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "8765432",
+          "result": "intermediate",
+          "stage": 1
+        }
+      ],
+      "expectedWrong": [],
+      "expectedNeutral": [],
+      "expectedSelected": null,
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112104",
+      "name": "mixed",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "111111",
+          "result": "pending",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "",
+          "result": "ignored",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(3+2",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "8765432",
+          "result": "intermediate",
+          "stage": 1
+        },
+        {
+          "kind": "judge",
+          "value": "-6-",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "rowTimeout",
+          "value": "3",
+          "result": "rowTimeout",
+          "stage": null
+        },
+        {
+          "kind": "unsubmittedAtTimeUp",
+          "value": "7654321",
+          "result": "unsubmitted",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "(3+2",
+        "-6-"
+      ],
+      "expectedNeutral": [
+        "pending",
+        "ignored",
+        "rowTimeout",
+        "unsubmitted"
+      ],
+      "expectedSelected": "(3+2",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112104",
+      "name": "empty-timeout",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "",
+          "result": "ignored",
+          "stage": null
+        },
+        {
+          "kind": "rowTimeout",
+          "value": "",
+          "result": "rowTimeout",
+          "stage": null
+        },
+        {
+          "kind": "unsubmittedAtTimeUp",
+          "value": "6543210",
+          "result": "unsubmitted",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [],
+      "expectedNeutral": [
+        "ignored",
+        "rowTimeout",
+        "unsubmitted"
+      ],
+      "expectedSelected": null,
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112201",
+      "name": "single-wrong",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "-6-",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "-6-"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "-6-",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112201",
+      "name": "same-3-old",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "4"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112201",
+      "name": "nonconsecutive-same",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "3",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "4",
+        "3"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112201",
+      "name": "intermediate-to-wrong",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "intermediate",
+          "stage": 1
+        },
+        {
+          "kind": "judge",
+          "value": "3",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "3",
+        "4"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "3",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112201",
+      "name": "wrong-to-correct",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "3",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "correct",
+          "stage": 3
+        }
+      ],
+      "expectedWrong": [
+        "4",
+        "3"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112201",
+      "name": "equivalent-different",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "+4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(4)",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "2+2",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "4",
+        "+4",
+        "(4)",
+        "2+2"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112201",
+      "name": "correct-only",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "9876543",
+          "result": "correct",
+          "stage": 3
+        }
+      ],
+      "expectedWrong": [],
+      "expectedNeutral": [],
+      "expectedSelected": null,
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112201",
+      "name": "intermediate-only",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "8765432",
+          "result": "intermediate",
+          "stage": 1
+        }
+      ],
+      "expectedWrong": [],
+      "expectedNeutral": [],
+      "expectedSelected": null,
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112201",
+      "name": "mixed",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "111111",
+          "result": "pending",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "",
+          "result": "ignored",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(3+2",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "8765432",
+          "result": "intermediate",
+          "stage": 1
+        },
+        {
+          "kind": "judge",
+          "value": "-6-",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "rowTimeout",
+          "value": "3",
+          "result": "rowTimeout",
+          "stage": null
+        },
+        {
+          "kind": "unsubmittedAtTimeUp",
+          "value": "7654321",
+          "result": "unsubmitted",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "(3+2",
+        "-6-"
+      ],
+      "expectedNeutral": [
+        "pending",
+        "ignored",
+        "rowTimeout",
+        "unsubmitted"
+      ],
+      "expectedSelected": "(3+2",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112201",
+      "name": "empty-timeout",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "",
+          "result": "ignored",
+          "stage": null
+        },
+        {
+          "kind": "rowTimeout",
+          "value": "",
+          "result": "rowTimeout",
+          "stage": null
+        },
+        {
+          "kind": "unsubmittedAtTimeUp",
+          "value": "6543210",
+          "result": "unsubmitted",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [],
+      "expectedNeutral": [
+        "ignored",
+        "rowTimeout",
+        "unsubmitted"
+      ],
+      "expectedSelected": null,
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112202",
+      "name": "single-wrong",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "-6-",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "-6-"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "-6-",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112202",
+      "name": "same-3-old",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "4"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112202",
+      "name": "nonconsecutive-same",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "3",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "4",
+        "3"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112202",
+      "name": "intermediate-to-wrong",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "intermediate",
+          "stage": 1
+        },
+        {
+          "kind": "judge",
+          "value": "3",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "3",
+        "4"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "3",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112202",
+      "name": "wrong-to-correct",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "3",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "correct",
+          "stage": 3
+        }
+      ],
+      "expectedWrong": [
+        "4",
+        "3"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112202",
+      "name": "equivalent-different",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "+4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(4)",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "2+2",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "4",
+        "+4",
+        "(4)",
+        "2+2"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112202",
+      "name": "correct-only",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "9876543",
+          "result": "correct",
+          "stage": 3
+        }
+      ],
+      "expectedWrong": [],
+      "expectedNeutral": [],
+      "expectedSelected": null,
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112202",
+      "name": "intermediate-only",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "8765432",
+          "result": "intermediate",
+          "stage": 1
+        }
+      ],
+      "expectedWrong": [],
+      "expectedNeutral": [],
+      "expectedSelected": null,
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112202",
+      "name": "mixed",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "111111",
+          "result": "pending",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "",
+          "result": "ignored",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(3+2",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "8765432",
+          "result": "intermediate",
+          "stage": 1
+        },
+        {
+          "kind": "judge",
+          "value": "-6-",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "rowTimeout",
+          "value": "3",
+          "result": "rowTimeout",
+          "stage": null
+        },
+        {
+          "kind": "unsubmittedAtTimeUp",
+          "value": "7654321",
+          "result": "unsubmitted",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "(3+2",
+        "-6-"
+      ],
+      "expectedNeutral": [
+        "pending",
+        "ignored",
+        "rowTimeout",
+        "unsubmitted"
+      ],
+      "expectedSelected": "(3+2",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112202",
+      "name": "empty-timeout",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "",
+          "result": "ignored",
+          "stage": null
+        },
+        {
+          "kind": "rowTimeout",
+          "value": "",
+          "result": "rowTimeout",
+          "stage": null
+        },
+        {
+          "kind": "unsubmittedAtTimeUp",
+          "value": "6543210",
+          "result": "unsubmitted",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [],
+      "expectedNeutral": [
+        "ignored",
+        "rowTimeout",
+        "unsubmitted"
+      ],
+      "expectedSelected": null,
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112203",
+      "name": "single-wrong",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "-6-",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "-6-"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "-6-",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112203",
+      "name": "same-3-old",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "4"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112203",
+      "name": "nonconsecutive-same",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "3",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "4",
+        "3"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112203",
+      "name": "intermediate-to-wrong",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "intermediate",
+          "stage": 1
+        },
+        {
+          "kind": "judge",
+          "value": "3",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "3",
+        "4"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "3",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112203",
+      "name": "wrong-to-correct",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "3",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "correct",
+          "stage": 3
+        }
+      ],
+      "expectedWrong": [
+        "4",
+        "3"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112203",
+      "name": "equivalent-different",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "+4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(4)",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "2+2",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "4",
+        "+4",
+        "(4)",
+        "2+2"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112203",
+      "name": "correct-only",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "9876543",
+          "result": "correct",
+          "stage": 3
+        }
+      ],
+      "expectedWrong": [],
+      "expectedNeutral": [],
+      "expectedSelected": null,
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112203",
+      "name": "intermediate-only",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "8765432",
+          "result": "intermediate",
+          "stage": 1
+        }
+      ],
+      "expectedWrong": [],
+      "expectedNeutral": [],
+      "expectedSelected": null,
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112203",
+      "name": "mixed",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "111111",
+          "result": "pending",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "",
+          "result": "ignored",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(3+2",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "8765432",
+          "result": "intermediate",
+          "stage": 1
+        },
+        {
+          "kind": "judge",
+          "value": "-6-",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "rowTimeout",
+          "value": "3",
+          "result": "rowTimeout",
+          "stage": null
+        },
+        {
+          "kind": "unsubmittedAtTimeUp",
+          "value": "7654321",
+          "result": "unsubmitted",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "(3+2",
+        "-6-"
+      ],
+      "expectedNeutral": [
+        "pending",
+        "ignored",
+        "rowTimeout",
+        "unsubmitted"
+      ],
+      "expectedSelected": "(3+2",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112203",
+      "name": "empty-timeout",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "",
+          "result": "ignored",
+          "stage": null
+        },
+        {
+          "kind": "rowTimeout",
+          "value": "",
+          "result": "rowTimeout",
+          "stage": null
+        },
+        {
+          "kind": "unsubmittedAtTimeUp",
+          "value": "6543210",
+          "result": "unsubmitted",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [],
+      "expectedNeutral": [
+        "ignored",
+        "rowTimeout",
+        "unsubmitted"
+      ],
+      "expectedSelected": null,
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112204",
+      "name": "single-wrong",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "-6-",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "-6-"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "-6-",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112204",
+      "name": "same-3-old",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "4"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112204",
+      "name": "nonconsecutive-same",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "3",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "4",
+        "3"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112204",
+      "name": "intermediate-to-wrong",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "intermediate",
+          "stage": 1
+        },
+        {
+          "kind": "judge",
+          "value": "3",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "3",
+        "4"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "3",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112204",
+      "name": "wrong-to-correct",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "3",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "correct",
+          "stage": 3
+        }
+      ],
+      "expectedWrong": [
+        "4",
+        "3"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112204",
+      "name": "equivalent-different",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "+4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(4)",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "2+2",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "4",
+        "+4",
+        "(4)",
+        "2+2"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112204",
+      "name": "correct-only",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "9876543",
+          "result": "correct",
+          "stage": 3
+        }
+      ],
+      "expectedWrong": [],
+      "expectedNeutral": [],
+      "expectedSelected": null,
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112204",
+      "name": "intermediate-only",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "8765432",
+          "result": "intermediate",
+          "stage": 1
+        }
+      ],
+      "expectedWrong": [],
+      "expectedNeutral": [],
+      "expectedSelected": null,
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112204",
+      "name": "mixed",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "111111",
+          "result": "pending",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "",
+          "result": "ignored",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(3+2",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "8765432",
+          "result": "intermediate",
+          "stage": 1
+        },
+        {
+          "kind": "judge",
+          "value": "-6-",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "rowTimeout",
+          "value": "3",
+          "result": "rowTimeout",
+          "stage": null
+        },
+        {
+          "kind": "unsubmittedAtTimeUp",
+          "value": "7654321",
+          "result": "unsubmitted",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "(3+2",
+        "-6-"
+      ],
+      "expectedNeutral": [
+        "pending",
+        "ignored",
+        "rowTimeout",
+        "unsubmitted"
+      ],
+      "expectedSelected": "(3+2",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "112204",
+      "name": "empty-timeout",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "",
+          "result": "ignored",
+          "stage": null
+        },
+        {
+          "kind": "rowTimeout",
+          "value": "",
+          "result": "rowTimeout",
+          "stage": null
+        },
+        {
+          "kind": "unsubmittedAtTimeUp",
+          "value": "6543210",
+          "result": "unsubmitted",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [],
+      "expectedNeutral": [
+        "ignored",
+        "rowTimeout",
+        "unsubmitted"
+      ],
+      "expectedSelected": null,
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122101",
+      "name": "single-wrong",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "-6-",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "-6-"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "-6-",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122101",
+      "name": "same-3-old",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "4"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122101",
+      "name": "nonconsecutive-same",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "3",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "4",
+        "3"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122101",
+      "name": "intermediate-to-wrong",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "intermediate",
+          "stage": 1
+        },
+        {
+          "kind": "judge",
+          "value": "3",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "3",
+        "4"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "3",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122101",
+      "name": "wrong-to-correct",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "3",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "correct",
+          "stage": 3
+        }
+      ],
+      "expectedWrong": [
+        "4",
+        "3"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122101",
+      "name": "equivalent-different",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "+4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(4)",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "2+2",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "4",
+        "+4",
+        "(4)",
+        "2+2"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122101",
+      "name": "correct-only",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "9876543",
+          "result": "correct",
+          "stage": 3
+        }
+      ],
+      "expectedWrong": [],
+      "expectedNeutral": [],
+      "expectedSelected": null,
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122101",
+      "name": "intermediate-only",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "8765432",
+          "result": "intermediate",
+          "stage": 1
+        }
+      ],
+      "expectedWrong": [],
+      "expectedNeutral": [],
+      "expectedSelected": null,
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122101",
+      "name": "mixed",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "111111",
+          "result": "pending",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "",
+          "result": "ignored",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(3+2",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "8765432",
+          "result": "intermediate",
+          "stage": 1
+        },
+        {
+          "kind": "judge",
+          "value": "-6-",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "rowTimeout",
+          "value": "3",
+          "result": "rowTimeout",
+          "stage": null
+        },
+        {
+          "kind": "unsubmittedAtTimeUp",
+          "value": "7654321",
+          "result": "unsubmitted",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "(3+2",
+        "-6-"
+      ],
+      "expectedNeutral": [
+        "pending",
+        "ignored",
+        "rowTimeout",
+        "unsubmitted"
+      ],
+      "expectedSelected": "(3+2",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122101",
+      "name": "empty-timeout",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "",
+          "result": "ignored",
+          "stage": null
+        },
+        {
+          "kind": "rowTimeout",
+          "value": "",
+          "result": "rowTimeout",
+          "stage": null
+        },
+        {
+          "kind": "unsubmittedAtTimeUp",
+          "value": "6543210",
+          "result": "unsubmitted",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [],
+      "expectedNeutral": [
+        "ignored",
+        "rowTimeout",
+        "unsubmitted"
+      ],
+      "expectedSelected": null,
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122102",
+      "name": "single-wrong",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "-6-",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "-6-"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "-6-",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122102",
+      "name": "same-3-old",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "4"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122102",
+      "name": "nonconsecutive-same",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "3",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "4",
+        "3"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122102",
+      "name": "intermediate-to-wrong",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "intermediate",
+          "stage": 1
+        },
+        {
+          "kind": "judge",
+          "value": "3",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "3",
+        "4"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "3",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122102",
+      "name": "wrong-to-correct",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "3",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "correct",
+          "stage": 3
+        }
+      ],
+      "expectedWrong": [
+        "4",
+        "3"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122102",
+      "name": "equivalent-different",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "+4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(4)",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "2+2",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "4",
+        "+4",
+        "(4)",
+        "2+2"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122102",
+      "name": "correct-only",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "9876543",
+          "result": "correct",
+          "stage": 3
+        }
+      ],
+      "expectedWrong": [],
+      "expectedNeutral": [],
+      "expectedSelected": null,
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122102",
+      "name": "intermediate-only",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "8765432",
+          "result": "intermediate",
+          "stage": 1
+        }
+      ],
+      "expectedWrong": [],
+      "expectedNeutral": [],
+      "expectedSelected": null,
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122102",
+      "name": "mixed",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "111111",
+          "result": "pending",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "",
+          "result": "ignored",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(3+2",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "8765432",
+          "result": "intermediate",
+          "stage": 1
+        },
+        {
+          "kind": "judge",
+          "value": "-6-",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "rowTimeout",
+          "value": "3",
+          "result": "rowTimeout",
+          "stage": null
+        },
+        {
+          "kind": "unsubmittedAtTimeUp",
+          "value": "7654321",
+          "result": "unsubmitted",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "(3+2",
+        "-6-"
+      ],
+      "expectedNeutral": [
+        "pending",
+        "ignored",
+        "rowTimeout",
+        "unsubmitted"
+      ],
+      "expectedSelected": "(3+2",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122102",
+      "name": "empty-timeout",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "",
+          "result": "ignored",
+          "stage": null
+        },
+        {
+          "kind": "rowTimeout",
+          "value": "",
+          "result": "rowTimeout",
+          "stage": null
+        },
+        {
+          "kind": "unsubmittedAtTimeUp",
+          "value": "6543210",
+          "result": "unsubmitted",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [],
+      "expectedNeutral": [
+        "ignored",
+        "rowTimeout",
+        "unsubmitted"
+      ],
+      "expectedSelected": null,
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122103",
+      "name": "single-wrong",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "-6-",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "-6-"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "-6-",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122103",
+      "name": "same-3-old",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "4"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122103",
+      "name": "nonconsecutive-same",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "3",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "4",
+        "3"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122103",
+      "name": "intermediate-to-wrong",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "intermediate",
+          "stage": 1
+        },
+        {
+          "kind": "judge",
+          "value": "3",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "3",
+        "4"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "3",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122103",
+      "name": "wrong-to-correct",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "3",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "correct",
+          "stage": 3
+        }
+      ],
+      "expectedWrong": [
+        "4",
+        "3"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122103",
+      "name": "equivalent-different",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "+4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(4)",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "2+2",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "4",
+        "+4",
+        "(4)",
+        "2+2"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122103",
+      "name": "correct-only",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "9876543",
+          "result": "correct",
+          "stage": 3
+        }
+      ],
+      "expectedWrong": [],
+      "expectedNeutral": [],
+      "expectedSelected": null,
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122103",
+      "name": "intermediate-only",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "8765432",
+          "result": "intermediate",
+          "stage": 1
+        }
+      ],
+      "expectedWrong": [],
+      "expectedNeutral": [],
+      "expectedSelected": null,
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122103",
+      "name": "mixed",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "111111",
+          "result": "pending",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "",
+          "result": "ignored",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(3+2",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "8765432",
+          "result": "intermediate",
+          "stage": 1
+        },
+        {
+          "kind": "judge",
+          "value": "-6-",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "rowTimeout",
+          "value": "3",
+          "result": "rowTimeout",
+          "stage": null
+        },
+        {
+          "kind": "unsubmittedAtTimeUp",
+          "value": "7654321",
+          "result": "unsubmitted",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "(3+2",
+        "-6-"
+      ],
+      "expectedNeutral": [
+        "pending",
+        "ignored",
+        "rowTimeout",
+        "unsubmitted"
+      ],
+      "expectedSelected": "(3+2",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122103",
+      "name": "empty-timeout",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "",
+          "result": "ignored",
+          "stage": null
+        },
+        {
+          "kind": "rowTimeout",
+          "value": "",
+          "result": "rowTimeout",
+          "stage": null
+        },
+        {
+          "kind": "unsubmittedAtTimeUp",
+          "value": "6543210",
+          "result": "unsubmitted",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [],
+      "expectedNeutral": [
+        "ignored",
+        "rowTimeout",
+        "unsubmitted"
+      ],
+      "expectedSelected": null,
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122201",
+      "name": "single-wrong",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "-6-",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "-6-"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "-6-",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122201",
+      "name": "same-3-old",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "4"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122201",
+      "name": "nonconsecutive-same",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "3",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "4",
+        "3"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122201",
+      "name": "intermediate-to-wrong",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "intermediate",
+          "stage": 1
+        },
+        {
+          "kind": "judge",
+          "value": "3",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "3",
+        "4"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "3",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122201",
+      "name": "wrong-to-correct",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "3",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "correct",
+          "stage": 3
+        }
+      ],
+      "expectedWrong": [
+        "4",
+        "3"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122201",
+      "name": "equivalent-different",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "+4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(4)",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "2+2",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "4",
+        "+4",
+        "(4)",
+        "2+2"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122201",
+      "name": "correct-only",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "9876543",
+          "result": "correct",
+          "stage": 3
+        }
+      ],
+      "expectedWrong": [],
+      "expectedNeutral": [],
+      "expectedSelected": null,
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122201",
+      "name": "intermediate-only",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "8765432",
+          "result": "intermediate",
+          "stage": 1
+        }
+      ],
+      "expectedWrong": [],
+      "expectedNeutral": [],
+      "expectedSelected": null,
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122201",
+      "name": "mixed",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "111111",
+          "result": "pending",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "",
+          "result": "ignored",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(3+2",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "8765432",
+          "result": "intermediate",
+          "stage": 1
+        },
+        {
+          "kind": "judge",
+          "value": "-6-",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "rowTimeout",
+          "value": "3",
+          "result": "rowTimeout",
+          "stage": null
+        },
+        {
+          "kind": "unsubmittedAtTimeUp",
+          "value": "7654321",
+          "result": "unsubmitted",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "(3+2",
+        "-6-"
+      ],
+      "expectedNeutral": [
+        "pending",
+        "ignored",
+        "rowTimeout",
+        "unsubmitted"
+      ],
+      "expectedSelected": "(3+2",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122201",
+      "name": "empty-timeout",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "",
+          "result": "ignored",
+          "stage": null
+        },
+        {
+          "kind": "rowTimeout",
+          "value": "",
+          "result": "rowTimeout",
+          "stage": null
+        },
+        {
+          "kind": "unsubmittedAtTimeUp",
+          "value": "6543210",
+          "result": "unsubmitted",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [],
+      "expectedNeutral": [
+        "ignored",
+        "rowTimeout",
+        "unsubmitted"
+      ],
+      "expectedSelected": null,
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122202",
+      "name": "single-wrong",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "-6-",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "-6-"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "-6-",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122202",
+      "name": "same-3-old",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "4"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122202",
+      "name": "nonconsecutive-same",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "3",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "4",
+        "3"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122202",
+      "name": "intermediate-to-wrong",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "intermediate",
+          "stage": 1
+        },
+        {
+          "kind": "judge",
+          "value": "3",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "3",
+        "4"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "3",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122202",
+      "name": "wrong-to-correct",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "3",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "correct",
+          "stage": 3
+        }
+      ],
+      "expectedWrong": [
+        "4",
+        "3"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122202",
+      "name": "equivalent-different",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "+4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(4)",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "2+2",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "4",
+        "+4",
+        "(4)",
+        "2+2"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122202",
+      "name": "correct-only",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "9876543",
+          "result": "correct",
+          "stage": 3
+        }
+      ],
+      "expectedWrong": [],
+      "expectedNeutral": [],
+      "expectedSelected": null,
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122202",
+      "name": "intermediate-only",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "8765432",
+          "result": "intermediate",
+          "stage": 1
+        }
+      ],
+      "expectedWrong": [],
+      "expectedNeutral": [],
+      "expectedSelected": null,
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122202",
+      "name": "mixed",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "111111",
+          "result": "pending",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "",
+          "result": "ignored",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(3+2",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "8765432",
+          "result": "intermediate",
+          "stage": 1
+        },
+        {
+          "kind": "judge",
+          "value": "-6-",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "rowTimeout",
+          "value": "3",
+          "result": "rowTimeout",
+          "stage": null
+        },
+        {
+          "kind": "unsubmittedAtTimeUp",
+          "value": "7654321",
+          "result": "unsubmitted",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "(3+2",
+        "-6-"
+      ],
+      "expectedNeutral": [
+        "pending",
+        "ignored",
+        "rowTimeout",
+        "unsubmitted"
+      ],
+      "expectedSelected": "(3+2",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122202",
+      "name": "empty-timeout",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "",
+          "result": "ignored",
+          "stage": null
+        },
+        {
+          "kind": "rowTimeout",
+          "value": "",
+          "result": "rowTimeout",
+          "stage": null
+        },
+        {
+          "kind": "unsubmittedAtTimeUp",
+          "value": "6543210",
+          "result": "unsubmitted",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [],
+      "expectedNeutral": [
+        "ignored",
+        "rowTimeout",
+        "unsubmitted"
+      ],
+      "expectedSelected": null,
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122203",
+      "name": "single-wrong",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "-6-",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "-6-"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "-6-",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122203",
+      "name": "same-3-old",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "4"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122203",
+      "name": "nonconsecutive-same",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "3",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "4",
+        "3"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122203",
+      "name": "intermediate-to-wrong",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "intermediate",
+          "stage": 1
+        },
+        {
+          "kind": "judge",
+          "value": "3",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "3",
+        "4"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "3",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122203",
+      "name": "wrong-to-correct",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "3",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "correct",
+          "stage": 3
+        }
+      ],
+      "expectedWrong": [
+        "4",
+        "3"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122203",
+      "name": "equivalent-different",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "+4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(4)",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "2+2",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "4",
+        "+4",
+        "(4)",
+        "2+2"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122203",
+      "name": "correct-only",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "9876543",
+          "result": "correct",
+          "stage": 3
+        }
+      ],
+      "expectedWrong": [],
+      "expectedNeutral": [],
+      "expectedSelected": null,
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122203",
+      "name": "intermediate-only",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "8765432",
+          "result": "intermediate",
+          "stage": 1
+        }
+      ],
+      "expectedWrong": [],
+      "expectedNeutral": [],
+      "expectedSelected": null,
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122203",
+      "name": "mixed",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "111111",
+          "result": "pending",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "",
+          "result": "ignored",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(3+2",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "8765432",
+          "result": "intermediate",
+          "stage": 1
+        },
+        {
+          "kind": "judge",
+          "value": "-6-",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "rowTimeout",
+          "value": "3",
+          "result": "rowTimeout",
+          "stage": null
+        },
+        {
+          "kind": "unsubmittedAtTimeUp",
+          "value": "7654321",
+          "result": "unsubmitted",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "(3+2",
+        "-6-"
+      ],
+      "expectedNeutral": [
+        "pending",
+        "ignored",
+        "rowTimeout",
+        "unsubmitted"
+      ],
+      "expectedSelected": "(3+2",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122203",
+      "name": "empty-timeout",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "",
+          "result": "ignored",
+          "stage": null
+        },
+        {
+          "kind": "rowTimeout",
+          "value": "",
+          "result": "rowTimeout",
+          "stage": null
+        },
+        {
+          "kind": "unsubmittedAtTimeUp",
+          "value": "6543210",
+          "result": "unsubmitted",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [],
+      "expectedNeutral": [
+        "ignored",
+        "rowTimeout",
+        "unsubmitted"
+      ],
+      "expectedSelected": null,
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122301",
+      "name": "single-wrong",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "-6-",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "-6-"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "-6-",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122301",
+      "name": "same-3-old",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "4"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122301",
+      "name": "nonconsecutive-same",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "3",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "4",
+        "3"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122301",
+      "name": "intermediate-to-wrong",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "intermediate",
+          "stage": 1
+        },
+        {
+          "kind": "judge",
+          "value": "3",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "3",
+        "4"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "3",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122301",
+      "name": "wrong-to-correct",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "3",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "correct",
+          "stage": 3
+        }
+      ],
+      "expectedWrong": [
+        "4",
+        "3"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122301",
+      "name": "equivalent-different",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "+4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(4)",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "2+2",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "4",
+        "+4",
+        "(4)",
+        "2+2"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122301",
+      "name": "correct-only",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "9876543",
+          "result": "correct",
+          "stage": 3
+        }
+      ],
+      "expectedWrong": [],
+      "expectedNeutral": [],
+      "expectedSelected": null,
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122301",
+      "name": "intermediate-only",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "8765432",
+          "result": "intermediate",
+          "stage": 1
+        }
+      ],
+      "expectedWrong": [],
+      "expectedNeutral": [],
+      "expectedSelected": null,
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122301",
+      "name": "mixed",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "111111",
+          "result": "pending",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "",
+          "result": "ignored",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(3+2",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "8765432",
+          "result": "intermediate",
+          "stage": 1
+        },
+        {
+          "kind": "judge",
+          "value": "-6-",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "rowTimeout",
+          "value": "3",
+          "result": "rowTimeout",
+          "stage": null
+        },
+        {
+          "kind": "unsubmittedAtTimeUp",
+          "value": "7654321",
+          "result": "unsubmitted",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "(3+2",
+        "-6-"
+      ],
+      "expectedNeutral": [
+        "pending",
+        "ignored",
+        "rowTimeout",
+        "unsubmitted"
+      ],
+      "expectedSelected": "(3+2",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122301",
+      "name": "empty-timeout",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "",
+          "result": "ignored",
+          "stage": null
+        },
+        {
+          "kind": "rowTimeout",
+          "value": "",
+          "result": "rowTimeout",
+          "stage": null
+        },
+        {
+          "kind": "unsubmittedAtTimeUp",
+          "value": "6543210",
+          "result": "unsubmitted",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [],
+      "expectedNeutral": [
+        "ignored",
+        "rowTimeout",
+        "unsubmitted"
+      ],
+      "expectedSelected": null,
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122301",
+      "name": "unicode-minus",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "−6",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "-6",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "−6"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "−6",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122301",
+      "name": "multiplication-glyph",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "2*2",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "2×2",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "2*2"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "2*2",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122301",
+      "name": "fraction-serialization",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "(1)/(2)",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "1/2",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "1/(2)",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(2)/(4)",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "(1)/(2)",
+        "(2)/(4)"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "(1)/(2)",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122301",
+      "name": "first-W-not-earliest-event",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "intermediate",
+          "stage": 1
+        },
+        {
+          "kind": "judge",
+          "value": "3",
+          "result": "intermediate",
+          "stage": 1
+        },
+        {
+          "kind": "judge",
+          "value": "7",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "3",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "7",
+        "4",
+        "3"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "7",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122301",
+      "name": "different-event-kind-same-expression",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "intermediate",
+          "stage": 1
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "pending",
+          "stage": null
+        },
+        {
+          "kind": "rowTimeout",
+          "value": "4",
+          "result": "rowTimeout",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [
+        "4"
+      ],
+      "expectedNeutral": [
+        "pending",
+        "rowTimeout"
+      ],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122301",
+      "name": "repeated-neutral-events",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "",
+          "result": "ignored",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "",
+          "result": "ignored",
+          "stage": null
+        },
+        {
+          "kind": "rowTimeout",
+          "value": "1",
+          "result": "rowTimeout",
+          "stage": null
+        },
+        {
+          "kind": "rowTimeout",
+          "value": "2",
+          "result": "rowTimeout",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "pending",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "pending",
+          "stage": null
+        }
+      ],
+      "expectedWrong": [],
+      "expectedNeutral": [
+        "ignored",
+        "ignored",
+        "rowTimeout",
+        "rowTimeout",
+        "pending",
+        "pending"
+      ],
+      "expectedSelected": null,
+      "expectNoNewAnswer": true
+    },
+    {
+      "material": "122301",
+      "name": "same-incorrect-with-known-conflict",
+      "kind": "projection",
+      "events": [
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null,
+          "reason": "format"
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null,
+          "reason": "mathMismatch"
+        }
+      ],
+      "expectedWrong": [
+        "4"
+      ],
+      "expectedNeutral": [],
+      "expectedSelected": "4",
+      "expectNoNewAnswer": true
+    }
+  ],
+  "phases": [
+    {
+      "material": "112101",
+      "phase": "early",
+      "expected": "generic",
+      "event": {
+        "kind": "judge",
+        "value": "5",
+        "result": "incorrect",
+        "stage": null
+      },
+      "question": {
+        "answer": [
+          -5,
+          1
+        ]
+      },
+      "alternateQuestion": {
+        "answer": [
+          37,
+          2
+        ]
+      }
+    },
+    {
+      "material": "112101",
+      "phase": "late",
+      "expected": "generic",
+      "event": {
+        "kind": "judge",
+        "value": "5",
+        "result": "incorrect",
+        "stage": null
+      },
+      "question": {
+        "answer": [
+          -5,
+          1
+        ]
+      },
+      "alternateQuestion": {
+        "answer": [
+          37,
+          2
+        ]
+      }
+    },
+    {
+      "material": "112102",
+      "phase": "early",
+      "expected": "generic",
+      "event": {
+        "kind": "judge",
+        "value": "5",
+        "result": "incorrect",
+        "stage": null
+      },
+      "question": {
+        "answer": [
+          -5,
+          1
+        ]
+      },
+      "alternateQuestion": {
+        "answer": [
+          37,
+          2
+        ]
+      }
+    },
+    {
+      "material": "112102",
+      "phase": "late",
+      "expected": "generic",
+      "event": {
+        "kind": "judge",
+        "value": "5",
+        "result": "incorrect",
+        "stage": null
+      },
+      "question": {
+        "answer": [
+          -5,
+          1
+        ]
+      },
+      "alternateQuestion": {
+        "answer": [
+          37,
+          2
+        ]
+      }
+    },
+    {
+      "material": "112103",
+      "phase": "early",
+      "expected": "generic",
+      "event": {
+        "kind": "judge",
+        "value": "5",
+        "result": "incorrect",
+        "stage": null
+      },
+      "question": {
+        "answer": [
+          -5,
+          1
+        ]
+      },
+      "alternateQuestion": {
+        "answer": [
+          37,
+          2
+        ]
+      }
+    },
+    {
+      "material": "112103",
+      "phase": "late",
+      "expected": "generic",
+      "event": {
+        "kind": "judge",
+        "value": "5",
+        "result": "incorrect",
+        "stage": null
+      },
+      "question": {
+        "answer": [
+          -5,
+          1
+        ]
+      },
+      "alternateQuestion": {
+        "answer": [
+          37,
+          2
+        ]
+      }
+    },
+    {
+      "material": "112104",
+      "phase": "early",
+      "expected": "generic",
+      "event": {
+        "kind": "judge",
+        "value": "5",
+        "result": "incorrect",
+        "stage": null
+      },
+      "question": {
+        "answer": [
+          -5,
+          1
+        ]
+      },
+      "alternateQuestion": {
+        "answer": [
+          37,
+          2
+        ]
+      }
+    },
+    {
+      "material": "112104",
+      "phase": "late",
+      "expected": "generic",
+      "event": {
+        "kind": "judge",
+        "value": "5",
+        "result": "incorrect",
+        "stage": null
+      },
+      "question": {
+        "answer": [
+          -5,
+          1
+        ]
+      },
+      "alternateQuestion": {
+        "answer": [
+          37,
+          2
+        ]
+      }
+    },
+    {
+      "material": "112201",
+      "phase": "early",
+      "expected": "generic",
+      "event": {
+        "kind": "judge",
+        "value": "5",
+        "result": "incorrect",
+        "stage": null
+      },
+      "question": {
+        "answer": [
+          -5,
+          1
+        ]
+      },
+      "alternateQuestion": {
+        "answer": [
+          37,
+          2
+        ]
+      }
+    },
+    {
+      "material": "112201",
+      "phase": "late",
+      "expected": "generic",
+      "event": {
+        "kind": "judge",
+        "value": "5",
+        "result": "incorrect",
+        "stage": null
+      },
+      "question": {
+        "answer": [
+          -5,
+          1
+        ]
+      },
+      "alternateQuestion": {
+        "answer": [
+          37,
+          2
+        ]
+      }
+    },
+    {
+      "material": "112202",
+      "phase": "early",
+      "expected": "generic",
+      "event": {
+        "kind": "judge",
+        "value": "5",
+        "result": "incorrect",
+        "stage": null
+      },
+      "question": {
+        "answer": [
+          -5,
+          1
+        ]
+      },
+      "alternateQuestion": {
+        "answer": [
+          37,
+          2
+        ]
+      }
+    },
+    {
+      "material": "112202",
+      "phase": "middle",
+      "expected": "generic",
+      "event": {
+        "kind": "judge",
+        "value": "5",
+        "result": "incorrect",
+        "stage": null
+      },
+      "question": {
+        "answer": [
+          -5,
+          1
+        ]
+      },
+      "alternateQuestion": {
+        "answer": [
+          37,
+          2
+        ]
+      }
+    },
+    {
+      "material": "112202",
+      "phase": "late",
+      "expected": "generic",
+      "event": {
+        "kind": "judge",
+        "value": "5",
+        "result": "incorrect",
+        "stage": null
+      },
+      "question": {
+        "answer": [
+          -5,
+          1
+        ]
+      },
+      "alternateQuestion": {
+        "answer": [
+          37,
+          2
+        ]
+      }
+    },
+    {
+      "material": "112203",
+      "phase": "early",
+      "expected": "generic",
+      "event": {
+        "kind": "judge",
+        "value": "5",
+        "result": "incorrect",
+        "stage": null
+      },
+      "question": {
+        "answer": [
+          -5,
+          1
+        ]
+      },
+      "alternateQuestion": {
+        "answer": [
+          37,
+          2
+        ]
+      }
+    },
+    {
+      "material": "112203",
+      "phase": "late",
+      "expected": "generic",
+      "event": {
+        "kind": "judge",
+        "value": "5",
+        "result": "incorrect",
+        "stage": null
+      },
+      "question": {
+        "answer": [
+          -5,
+          1
+        ]
+      },
+      "alternateQuestion": {
+        "answer": [
+          37,
+          2
+        ]
+      }
+    },
+    {
+      "material": "112204",
+      "phase": "early",
+      "expected": "generic",
+      "event": {
+        "kind": "judge",
+        "value": "5",
+        "result": "incorrect",
+        "stage": null
+      },
+      "question": {
+        "answer": [
+          -5,
+          1
+        ]
+      },
+      "alternateQuestion": {
+        "answer": [
+          37,
+          2
+        ]
+      }
+    },
+    {
+      "material": "112204",
+      "phase": "late",
+      "expected": "generic",
+      "event": {
+        "kind": "judge",
+        "value": "5",
+        "result": "incorrect",
+        "stage": null
+      },
+      "question": {
+        "answer": [
+          -5,
+          1
+        ]
+      },
+      "alternateQuestion": {
+        "answer": [
+          37,
+          2
+        ]
+      }
+    },
+    {
+      "material": "122101",
+      "phase": "early",
+      "expected": "generic",
+      "event": {
+        "kind": "judge",
+        "value": "5x",
+        "result": "incorrect",
+        "stage": null
+      },
+      "question": {
+        "type": "linear",
+        "variable": "x",
+        "answer": {
+          "variable": "x",
+          "coefficient": [
+            -5,
+            1
+          ],
+          "constant": [
+            0,
+            1
+          ]
+        }
+      },
+      "alternateQuestion": {
+        "type": "linear",
+        "variable": "x",
+        "answer": {
+          "variable": "x",
+          "coefficient": [
+            19,
+            1
+          ],
+          "constant": [
+            11,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "material": "122101",
+      "phase": "middle",
+      "expected": "generic",
+      "event": {
+        "kind": "judge",
+        "value": "5x",
+        "result": "incorrect",
+        "stage": null
+      },
+      "question": {
+        "type": "linear",
+        "variable": "x",
+        "answer": {
+          "variable": "x",
+          "coefficient": [
+            -5,
+            1
+          ],
+          "constant": [
+            0,
+            1
+          ]
+        }
+      },
+      "alternateQuestion": {
+        "type": "linear",
+        "variable": "x",
+        "answer": {
+          "variable": "x",
+          "coefficient": [
+            19,
+            1
+          ],
+          "constant": [
+            11,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "material": "122101",
+      "phase": "late",
+      "expected": "generic",
+      "event": {
+        "kind": "judge",
+        "value": "5x",
+        "result": "incorrect",
+        "stage": null
+      },
+      "question": {
+        "type": "linear",
+        "variable": "x",
+        "answer": {
+          "variable": "x",
+          "coefficient": [
+            -5,
+            1
+          ],
+          "constant": [
+            0,
+            1
+          ]
+        }
+      },
+      "alternateQuestion": {
+        "type": "linear",
+        "variable": "x",
+        "answer": {
+          "variable": "x",
+          "coefficient": [
+            19,
+            1
+          ],
+          "constant": [
+            11,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "material": "122102",
+      "phase": "early",
+      "expected": "generic",
+      "event": {
+        "kind": "judge",
+        "value": "5x",
+        "result": "incorrect",
+        "stage": null
+      },
+      "question": {
+        "type": "linear",
+        "variable": "x",
+        "answer": {
+          "variable": "x",
+          "coefficient": [
+            -5,
+            1
+          ],
+          "constant": [
+            0,
+            1
+          ]
+        }
+      },
+      "alternateQuestion": {
+        "type": "linear",
+        "variable": "x",
+        "answer": {
+          "variable": "x",
+          "coefficient": [
+            19,
+            1
+          ],
+          "constant": [
+            11,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "material": "122102",
+      "phase": "middle",
+      "expected": "generic",
+      "event": {
+        "kind": "judge",
+        "value": "5x",
+        "result": "incorrect",
+        "stage": null
+      },
+      "question": {
+        "type": "linear",
+        "variable": "x",
+        "answer": {
+          "variable": "x",
+          "coefficient": [
+            -5,
+            1
+          ],
+          "constant": [
+            0,
+            1
+          ]
+        }
+      },
+      "alternateQuestion": {
+        "type": "linear",
+        "variable": "x",
+        "answer": {
+          "variable": "x",
+          "coefficient": [
+            19,
+            1
+          ],
+          "constant": [
+            11,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "material": "122102",
+      "phase": "late",
+      "expected": "generic",
+      "event": {
+        "kind": "judge",
+        "value": "5x",
+        "result": "incorrect",
+        "stage": null
+      },
+      "question": {
+        "type": "linear",
+        "variable": "x",
+        "answer": {
+          "variable": "x",
+          "coefficient": [
+            -5,
+            1
+          ],
+          "constant": [
+            0,
+            1
+          ]
+        }
+      },
+      "alternateQuestion": {
+        "type": "linear",
+        "variable": "x",
+        "answer": {
+          "variable": "x",
+          "coefficient": [
+            19,
+            1
+          ],
+          "constant": [
+            11,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "material": "122103",
+      "phase": "early",
+      "expected": "generic",
+      "event": {
+        "kind": "judge",
+        "value": "5x",
+        "result": "incorrect",
+        "stage": null
+      },
+      "question": {
+        "type": "linear",
+        "variable": "x",
+        "answer": {
+          "variable": "x",
+          "coefficient": [
+            -5,
+            1
+          ],
+          "constant": [
+            0,
+            1
+          ]
+        }
+      },
+      "alternateQuestion": {
+        "type": "linear",
+        "variable": "x",
+        "answer": {
+          "variable": "x",
+          "coefficient": [
+            19,
+            1
+          ],
+          "constant": [
+            11,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "material": "122103",
+      "phase": "middle",
+      "expected": "generic",
+      "event": {
+        "kind": "judge",
+        "value": "5x",
+        "result": "incorrect",
+        "stage": null
+      },
+      "question": {
+        "type": "linear",
+        "variable": "x",
+        "answer": {
+          "variable": "x",
+          "coefficient": [
+            -5,
+            1
+          ],
+          "constant": [
+            0,
+            1
+          ]
+        }
+      },
+      "alternateQuestion": {
+        "type": "linear",
+        "variable": "x",
+        "answer": {
+          "variable": "x",
+          "coefficient": [
+            19,
+            1
+          ],
+          "constant": [
+            11,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "material": "122103",
+      "phase": "late",
+      "expected": "generic",
+      "event": {
+        "kind": "judge",
+        "value": "5x",
+        "result": "incorrect",
+        "stage": null
+      },
+      "question": {
+        "type": "linear",
+        "variable": "x",
+        "answer": {
+          "variable": "x",
+          "coefficient": [
+            -5,
+            1
+          ],
+          "constant": [
+            0,
+            1
+          ]
+        }
+      },
+      "alternateQuestion": {
+        "type": "linear",
+        "variable": "x",
+        "answer": {
+          "variable": "x",
+          "coefficient": [
+            19,
+            1
+          ],
+          "constant": [
+            11,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "material": "122201",
+      "phase": "early",
+      "expected": "generic",
+      "event": {
+        "kind": "judge",
+        "value": "5x",
+        "result": "incorrect",
+        "stage": null
+      },
+      "question": {
+        "type": "linear",
+        "variable": "x",
+        "answer": {
+          "variable": "x",
+          "coefficient": [
+            -5,
+            1
+          ],
+          "constant": [
+            0,
+            1
+          ]
+        }
+      },
+      "alternateQuestion": {
+        "type": "linear",
+        "variable": "x",
+        "answer": {
+          "variable": "x",
+          "coefficient": [
+            19,
+            1
+          ],
+          "constant": [
+            11,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "material": "122201",
+      "phase": "middle",
+      "expected": "generic",
+      "event": {
+        "kind": "judge",
+        "value": "5x",
+        "result": "incorrect",
+        "stage": null
+      },
+      "question": {
+        "type": "linear",
+        "variable": "x",
+        "answer": {
+          "variable": "x",
+          "coefficient": [
+            -5,
+            1
+          ],
+          "constant": [
+            0,
+            1
+          ]
+        }
+      },
+      "alternateQuestion": {
+        "type": "linear",
+        "variable": "x",
+        "answer": {
+          "variable": "x",
+          "coefficient": [
+            19,
+            1
+          ],
+          "constant": [
+            11,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "material": "122201",
+      "phase": "late",
+      "expected": "generic",
+      "event": {
+        "kind": "judge",
+        "value": "5x",
+        "result": "incorrect",
+        "stage": null
+      },
+      "question": {
+        "type": "linear",
+        "variable": "x",
+        "answer": {
+          "variable": "x",
+          "coefficient": [
+            -5,
+            1
+          ],
+          "constant": [
+            0,
+            1
+          ]
+        }
+      },
+      "alternateQuestion": {
+        "type": "linear",
+        "variable": "x",
+        "answer": {
+          "variable": "x",
+          "coefficient": [
+            19,
+            1
+          ],
+          "constant": [
+            11,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "material": "122202",
+      "phase": "early",
+      "expected": "generic",
+      "event": {
+        "kind": "judge",
+        "value": "5x",
+        "result": "incorrect",
+        "stage": null
+      },
+      "question": {
+        "type": "linear",
+        "variable": "x",
+        "answer": {
+          "variable": "x",
+          "coefficient": [
+            -5,
+            1
+          ],
+          "constant": [
+            0,
+            1
+          ]
+        }
+      },
+      "alternateQuestion": {
+        "type": "linear",
+        "variable": "x",
+        "answer": {
+          "variable": "x",
+          "coefficient": [
+            19,
+            1
+          ],
+          "constant": [
+            11,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "material": "122202",
+      "phase": "middle",
+      "expected": "generic",
+      "event": {
+        "kind": "judge",
+        "value": "5x",
+        "result": "incorrect",
+        "stage": null
+      },
+      "question": {
+        "type": "linear",
+        "variable": "x",
+        "answer": {
+          "variable": "x",
+          "coefficient": [
+            -5,
+            1
+          ],
+          "constant": [
+            0,
+            1
+          ]
+        }
+      },
+      "alternateQuestion": {
+        "type": "linear",
+        "variable": "x",
+        "answer": {
+          "variable": "x",
+          "coefficient": [
+            19,
+            1
+          ],
+          "constant": [
+            11,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "material": "122202",
+      "phase": "late",
+      "expected": "generic",
+      "event": {
+        "kind": "judge",
+        "value": "5x",
+        "result": "incorrect",
+        "stage": null
+      },
+      "question": {
+        "type": "linear",
+        "variable": "x",
+        "answer": {
+          "variable": "x",
+          "coefficient": [
+            -5,
+            1
+          ],
+          "constant": [
+            0,
+            1
+          ]
+        }
+      },
+      "alternateQuestion": {
+        "type": "linear",
+        "variable": "x",
+        "answer": {
+          "variable": "x",
+          "coefficient": [
+            19,
+            1
+          ],
+          "constant": [
+            11,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "material": "122203",
+      "phase": "early",
+      "expected": "generic",
+      "event": {
+        "kind": "judge",
+        "value": "5x",
+        "result": "incorrect",
+        "stage": null
+      },
+      "question": {
+        "type": "linear",
+        "variable": "x",
+        "answer": {
+          "variable": "x",
+          "coefficient": [
+            -5,
+            1
+          ],
+          "constant": [
+            0,
+            1
+          ]
+        }
+      },
+      "alternateQuestion": {
+        "type": "linear",
+        "variable": "x",
+        "answer": {
+          "variable": "x",
+          "coefficient": [
+            19,
+            1
+          ],
+          "constant": [
+            11,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "material": "122203",
+      "phase": "late",
+      "expected": "generic",
+      "event": {
+        "kind": "judge",
+        "value": "5x",
+        "result": "incorrect",
+        "stage": null
+      },
+      "question": {
+        "type": "linear",
+        "variable": "x",
+        "answer": {
+          "variable": "x",
+          "coefficient": [
+            -5,
+            1
+          ],
+          "constant": [
+            0,
+            1
+          ]
+        }
+      },
+      "alternateQuestion": {
+        "type": "linear",
+        "variable": "x",
+        "answer": {
+          "variable": "x",
+          "coefficient": [
+            19,
+            1
+          ],
+          "constant": [
+            11,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "material": "122301",
+      "phase": "early",
+      "expected": "generic",
+      "event": {
+        "kind": "judge",
+        "value": "5x",
+        "result": "incorrect",
+        "stage": null
+      },
+      "question": {
+        "type": "linear",
+        "variable": "x",
+        "answer": {
+          "variable": "x",
+          "coefficient": [
+            -5,
+            1
+          ],
+          "constant": [
+            0,
+            1
+          ]
+        }
+      },
+      "alternateQuestion": {
+        "type": "linear",
+        "variable": "x",
+        "answer": {
+          "variable": "x",
+          "coefficient": [
+            19,
+            1
+          ],
+          "constant": [
+            11,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "material": "122301",
+      "phase": "late",
+      "expected": "generic",
+      "event": {
+        "kind": "judge",
+        "value": "5x",
+        "result": "incorrect",
+        "stage": null
+      },
+      "question": {
+        "type": "linear",
+        "variable": "x",
+        "answer": {
+          "variable": "x",
+          "coefficient": [
+            -5,
+            1
+          ],
+          "constant": [
+            0,
+            1
+          ]
+        }
+      },
+      "alternateQuestion": {
+        "type": "linear",
+        "variable": "x",
+        "answer": {
+          "variable": "x",
+          "coefficient": [
+            19,
+            1
+          ],
+          "constant": [
+            11,
+            1
+          ]
+        }
+      }
+    }
+  ],
+  "boundary": [
+    {
+      "name": "incomplete",
+      "event": {
+        "kind": "judge",
+        "value": "-6-",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "incompleteExpression"
+      ],
+      "index": 1,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "incomplete",
+      "event": {
+        "kind": "judge",
+        "value": "3+",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "incompleteExpression"
+      ],
+      "index": 2,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "incomplete",
+      "event": {
+        "kind": "judge",
+        "value": "(1)/(2)+",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "incompleteExpression"
+      ],
+      "index": 3,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "parentheses",
+      "event": {
+        "kind": "judge",
+        "value": "(3+2",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "unbalancedParenthesis"
+      ],
+      "index": 4,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "parentheses",
+      "event": {
+        "kind": "judge",
+        "value": "3+2)",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "unbalancedParenthesis"
+      ],
+      "index": 5,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "parentheses",
+      "event": {
+        "kind": "judge",
+        "value": "((4)",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "unbalancedParenthesis"
+      ],
+      "index": 6,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "zeroDenominator",
+      "event": {
+        "kind": "judge",
+        "value": "3/0",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "zeroDenominator"
+      ],
+      "index": 7,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "zeroDenominator",
+      "event": {
+        "kind": "judge",
+        "value": "(3)/(0)",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "zeroDenominator"
+      ],
+      "index": 8,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "zeroDenominator",
+      "event": {
+        "kind": "judge",
+        "value": "(2+1)/(0)",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "zeroDenominator"
+      ],
+      "index": 9,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "zeroDivisor",
+      "event": {
+        "kind": "judge",
+        "value": "3÷0",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "zeroDivisor"
+      ],
+      "index": 10,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "zeroDivisor",
+      "event": {
+        "kind": "judge",
+        "value": "2÷(0)",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "zeroDivisor"
+      ],
+      "index": 11,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "zeroDivisor",
+      "event": {
+        "kind": "judge",
+        "value": "(4+1)÷0",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "zeroDivisor"
+      ],
+      "index": 12,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "illegalInputSymbol",
+      "event": {
+        "kind": "judge",
+        "value": "5=2",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "illegalInputSymbol"
+      ],
+      "index": 13,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "illegalInputSymbol",
+      "event": {
+        "kind": "judge",
+        "value": "2@3",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "illegalInputSymbol"
+      ],
+      "index": 14,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "illegalInputSymbol",
+      "event": {
+        "kind": "judge",
+        "value": "2$3",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "illegalInputSymbol"
+      ],
+      "index": 15,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "wrongVariable",
+      "event": {
+        "kind": "judge",
+        "value": "y",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "variableMismatch"
+      ],
+      "index": 16,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "wrongVariable",
+      "event": {
+        "kind": "judge",
+        "value": "2a+1",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "variableMismatch"
+      ],
+      "index": 17,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "wrongVariable",
+      "event": {
+        "kind": "judge",
+        "value": "b/2",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "variableMismatch"
+      ],
+      "index": 18,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "unsupportedExpression",
+      "event": {
+        "kind": "judge",
+        "value": "x×x",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "unsupportedExpression"
+      ],
+      "index": 19,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "unsupportedExpression",
+      "event": {
+        "kind": "judge",
+        "value": "x/x",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "unsupportedExpression"
+      ],
+      "index": 20,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "unsupportedExpression",
+      "event": {
+        "kind": "judge",
+        "value": "1/x",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "unsupportedExpression"
+      ],
+      "index": 21,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "unknown",
+      "event": {
+        "kind": "judge",
+        "value": "4",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 22,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "unknown",
+      "event": {
+        "kind": "judge",
+        "value": "5",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 23,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "unknown",
+      "event": {
+        "kind": "judge",
+        "value": "-6",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 24,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "unknown",
+      "event": {
+        "kind": "judge",
+        "value": "0",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 25,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "unknown",
+      "event": {
+        "kind": "judge",
+        "value": "+1",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 26,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "unknown",
+      "event": {
+        "kind": "judge",
+        "value": "-1",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 27,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "unknown",
+      "event": {
+        "kind": "judge",
+        "value": "2/4",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 28,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "unknown",
+      "event": {
+        "kind": "judge",
+        "value": "3/1",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 29,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "unknown",
+      "event": {
+        "kind": "judge",
+        "value": "1x",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 30,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "unknown",
+      "event": {
+        "kind": "judge",
+        "value": "0x+2",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 31,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "unknown",
+      "event": {
+        "kind": "judge",
+        "value": "3+2x",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 32,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "unknown",
+      "event": {
+        "kind": "judge",
+        "value": "-(-3x)",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 33,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "unknown",
+      "event": {
+        "kind": "judge",
+        "value": "(2x+3)/4",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 34,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "unknown",
+      "event": {
+        "kind": "judge",
+        "value": "(-3)/4",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 35,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "notZeroOrIncomplete",
+      "event": {
+        "kind": "judge",
+        "value": "0/3",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 36,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "notZeroOrIncomplete",
+      "event": {
+        "kind": "judge",
+        "value": "(0)/(3)",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 37,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "notZeroOrIncomplete",
+      "event": {
+        "kind": "judge",
+        "value": "0÷3",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 38,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "notZeroOrIncomplete",
+      "event": {
+        "kind": "judge",
+        "value": "3÷2",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 39,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "notZeroOrIncomplete",
+      "event": {
+        "kind": "judge",
+        "value": "(3)/(2)",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 40,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "notZeroOrIncomplete",
+      "event": {
+        "kind": "judge",
+        "value": "3-2",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 41,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "notZeroOrIncomplete",
+      "event": {
+        "kind": "judge",
+        "value": "3+(-2)",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 42,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "notZeroOrIncomplete",
+      "event": {
+        "kind": "judge",
+        "value": "3×(-2)",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 43,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "nonIncorrect",
+      "event": {
+        "kind": "judge",
+        "value": "",
+        "result": "intermediate",
+        "stage": 1
+      },
+      "expected": [],
+      "index": 44,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "nonIncorrect",
+      "event": {
+        "kind": "judge",
+        "value": "",
+        "result": "correct",
+        "stage": 3
+      },
+      "expected": [],
+      "index": 45,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "nonIncorrect",
+      "event": {
+        "kind": "judge",
+        "value": "",
+        "result": "pending",
+        "stage": null
+      },
+      "expected": [],
+      "index": 46,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "nonIncorrect",
+      "event": {
+        "kind": "judge",
+        "value": "",
+        "result": "ignored",
+        "stage": null
+      },
+      "expected": [],
+      "index": 47,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "nonIncorrect",
+      "event": {
+        "kind": "rowTimeout",
+        "value": "",
+        "result": "rowTimeout",
+        "stage": null
+      },
+      "expected": [],
+      "index": 48,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "nonIncorrect",
+      "event": {
+        "kind": "judge",
+        "value": " ",
+        "result": "intermediate",
+        "stage": 1
+      },
+      "expected": [],
+      "index": 49,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "nonIncorrect",
+      "event": {
+        "kind": "judge",
+        "value": " ",
+        "result": "correct",
+        "stage": 3
+      },
+      "expected": [],
+      "index": 50,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "nonIncorrect",
+      "event": {
+        "kind": "judge",
+        "value": " ",
+        "result": "pending",
+        "stage": null
+      },
+      "expected": [],
+      "index": 51,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "nonIncorrect",
+      "event": {
+        "kind": "judge",
+        "value": " ",
+        "result": "ignored",
+        "stage": null
+      },
+      "expected": [],
+      "index": 52,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "nonIncorrect",
+      "event": {
+        "kind": "rowTimeout",
+        "value": " ",
+        "result": "rowTimeout",
+        "stage": null
+      },
+      "expected": [],
+      "index": 53,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "nonIncorrect",
+      "event": {
+        "kind": "judge",
+        "value": "4",
+        "result": "intermediate",
+        "stage": 1
+      },
+      "expected": [],
+      "index": 54,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "nonIncorrect",
+      "event": {
+        "kind": "judge",
+        "value": "4",
+        "result": "correct",
+        "stage": 3
+      },
+      "expected": [],
+      "index": 55,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "nonIncorrect",
+      "event": {
+        "kind": "judge",
+        "value": "4",
+        "result": "pending",
+        "stage": null
+      },
+      "expected": [],
+      "index": 56,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "nonIncorrect",
+      "event": {
+        "kind": "judge",
+        "value": "4",
+        "result": "ignored",
+        "stage": null
+      },
+      "expected": [],
+      "index": 57,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "nonIncorrect",
+      "event": {
+        "kind": "rowTimeout",
+        "value": "4",
+        "result": "rowTimeout",
+        "stage": null
+      },
+      "expected": [],
+      "index": 58,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "nonIncorrect",
+      "event": {
+        "kind": "judge",
+        "value": "-6-",
+        "result": "intermediate",
+        "stage": 1
+      },
+      "expected": [],
+      "index": 59,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "nonIncorrect",
+      "event": {
+        "kind": "judge",
+        "value": "-6-",
+        "result": "correct",
+        "stage": 3
+      },
+      "expected": [],
+      "index": 60,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "nonIncorrect",
+      "event": {
+        "kind": "judge",
+        "value": "-6-",
+        "result": "pending",
+        "stage": null
+      },
+      "expected": [],
+      "index": 61,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "nonIncorrect",
+      "event": {
+        "kind": "judge",
+        "value": "-6-",
+        "result": "ignored",
+        "stage": null
+      },
+      "expected": [],
+      "index": 62,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "nonIncorrect",
+      "event": {
+        "kind": "rowTimeout",
+        "value": "-6-",
+        "result": "rowTimeout",
+        "stage": null
+      },
+      "expected": [],
+      "index": 63,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "nonIncorrect",
+      "event": {
+        "kind": "judge",
+        "value": "3/0",
+        "result": "intermediate",
+        "stage": 1
+      },
+      "expected": [],
+      "index": 64,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "nonIncorrect",
+      "event": {
+        "kind": "judge",
+        "value": "3/0",
+        "result": "correct",
+        "stage": 3
+      },
+      "expected": [],
+      "index": 65,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "nonIncorrect",
+      "event": {
+        "kind": "judge",
+        "value": "3/0",
+        "result": "pending",
+        "stage": null
+      },
+      "expected": [],
+      "index": 66,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "nonIncorrect",
+      "event": {
+        "kind": "judge",
+        "value": "3/0",
+        "result": "ignored",
+        "stage": null
+      },
+      "expected": [],
+      "index": 67,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "nonIncorrect",
+      "event": {
+        "kind": "rowTimeout",
+        "value": "3/0",
+        "result": "rowTimeout",
+        "stage": null
+      },
+      "expected": [],
+      "index": 68,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "nonIncorrect",
+      "event": {
+        "kind": "judge",
+        "value": "y",
+        "result": "intermediate",
+        "stage": 1
+      },
+      "expected": [],
+      "index": 69,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "nonIncorrect",
+      "event": {
+        "kind": "judge",
+        "value": "y",
+        "result": "correct",
+        "stage": 3
+      },
+      "expected": [],
+      "index": 70,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "nonIncorrect",
+      "event": {
+        "kind": "judge",
+        "value": "y",
+        "result": "pending",
+        "stage": null
+      },
+      "expected": [],
+      "index": 71,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "nonIncorrect",
+      "event": {
+        "kind": "judge",
+        "value": "y",
+        "result": "ignored",
+        "stage": null
+      },
+      "expected": [],
+      "index": 72,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "nonIncorrect",
+      "event": {
+        "kind": "rowTimeout",
+        "value": "y",
+        "result": "rowTimeout",
+        "stage": null
+      },
+      "expected": [],
+      "index": 73,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "multiple",
+      "event": {
+        "kind": "judge",
+        "value": "y/0",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "variableMismatch",
+        "zeroDenominator"
+      ],
+      "index": 74,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "illegalPlusWrongLetter",
+      "event": {
+        "kind": "judge",
+        "value": "abc!",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "illegalInputSymbol",
+        "variableMismatch"
+      ],
+      "index": 75,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "sameMalformedAllFacts",
+      "event": {
+        "kind": "judge",
+        "value": "y/0-",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expectedAtLeast": [
+        "incompleteExpression",
+        "variableMismatch"
+      ],
+      "index": 76,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "unknownReason",
+      "event": {
+        "kind": "judge",
+        "value": "4",
+        "result": "incorrect",
+        "stage": null,
+        "reason": "future: SECRET ANSWER"
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 77,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "maliciousReason",
+      "event": {
+        "kind": "judge",
+        "value": "4",
+        "result": "incorrect",
+        "stage": null,
+        "reason": "<img src=x onerror=alert(1)>"
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 78,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "ambiguousWhitespace",
+      "event": {
+        "kind": "judge",
+        "value": "1 2",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 79,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "emptyIncorrectHistorical",
+      "event": {
+        "kind": "judge",
+        "value": "",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 80,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "incomplete-negative",
+      "event": {
+        "kind": "judge",
+        "value": "3-2",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 81,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "incomplete-negative",
+      "event": {
+        "kind": "judge",
+        "value": "-6",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 82,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "incomplete-negative",
+      "event": {
+        "kind": "judge",
+        "value": "3+(-2)",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 83,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "parentheses-negative",
+      "event": {
+        "kind": "judge",
+        "value": "(3+2)",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 84,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "parentheses-negative",
+      "event": {
+        "kind": "judge",
+        "value": "((4))",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 85,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "parentheses-negative",
+      "event": {
+        "kind": "judge",
+        "value": "(1)/(2)",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 86,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "illegal-symbol-negative",
+      "event": {
+        "kind": "judge",
+        "value": "3×2",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 87,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "illegal-symbol-negative",
+      "event": {
+        "kind": "judge",
+        "value": "3÷2",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 88,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "illegal-symbol-negative",
+      "event": {
+        "kind": "judge",
+        "value": "-6",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 89,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "wrong-variable-negative",
+      "event": {
+        "kind": "judge",
+        "value": "x",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 90,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "wrong-variable-negative",
+      "event": {
+        "kind": "judge",
+        "value": "2x+3",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 91,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "wrong-variable-negative",
+      "event": {
+        "kind": "judge",
+        "value": "x/2",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 92,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "zero-denominator-negative",
+      "event": {
+        "kind": "judge",
+        "value": "0/3",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 93,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "zero-denominator-negative",
+      "event": {
+        "kind": "judge",
+        "value": "(3)/(1)",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 94,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "zero-denominator-negative",
+      "event": {
+        "kind": "judge",
+        "value": "0/(-3)",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 95,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "zero-divisor-negative",
+      "event": {
+        "kind": "judge",
+        "value": "0÷3",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 96,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "zero-divisor-negative",
+      "event": {
+        "kind": "judge",
+        "value": "3÷(-2)",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 97,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "zero-divisor-negative",
+      "event": {
+        "kind": "judge",
+        "value": "3÷(1+1)",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 98,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "unsupported-expression-negative",
+      "event": {
+        "kind": "judge",
+        "value": "2×x",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 99,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "unsupported-expression-negative",
+      "event": {
+        "kind": "judge",
+        "value": "(x+1)/2",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 100,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    },
+    {
+      "name": "unsupported-expression-negative",
+      "event": {
+        "kind": "judge",
+        "value": "x+x",
+        "result": "incorrect",
+        "stage": null
+      },
+      "expected": [
+        "fallback"
+      ],
+      "index": 101,
+      "material": "122301",
+      "variable": "x",
+      "phase": "late"
+    }
+  ]
+}

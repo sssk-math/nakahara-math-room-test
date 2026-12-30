@@ -1,0 +1,45 @@
+name: MathLAB review reasons isolated 14 baseline verification
+on:
+  push:
+    branches: [verify/mathlab-review-reasons-14]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  independent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: |
+          mkdir -p evidence-review
+          node tests/mathlab-review-reasons/mathlab-review-reasons.test.cjs mathlab/mathlab_review_reasons.js evidence-review/self.json
+          node tests/mathlab-review-reasons/validate-reasons.cjs mathlab/mathlab_review_reasons.js evidence-review/reasons.json
+          node tests/mathlab-review-reasons/validate-projection.cjs mathlab/mathlab.html mathlab/mathlab_review_reasons.js evidence-review/projection.json
+          node tests/mathlab-review-reasons/validate-selection.cjs mathlab/mathlab.html mathlab/mathlab_review_reasons.js evidence-review/selection.json
+          node tests/mathlab-bug5-notebook-contract.cjs
+          sha256sum mathlab/mathlab.html mathlab/mathlab_review_reasons.js > evidence-review/product.sha256
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: review-independent-14, path: evidence-review}
+  focused:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: npm install --no-save --no-package-lock playwright mathjax@3.2.2
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: |
+          mkdir -p evidence-review
+          node tests/mathlab-review-ui-focused.cjs --repo "$GITHUB_WORKSPACE" --browser ${{ matrix.browser }} --json evidence-review/focused.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'review-focused-14-${{ matrix.browser }}', path: evidence-review}
