@@ -163,7 +163,7 @@ const GEOMETRY_HOOK=`
 window.__stage301Geometry=Object.freeze({
  inputText(){return getMaterialAnswerText()},
  notebookCount(){return document.querySelectorAll('#derivationNotebook .note-row').length},
- async paint({kind,text,q,variable='x',number=1,reviewResult='intermediate',label=null,cursor='right'}) {
+ async paint({kind,text,q,variable='x',number=1,reviewResult='intermediate',label=null,cursor='right',reviewHistory=null}) {
   const scr=document.getElementById('practiceScreen');
   const target=document.getElementById('answerEditor');
   const form=document.getElementById('derivationHintFormula');
@@ -223,7 +223,7 @@ window.__stage301Geometry=Object.freeze({
   }
   if(kind==='review'){
     scr.classList.add('review-mode');scr.classList.add('has-equals');
-    renderNotebookRows([{value:text,number,numbers:[number],outcomes:[reviewVerdictLabel({result:reviewResult,isCorrect:true})],result:reviewResult,isCorrect:true}],{review:true});await notebookTypesetQueue;await settled();
+    renderNotebookRows(reviewHistory?uniqueReviewNotebookEntries(reviewHistory):[{value:text,number,numbers:[number],outcomes:[reviewVerdictLabel({result:reviewResult,isCorrect:true})],result:reviewResult,isCorrect:true}],{review:true});await notebookTypesetQueue;await settled();
     const row=document.querySelector('#derivationNotebook .review-answer-item'),expr=row.querySelector('.review-answer-expression'),o=expr.querySelector('mjx-container'),n=row.querySelector('.review-answer-number'),st=row.querySelector('.review-answer-status'),g=geometry('review',row,o,{additional:[n,st]});
     const a=box(n),b=box(st),ink=g.ink,rowBounds=gap(row);
     g.availableWidth=(rowBounds.right-rowBounds.left-a.width-b.width)/g.content.sx-28;
@@ -302,6 +302,7 @@ const calibration=[
  '(-8x-8)/9+(-8x-8)/9+(-8x-8)/6','-99x+99-99x+99-99x','-99x-99x-99x-99x-99x',
 ].map(text=>({text,variable:/^[aby]$/.test(text)?text:'x',kind:'probe'}));
 function rolePanes(row){
+ if(row.reviewHistory)return ['review'];
  if(row.kind==='question')return ['question'];
  if(row.kind==='model')return ['model','input','notebook','review'];
  if(row.kind==='probe')return ['question','model','input','notebook','review'];
@@ -319,6 +320,12 @@ async function runGeometryRows(p,rows){
     const browserVerdict=await actualVerdict(p,row.q,row.text,'practice',row.prior||[]);
     if(browserVerdict.result!==wanted)throw Error('native judge changed legal witness '+JSON.stringify({row,browserVerdict,wanted}));
   }
+  if(row.reviewHistory){
+    const first=await actualVerdict(p,row.q,row.text,'exam',[]);
+    const repeat=await actualVerdict(p,row.q,row.text,'exam',[row.text]);
+    assert.equal(first.result,'intermediate');
+    assert.equal(repeat.result,'incorrect');
+  }
   const panes=rolePanes(row);
   for(const kind of panes){
     const result=await p.evaluate(x=>window.__stage301Geometry.paint(x),{...row,kind,q:row.kind==='probe'?undefined:row.q,number:11});
@@ -328,7 +335,7 @@ async function runGeometryRows(p,rows){
     const parsedNodes=row.kind==='question'?0:count(L.toMathList(L.parseInput(row.text,row.q?.variable||row.variable||'x')));
     const fontOK=kind==='input'?g.font>=18:true;
     const ok=g.fit&&fontOK&&(kind!=='input'||parsedNodes<=M.metadata.maxInputNodes||row.historical||row.kind==='probe');
-    const evidence={id:row.q?.id,number:row.q?.number,stage:row.stage,role:row.kind,kind,nodes:parsedNodes,text:row.text,expression:row.kind==='question'?row.q.expression:undefined,prior:row.prior||[],tex:result.tex,historical:!!row.historical,geometry:g,ok};
+    const evidence={id:row.q?.id,number:row.q?.number,stage:row.stage,role:row.kind,kind,nodes:parsedNodes,text:row.text,expression:row.kind==='question'?row.q.expression:undefined,prior:row.prior||[],tex:result.tex,historical:!!row.historical,reviewHistory:row.reviewHistory||null,geometry:g,ok};
     observed.push(evidence);geometryRows.push(evidence);
     if(!ok&&!row.historical&&row.kind!=='probe')failures.push(evidence);
   }
