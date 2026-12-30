@@ -4519,7 +4519,7 @@ async function judgeNewPracticeAnswer(){
    const model=committed.model;
    if(model)derivationNotebookEntries.push(modelNotebookRow(model));
    $('derivationHintHeading').textContent=committed.forceChanged?(forceTarget==='final'?'もう一度、答えを考えよう':'途中式を使って考えよう'):'もう一度考えよう';
-   renderMaterialHints('もう一度入力して判定しよう。');
+   renderMaterialHints(plan.judged.feedback?.kind==='notation'&&typeof plan.judged.feedback.practiceMessage==='string'?plan.judged.feedback.practiceMessage:'もう一度入力して判定しよう。');
    if(committed.supportError){console.warn(committed.supportError);$('derivationHintBody').textContent+='\n模範式を準備できませんでした。';}
   }
   renderDerivationNotebook();
@@ -4563,7 +4563,7 @@ judgeMaterialAnswer=async function(){
    $('derivationHintHeading').textContent='いいね！';$('derivationHintBody').textContent='次の途中式または答えを入力しよう。';$('derivationHintFormula').textContent='';materialJudging=false;activateMathInput();
   }else if(out.event==='incorrect'){
    materialIncorrectCount++;stageIncorrectCount++;
-   $('derivationHintHeading').textContent='違うみたいだよ。よく考えて。';$('derivationHintBody').textContent='もう一度入力して判定しよう。';
+   $('derivationHintHeading').textContent=verdict.feedback?.kind==='notation'?'式の書き方を確認しよう。':'違うみたいだよ。よく考えて。';$('derivationHintBody').textContent='もう一度入力して判定しよう。';
    if(out.state.lp===1)$('derivationHintBody').textContent='あと1回のミスで検定終了だよ。';
   }else if(out.event==='pending'){
    $('derivationHintHeading').textContent='判定保留';$('derivationHintBody').textContent=linearMaterial?'もう一度入力して判定しよう。':verdict.reason==='range'?'もう少し小さい数で計算しよう。':'途中式も検定内容になってるよ';

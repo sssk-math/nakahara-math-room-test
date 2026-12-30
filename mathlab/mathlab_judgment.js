@@ -28,7 +28,7 @@
   // Existing forced-target barrier. New adapter decides mathematical stage
   // validity; do not infer ordering violations from arbitrary numeric IDs.
   if(ctx.mode==='practice'&&ctx.forceTarget!==null&&ctx.forceTarget!=='final'&&
-     (v.result==='correct'||legacy&&v.result==='intermediate'&&v.stage>ctx.forceTarget))
+     (v.result==='correct'&&!(!legacy&&v.answerStage===ctx.forceTarget&&uint(v.answerStage)&&uint(v.stage)&&v.stage>=ctx.forceTarget)||legacy&&v.result==='intermediate'&&v.stage>ctx.forceTarget))
     return {result:'pending',stage:null,reason:'requiredStep'};
   return clone(v);
  }
@@ -122,7 +122,9 @@
       if(typeof value!=='string'||!value.trim())throw Error('MODEL_UNAVAILABLE');
       // A model row exists only in the display candidate. Never place it in
       // accepted steps, actual answer history, input or recursive judge.
-      model={input:value,stage:target,model:true};state.modelShown[target]=true;
+      const suppressed=!legacy&&E.forcedModelPresentation(adapter,clone(modelCtx),value)===false;
+      if(!suppressed)model={input:value,stage:target,model:true};
+      state.modelShown[target]=true;
      }
     }catch(error){supportError=String(error?.message||error);}
    }
