@@ -1,0 +1,37 @@
+name: MathLAB 122301 isolated cold Worker
+on:
+  push:
+    branches: [verify/mathlab-122301-native-worker]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  worker:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 95
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+        phase: [early, late]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: |
+          set -o pipefail
+          mkdir -p evidence/122301-worker
+          STAGE301_WORKER_OUTPUT=evidence/122301-worker node tests/mathlab-stage301-cold-worker.cjs ${{ matrix.engine }} ${{ matrix.phase }} | tee evidence/122301-worker/run.log
+      - name: Independent full raw verification
+        if: always()
+        run: |
+          set -o pipefail
+          python3 tests/mathlab-stage301-oracle.py evidence/122301-worker/native-${{ matrix.engine }}-${{ matrix.phase }}.jsonl --canonical evidence/122301-worker/canonical-500.json --out evidence/122301-worker/oracle.json --expected-questions 1600 --expected-sets 200 | tee evidence/122301-worker/oracle.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage301-native-${{ matrix.engine }}-${{ matrix.phase }}
+          path: evidence/122301-worker/
+          if-no-files-found: error
