@@ -1,49 +1,52 @@
-name: MathLAB stage 7-2 fixture compensation round3 (same original tests)
+name: MathLAB stage 7-2 fixture compensation round4 (dependency setup delay)
 on:
   push:
     branches: [verify/mathlab-stage7-2-fixture-compensation]
 permissions:
   contents: read
 jobs:
-  browser:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
+  real-worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        suite: [mathlab-stage11-112104-browser, mathlab-stage11-112201-browser, mathlab-stage11-112202-browser, mathlab-stage11-112203-browser, mathlab-stage11-112204-browser, mathlab-stage10-judgment-browser]
+        group: [focus-112104-late]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: {node-version: '24'}
-      - run: npm install --no-save playwright mathjax@3.2.2
-      - run: npx playwright install chromium
-      - run: |
-          set -o pipefail
-          mkdir -p evidence
-          node tests/${{ matrix.suite }}.cjs --json evidence/results.json | tee evidence/results.log
+        with:
+          node-version: '24'
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/mathlab-stage12-worker.cjs ${{ matrix.group }}
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: "stage434-browser-${{ matrix.suite }}", path: evidence/}
-  linear-worker-native:
+        with:
+          name: stage434-worker-${{ matrix.group }}
+          path: evidence/worker/
+          if-no-files-found: error
+  material-122102-cold-worker:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        engine: [chromium]
+        engine: [webkit]
+        phase: [late]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: {node-version: '24'}
-      - run: npm install --no-save playwright mathjax@3.2.2
+      - run: npm install --no-save playwright
       - run: npx playwright install --with-deps ${{ matrix.engine }}
       - run: |
           set -o pipefail
-          mkdir -p evidence
-          node tests/mathlab-stage4-linear-browser.cjs --browser ${{ matrix.engine }} --json evidence/linear-worker.json | tee evidence/linear-worker.log
-          node tests/mathlab-stage4-linear-ui-browser.cjs --browser ${{ matrix.engine }} --json evidence/linear-ui.json | tee evidence/linear-ui.log
-          if [ "${{ matrix.engine }}" = chromium ]; then UI_REPORT=evidence/linear-ui-extra.json node tests/mathlab-stage4-linear-ui.cjs | tee evidence/linear-ui-extra.log; node tests/mathlab-stage10-generation-html.cjs | tee evidence/generation-html.log; fi
+          mkdir -p evidence/stage45-122102-worker
+          node tests/mathlab-stage45-122102-cold-worker.cjs ${{ matrix.engine }} ${{ matrix.phase }} | tee evidence/stage45-122102-worker/run.log
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: "stage434-linear-worker-${{ matrix.engine }}", path: evidence/}
+        with:
+          name: stage45-122102-cold-${{ matrix.engine }}-${{ matrix.phase }}
+          path: evidence/stage45-122102-worker/
+          if-no-files-found: error
