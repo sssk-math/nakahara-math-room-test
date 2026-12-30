@@ -1,0 +1,50 @@
+name: MathLAB stage7-2 shared approved repeated-incorrect verification
+on:
+  push:
+    branches: [verify/mathlab-stage7-2-common-v717]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          set -o pipefail
+          mkdir -p evidence/stage7-2-unit
+          node tests/mathlab-stage7-2-repeated-incorrect-unit.cjs --scope base14 --json evidence/stage7-2-unit/results.json | tee evidence/stage7-2-unit/run.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage7-2-repeat-unit-base14
+          path: evidence/stage7-2-unit/
+          if-no-files-found: error
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save playwright mathjax@3.2.2
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: |
+          set -o pipefail
+          mkdir -p evidence/stage7-2-native
+          node tests/mathlab-stage7-2-repeated-incorrect-browser.cjs --scope base14 --browser ${{ matrix.engine }} --json evidence/stage7-2-native/results.json | tee evidence/stage7-2-native/run.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage7-2-repeat-native-base14-${{ matrix.engine }}
+          path: evidence/stage7-2-native/
+          if-no-files-found: error
