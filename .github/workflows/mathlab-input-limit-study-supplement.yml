@@ -1,0 +1,30 @@
+name: MathLAB maximum input nodes and width study supplement
+on:
+  push:
+    branches: [verify/mathlab-input-limit-study-supplement]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  width:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+        device: [pc, ipad-landscape, ipad-portrait]
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: npm install --no-save --no-package-lock playwright mathjax@3.2.2
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Native read-only input/node and review width measurement
+        run: |
+          hand=right
+          if [ '${{ matrix.device }}' = 'ipad-landscape' ]; then hand=left; fi
+          node tests/mathlab-input-limit-study/native-width-study.cjs --repo "$GITHUB_WORKSPACE" --fixture tests/mathlab-input-limit-study/fixtures-supplement.json --browser ${{ matrix.browser }} --viewport ${{ matrix.device }} --handedness "$hand" --out evidence-input-limit
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'input-limit-supplement-${{ matrix.browser }}-${{ matrix.device }}', path: evidence-input-limit}
