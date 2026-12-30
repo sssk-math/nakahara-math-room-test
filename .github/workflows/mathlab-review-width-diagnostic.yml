@@ -1,0 +1,26 @@
+name: MathLAB review width WebKit assistive diagnostics
+on:
+  push:
+    branches: [verify/mathlab-review-width-diagnostic]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diagnostic:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: npm install --no-save --no-package-lock playwright mathjax@3.2.2
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Preserve original assertion and measure assistive variants
+        run: node tests/mathlab-review-width/review-width-native.cjs --repo "$GITHUB_WORKSPACE" --browser ${{ matrix.browser }} --viewport ipad-landscape --handedness left --material 122301 --case 'digit-width-(47|54|64)' --out evidence-diagnostic
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'review-width-diagnostic-${{ matrix.browser }}', path: evidence-diagnostic}
