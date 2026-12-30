@@ -1,0 +1,64 @@
+name: MathLAB review reasons isolated all-15 verification
+on:
+  push:
+    branches: [verify/mathlab-review-reasons-15]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  independent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: |
+          mkdir -p evidence-review
+          node tests/mathlab-review-reasons/mathlab-review-reasons.test.cjs mathlab/mathlab_review_reasons.js evidence-review/self.json
+          node tests/mathlab-review-reasons/validate-reasons.cjs mathlab/mathlab_review_reasons.js evidence-review/reasons.json
+          node tests/mathlab-review-reasons/validate-projection.cjs mathlab/mathlab.html mathlab/mathlab_review_reasons.js evidence-review/projection.json
+          node tests/mathlab-review-reasons/validate-selection.cjs mathlab/mathlab.html mathlab/mathlab_review_reasons.js evidence-review/selection.json
+          sha256sum mathlab/mathlab.html mathlab/mathlab_review_reasons.js mathlab/122301_mathlab.js > evidence-review/product.sha256
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: review-independent, path: evidence-review}
+  focused:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: npm install --no-save --no-package-lock playwright mathjax@3.2.2
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: |
+          mkdir -p evidence-review
+          node tests/mathlab-review-ui-focused.cjs --repo "$GITHUB_WORKSPACE" --browser ${{ matrix.browser }} --json evidence-review/focused.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'review-focused-${{ matrix.browser }}', path: evidence-review}
+  width:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+        viewport: [pc, ipad-landscape, ipad-portrait]
+        hand: [left, right]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: npm install --no-save --no-package-lock playwright mathjax@3.2.2
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: |
+          node tests/mathlab-review-width/review-width-native.cjs --repo "$GITHUB_WORKSPACE" --browser ${{ matrix.browser }} --viewport ${{ matrix.viewport }} --handedness ${{ matrix.hand }} --out evidence-review
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'review-width-${{ matrix.browser }}-${{ matrix.viewport }}-${{ matrix.hand }}', path: evidence-review}

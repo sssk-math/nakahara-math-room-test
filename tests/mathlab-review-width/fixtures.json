@@ -1,0 +1,1555 @@
+{
+  "meta": {
+    "oldRawFile": "c-display/group-fraction-nested.ndjson",
+    "oldRawFileSHA": "3adc42efe67682958ca326f11c22016d3046619473a63b7a2ee31ac7fdce234d",
+    "oldSourceEvidenceLibrary": "libfile_a6f83894b2088191bde2d30f407902d4",
+    "widthConvention": "Normalized CSS px; PC/iPad transform removed by stage bounds/offsetWidth. CHTML visible ink, not SVG-only.",
+    "approved": "2026-12-31 07:07:19 第8B long-only reason next rule / 第9A readonly / 第5B selected-only explanation",
+    "scope": "Test-only synthetic viewer records; no real learner record or product write."
+  },
+  "cases": [
+    {
+      "name": "long-prior-466-history",
+      "context": {
+        "materialId": "122301",
+        "questionType": "linear",
+        "variable": "x"
+      },
+      "question": {
+        "id": "8",
+        "type": "linear",
+        "number": 1,
+        "variable": "x",
+        "expression": {
+          "kind": "binary",
+          "op": "-",
+          "left": {
+            "kind": "fraction",
+            "numerator": {
+              "kind": "binary",
+              "op": "+",
+              "left": {
+                "kind": "variable",
+                "name": "x"
+              },
+              "right": {
+                "kind": "integer",
+                "digits": "1"
+              }
+            },
+            "denominator": {
+              "kind": "integer",
+              "digits": "2"
+            }
+          },
+          "right": {
+            "kind": "fraction",
+            "numerator": {
+              "kind": "binary",
+              "op": "+",
+              "left": {
+                "kind": "variable",
+                "name": "x"
+              },
+              "right": {
+                "kind": "integer",
+                "digits": "1"
+              }
+            },
+            "denominator": {
+              "kind": "integer",
+              "digits": "2"
+            }
+          }
+        },
+        "answer": {
+          "variable": "x",
+          "coefficient": [
+            0,
+            1
+          ],
+          "constant": [
+            0,
+            1
+          ]
+        },
+        "attrs": {}
+      },
+      "answers": [
+        {
+          "kind": "judge",
+          "value": "-(-(-(-2)/(4)-(-(-2)/(4)))x+(-(-(-2)/(4)-(-(-2)/(4)))))",
+          "result": "intermediate",
+          "stage": 1
+        },
+        {
+          "kind": "judge",
+          "value": "x+",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "-(-(-(-2)/(4)-(-(-2)/(4)))x+(-(-(-2)/(4)-(-(-2)/(4)))))",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(y)/(0)",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "4",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expected": [
+        {
+          "value": "x+",
+          "reason": "式未完成",
+          "layout": "inline"
+        },
+        {
+          "value": "-(-(-(-2)/(4)-(-(-2)/(4)))x+(-(-(-2)/(4)-(-(-2)/(4)))))",
+          "reason": "不正解",
+          "layout": "below",
+          "fraction": true,
+          "requiresGeometry": true
+        },
+        {
+          "value": "(y)/(0)",
+          "reason": "文字の表記 他",
+          "layout": "inline",
+          "fraction": true
+        },
+        {
+          "value": "4",
+          "reason": "不正解",
+          "layout": "inline"
+        }
+      ],
+      "selectSequence": [
+        0,
+        1,
+        2,
+        3,
+        0
+      ],
+      "expectedDetails": [
+        [
+          "式が途中で終わっています。"
+        ],
+        [
+          "不正解"
+        ],
+        [
+          "問題で指定された文字と異なる文字が入力されています。",
+          "分母が0になっています。"
+        ],
+        [
+          "不正解"
+        ],
+        [
+          "式が途中で終わっています。"
+        ]
+      ],
+      "scope": "Synthetic mixed history. Prior math judgment intermediate is an evidence source, not a claim of current product accepted/entered; incorrect events injected to inspect viewer only.",
+      "inputText": "-(-(-(-2)/4-(-(-2)/4))x+(-(-(-2)/4-(-(-2)/4))))",
+      "oldMeasuredCSS18": 466.00739999999996,
+      "oldTeX": "-\\left(-\\left(-\\dfrac{-2}{4}-\\left(-\\dfrac{-2}{4}\\right)\\right)x+\\left(-\\left(-\\dfrac{-2}{4}-\\left(-\\dfrac{-2}{4}\\right)\\right)\\right)\\right)",
+      "priorJudgmentSHA": "5469288d7efd6b11d23072dbbedc7e341b1cb38abfa7c00feb33aa09aacff62c",
+      "inputNodeCount": 39
+    },
+    {
+      "name": "digit-width-42",
+      "context": {
+        "materialId": "122301",
+        "questionType": "linear",
+        "variable": "x"
+      },
+      "answers": [
+        {
+          "kind": "judge",
+          "value": "123456789012345678901234567890123456789012",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expected": [
+        {
+          "value": "123456789012345678901234567890123456789012",
+          "reason": "不正解",
+          "layout": "inline",
+          "requiresGeometry": true
+        }
+      ],
+      "inputNodeCount": 42,
+      "withinProvisional64": true,
+      "expectedCSS18Estimate": 378,
+      "scope": "Boundary controls, synthetic wrong numeric input."
+    },
+    {
+      "name": "digit-width-45",
+      "context": {
+        "materialId": "122301",
+        "questionType": "linear",
+        "variable": "x"
+      },
+      "answers": [
+        {
+          "kind": "judge",
+          "value": "123456789012345678901234567890123456789012345",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expected": [
+        {
+          "value": "123456789012345678901234567890123456789012345",
+          "reason": "不正解",
+          "layout": "inline",
+          "requiresGeometry": true
+        }
+      ],
+      "inputNodeCount": 45,
+      "withinProvisional64": true,
+      "expectedCSS18Estimate": 405,
+      "scope": "Boundary controls, synthetic wrong numeric input."
+    },
+    {
+      "name": "digit-width-47",
+      "context": {
+        "materialId": "122301",
+        "questionType": "linear",
+        "variable": "x"
+      },
+      "answers": [
+        {
+          "kind": "judge",
+          "value": "12345678901234567890123456789012345678901234567",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expected": [
+        {
+          "value": "12345678901234567890123456789012345678901234567",
+          "reason": "不正解",
+          "layout": "measured-boundary",
+          "requiresGeometry": true
+        }
+      ],
+      "inputNodeCount": 47,
+      "withinProvisional64": true,
+      "expectedCSS18Estimate": 423,
+      "scope": "Boundary controls, synthetic wrong numeric input."
+    },
+    {
+      "name": "digit-width-48",
+      "context": {
+        "materialId": "122301",
+        "questionType": "linear",
+        "variable": "x"
+      },
+      "answers": [
+        {
+          "kind": "judge",
+          "value": "123456789012345678901234567890123456789012345678",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expected": [
+        {
+          "value": "123456789012345678901234567890123456789012345678",
+          "reason": "不正解",
+          "layout": "measured-boundary",
+          "requiresGeometry": true
+        }
+      ],
+      "inputNodeCount": 48,
+      "withinProvisional64": true,
+      "expectedCSS18Estimate": 432,
+      "scope": "Boundary controls, synthetic wrong numeric input."
+    },
+    {
+      "name": "digit-width-49",
+      "context": {
+        "materialId": "122301",
+        "questionType": "linear",
+        "variable": "x"
+      },
+      "answers": [
+        {
+          "kind": "judge",
+          "value": "1234567890123456789012345678901234567890123456789",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expected": [
+        {
+          "value": "1234567890123456789012345678901234567890123456789",
+          "reason": "不正解",
+          "layout": "measured-boundary",
+          "requiresGeometry": true
+        }
+      ],
+      "inputNodeCount": 49,
+      "withinProvisional64": true,
+      "expectedCSS18Estimate": 441,
+      "scope": "Boundary controls, synthetic wrong numeric input."
+    },
+    {
+      "name": "digit-width-50",
+      "context": {
+        "materialId": "122301",
+        "questionType": "linear",
+        "variable": "x"
+      },
+      "answers": [
+        {
+          "kind": "judge",
+          "value": "12345678901234567890123456789012345678901234567890",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expected": [
+        {
+          "value": "12345678901234567890123456789012345678901234567890",
+          "reason": "不正解",
+          "layout": "measured-boundary",
+          "requiresGeometry": true
+        }
+      ],
+      "inputNodeCount": 50,
+      "withinProvisional64": true,
+      "expectedCSS18Estimate": 450,
+      "scope": "Boundary controls, synthetic wrong numeric input."
+    },
+    {
+      "name": "digit-width-52",
+      "context": {
+        "materialId": "122301",
+        "questionType": "linear",
+        "variable": "x"
+      },
+      "answers": [
+        {
+          "kind": "judge",
+          "value": "1234567890123456789012345678901234567890123456789012",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expected": [
+        {
+          "value": "1234567890123456789012345678901234567890123456789012",
+          "reason": "不正解",
+          "layout": "below",
+          "requiresGeometry": true
+        }
+      ],
+      "inputNodeCount": 52,
+      "withinProvisional64": true,
+      "expectedCSS18Estimate": 468,
+      "scope": "Boundary controls, synthetic wrong numeric input."
+    },
+    {
+      "name": "digit-width-54",
+      "context": {
+        "materialId": "122301",
+        "questionType": "linear",
+        "variable": "x"
+      },
+      "answers": [
+        {
+          "kind": "judge",
+          "value": "123456789012345678901234567890123456789012345678901234",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expected": [
+        {
+          "value": "123456789012345678901234567890123456789012345678901234",
+          "reason": "不正解",
+          "layout": "below",
+          "requiresGeometry": true
+        }
+      ],
+      "inputNodeCount": 54,
+      "withinProvisional64": true,
+      "expectedCSS18Estimate": 486,
+      "scope": "Boundary controls, synthetic wrong numeric input."
+    },
+    {
+      "name": "digit-width-55",
+      "context": {
+        "materialId": "122301",
+        "questionType": "linear",
+        "variable": "x"
+      },
+      "answers": [
+        {
+          "kind": "judge",
+          "value": "1234567890123456789012345678901234567890123456789012345",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expected": [
+        {
+          "value": "1234567890123456789012345678901234567890123456789012345",
+          "reason": "不正解",
+          "layout": "measured-boundary",
+          "requiresGeometry": true
+        }
+      ],
+      "inputNodeCount": 55,
+      "withinProvisional64": true,
+      "expectedCSS18Estimate": 495,
+      "scope": "Boundary controls, synthetic wrong numeric input."
+    },
+    {
+      "name": "digit-width-56",
+      "context": {
+        "materialId": "122301",
+        "questionType": "linear",
+        "variable": "x"
+      },
+      "answers": [
+        {
+          "kind": "judge",
+          "value": "12345678901234567890123456789012345678901234567890123456",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expected": [
+        {
+          "value": "12345678901234567890123456789012345678901234567890123456",
+          "reason": "不正解",
+          "layout": "measured-boundary",
+          "requiresGeometry": true
+        }
+      ],
+      "inputNodeCount": 56,
+      "withinProvisional64": true,
+      "expectedCSS18Estimate": 504,
+      "scope": "Arbitrary wrong input; full formula >502 is reported without disguising it as a formal generated problem or changing the judge."
+    },
+    {
+      "name": "digit-width-58",
+      "context": {
+        "materialId": "122301",
+        "questionType": "linear",
+        "variable": "x"
+      },
+      "answers": [
+        {
+          "kind": "judge",
+          "value": "1234567890123456789012345678901234567890123456789012345678",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expected": [
+        {
+          "value": "1234567890123456789012345678901234567890123456789012345678",
+          "reason": "不正解",
+          "layout": "overflow-observation",
+          "requiresGeometry": true
+        }
+      ],
+      "inputNodeCount": 58,
+      "withinProvisional64": true,
+      "expectedCSS18Estimate": 522,
+      "scope": "Arbitrary wrong input; full formula >502 is reported without disguising it as a formal generated problem or changing the judge."
+    },
+    {
+      "name": "digit-width-64",
+      "context": {
+        "materialId": "122301",
+        "questionType": "linear",
+        "variable": "x"
+      },
+      "answers": [
+        {
+          "kind": "judge",
+          "value": "1234567890123456789012345678901234567890123456789012345678901234",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expected": [
+        {
+          "value": "1234567890123456789012345678901234567890123456789012345678901234",
+          "reason": "不正解",
+          "layout": "overflow-observation",
+          "requiresGeometry": true
+        }
+      ],
+      "inputNodeCount": 64,
+      "withinProvisional64": true,
+      "expectedCSS18Estimate": 576,
+      "scope": "Arbitrary wrong input; full formula >502 is reported without disguising it as a formal generated problem or changing the judge."
+    },
+    {
+      "name": "incomplete-width-42",
+      "context": {
+        "materialId": "122301",
+        "questionType": "linear",
+        "variable": "x"
+      },
+      "answers": [
+        {
+          "kind": "judge",
+          "value": "123456789012345678901234567890123456789012+",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expected": [
+        {
+          "value": "123456789012345678901234567890123456789012+",
+          "reason": "式未完成",
+          "layout": "inline",
+          "requiresGeometry": true
+        }
+      ],
+      "inputNodeCount": 43,
+      "expectedCSS18Estimate": 400,
+      "scope": "Boundary controls with wider reason."
+    },
+    {
+      "name": "incomplete-width-45",
+      "context": {
+        "materialId": "122301",
+        "questionType": "linear",
+        "variable": "x"
+      },
+      "answers": [
+        {
+          "kind": "judge",
+          "value": "123456789012345678901234567890123456789012345+",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expected": [
+        {
+          "value": "123456789012345678901234567890123456789012345+",
+          "reason": "式未完成",
+          "layout": "measured-boundary",
+          "requiresGeometry": true
+        }
+      ],
+      "inputNodeCount": 46,
+      "expectedCSS18Estimate": 427,
+      "scope": "Boundary controls with wider reason."
+    },
+    {
+      "name": "incomplete-width-47",
+      "context": {
+        "materialId": "122301",
+        "questionType": "linear",
+        "variable": "x"
+      },
+      "answers": [
+        {
+          "kind": "judge",
+          "value": "12345678901234567890123456789012345678901234567+",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expected": [
+        {
+          "value": "12345678901234567890123456789012345678901234567+",
+          "reason": "式未完成",
+          "layout": "measured-boundary",
+          "requiresGeometry": true
+        }
+      ],
+      "inputNodeCount": 48,
+      "expectedCSS18Estimate": 445,
+      "scope": "Boundary controls with wider reason."
+    },
+    {
+      "name": "incomplete-width-49",
+      "context": {
+        "materialId": "122301",
+        "questionType": "linear",
+        "variable": "x"
+      },
+      "answers": [
+        {
+          "kind": "judge",
+          "value": "1234567890123456789012345678901234567890123456789+",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expected": [
+        {
+          "value": "1234567890123456789012345678901234567890123456789+",
+          "reason": "式未完成",
+          "layout": "below",
+          "requiresGeometry": true
+        }
+      ],
+      "inputNodeCount": 50,
+      "expectedCSS18Estimate": 463,
+      "scope": "Boundary controls with wider reason."
+    },
+    {
+      "name": "incomplete-width-51",
+      "context": {
+        "materialId": "122301",
+        "questionType": "linear",
+        "variable": "x"
+      },
+      "answers": [
+        {
+          "kind": "judge",
+          "value": "123456789012345678901234567890123456789012345678901+",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expected": [
+        {
+          "value": "123456789012345678901234567890123456789012345678901+",
+          "reason": "式未完成",
+          "layout": "below",
+          "requiresGeometry": true
+        }
+      ],
+      "inputNodeCount": 52,
+      "expectedCSS18Estimate": 481,
+      "scope": "Boundary controls with wider reason."
+    },
+    {
+      "name": "existing14-112101",
+      "context": {
+        "materialId": "112101",
+        "questionType": "numeric"
+      },
+      "answers": [
+        {
+          "kind": "judge",
+          "value": "123",
+          "result": "correct",
+          "stage": 3
+        },
+        {
+          "kind": "judge",
+          "value": "-6-",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(1)/(2)+(3)/(5)",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(1)/(0)",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(1)/(2)+(3)/(5)",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expected": [
+        {
+          "value": "-6-",
+          "reason": "式未完成",
+          "layout": "inline"
+        },
+        {
+          "value": "(1)/(2)+(3)/(5)",
+          "reason": "不正解",
+          "layout": "inline",
+          "fraction": true
+        },
+        {
+          "value": "(1)/(0)",
+          "reason": "分母が0",
+          "layout": "inline",
+          "fraction": true
+        }
+      ],
+      "selectSequence": [
+        0,
+        1,
+        2,
+        0
+      ],
+      "scope": "One viewer projection per existing material, short/fraction/incorrect duplicate; not generation or physical-device acceptance."
+    },
+    {
+      "name": "existing14-112102",
+      "context": {
+        "materialId": "112102",
+        "questionType": "numeric"
+      },
+      "answers": [
+        {
+          "kind": "judge",
+          "value": "123",
+          "result": "correct",
+          "stage": 3
+        },
+        {
+          "kind": "judge",
+          "value": "-6-",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(1)/(2)+(3)/(5)",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(1)/(0)",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(1)/(2)+(3)/(5)",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expected": [
+        {
+          "value": "-6-",
+          "reason": "式未完成",
+          "layout": "inline"
+        },
+        {
+          "value": "(1)/(2)+(3)/(5)",
+          "reason": "不正解",
+          "layout": "inline",
+          "fraction": true
+        },
+        {
+          "value": "(1)/(0)",
+          "reason": "分母が0",
+          "layout": "inline",
+          "fraction": true
+        }
+      ],
+      "selectSequence": [
+        0,
+        1,
+        2,
+        0
+      ],
+      "scope": "One viewer projection per existing material, short/fraction/incorrect duplicate; not generation or physical-device acceptance."
+    },
+    {
+      "name": "existing14-112103",
+      "context": {
+        "materialId": "112103",
+        "questionType": "numeric"
+      },
+      "answers": [
+        {
+          "kind": "judge",
+          "value": "123",
+          "result": "correct",
+          "stage": 3
+        },
+        {
+          "kind": "judge",
+          "value": "-6-",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(1)/(2)+(3)/(5)",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(1)/(0)",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(1)/(2)+(3)/(5)",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expected": [
+        {
+          "value": "-6-",
+          "reason": "式未完成",
+          "layout": "inline"
+        },
+        {
+          "value": "(1)/(2)+(3)/(5)",
+          "reason": "不正解",
+          "layout": "inline",
+          "fraction": true
+        },
+        {
+          "value": "(1)/(0)",
+          "reason": "分母が0",
+          "layout": "inline",
+          "fraction": true
+        }
+      ],
+      "selectSequence": [
+        0,
+        1,
+        2,
+        0
+      ],
+      "scope": "One viewer projection per existing material, short/fraction/incorrect duplicate; not generation or physical-device acceptance."
+    },
+    {
+      "name": "existing14-112104",
+      "context": {
+        "materialId": "112104",
+        "questionType": "numeric"
+      },
+      "answers": [
+        {
+          "kind": "judge",
+          "value": "123",
+          "result": "correct",
+          "stage": 3
+        },
+        {
+          "kind": "judge",
+          "value": "-6-",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(1)/(2)+(3)/(5)",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(1)/(0)",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(1)/(2)+(3)/(5)",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expected": [
+        {
+          "value": "-6-",
+          "reason": "式未完成",
+          "layout": "inline"
+        },
+        {
+          "value": "(1)/(2)+(3)/(5)",
+          "reason": "不正解",
+          "layout": "inline",
+          "fraction": true
+        },
+        {
+          "value": "(1)/(0)",
+          "reason": "分母が0",
+          "layout": "inline",
+          "fraction": true
+        }
+      ],
+      "selectSequence": [
+        0,
+        1,
+        2,
+        0
+      ],
+      "scope": "One viewer projection per existing material, short/fraction/incorrect duplicate; not generation or physical-device acceptance."
+    },
+    {
+      "name": "existing14-112201",
+      "context": {
+        "materialId": "112201",
+        "questionType": "numeric"
+      },
+      "answers": [
+        {
+          "kind": "judge",
+          "value": "123",
+          "result": "correct",
+          "stage": 3
+        },
+        {
+          "kind": "judge",
+          "value": "-6-",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(1)/(2)+(3)/(5)",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(1)/(0)",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(1)/(2)+(3)/(5)",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expected": [
+        {
+          "value": "-6-",
+          "reason": "式未完成",
+          "layout": "inline"
+        },
+        {
+          "value": "(1)/(2)+(3)/(5)",
+          "reason": "不正解",
+          "layout": "inline",
+          "fraction": true
+        },
+        {
+          "value": "(1)/(0)",
+          "reason": "分母が0",
+          "layout": "inline",
+          "fraction": true
+        }
+      ],
+      "selectSequence": [
+        0,
+        1,
+        2,
+        0
+      ],
+      "scope": "One viewer projection per existing material, short/fraction/incorrect duplicate; not generation or physical-device acceptance."
+    },
+    {
+      "name": "existing14-112202",
+      "context": {
+        "materialId": "112202",
+        "questionType": "numeric"
+      },
+      "answers": [
+        {
+          "kind": "judge",
+          "value": "123",
+          "result": "correct",
+          "stage": 3
+        },
+        {
+          "kind": "judge",
+          "value": "-6-",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(1)/(2)+(3)/(5)",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(1)/(0)",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(1)/(2)+(3)/(5)",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expected": [
+        {
+          "value": "-6-",
+          "reason": "式未完成",
+          "layout": "inline"
+        },
+        {
+          "value": "(1)/(2)+(3)/(5)",
+          "reason": "不正解",
+          "layout": "inline",
+          "fraction": true
+        },
+        {
+          "value": "(1)/(0)",
+          "reason": "分母が0",
+          "layout": "inline",
+          "fraction": true
+        }
+      ],
+      "selectSequence": [
+        0,
+        1,
+        2,
+        0
+      ],
+      "scope": "One viewer projection per existing material, short/fraction/incorrect duplicate; not generation or physical-device acceptance."
+    },
+    {
+      "name": "existing14-112203",
+      "context": {
+        "materialId": "112203",
+        "questionType": "numeric"
+      },
+      "answers": [
+        {
+          "kind": "judge",
+          "value": "123",
+          "result": "correct",
+          "stage": 3
+        },
+        {
+          "kind": "judge",
+          "value": "-6-",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(1)/(2)+(3)/(5)",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(1)/(0)",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(1)/(2)+(3)/(5)",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expected": [
+        {
+          "value": "-6-",
+          "reason": "式未完成",
+          "layout": "inline"
+        },
+        {
+          "value": "(1)/(2)+(3)/(5)",
+          "reason": "不正解",
+          "layout": "inline",
+          "fraction": true
+        },
+        {
+          "value": "(1)/(0)",
+          "reason": "分母が0",
+          "layout": "inline",
+          "fraction": true
+        }
+      ],
+      "selectSequence": [
+        0,
+        1,
+        2,
+        0
+      ],
+      "scope": "One viewer projection per existing material, short/fraction/incorrect duplicate; not generation or physical-device acceptance."
+    },
+    {
+      "name": "existing14-112204",
+      "context": {
+        "materialId": "112204",
+        "questionType": "numeric"
+      },
+      "answers": [
+        {
+          "kind": "judge",
+          "value": "123",
+          "result": "correct",
+          "stage": 3
+        },
+        {
+          "kind": "judge",
+          "value": "-6-",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(1)/(2)+(3)/(5)",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(1)/(0)",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(1)/(2)+(3)/(5)",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expected": [
+        {
+          "value": "-6-",
+          "reason": "式未完成",
+          "layout": "inline"
+        },
+        {
+          "value": "(1)/(2)+(3)/(5)",
+          "reason": "不正解",
+          "layout": "inline",
+          "fraction": true
+        },
+        {
+          "value": "(1)/(0)",
+          "reason": "分母が0",
+          "layout": "inline",
+          "fraction": true
+        }
+      ],
+      "selectSequence": [
+        0,
+        1,
+        2,
+        0
+      ],
+      "scope": "One viewer projection per existing material, short/fraction/incorrect duplicate; not generation or physical-device acceptance."
+    },
+    {
+      "name": "existing14-122101",
+      "context": {
+        "materialId": "122101",
+        "questionType": "linear",
+        "variable": "x"
+      },
+      "answers": [
+        {
+          "kind": "judge",
+          "value": "123",
+          "result": "correct",
+          "stage": 3
+        },
+        {
+          "kind": "judge",
+          "value": "x+",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(1)/(3)x+(2)/(5)",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(y)/(0)",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(1)/(3)x+(2)/(5)",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expected": [
+        {
+          "value": "x+",
+          "reason": "式未完成",
+          "layout": "inline"
+        },
+        {
+          "value": "(1)/(3)x+(2)/(5)",
+          "reason": "不正解",
+          "layout": "inline",
+          "fraction": true
+        },
+        {
+          "value": "(y)/(0)",
+          "reason": "文字の表記 他",
+          "layout": "inline",
+          "fraction": true
+        }
+      ],
+      "selectSequence": [
+        0,
+        1,
+        2,
+        0
+      ],
+      "scope": "One viewer projection per existing material, short/fraction/incorrect duplicate; not generation or physical-device acceptance."
+    },
+    {
+      "name": "existing14-122102",
+      "context": {
+        "materialId": "122102",
+        "questionType": "linear",
+        "variable": "x"
+      },
+      "answers": [
+        {
+          "kind": "judge",
+          "value": "123",
+          "result": "correct",
+          "stage": 3
+        },
+        {
+          "kind": "judge",
+          "value": "x+",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(1)/(3)x+(2)/(5)",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(y)/(0)",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(1)/(3)x+(2)/(5)",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expected": [
+        {
+          "value": "x+",
+          "reason": "式未完成",
+          "layout": "inline"
+        },
+        {
+          "value": "(1)/(3)x+(2)/(5)",
+          "reason": "不正解",
+          "layout": "inline",
+          "fraction": true
+        },
+        {
+          "value": "(y)/(0)",
+          "reason": "文字の表記 他",
+          "layout": "inline",
+          "fraction": true
+        }
+      ],
+      "selectSequence": [
+        0,
+        1,
+        2,
+        0
+      ],
+      "scope": "One viewer projection per existing material, short/fraction/incorrect duplicate; not generation or physical-device acceptance."
+    },
+    {
+      "name": "existing14-122103",
+      "context": {
+        "materialId": "122103",
+        "questionType": "linear",
+        "variable": "x"
+      },
+      "answers": [
+        {
+          "kind": "judge",
+          "value": "123",
+          "result": "correct",
+          "stage": 3
+        },
+        {
+          "kind": "judge",
+          "value": "x+",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(1)/(3)x+(2)/(5)",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(y)/(0)",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(1)/(3)x+(2)/(5)",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expected": [
+        {
+          "value": "x+",
+          "reason": "式未完成",
+          "layout": "inline"
+        },
+        {
+          "value": "(1)/(3)x+(2)/(5)",
+          "reason": "不正解",
+          "layout": "inline",
+          "fraction": true
+        },
+        {
+          "value": "(y)/(0)",
+          "reason": "文字の表記 他",
+          "layout": "inline",
+          "fraction": true
+        }
+      ],
+      "selectSequence": [
+        0,
+        1,
+        2,
+        0
+      ],
+      "scope": "One viewer projection per existing material, short/fraction/incorrect duplicate; not generation or physical-device acceptance."
+    },
+    {
+      "name": "existing14-122201",
+      "context": {
+        "materialId": "122201",
+        "questionType": "linear",
+        "variable": "x"
+      },
+      "answers": [
+        {
+          "kind": "judge",
+          "value": "123",
+          "result": "correct",
+          "stage": 3
+        },
+        {
+          "kind": "judge",
+          "value": "x+",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(1)/(3)x+(2)/(5)",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(y)/(0)",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(1)/(3)x+(2)/(5)",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expected": [
+        {
+          "value": "x+",
+          "reason": "式未完成",
+          "layout": "inline"
+        },
+        {
+          "value": "(1)/(3)x+(2)/(5)",
+          "reason": "不正解",
+          "layout": "inline",
+          "fraction": true
+        },
+        {
+          "value": "(y)/(0)",
+          "reason": "文字の表記 他",
+          "layout": "inline",
+          "fraction": true
+        }
+      ],
+      "selectSequence": [
+        0,
+        1,
+        2,
+        0
+      ],
+      "scope": "One viewer projection per existing material, short/fraction/incorrect duplicate; not generation or physical-device acceptance."
+    },
+    {
+      "name": "existing14-122202",
+      "context": {
+        "materialId": "122202",
+        "questionType": "linear",
+        "variable": "x"
+      },
+      "answers": [
+        {
+          "kind": "judge",
+          "value": "123",
+          "result": "correct",
+          "stage": 3
+        },
+        {
+          "kind": "judge",
+          "value": "x+",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(1)/(3)x+(2)/(5)",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(y)/(0)",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(1)/(3)x+(2)/(5)",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expected": [
+        {
+          "value": "x+",
+          "reason": "式未完成",
+          "layout": "inline"
+        },
+        {
+          "value": "(1)/(3)x+(2)/(5)",
+          "reason": "不正解",
+          "layout": "inline",
+          "fraction": true
+        },
+        {
+          "value": "(y)/(0)",
+          "reason": "文字の表記 他",
+          "layout": "inline",
+          "fraction": true
+        }
+      ],
+      "selectSequence": [
+        0,
+        1,
+        2,
+        0
+      ],
+      "scope": "One viewer projection per existing material, short/fraction/incorrect duplicate; not generation or physical-device acceptance."
+    },
+    {
+      "name": "existing14-122203",
+      "context": {
+        "materialId": "122203",
+        "questionType": "linear",
+        "variable": "x"
+      },
+      "answers": [
+        {
+          "kind": "judge",
+          "value": "123",
+          "result": "correct",
+          "stage": 3
+        },
+        {
+          "kind": "judge",
+          "value": "x+",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(1)/(3)x+(2)/(5)",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(y)/(0)",
+          "result": "incorrect",
+          "stage": null
+        },
+        {
+          "kind": "judge",
+          "value": "(1)/(3)x+(2)/(5)",
+          "result": "incorrect",
+          "stage": null
+        }
+      ],
+      "expected": [
+        {
+          "value": "x+",
+          "reason": "式未完成",
+          "layout": "inline"
+        },
+        {
+          "value": "(1)/(3)x+(2)/(5)",
+          "reason": "不正解",
+          "layout": "inline",
+          "fraction": true
+        },
+        {
+          "value": "(y)/(0)",
+          "reason": "文字の表記 他",
+          "layout": "inline",
+          "fraction": true
+        }
+      ],
+      "selectSequence": [
+        0,
+        1,
+        2,
+        0
+      ],
+      "scope": "One viewer projection per existing material, short/fraction/incorrect duplicate; not generation or physical-device acceptance."
+    }
+  ]
+}

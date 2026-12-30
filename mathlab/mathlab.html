@@ -542,18 +542,27 @@ html,body{
 #practiceScreen.review-mode .notebook{pointer-events:auto;touch-action:pan-y;overscroll-behavior:contain;}
 #practiceScreen.review-mode #answerInput,
 #practiceScreen.review-mode .keypad{pointer-events:none;}
-#practiceScreen.review-mode .answer-input{background:#fff;}
+#practiceScreen.review-mode .answer-input{visibility:hidden;background:transparent;}
 #practiceScreen.review-mode #answerEditor,
 #practiceScreen.review-mode #leftAnswerEditor{user-select:none;-webkit-user-select:none;}
 #practiceScreen.review-mode .review-answer-list{font-size:18px;line-height:1.5;width:100%;}
 #practiceScreen.review-mode .review-answer-item{box-sizing:border-box;min-width:0;height:27px;min-height:27px;display:flex;align-items:center;justify-content:flex-start;gap:14px;padding:0 6px;line-height:1;white-space:nowrap;}
 #practiceScreen.review-mode .review-answer-item.fraction-row{height:54px;min-height:54px;}
-#practiceScreen.review-mode .review-answer-expression{min-width:0;display:flex;align-items:center;line-height:1;}
-#practiceScreen.review-mode .review-answer-number,#practiceScreen.review-mode .review-answer-status{flex:none;}
+#practiceScreen.review-mode .review-answer-item.review-error-row{display:grid;grid-template-columns:max-content max-content;grid-template-rows:27px;column-gap:14px;row-gap:0;align-content:start;align-items:center;cursor:pointer;touch-action:pan-y;color:#dc2626;}
+#practiceScreen.review-mode .review-error-row.fraction-row{grid-template-rows:54px;}
+#practiceScreen.review-mode .review-error-row.review-reason-below{grid-template-columns:minmax(0,1fr);grid-template-rows:27px 27px;height:54px;min-height:54px;}
+#practiceScreen.review-mode .review-error-row.fraction-row.review-reason-below{grid-template-rows:54px 27px;height:81px;min-height:81px;}
+#practiceScreen.review-mode .review-answer-expression{min-width:0;display:flex;align-items:center;line-height:1;white-space:nowrap;grid-column:1;grid-row:1;justify-self:start;}
+#practiceScreen.review-mode .review-answer-status{font-size:15px;font-weight:800;white-space:nowrap;grid-column:2;grid-row:1;justify-self:start;width:max-content;}
+#practiceScreen.review-mode .review-reason-below .review-answer-status{grid-column:1;grid-row:2;}
 #practiceScreen.review-mode .review-answer-item mjx-container{margin:0!important;}
-#practiceScreen.review-mode .review-answer-item.is-correct{color:#222;}
 #practiceScreen.review-mode .review-answer-item.is-incorrect{color:#dc2626;}
-#practiceScreen.review-mode .review-answer-status{font-size:15px;font-weight:800;}
+#practiceScreen.review-mode .review-answer-item.is-neutral{color:#53677d;font-size:15px;}
+#practiceScreen.review-mode .review-error-row.is-review-selected{box-shadow:inset 3px 0 #315d83;background:#eaf2fc80;}
+#practiceScreen.review-mode .review-error-row:focus-visible{outline:2px solid #315d83;outline-offset:-2px;}
+#practiceScreen.review-mode .review-detail-label{color:#dc2626;font-weight:800;}
+#practiceScreen.review-mode .review-detail-advice{display:block;margin-top:6px;}
+#practiceScreen.review-mode .review-detail-note{display:block;font-size:13px;color:#53677d;margin-top:5px;}
 #practiceScreen.review-mode .actions button:disabled{opacity:.45;cursor:not-allowed;}
 /* 検定開始前は解答欄・テンキーを操作できない */
 #practiceScreen[data-exam-entry="true"] .answer-input,
@@ -1603,6 +1612,7 @@ img,a{-webkit-user-drag:none}
 <script src="./mathlab_exam_runtime.js?v=6.65"></script>
 <script src="./mathlab_exam_policy.js?v=6.65"></script>
 <script src="./mathlab_judgment.js?v=6.68"></script>
+<script src="./mathlab_review_reasons.js?v=1"></script>
 <script src="./mathlab_records.js?v=6.65"></script>
 <script>
 (async()=>{
@@ -1657,6 +1667,15 @@ if(materialId!=='000000'){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
   if(usesGenerationContract){
+    // Declared source dependencies are read-only mathematical adapters.
+    const ids=materialDefinition.metadata.judgmentSourceMaterials;
+    if(ids!==undefined){
+      if(typeof materialDefinition.bindSourceJudgments!=="function")throw Error("教材判定依存設定が不正です。");
+      const version=document.querySelector('meta[name="mathlab-version"]').content;
+      const sources=await Promise.all(ids.map(id=>window.MathLabAccess.loadMaterialAdapter(id,version)));
+      if(window.MathLabMaterial!==materialDefinition||!materialDefinition.bindSourceJudgments(sources))
+        throw Error("教材判定依存設定が不正です。");
+    }
     loadedGenerationMetadata=JSON.stringify(materialDefinition.metadata);
     if(materialDefinition.metadata.questionType==='linear'&&!window.MathLabStorageSchema?.registerMaterial(materialDefinition.metadata))throw Error('教材保存形式が不適合です。');
   }
@@ -2264,6 +2283,9 @@ function fitAnswerMath(editor){
 }
 let mathInputTypesetTargets=[],examInputRevision=0,examInputRevisionValue='';
 function renderMathInput(){
+  if($('practiceScreen').classList.contains('review-mode')){
+    ++mathRenderSequence;leftAnswerEditor.replaceChildren();answerEditor.replaceChildren();return;
+  }
   if($('practiceScreen').dataset.mode==='exam'&&examIsActive()){const value=mathListToMaterialText(mathInputSides.right.root).trim();if(value!==examInputRevisionValue){examInputRevision++;examInputRevisionValue=value;}}
   const sequence=++mathRenderSequence;
   const renderSide=(side,editor)=>{
@@ -2293,7 +2315,13 @@ function renderMathInput(){
   }).catch(error=>console.warn('入力欄の数式描画に失敗しました。',error));
 }
 function setMathCursor(list,index,path){mathInputState.path=path.concat(index);renderMathInput();}
-const MAX_ANSWER_LENGTH=35;
+// Resolve the current formal adapter's node capacity, never a material-ID branch.
+// Invalid new-generation metadata cannot enter and cannot silently increase capacity.
+function maxAnswerLength(){
+  if(!usesGenerationContract)return 35;
+  const adapter=getMaterialAdapter();
+  return adapter?window.MathLABEngine.resolveMaxInputNodes(adapter.metadata)??0:0;
+}
 function countMathNodes(list){
   return list.reduce((total,node)=>total+1+(node.type==='frac'?countMathNodes(node.num)+countMathNodes(node.den):node.type==='sqrt'?countMathNodes(node.body):0),0);
 }
@@ -2322,7 +2350,7 @@ function insertMathCharacter(value){
     renderMathInput();
     return;
   }
-  if(countMathNodes(mathInputState.root)>=MAX_ANSWER_LENGTH)return;
+  if(countMathNodes(mathInputState.root)>=maxAnswerLength())return;
   if(normalized==='²'&&(list[i-1]?.type==='char'&&list[i-1].value==='²'||list[i]?.type==='char'&&list[i].value==='²'))return;
   list.splice(i,0,{type:'char',value:normalized});mathInputState.path[mathInputState.path.length-1]=i+1;renderMathInput();
 }
@@ -2395,7 +2423,7 @@ function insertMathFractionFromPrevious(){
   const range=fractionDenominatorRange(list,end);
   if(!range)return false;
   const {start,wrapped}=range;
-  if(countMathNodes(mathInputState.root)+1-(wrapped?2:0)>MAX_ANSWER_LENGTH)return false;
+  if(countMathNodes(mathInputState.root)+1-(wrapped?2:0)>maxAnswerLength())return false;
   const denominator=list.splice(start,end-start);
   const node={type:'frac',num:[],den:wrapped?denominator.slice(1,-1):denominator};
   if(wrapped)Object.defineProperty(node,'restoreParens',{value:true});
@@ -2421,7 +2449,7 @@ function insertMathStructure(type){
     return;
   }
   if(type==='sqrt'&&isInsideMathSqrt())return;
-  if(countMathNodes(mathInputState.root)>=MAX_ANSWER_LENGTH)return;
+  if(countMathNodes(mathInputState.root)>=maxAnswerLength())return;
   markMaterialInputStarted();
   const list=currentMathList(),i=mathInputState.path[mathInputState.path.length-1]||0;
   const node={type:'sqrt',body:[]};
@@ -2497,7 +2525,7 @@ function deleteMathAtCursor(backward){
     const frac=outer[idx];
     if(frac?.type==='frac'){
       const restored=frac.restoreParens?[{type:'char',value:'('},...frac.den,{type:'char',value:')'}]:frac.den;
-      if(countMathNodes(mathInputState.root)-1+(frac.restoreParens?2:0)>MAX_ANSWER_LENGTH)return;
+      if(countMathNodes(mathInputState.root)-1+(frac.restoreParens?2:0)>maxAnswerLength())return;
       outer.splice(idx,1,...restored);
       mathInputState.path=outerPath.concat(idx+restored.length);
       renderMathInput();return;
@@ -2592,41 +2620,103 @@ function appendNotebookCalculationRow(entry){
   }
   return row;
 }
-// Only the review projection is grouped. The formal result retains every
-// input, verdict, timeout and its actual attempt number.
-function uniqueReviewNotebookEntries(answers){
+// Read-only projection: retain actual history; show erroneous notation
+// and neutral labels only. No answer or current judge is used for a reason.
+const reviewNeutralLabels=Object.freeze({pending:'判定保留',ignored:'判定対象外',unsubmitted:'未提出',rowTimeout:'時間切れ'});
+const reviewRowReasons=new WeakMap();
+function reviewFallbackReason(){return {shortLabel:'不正解',facts:['不正解'],advice:'入力した式を見直そう。',codes:[]};}
+function reviewErrorKind(answer){
+  if(!answer||typeof answer!=='object')return null;
+  if(Object.hasOwn(reviewNeutralLabels,answer.result))return null;
+  if(answer.result==='incorrect'&&(answer.kind==='judge'||answer.kind===undefined))return 'incorrect';
+  if(['correct','intermediate'].includes(answer.result)||answer.isCorrect===true)return null;
+  if(answer.result===undefined&&answer.kind===undefined&&answer.isCorrect===false&&typeof answer.value==='string'&&answer.value.trim()&&!['時間切れ','未解答','未回答'].includes(answer.value))return 'incorrect';
+  return null;
+}
+function reviewNeutralLabel(answer){
+  if(!answer||typeof answer!=='object')return null;
+  if(Object.hasOwn(reviewNeutralLabels,answer.result))return reviewNeutralLabels[answer.result];
+  if(answer.value==='時間切れ')return '時間切れ';
+  if(['未解答','未回答'].includes(answer.value))return '未解答';
+  return null;
+}
+function reviewExpressionKey(value){
+  return typeof value==='string'&&value.trim()&&!['時間切れ','未解答','未回答'].includes(value)?mathListToTex(reviewExpressionMathList(value)):null;
+}
+function reviewMergedReason(events,context){
+  try{
+    const api=window.MathLabReviewReasons;
+    if(!api||typeof api.classify!=='function'||typeof api.merge!=='function')return reviewFallbackReason();
+    const safeContext={materialId:context?.materialId,questionType:context?.questionType};
+    if(safeContext.questionType==='linear')safeContext.variable=context?.variable;
+    const reason=api.merge(events.map(event=>api.classify(event,safeContext)));
+    if(!reason||typeof reason.shortLabel!=='string'||!reason.shortLabel.trim()||!Array.isArray(reason.facts)||!reason.facts.every(x=>typeof x==='string')||typeof reason.advice!=='string'||!Array.isArray(reason.codes))return reviewFallbackReason();
+    return {shortLabel:reason.shortLabel,facts:[...reason.facts],advice:reason.advice,codes:[...reason.codes]};
+  }catch{console.warn('振り返りの理由を安全に表示できません。');return reviewFallbackReason();}
+}
+function uniqueReviewNotebookEntries(answers,context={}){
   const rows=[],byExpression=new Map();
-  answers.forEach((answer,i)=>{
-    const entry={...answer,number:i+1,numbers:[i+1],outcomes:[reviewVerdictLabel(answer)]};
-    if(typeof entry.value!=='string'||!entry.value.trim()||['時間切れ','未解答','未回答'].includes(entry.value)){
-      rows.push(entry);return;
+  for(const answer of answers){
+    const key=reviewExpressionKey(answer?.value);
+    if(reviewErrorKind(answer)==='incorrect'&&key!==null){
+      let entry=byExpression.get(key);
+      if(!entry){entry={result:'incorrect',value:answer.value,reviewKey:key,errors:[]};byExpression.set(key,entry);rows.push(entry);}
+      entry.errors.push(answer);
+      continue;
     }
-    const key=mathListToTex(reviewExpressionMathList(entry.value));
-    const index=byExpression.get(key);
-    if(index===undefined){byExpression.set(key,rows.length);rows.push(entry);return;}
-    const old=rows[index],numbers=[...old.numbers,i+1];
-    const rank=e=>e.result==='correct'?3:e.result==='intermediate'||e.isCorrect?2:e.result==='incorrect'?1:0;
-    rows[index]={...(rank(entry)>rank(old)?entry:old),number:old.number,numbers,outcomes:[...new Set([...old.outcomes,...entry.outcomes])]};
-  });
+    // Neutral status labels represent separate actual events, even when
+    // the stored input matches an error or another neutral event. Never
+    // expose that input (which could be a correct pending answer).
+    const neutral=reviewNeutralLabel(answer);
+    if(neutral)rows.push({neutralLabel:neutral});
+  }
+  for(const row of rows)if(row.result==='incorrect')row.reason=reviewMergedReason(row.errors,context);
   return rows;
 }
-function reviewVerdictLabel(entry){return ({pending:'判定保留',ignored:'判定対象外',unsubmitted:'未提出',rowTimeout:'時間切れ',intermediate:'途中式正解'})[entry.result]??(entry.isCorrect?'正解':'不正解');}
+function showReviewReason(reason=null){
+  const heading=$('derivationHintHeading'),body=$('derivationHintBody'),formula=$('derivationHintFormula');
+  delete heading.dataset.verdict;heading.textContent='検定の振り返り';
+  body.replaceChildren();formula.replaceChildren();
+  if(reason){
+    const title=document.createElement('span');title.className='review-detail-label';title.textContent=reason.shortLabel;
+    const facts=document.createElement('span');facts.textContent='\n確認できた理由\n'+reason.facts.map(f=>'・'+f).join('\n');
+    const advice=document.createElement('span');advice.className='review-detail-advice';advice.textContent='次に確認すること：\n'+reason.advice;
+    body.append(title,facts,advice);
+  }else body.textContent='不正解の入力はありません。';
+  if(examReviewState?.labelFallback){const note=document.createElement('span');note.className='review-detail-note';note.textContent='旧版の保存された数式を表示しています。当時の表記と異なる場合があります。';body.append(note);}
+}
+function selectReviewRow(row,{focus=false}={}){
+  const screen=$('practiceScreen'),notebook=$('derivationNotebook');
+  if(!screen.classList.contains('review-mode')||!row?.isConnected||!notebook.contains(row)||!reviewRowReasons.has(row))return false;
+  for(const item of notebook.querySelectorAll('.review-error-row')){
+    const selected=item===row;item.classList.toggle('is-review-selected',selected);item.setAttribute('aria-pressed',String(selected));
+  }
+  showReviewReason(reviewRowReasons.get(row));
+  if(focus)row.focus();
+  return true;
+}
+function handleReviewRowKey(event,row){
+  if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopImmediatePropagation();selectReviewRow(row);return;}
+  if(event.key!=='ArrowUp'&&event.key!=='ArrowDown')return;
+  const rows=Array.from($('derivationNotebook').querySelectorAll('.review-error-row')),index=rows.indexOf(row);
+  if(index<0)return;
+  event.preventDefault();event.stopImmediatePropagation();
+  selectReviewRow(rows[Math.max(0,Math.min(rows.length-1,index+(event.key==='ArrowDown'?1:-1)))],{focus:true});
+}
 function appendNotebookReviewRow(entry){
   const row=document.createElement('div');row.className='notebook-render-row review-answer-item';
-  if(entry.unanswered){row.textContent='本人の解答：未解答';return row;}
-  const neutral=['pending','ignored','unsubmitted'].includes(entry.result);if(!neutral)row.classList.add(entry.isCorrect?'is-correct':'is-incorrect');
-  const number=document.createElement('span');number.className='review-answer-number';number.textContent=(entry.numbers??[entry.number]).join('・')+'回目：';
-  const expression=document.createElement('span');expression.className='review-answer-expression';
-  if((entry.result==='rowTimeout'&&!entry.value)||entry.value==='時間切れ')expression.textContent='時間切れ';
-  else if(entry.result==='ignored'&&!entry.value)expression.textContent='空欄';
-  else if(entry.value==='未解答'||entry.value==='未回答')expression.textContent=String(entry.value);
-  else{
-    const nodes=reviewExpressionMathList(entry.value);
-    setNotebookMath(expression,mathListToTex(nodes));
-    if(notebookHasFraction(nodes))row.classList.add('fraction-row');
+  if(entry.unanswered||entry.neutralLabel||entry.result!=='incorrect'){
+    row.classList.add('is-neutral');row.textContent=entry.unanswered?'未解答':entry.neutralLabel||'不正解の入力はありません';return row;
   }
-  const status=document.createElement('span');status.className='review-answer-status';status.textContent=(entry.outcomes??[reviewVerdictLabel(entry)]).join('・');
-  row.append(number,expression,status);return row;
+  row.classList.add('is-incorrect','review-error-row');row.tabIndex=0;row.setAttribute('role','button');row.setAttribute('aria-pressed','false');
+  const expression=document.createElement('span');expression.className='review-answer-expression';
+  const nodes=reviewExpressionMathList(entry.value);setNotebookMath(expression,mathListToTex(nodes));
+  if(notebookHasFraction(nodes))row.classList.add('fraction-row');
+  const reason=entry.reason||reviewFallbackReason(),status=document.createElement('span');status.className='review-answer-status';status.textContent=reason.shortLabel;
+  reviewRowReasons.set(row,reason);row.append(expression,status);
+  row.addEventListener('click',()=>selectReviewRow(row));
+  row.addEventListener('keydown',event=>handleReviewRowKey(event,row));
+  return row;
 }
 // Keep the ruled notebook's fixed 27/54 CSS-pixel row heights.
 // Let normal MathJax typesetPromise manage adaptive CHTML styles and
@@ -2683,21 +2773,46 @@ function renderFittedNotebookMath(row,output,scale,refit=false){
     extent=apply(lo);
   }
   if(!extent)return;
-  const box=row.getBoundingClientRect(),shift=((box.top+box.bottom)-(extent.top+extent.bottom))/(2*scale);
+  const box=row.getBoundingClientRect(),formulaHeight=(row.classList.contains('fraction-row')?54:27)*scale;
+  const center=row.classList.contains('review-error-row')?box.top+formulaHeight/2:(box.top+box.bottom)/2;
+  const shift=(center-(extent.top+extent.bottom)/2)/scale;
   if(Number.isFinite(shift)&&Math.abs(shift)>.01)output.style.transform='translateY('+shift.toFixed(3)+'px)';
+}
+function reviewRenderedMathWidth(output){
+  if(!output)return 0;
+  const rects=[output,...output.querySelectorAll('*')].filter(e=>!notebookClippedAssistive(e)).map(e=>e.getBoundingClientRect()).filter(r=>r.width>0&&r.height>0);
+  return rects.length?Math.max(...rects.map(r=>r.right))-Math.min(...rects.map(r=>r.left)):0;
+}
+function sizeReviewReasonRow(row,output){
+  if(!row.classList.contains('review-error-row')||!output)return;
+  const status=row.querySelector('.review-answer-status'),box=row.getBoundingClientRect(),css=getComputedStyle(row),scaleX=box.width/row.offsetWidth;
+  if(!status||!(scaleX>0))return;
+  const width=reviewRenderedMathWidth(output),available=(row.clientWidth-parseFloat(css.paddingLeft||'0')-parseFloat(css.paddingRight||'0'))*scaleX;
+  const labelWidth=status.getBoundingClientRect().width,gap=(parseFloat(css.columnGap)||14)*scaleX;
+  if(!(width>0&&available>0))return;
+  row.classList.toggle('review-reason-below',width+gap+labelWidth>available+.5);
+  // A formula alone beyond the existing frame is a separate unresolved
+  // display condition. Do not shrink it or declare a false fit.
+  if(width>available+.5)row.dataset.reviewOverflow='true';else delete row.dataset.reviewOverflow;
 }
 function measureNotebookRows(rows,ready=false,refit=false){
   for(const row of rows){
-    const height=(row.classList.contains('fraction-row')?54:27)+'px';
-    if(row.style.height!==height)row.style.height=height;
-    if(row.style.minHeight!==height)row.style.minHeight=height;
+    const base=row.classList.contains('fraction-row')?54:27;
+    const height=()=>base+(row.classList.contains('review-reason-below')?27:0)+'px';
+    const adjust=()=>{const h=height();if(row.style.height!==h)row.style.height=h;if(row.style.minHeight!==h)row.style.minHeight=h;};
+    adjust();
     if(!ready||!row.isConnected||!row.offsetHeight)continue;
     const box=row.getBoundingClientRect(),scale=box.height/row.offsetHeight;
     if(!(scale>0))continue;
-    for(const output of row.querySelectorAll('mjx-container'))renderFittedNotebookMath(row,output,scale,refit);
+    for(const output of row.querySelectorAll('mjx-container')){
+      renderFittedNotebookMath(row,output,scale,refit);
+      if(row.classList.contains('review-error-row')){
+        sizeReviewReasonRow(row,output);adjust();renderFittedNotebookMath(row,output,scale);
+      }
+    }
   }
 }
-function renderNotebookRows(entries,{review=false,answer=null}={}){
+function renderNotebookRows(entries,{review=false}={}){
   const notebook=$('derivationNotebook');if(!notebook)return;
   stopNotebookLayoutObservers();
   const sequence=++notebookRenderSequence,rows=entries.map(review?appendNotebookReviewRow:appendNotebookCalculationRow);
@@ -2705,19 +2820,20 @@ function renderNotebookRows(entries,{review=false,answer=null}={}){
   if(review){rowRoot=document.createElement('div');rowRoot.className='review-answer-list';notebook.replaceChildren(rowRoot);}
   else notebook.replaceChildren();
   rows.forEach(row=>rowRoot.append(row));
-  // 各描画に独立したDOMを用いる。以前の非同期MathJax処理が新しい解答欄を
-  // 書き換えないよう、振り返りの正答も専用の子要素へ描画する。
+  // No saved correct answer enters the review DOM. Invalidate old work.
   const targets=rows.slice();
-  if(review&&answer!==null){
-    const correct=document.createElement('span');correct.className='review-correct-expression';setNotebookMath(correct,mathListToTex(reviewAnswerMathList(answer)));
-    $('answerEditor').replaceChildren(correct);targets.push(correct);
+  if(review){
+    ++mathRenderSequence;$('answerEditor').replaceChildren();$('leftAnswerEditor').replaceChildren();
+    $('answerInput').setAttribute('aria-hidden','true');
+    const first=rows.find(row=>reviewRowReasons.has(row));
+    if(first)selectReviewRow(first);else showReviewReason();
   }
-  let typesetReady=false;
+  let typesetReady=false,reviewScrollInitialized=false;
   const finish=(scroll=true,refit=false)=>{
     if(sequence!==notebookRenderSequence)return;
     measureNotebookRows(rows,typesetReady,refit);measureNotebookRows(rows,typesetReady);
     const viewport=notebook.closest('.notebook');
-    if(scroll&&viewport)viewport.scrollTop=review?0:viewport.scrollHeight;
+    if(scroll&&viewport&&(!review||!reviewScrollInitialized)){viewport.scrollTop=review?0:viewport.scrollHeight;if(review)reviewScrollInitialized=true;}
   };
   // 自動描画・遅延フォントなど、明示typesetの完了以外のサイズ変化も監視。
   // 古い行のobserverは新しい描画時に解除し、ユーザーのスクロール位置は維持。
@@ -3010,7 +3126,7 @@ function initMathInput(){
   });
   document.addEventListener('keydown',e=>{
     if(e.key!=='Enter'||currentView!=='practice'||e.isComposing)return;
-    if(examReviewState){e.preventDefault();e.stopImmediatePropagation();const action=e.target?.closest?.('#practiceScreen .actions .action')??$('stepControlButton');if(!action.disabled)action.click();return;}
+    if(examReviewState){e.preventDefault();e.stopImmediatePropagation();const row=e.target?.closest?.('#practiceScreen .review-error-row');if(row){selectReviewRow(row);return;}const action=e.target?.closest?.('#practiceScreen .actions .action')??$('stepControlButton');if(!action.disabled)action.click();return;}
     // 検定開始前の案内画面では、この先の問題ロック処理より先に検定を開始する。
     if(SUPPORTS_MATERIAL_EXAM&&$('practiceScreen').dataset.examEntry==='true'&&!examIsActive()&&!examReviewState){
       e.preventDefault();e.stopImmediatePropagation();startMaterialExam();return;
@@ -4699,14 +4815,14 @@ function renderExamReviewQuestion(){
  const label=examReviewState.labels?.get(item.question.number);
  renderQuestionFormula(qf,label?label.text:window.MathLabMaterial.getQuestionLabel(item.question));
  examResetTimerDisplays(examSettings(examReviewState.result.phase,examReviewState.result.examSettings));
- $('derivationHintHeading').textContent='検定の振り返り';
- $('derivationHintBody').textContent='自分の解き方を振り返ろう。'+(label?.fallback?'\n旧版の保存された数式を表示しています。当時の表記と異なる場合があります。':'');
- $('derivationHintFormula').textContent='';
- const entries=item.answers.length?uniqueReviewNotebookEntries(item.answers):[{unanswered:true}];
+ examReviewState.labelFallback=label?.fallback===true;
+ const context={materialId,questionType:item.question?.type==='linear'?'linear':'numeric'};
+ if(context.questionType==='linear'&&typeof item.question.variable==='string')context.variable=item.question.variable;
+ const entries=item.answers.length?uniqueReviewNotebookEntries(item.answers,context):[{unanswered:true}];
+ if(!entries.length)entries.push({neutralLabel:'不正解の入力はありません'});
  screen.dataset.inputMode='calculation';
- screen.classList.add('has-equals');
- $('leftAnswerEditor').textContent='';
- renderNotebookRows(entries,{review:true,answer:item.question.answer});
+ screen.classList.remove('has-equals');
+ renderNotebookRows(entries,{review:true});
  // Review boundaries must synchronize native disabled and accessibility state.
  // A completed question can leave aria-disabled=true on the former judge button.
  for(const [id,disabled] of [['judgeDerivationButton',index===0],['stepControlButton',index===total-1],['backControlButton',false]]){
@@ -4751,7 +4867,8 @@ function exitExamReview(){
  screen.classList.remove('review-mode');delete screen.dataset.reviewMode;
  const prompt=screen.querySelector('.question-prompt');
  if(prompt)prompt.textContent='次の計算をしよう。';
- $('derivationNotebook').replaceChildren();$('answerEditor').textContent='';$('leftAnswerEditor').textContent='';screen.classList.remove('has-equals');
+ $('derivationNotebook').replaceChildren();++mathRenderSequence;$('answerEditor').replaceChildren();$('leftAnswerEditor').replaceChildren();$('answerInput').removeAttribute('aria-hidden');screen.classList.remove('has-equals');
+ $('derivationHintBody').replaceChildren();$('derivationHintFormula').replaceChildren();
  $('practiceTitle').textContent='';
  if(state.returnInfo.type==='result')examShowResult(state.originalResult||state.result,state.returnInfo.saved,state.returnInfo.stats||{});
  else if(state.returnInfo.type==='records')showView('records');

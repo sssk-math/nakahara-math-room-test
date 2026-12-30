@@ -77,8 +77,16 @@ function resolveExamConfig(metadataOrConfig,phase){
   return immutable(c);
  }catch{return null}
 }
+function resolveMaxInputNodes(m){
+ if(!plain(m))return null;
+ if(!Object.hasOwn(m,"maxInputNodes"))return 35;
+ return positive(m.maxInputNodes)&&m.maxInputNodes<=1024?m.maxInputNodes:null;
+}
 function metadataValid(m){
- if(!plain(m)||!materialId(m.materialId)||typeof m.materialName!=="string"||!m.materialName.trim()||
+ if(!plain(m)||resolveMaxInputNodes(m)===null||!materialId(m.materialId)||
+    (Object.hasOwn(m,"judgmentSourceMaterials")&&(!dense(m.judgmentSourceMaterials)||m.judgmentSourceMaterials.length<1||
+      m.judgmentSourceMaterials.some(id=>!materialId(id)||id===m.materialId)||
+      new Set(m.judgmentSourceMaterials).size!==m.judgmentSourceMaterials.length))||typeof m.materialName!=="string"||!m.materialName.trim()||
     !positive(m.generationVersion)||typeof m.problemSetId!=="string"||!m.problemSetId||
     !nonnegative(m.learningStageEnd)||m.learningStageEnd>5||m.learningClearRate!==0.8||
     !dense(m.prerequisiteMaterials)||!m.prerequisiteMaterials.every(p=>materialId(p)&&p!==m.materialId)||
@@ -98,6 +106,8 @@ function metadataMatchesExpected(m,expected){
  if(!metadataValid(m)||!plain(expected)||!materialId(expected.materialId)||
     !dense(expected.prerequisiteMaterials)||!expected.prerequisiteMaterials.every(materialId)||
     m.materialId!==expected.materialId||m.learningStageEnd!==expected.learningStageEnd||
+    (Object.hasOwn(expected,"maxInputNodes")&&resolveMaxInputNodes(m)!==resolveMaxInputNodes(expected))||
+    (Object.hasOwn(expected,"judgmentSourceMaterials")&&JSON.stringify(m.judgmentSourceMaterials)!==JSON.stringify(expected.judgmentSourceMaterials))||
     m.learningClearRate!==expected.learningClearRate||m.supportsExam!==expected.supportsExam||
     typeOfMetadata(m)!==typeOfMetadata(expected)||
     (typeOfMetadata(m)==="linear"&&m.idCount!==expected.idCount)||
@@ -263,6 +273,6 @@ function labelCall(adapter,name,q,ctx){
  if(name==="getQuestionIdentity"&&!identityContextValid(ctx,adapter))throw new TypeError("IdentityContext");
  const x=adapter[name](q,ctx);if(typeof x!=="string"||!x.length||(name==="getQuestionIdentity"&&!x.trim()))throw new TypeError(name);return x;
 }
-const api=Object.freeze({getInitialStage:(a,c)=>stageCall(a,"getInitialStage",c),getForcedStage:(a,c)=>stageCall(a,"getForcedStage",c),getIncorrectStage:(a,c)=>stageCall(a,"getIncorrectStage",c),getNormalHint:(a,c)=>hintCall(a,"getNormalHint",c),getForcedHint:(a,c)=>hintCall(a,"getForcedHint",c),getOperationHint:(a,c)=>hintCall(a,"getOperationHint",c),getForcedModel:modelCall,forcedModelPresentation,getQuestionLabel:(a,q,c)=>labelCall(a,"getQuestionLabel",q,c),getQuestionIdentity:(a,q,c)=>labelCall(a,"getQuestionIdentity",q,c),rngFor,practiceSeed,examSeed,question,exact,requestError,structural,verify,execute,resolveExamConfig,metadataValid,metadataMatchesExpected,generateRound,isCompatibleRound,judgeContextValid,judgeInput});
+const api=Object.freeze({getInitialStage:(a,c)=>stageCall(a,"getInitialStage",c),getForcedStage:(a,c)=>stageCall(a,"getForcedStage",c),getIncorrectStage:(a,c)=>stageCall(a,"getIncorrectStage",c),getNormalHint:(a,c)=>hintCall(a,"getNormalHint",c),getForcedHint:(a,c)=>hintCall(a,"getForcedHint",c),getOperationHint:(a,c)=>hintCall(a,"getOperationHint",c),getForcedModel:modelCall,forcedModelPresentation,getQuestionLabel:(a,q,c)=>labelCall(a,"getQuestionLabel",q,c),getQuestionIdentity:(a,q,c)=>labelCall(a,"getQuestionIdentity",q,c),rngFor,practiceSeed,examSeed,question,exact,requestError,structural,verify,execute,resolveExamConfig,resolveMaxInputNodes,metadataValid,metadataMatchesExpected,generateRound,isCompatibleRound,judgeContextValid,judgeInput});
 if(typeof module==="object"&&module.exports)module.exports=api;else root.MathLABEngine=api;
 })(globalThis);
