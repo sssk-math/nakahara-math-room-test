@@ -1,0 +1,30 @@
+name: MathLAB 122203 targeted overlay verification
+on:
+  push:
+    branches: [verification/mathlab-stage49-122203-native-overlay]
+permissions:
+  contents: read
+jobs:
+  material-122203-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save playwright mathjax@3.2.2
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: |
+          set -o pipefail
+          mkdir -p evidence/stage49-122203-browser
+          STAGE49_OVERLAY=1 node tests/mathlab-stage49-122203-browser.cjs --browser ${{ matrix.engine }} --json evidence/stage49-122203-browser/ui.json | tee evidence/stage49-122203-browser/ui.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage49-overlay-122203-ui-${{ matrix.engine }}
+          path: evidence/stage49-122203-browser/
+          if-no-files-found: error
