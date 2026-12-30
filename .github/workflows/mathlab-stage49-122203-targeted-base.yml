@@ -1,0 +1,77 @@
+name: MathLAB 122203 targeted base verification
+on:
+  push:
+    branches: [verification/mathlab-stage49-122203-native-base]
+permissions:
+  contents: read
+jobs:
+  material-122203-cold-worker:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+        phase: [early, late]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: |
+          set -o pipefail
+          mkdir -p evidence/stage49-122203-worker
+          STAGE49_WORKER_OUTPUT=evidence/stage49-122203-worker node tests/mathlab-stage49-122203-cold-worker.cjs ${{ matrix.engine }} ${{ matrix.phase }} | tee evidence/stage49-122203-worker/run.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage49-122203-cold-${{ matrix.engine }}-${{ matrix.phase }}
+          path: evidence/stage49-122203-worker/
+          if-no-files-found: error
+  material-122203-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save playwright mathjax@3.2.2
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: |
+          set -o pipefail
+          mkdir -p evidence/stage49-122203-browser
+          node tests/mathlab-stage49-122203-browser.cjs --browser ${{ matrix.engine }} --json evidence/stage49-122203-browser/ui.json | tee evidence/stage49-122203-browser/ui.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage49-122203-ui-${{ matrix.engine }}
+          path: evidence/stage49-122203-browser/
+          if-no-files-found: error
+  material-122203-s5-cold:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: |
+          set -o pipefail
+          mkdir -p evidence/stage49-122203-s5
+          STAGE49_S5_OUTPUT=evidence/stage49-122203-s5 node tests/mathlab-stage49-122203-s5-cold.cjs ${{ matrix.engine }} | tee evidence/stage49-122203-s5/run.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage49-122203-s5-cold-${{ matrix.engine }}
+          path: evidence/stage49-122203-s5/
+          if-no-files-found: error
