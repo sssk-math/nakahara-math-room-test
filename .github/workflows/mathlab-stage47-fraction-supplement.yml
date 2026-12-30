@@ -1,0 +1,36 @@
+name: MathLAB 122201 deterministic fraction keypad supplement
+on:
+  push:
+    branches:
+      - verification/mathlab-122201-divide-pad-ui
+    paths:
+      - tests/mathlab-stage47-122201-fraction-pad-ui.cjs
+      - .github/workflows/mathlab-stage47-fraction-supplement.yml
+  workflow_dispatch:
+jobs:
+  fraction-pad:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save playwright mathjax@3.2.2
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - name: Exact frozen formal product and actual fraction keypad path
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          echo '8967cec53b832dbb08b69f2c4acce58fea2aa98cf4c03807ff23e4d1927d638a  mathlab/122201_mathlab.js' | sha256sum -c -
+          echo 'ab6969fd023c385552189a43ed9c5df64c046021187f1320a2b5a7ae399c5d93  tests/mathlab-stage47-122201-fraction-pad-ui.cjs' | sha256sum -c -
+          sha256sum mathlab/*.js mathlab/mathlab.html tests/mathlab-stage47-122201-fraction-pad-ui.cjs > evidence/source-sha.txt
+          node tests/mathlab-stage47-122201-fraction-pad-ui.cjs --browser ${{ matrix.engine }} --json evidence/fraction.json | tee evidence/fraction.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage47-deterministic-fraction-${{ matrix.engine }}
+          path: evidence/
