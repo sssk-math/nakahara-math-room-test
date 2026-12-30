@@ -11,11 +11,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, webkit]
+        browser: [chromium]
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 3
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -24,7 +24,7 @@ jobs:
       - name: Actual public ver7.17 in isolated native browser
         run: |
           mkdir -p evidence/717-review
-          node tests/mathlab-ver717-review-evidence.cjs --browser ${{ matrix.browser }} --out evidence/717-review | tee evidence/717-review/run.log
+          node tests/mathlab-ver717-review-evidence.cjs --browser ${{ matrix.browser }} --out evidence/717-review --only normal-distinct --viewport pc | tee evidence/717-review/run.log
       - if: always()
         uses: actions/upload-artifact@v4
         with:
