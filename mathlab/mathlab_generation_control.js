@@ -8,12 +8,17 @@ const plain=x=>x!==null&&typeof x==="object"&&(Object.getPrototypeOf(x)===Object
 const exactKeys=(x,keys)=>plain(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
 const copy=x=>JSON.parse(JSON.stringify(x));
 const freeze=x=>{if(x&&typeof x==="object"){Object.values(x).forEach(freeze);Object.freeze(x)}return x};
-const originalQuestions=qs=>qs.map(({number,id,terms,ops,answer,attrs})=>({number,id,terms,ops,answer,attrs}));
+// Preserve the raw mathematical question, never a UI label or answer history.
+const originalQuestions=qs=>qs.map(q=>q.type==="linear"
+ ? {type:q.type,number:q.number,id:q.id,variable:q.variable,expression:q.expression,answer:q.answer,attrs:q.attrs}
+ : {number:q.number,id:q.id,terms:q.terms,ops:q.ops,answer:q.answer,attrs:q.attrs});
 const realCurrent=fn=>{try{return fn()===true}catch{return false}};
 function examRequest(metadata,phase,previous=[]){
  const e=engine();
  if(!e||!e.metadataValid(metadata)||!metadata.supportsExam)throw new TypeError("INVALID_SETTINGS");
- const request={material:metadata.materialId,mode:"exam",phase,seed:e.examSeed(),count:metadata.examConfig.questionCount,previous:copy(previous)};
+ const config=e.resolveExamConfig(metadata,phase);
+ if(!config)throw new TypeError("INVALID_PHASE");
+ const request={material:metadata.materialId,mode:"exam",phase,seed:e.examSeed(),count:config.questionCount,previous:copy(previous)};
  const bad=e.requestError(request,metadata);
  if(bad)throw new TypeError(bad);
  request.previous=originalQuestions(request.previous);
@@ -83,7 +88,7 @@ function create({onPreparing=()=>{},onSettled=()=>{}}={}){
    try{
     job.prepareTimer=root.setTimeout(prepare,300);
     if(job.deadline!==null)job.deadlineTimer=root.setTimeout(timeout,3000);
-    const worker=new root.Worker("mathlab_generation_worker.js?v=6.64");
+    const worker=new root.Worker("mathlab_generation_worker.js?v=6.65");
     job.worker=worker;
     if(expired()){finish(job,fail("TIMEOUT"));return}
     worker.onmessage=event=>{

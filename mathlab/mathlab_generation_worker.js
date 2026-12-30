@@ -15,7 +15,8 @@
   const phases = ['early','middle','late'];
   let used=false, replied=false, engine=null;
   try {
-    scope.importScripts('mathlab_engine.js');
+    scope.importScripts('mathlab_linear.js?v=6.65');
+    scope.importScripts('mathlab_engine.js?v=6.65');
     if(typeof scope.MathLABEngine?.execute==='function') engine=scope.MathLABEngine;
   } catch (_) { /* report a correlated failure on the one inbound request */ }
 
@@ -53,7 +54,10 @@
     // Previous data is mathematical Question data, not learning history or member data.
     for(let i=0;i<r.previous.length;i++){
       const q=r.previous[i];
-      if(!own(r.previous,i)||!exactKeys(q,['number','id','terms','ops','attrs','answer'])||
+      const keys=q?.type==='linear'
+        ? ['type','number','id','variable','expression','attrs','answer']
+        : ['number','id','terms','ops','attrs','answer'];
+      if(!own(r.previous,i)||!exactKeys(q,keys)||
          q.number!==i+1||!engine.question(q)||!engine.exact(q))return 'INVALID_REQUEST';
     }
     return null;
@@ -73,7 +77,7 @@
       try {
         // Fresh worker, no prior material definition may satisfy this request.
         delete scope.MathLabMaterial;
-        scope.importScripts(r.material+'_mathlab.js?v=6.64');
+        scope.importScripts(r.material+'_mathlab.js?v=6.65');
       } catch (_) {finish(token,fail('WORKER_FAILED'));return;}
       const adapter=scope.MathLabMaterial;
       if(!adapter||typeof adapter.generate!=='function'||typeof adapter.validate!=='function'||

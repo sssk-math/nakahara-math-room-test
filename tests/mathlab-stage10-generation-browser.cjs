@@ -5,12 +5,12 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),{createHash}=require('node:crypto'),{chromium}=require('playwright');
 const argv=process.argv.slice(2),arg=(n,d)=>{const i=argv.indexOf(n);return i<0?d:argv[i+1]};
 const root=path.resolve(__dirname,'..'),exe=arg('--executable',process.env.CHROMIUM_PATH||process.env.MATHLAB_CHROMIUM_EXECUTABLE),output=arg('--json',null);
-const names=['mathlab_engine.js','mathlab_storage_gate.js','mathlab_generation_worker.js','mathlab_generation_control.js'];
+const names=['mathlab_linear.js','mathlab_engine.js','mathlab_storage_gate.js','mathlab_generation_worker.js','mathlab_generation_control.js'];
 const sources=Object.fromEntries(names.map(n=>[n,fs.readFileSync(path.join(root,'mathlab',n))]));
 const fixture=fs.readFileSync(path.join(__dirname,'fixtures','mathlab-generation-material.js'),'utf8');
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const report={scope:'test-only localhost fixture uses actual engine/controller/worker/storage gate; synthetic adapters and synthetic storage keys; NOT product material, product UI, or physical device acceptance',artifacts:Object.fromEntries([...Object.entries(sources),['mathlab-generation-material.js',fixture]].map(([n,b])=>[n,sha(b)])),browser:null,cases:[],fatal:null};
-const html='<!doctype html><meta charset="utf-8"><title>MathLAB isolated worker regression</title><script src="mathlab_engine.js"></script><script src="mathlab_storage_gate.js"></script><script src="mathlab_generation_control.js"></script>';
+const html='<!doctype html><meta charset="utf-8"><title>MathLAB isolated worker regression</title><script src="mathlab_linear.js"></script><script src="mathlab_engine.js"></script><script src="mathlab_storage_gate.js"></script><script src="mathlab_generation_control.js"></script>';
 const allowed=new Set(['fast','slowgen','slowval','timeoutgen','timeoutval','late','genFail','genThrow','badMath','badDuplicate','badId','badCount','wrongSeed','valThrow','valFail','noGenerate','noValidate','legacy','importFault','missingMaterial','startupFault']);
 const server=http.createServer((req,res)=>{
   const url=new URL(req.url,'http://localhost'),m=url.pathname.match(/^\/fx\/([A-Za-z]+)\/([^/]+)$/);

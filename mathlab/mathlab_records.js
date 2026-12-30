@@ -36,9 +36,9 @@
   return {examId:v.examId,examDate:v.examDate,phase:v.phase,elapsedMs:v.elapsedMs,result:v.result,correctCount:v.correctCount,incorrectCount:v.incorrectCount,
    rowTimeoutCount:v.rowTimeoutCount,noMistakeQuestionCount:v.noMistakeQuestionCount,configVersion:v.configVersion,generationVersion:v.generationVersion,seed:v.seed,
    questionIdentities:clone(v.questionIdentities),questions:v.questions.map(({question:q,answers,started,finalCorrect})=>({
-    question:{number:q.number,id:q.id,terms:clone(q.terms),ops:clone(q.ops),attrs:clone(q.attrs),answer:clone(q.answer)},
+    question:q.type==='linear'?clone(q):{number:q.number,id:q.id,terms:clone(q.terms),ops:clone(q.ops),attrs:clone(q.attrs),answer:clone(q.answer)},
     answers:answers.map(({kind,value,result,stage})=>({kind,value,result,stage})),started,finalCorrect
-   })),consecutiveCorrectCount:v.consecutiveCorrectCount,newBestTime:flags.newBestTime,newStreak:flags.newStreak};
+   })),consecutiveCorrectCount:v.consecutiveCorrectCount,newBestTime:flags.newBestTime,newStreak:flags.newStreak,...(v.questions[0]?.question?.type==='linear'?{problemSetId:v.problemSetId,examSettings:clone(v.examSettings)}:{})};
  }
  // Recalculate streaks from the old verified record and actual question
  // events, including the *maximum attained before* a later interruption.

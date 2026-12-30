@@ -6,7 +6,13 @@ const marker='return {generate,getQuestionLabel,getQuestionIdentity};';
 function isolated(change=x=>x,expose=true){
  let body=change(source);
  if(expose){A.equal(body.split(marker).length,2);body=body.replace(marker,'globalThis.__generationProbe={practiceDomain,practiceMagnitudes,minReuse,eligibleParts,examPool,draw,layout,identity,groupKey};'+marker);}
- const ctx=vm.createContext({MathLABEngine:E,performance});vm.runInContext(body,ctx);return {M:ctx.MathLabMaterial,p:ctx.__generationProbe,ctx,sha:sha(body)};
+ // Load the production engine in the same realm as the isolated material,
+ // as in a real Worker/browser, and pass request data over a JSON boundary.
+ // A host engine injected into this VM would classify its foreign-realm
+ // metadata as non-plain. Keep the generated results and injected probes intact.
+ const ctx=vm.createContext({performance});vm.runInContext(fs.readFileSync(base+'/mathlab_engine.js','utf8'),ctx);vm.runInContext(body,ctx);
+ const M={generate(req){ctx.__probeRequest=JSON.stringify(req);return vm.runInContext('MathLabMaterial.generate(JSON.parse(__probeRequest))',ctx);}};
+ return {M,p:ctx.__generationProbe,ctx,sha:sha(body)};
 }
 const IDS=['*/','/*','//','**/','*/*','/**','*//','/*/','//*','///'],COUNTS=[[46,47,7,0],[45,45,7,3],[35,45,10,10],[25,45,15,15],[20,40,20,20]],top=[[5,3],[5,3],[6,4],[7,5],[9,6]],count=(arr,f)=>arr.filter(f).length;
 const prod=a=>a.reduce((s,x)=>s*x,1),gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b)[a,b]=[b,a%b];return a;},sort=a=>a.slice().sort((x,y)=>x-y);
