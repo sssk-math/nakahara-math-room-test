@@ -335,3 +335,92 @@ jobs:
           name: stage11-112203-${{ matrix.series }}-${{ matrix.phase }}-contract-results
           path: evidence/
           if-no-files-found: error
+  material-122101-cold-worker:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+        phase: [early, middle, late]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: |
+          set -o pipefail
+          mkdir -p evidence/stage44-122101-worker
+          node tests/mathlab-stage44-122101-cold-worker.cjs ${{ matrix.engine }} ${{ matrix.phase }} | tee evidence/stage44-122101-worker/run.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage44-122101-cold-${{ matrix.engine }}-${{ matrix.phase }}
+          path: evidence/stage44-122101-worker/
+          if-no-files-found: error
+  material-122101-unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: |
+          set -euo pipefail
+          mkdir -p evidence
+          node tests/mathlab-stage44-122101-validator-negative.cjs | tee evidence/validator-negative.log
+          node tests/mathlab-stage44-122101-judge.cjs | tee evidence/judge.log
+          node tests/mathlab-stage44-122101-record-access.cjs | tee evidence/record-access.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage44-122101-judge-validator-record-access
+          path: evidence/
+          if-no-files-found: error
+  material-122101-generation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: |
+          set -euo pipefail
+          mkdir -p evidence/122101-generation
+          node tests/mathlab-stage44-122101-verification.cjs --out=evidence/122101-generation | tee evidence/122101-generation/node.log
+      - name: Independent Python oracle (retain initial counterexamples)
+        if: always()
+        run: |
+          set -o pipefail
+          mkdir -p evidence/122101-generation
+          python3 tests/mathlab-stage44-122101-oracle.py evidence/122101-generation | tee evidence/122101-generation/oracle.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage44-122101-independent-formal-generation
+          path: evidence/122101-generation/
+          if-no-files-found: error
+  material-122101-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save playwright mathjax@3.2.2
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: |
+          set -o pipefail
+          mkdir -p evidence
+          node tests/mathlab-stage44-122101-browser.cjs --browser ${{ matrix.engine }} --json evidence/122101-ui-${{ matrix.engine }}.json | tee evidence/ui.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage44-122101-ui-${{ matrix.engine }}
+          path: evidence/
+          if-no-files-found: error

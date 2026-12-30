@@ -177,7 +177,14 @@ function render(expr,asList){
    case"decimal":return ch(e.whole+"."+e.fractional);
    case"variable":return ch(e.name);
    case"group":return paren(visit(e.child));
-   case"unary":{const c=visit(e.child);return[...ch(e.op),...(prec(e.child)<3?paren(c):c)]}
+   case"unary":{
+    const c=visit(e.child),m=e.child;
+    // A signed coefficient-times-letter monomial is conventionally written
+    // -9x, not -(9x). Other products and sums retain grouping parentheses.
+    const monomial=m.kind==="binary"&&m.op==="*"&&m.multiplicationStyle==="implicit"&&
+      (m.left.kind==="integer"||m.left.kind==="decimal")&&m.right.kind==="variable";
+    return[...ch(e.op),...(prec(m)<3&&!monomial?paren(c):c)];
+   }
    case"fraction":return[{type:"frac",num:visit(e.numerator),den:visit(e.denominator)}];
    case"binary":{
     let left=visit(e.left),right=visit(e.right);

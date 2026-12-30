@@ -146,3 +146,14 @@ test('exam hints hidden before calling any provider; old numeric label and manua
  a.judgeInput=()=>({result:'pending',stage:null,reason:'requiredStep'});A.equal(E.judgeInput(ctx(a.metadata),a).result,'pending');
  A.throws(()=>E.judgeInput(ctx(a.metadata,oldq()),a),TypeError);
 });
+
+test('signed implicit monomial renders standard form without unnecessary inner parentheses',()=>{
+ const m={kind:"binary",op:"*",left:{kind:"integer",digits:"9"},right:{kind:"variable",name:"x"},multiplicationStyle:"implicit"};
+ const raw={kind:"group",child:{kind:"unary",op:"-",child:m}};
+ A.equal(L.label(raw),"(-9x)");
+ A.equal(L.toMathList(raw).map(t=>t.value).join(""),"(-9x)");
+ A.deepEqual(L.evaluateExact(raw,"x"),L.evaluateExact(L.parseInput(L.label(raw),"x"),"x"));
+ // A general unsigned product of parentheses is not a monomial.
+ const general={kind:"unary",op:"-",child:{kind:"binary",op:"*",left:{kind:"integer",digits:"2"},right:{kind:"group",child:{kind:"binary",op:"+",left:{kind:"variable",name:"x"},right:{kind:"integer",digits:"3"}}},multiplicationStyle:"implicit"}};
+ A.equal(L.label(general),"-(2(x+3))");
+});
