@@ -3222,5 +3222,1976 @@
       "status": 75,
       "font": 15
     }
+  },
+  {
+    "q": {
+      "id": "8",
+      "number": 301,
+      "type": "linear",
+      "variable": "x",
+      "expression": {
+        "kind": "binary",
+        "op": "+",
+        "left": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "-",
+            "left": {
+              "kind": "unary",
+              "op": "-",
+              "child": {
+                "kind": "variable",
+                "name": "x"
+              }
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "1"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "2"
+          }
+        },
+        "right": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "+",
+            "left": {
+              "kind": "variable",
+              "name": "x"
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "1"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "2"
+          }
+        }
+      },
+      "answer": {
+        "variable": "x",
+        "coefficient": [
+          0,
+          1
+        ],
+        "constant": [
+          0,
+          1
+        ]
+      },
+      "attrs": {}
+    },
+    "text": "(-2/4)x-(-(-2)/4)+(-(-2)/4x)+(-(-2)/4)",
+    "kind": "intermediate",
+    "variable": "x",
+    "label": "cross-fraction signs on negative source",
+    "verdict": {
+      "result": "intermediate",
+      "stage": 1
+    },
+    "prior": [],
+    "reviewHistory": [
+      {
+        "value": "(-2/4)x-(-(-2)/4)+(-(-2)/4x)+(-(-2)/4)",
+        "result": "intermediate",
+        "isCorrect": true
+      },
+      {
+        "value": "(-2/4)x-(-(-2)/4)+(-(-2)/4x)+(-(-2)/4)",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "999",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "(-2/4)x-(-(-2)/4)+(-(-2)/4x)+(-(-2)/4)",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "998",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "(-2/4)x-(-(-2)/4)+(-(-2)/4x)+(-(-2)/4)",
+        "result": "incorrect",
+        "isCorrect": false
+      }
+    ],
+    "metaProbe": {
+      "number": 40,
+      "status": 40,
+      "font": 15,
+      "compact": true
+    }
+  },
+  {
+    "q": {
+      "id": "8",
+      "number": 301,
+      "type": "linear",
+      "variable": "x",
+      "expression": {
+        "kind": "binary",
+        "op": "+",
+        "left": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "-",
+            "left": {
+              "kind": "unary",
+              "op": "-",
+              "child": {
+                "kind": "variable",
+                "name": "x"
+              }
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "1"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "2"
+          }
+        },
+        "right": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "+",
+            "left": {
+              "kind": "variable",
+              "name": "x"
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "1"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "2"
+          }
+        }
+      },
+      "answer": {
+        "variable": "x",
+        "coefficient": [
+          0,
+          1
+        ],
+        "constant": [
+          0,
+          1
+        ]
+      },
+      "attrs": {}
+    },
+    "text": "(-2/4)x-(-(-2)/4)+(-(-2)/4x)+(-(-2)/4)",
+    "kind": "intermediate",
+    "variable": "x",
+    "label": "cross-fraction signs on negative source",
+    "verdict": {
+      "result": "intermediate",
+      "stage": 1
+    },
+    "prior": [],
+    "reviewHistory": [
+      {
+        "value": "(-2/4)x-(-(-2)/4)+(-(-2)/4x)+(-(-2)/4)",
+        "result": "intermediate",
+        "isCorrect": true
+      },
+      {
+        "value": "(-2/4)x-(-(-2)/4)+(-(-2)/4x)+(-(-2)/4)",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "999",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "(-2/4)x-(-(-2)/4)+(-(-2)/4x)+(-(-2)/4)",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "998",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "(-2/4)x-(-(-2)/4)+(-(-2)/4x)+(-(-2)/4)",
+        "result": "incorrect",
+        "isCorrect": false
+      }
+    ],
+    "metaProbe": {
+      "number": 40,
+      "status": 40,
+      "font": 15,
+      "compact": true,
+      "testNumbers": [
+        10,
+        11,
+        13,
+        15
+      ]
+    }
+  },
+  {
+    "q": {
+      "id": "8",
+      "number": 301,
+      "type": "linear",
+      "variable": "x",
+      "expression": {
+        "kind": "binary",
+        "op": "+",
+        "left": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "-",
+            "left": {
+              "kind": "unary",
+              "op": "-",
+              "child": {
+                "kind": "variable",
+                "name": "x"
+              }
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "1"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "2"
+          }
+        },
+        "right": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "+",
+            "left": {
+              "kind": "variable",
+              "name": "x"
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "1"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "2"
+          }
+        }
+      },
+      "answer": {
+        "variable": "x",
+        "coefficient": [
+          0,
+          1
+        ],
+        "constant": [
+          0,
+          1
+        ]
+      },
+      "attrs": {}
+    },
+    "text": "(-2/4)x-(-(-2)/4)+(-(-2)/4x)+(-(-2)/4)",
+    "kind": "intermediate",
+    "variable": "x",
+    "label": "cross-fraction signs on negative source",
+    "verdict": {
+      "result": "intermediate",
+      "stage": 1
+    },
+    "prior": [],
+    "reviewHistory": [
+      {
+        "value": "(-2/4)x-(-(-2)/4)+(-(-2)/4x)+(-(-2)/4)",
+        "result": "intermediate",
+        "isCorrect": true
+      },
+      {
+        "value": "(-2/4)x-(-(-2)/4)+(-(-2)/4x)+(-(-2)/4)",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "999",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "(-2/4)x-(-(-2)/4)+(-(-2)/4x)+(-(-2)/4)",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "998",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "(-2/4)x-(-(-2)/4)+(-(-2)/4x)+(-(-2)/4)",
+        "result": "incorrect",
+        "isCorrect": false
+      }
+    ],
+    "metaProbe": {
+      "number": 45,
+      "status": 48,
+      "font": 15,
+      "compact": true
+    }
+  },
+  {
+    "q": {
+      "id": "8",
+      "number": 301,
+      "type": "linear",
+      "variable": "x",
+      "expression": {
+        "kind": "binary",
+        "op": "+",
+        "left": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "-",
+            "left": {
+              "kind": "unary",
+              "op": "-",
+              "child": {
+                "kind": "variable",
+                "name": "x"
+              }
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "1"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "2"
+          }
+        },
+        "right": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "+",
+            "left": {
+              "kind": "variable",
+              "name": "x"
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "1"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "2"
+          }
+        }
+      },
+      "answer": {
+        "variable": "x",
+        "coefficient": [
+          0,
+          1
+        ],
+        "constant": [
+          0,
+          1
+        ]
+      },
+      "attrs": {}
+    },
+    "text": "(-2/4)x-(-(-2)/4)+(-(-2)/4x)+(-(-2)/4)",
+    "kind": "intermediate",
+    "variable": "x",
+    "label": "cross-fraction signs on negative source",
+    "verdict": {
+      "result": "intermediate",
+      "stage": 1
+    },
+    "prior": [],
+    "reviewHistory": [
+      {
+        "value": "(-2/4)x-(-(-2)/4)+(-(-2)/4x)+(-(-2)/4)",
+        "result": "intermediate",
+        "isCorrect": true
+      },
+      {
+        "value": "(-2/4)x-(-(-2)/4)+(-(-2)/4x)+(-(-2)/4)",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "999",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "(-2/4)x-(-(-2)/4)+(-(-2)/4x)+(-(-2)/4)",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "998",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "(-2/4)x-(-(-2)/4)+(-(-2)/4x)+(-(-2)/4)",
+        "result": "incorrect",
+        "isCorrect": false
+      }
+    ],
+    "metaProbe": {
+      "number": 45,
+      "status": 48,
+      "font": 15,
+      "compact": true,
+      "testNumbers": [
+        10,
+        11,
+        13,
+        15
+      ]
+    }
+  },
+  {
+    "q": {
+      "id": "8",
+      "number": 301,
+      "type": "linear",
+      "variable": "x",
+      "expression": {
+        "kind": "binary",
+        "op": "+",
+        "left": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "-",
+            "left": {
+              "kind": "unary",
+              "op": "-",
+              "child": {
+                "kind": "variable",
+                "name": "x"
+              }
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "1"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "2"
+          }
+        },
+        "right": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "+",
+            "left": {
+              "kind": "variable",
+              "name": "x"
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "1"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "2"
+          }
+        }
+      },
+      "answer": {
+        "variable": "x",
+        "coefficient": [
+          0,
+          1
+        ],
+        "constant": [
+          0,
+          1
+        ]
+      },
+      "attrs": {}
+    },
+    "text": "(-2/4)x-(-(-2)/4)+(-(-2)/4x)+(-(-2)/4)",
+    "kind": "intermediate",
+    "variable": "x",
+    "label": "cross-fraction signs on negative source",
+    "verdict": {
+      "result": "intermediate",
+      "stage": 1
+    },
+    "prior": [],
+    "reviewHistory": [
+      {
+        "value": "(-2/4)x-(-(-2)/4)+(-(-2)/4x)+(-(-2)/4)",
+        "result": "intermediate",
+        "isCorrect": true
+      },
+      {
+        "value": "(-2/4)x-(-(-2)/4)+(-(-2)/4x)+(-(-2)/4)",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "999",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "(-2/4)x-(-(-2)/4)+(-(-2)/4x)+(-(-2)/4)",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "998",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "(-2/4)x-(-(-2)/4)+(-(-2)/4x)+(-(-2)/4)",
+        "result": "incorrect",
+        "isCorrect": false
+      }
+    ],
+    "metaProbe": {
+      "number": 48,
+      "status": 48,
+      "font": 15,
+      "compact": true
+    }
+  },
+  {
+    "q": {
+      "id": "8",
+      "number": 301,
+      "type": "linear",
+      "variable": "x",
+      "expression": {
+        "kind": "binary",
+        "op": "+",
+        "left": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "-",
+            "left": {
+              "kind": "unary",
+              "op": "-",
+              "child": {
+                "kind": "variable",
+                "name": "x"
+              }
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "1"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "2"
+          }
+        },
+        "right": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "+",
+            "left": {
+              "kind": "variable",
+              "name": "x"
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "1"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "2"
+          }
+        }
+      },
+      "answer": {
+        "variable": "x",
+        "coefficient": [
+          0,
+          1
+        ],
+        "constant": [
+          0,
+          1
+        ]
+      },
+      "attrs": {}
+    },
+    "text": "(-2/4)x-(-(-2)/4)+(-(-2)/4x)+(-(-2)/4)",
+    "kind": "intermediate",
+    "variable": "x",
+    "label": "cross-fraction signs on negative source",
+    "verdict": {
+      "result": "intermediate",
+      "stage": 1
+    },
+    "prior": [],
+    "reviewHistory": [
+      {
+        "value": "(-2/4)x-(-(-2)/4)+(-(-2)/4x)+(-(-2)/4)",
+        "result": "intermediate",
+        "isCorrect": true
+      },
+      {
+        "value": "(-2/4)x-(-(-2)/4)+(-(-2)/4x)+(-(-2)/4)",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "999",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "(-2/4)x-(-(-2)/4)+(-(-2)/4x)+(-(-2)/4)",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "998",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "(-2/4)x-(-(-2)/4)+(-(-2)/4x)+(-(-2)/4)",
+        "result": "incorrect",
+        "isCorrect": false
+      }
+    ],
+    "metaProbe": {
+      "number": 48,
+      "status": 48,
+      "font": 15,
+      "compact": true,
+      "testNumbers": [
+        10,
+        11,
+        13,
+        15
+      ]
+    }
+  },
+  {
+    "q": {
+      "id": "8",
+      "number": 301,
+      "type": "linear",
+      "variable": "x",
+      "expression": {
+        "kind": "binary",
+        "op": "+",
+        "left": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "-",
+            "left": {
+              "kind": "unary",
+              "op": "-",
+              "child": {
+                "kind": "variable",
+                "name": "x"
+              }
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "1"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "2"
+          }
+        },
+        "right": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "+",
+            "left": {
+              "kind": "variable",
+              "name": "x"
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "1"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "2"
+          }
+        }
+      },
+      "answer": {
+        "variable": "x",
+        "coefficient": [
+          0,
+          1
+        ],
+        "constant": [
+          0,
+          1
+        ]
+      },
+      "attrs": {}
+    },
+    "text": "(-2/4)x-(-(-2)/4)+(-(-2)/4x)+(-(-2)/4)",
+    "kind": "intermediate",
+    "variable": "x",
+    "label": "cross-fraction signs on negative source",
+    "verdict": {
+      "result": "intermediate",
+      "stage": 1
+    },
+    "prior": [],
+    "reviewHistory": [
+      {
+        "value": "(-2/4)x-(-(-2)/4)+(-(-2)/4x)+(-(-2)/4)",
+        "result": "intermediate",
+        "isCorrect": true
+      },
+      {
+        "value": "(-2/4)x-(-(-2)/4)+(-(-2)/4x)+(-(-2)/4)",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "999",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "(-2/4)x-(-(-2)/4)+(-(-2)/4x)+(-(-2)/4)",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "998",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "(-2/4)x-(-(-2)/4)+(-(-2)/4x)+(-(-2)/4)",
+        "result": "incorrect",
+        "isCorrect": false
+      }
+    ],
+    "metaProbe": {
+      "number": 50,
+      "status": 50,
+      "font": 15,
+      "compact": true
+    }
+  },
+  {
+    "q": {
+      "id": "8",
+      "number": 301,
+      "type": "linear",
+      "variable": "x",
+      "expression": {
+        "kind": "binary",
+        "op": "+",
+        "left": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "-",
+            "left": {
+              "kind": "unary",
+              "op": "-",
+              "child": {
+                "kind": "variable",
+                "name": "x"
+              }
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "1"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "2"
+          }
+        },
+        "right": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "+",
+            "left": {
+              "kind": "variable",
+              "name": "x"
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "1"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "2"
+          }
+        }
+      },
+      "answer": {
+        "variable": "x",
+        "coefficient": [
+          0,
+          1
+        ],
+        "constant": [
+          0,
+          1
+        ]
+      },
+      "attrs": {}
+    },
+    "text": "(-2/4)x-(-(-2)/4)+(-(-2)/4x)+(-(-2)/4)",
+    "kind": "intermediate",
+    "variable": "x",
+    "label": "cross-fraction signs on negative source",
+    "verdict": {
+      "result": "intermediate",
+      "stage": 1
+    },
+    "prior": [],
+    "reviewHistory": [
+      {
+        "value": "(-2/4)x-(-(-2)/4)+(-(-2)/4x)+(-(-2)/4)",
+        "result": "intermediate",
+        "isCorrect": true
+      },
+      {
+        "value": "(-2/4)x-(-(-2)/4)+(-(-2)/4x)+(-(-2)/4)",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "999",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "(-2/4)x-(-(-2)/4)+(-(-2)/4x)+(-(-2)/4)",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "998",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "(-2/4)x-(-(-2)/4)+(-(-2)/4x)+(-(-2)/4)",
+        "result": "incorrect",
+        "isCorrect": false
+      }
+    ],
+    "metaProbe": {
+      "number": 50,
+      "status": 50,
+      "font": 15,
+      "compact": true,
+      "testNumbers": [
+        10,
+        11,
+        13,
+        15
+      ]
+    }
+  },
+  {
+    "q": {
+      "id": "9",
+      "number": 301,
+      "type": "linear",
+      "variable": "x",
+      "expression": {
+        "kind": "binary",
+        "op": "+",
+        "left": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "-",
+            "left": {
+              "kind": "unary",
+              "op": "-",
+              "child": {
+                "kind": "variable",
+                "name": "x"
+              }
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "1"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "2"
+          }
+        },
+        "right": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "+",
+            "left": {
+              "kind": "variable",
+              "name": "x"
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "1"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "3"
+          }
+        }
+      },
+      "answer": {
+        "variable": "x",
+        "coefficient": [
+          -1,
+          6
+        ],
+        "constant": [
+          -1,
+          6
+        ]
+      },
+      "attrs": {}
+    },
+    "text": "(-3/6)x-(-(-3)/6)+(-(-2)/6x)+(-(-2)/6)",
+    "kind": "intermediate",
+    "variable": "x",
+    "label": "cross-fraction signs on negative source",
+    "verdict": {
+      "result": "intermediate",
+      "stage": 1
+    },
+    "prior": [],
+    "reviewHistory": [
+      {
+        "value": "(-3/6)x-(-(-3)/6)+(-(-2)/6x)+(-(-2)/6)",
+        "result": "intermediate",
+        "isCorrect": true
+      },
+      {
+        "value": "(-3/6)x-(-(-3)/6)+(-(-2)/6x)+(-(-2)/6)",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "999",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "(-3/6)x-(-(-3)/6)+(-(-2)/6x)+(-(-2)/6)",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "998",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "(-3/6)x-(-(-3)/6)+(-(-2)/6x)+(-(-2)/6)",
+        "result": "incorrect",
+        "isCorrect": false
+      }
+    ],
+    "metaProbe": {
+      "number": 40,
+      "status": 40,
+      "font": 15,
+      "compact": true
+    }
+  },
+  {
+    "q": {
+      "id": "9",
+      "number": 301,
+      "type": "linear",
+      "variable": "x",
+      "expression": {
+        "kind": "binary",
+        "op": "+",
+        "left": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "-",
+            "left": {
+              "kind": "unary",
+              "op": "-",
+              "child": {
+                "kind": "variable",
+                "name": "x"
+              }
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "1"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "2"
+          }
+        },
+        "right": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "+",
+            "left": {
+              "kind": "variable",
+              "name": "x"
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "1"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "3"
+          }
+        }
+      },
+      "answer": {
+        "variable": "x",
+        "coefficient": [
+          -1,
+          6
+        ],
+        "constant": [
+          -1,
+          6
+        ]
+      },
+      "attrs": {}
+    },
+    "text": "(-3/6)x-(-(-3)/6)+(-(-2)/6x)+(-(-2)/6)",
+    "kind": "intermediate",
+    "variable": "x",
+    "label": "cross-fraction signs on negative source",
+    "verdict": {
+      "result": "intermediate",
+      "stage": 1
+    },
+    "prior": [],
+    "reviewHistory": [
+      {
+        "value": "(-3/6)x-(-(-3)/6)+(-(-2)/6x)+(-(-2)/6)",
+        "result": "intermediate",
+        "isCorrect": true
+      },
+      {
+        "value": "(-3/6)x-(-(-3)/6)+(-(-2)/6x)+(-(-2)/6)",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "999",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "(-3/6)x-(-(-3)/6)+(-(-2)/6x)+(-(-2)/6)",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "998",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "(-3/6)x-(-(-3)/6)+(-(-2)/6x)+(-(-2)/6)",
+        "result": "incorrect",
+        "isCorrect": false
+      }
+    ],
+    "metaProbe": {
+      "number": 40,
+      "status": 40,
+      "font": 15,
+      "compact": true,
+      "testNumbers": [
+        10,
+        11,
+        13,
+        15
+      ]
+    }
+  },
+  {
+    "q": {
+      "id": "9",
+      "number": 301,
+      "type": "linear",
+      "variable": "x",
+      "expression": {
+        "kind": "binary",
+        "op": "+",
+        "left": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "-",
+            "left": {
+              "kind": "unary",
+              "op": "-",
+              "child": {
+                "kind": "variable",
+                "name": "x"
+              }
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "1"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "2"
+          }
+        },
+        "right": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "+",
+            "left": {
+              "kind": "variable",
+              "name": "x"
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "1"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "3"
+          }
+        }
+      },
+      "answer": {
+        "variable": "x",
+        "coefficient": [
+          -1,
+          6
+        ],
+        "constant": [
+          -1,
+          6
+        ]
+      },
+      "attrs": {}
+    },
+    "text": "(-3/6)x-(-(-3)/6)+(-(-2)/6x)+(-(-2)/6)",
+    "kind": "intermediate",
+    "variable": "x",
+    "label": "cross-fraction signs on negative source",
+    "verdict": {
+      "result": "intermediate",
+      "stage": 1
+    },
+    "prior": [],
+    "reviewHistory": [
+      {
+        "value": "(-3/6)x-(-(-3)/6)+(-(-2)/6x)+(-(-2)/6)",
+        "result": "intermediate",
+        "isCorrect": true
+      },
+      {
+        "value": "(-3/6)x-(-(-3)/6)+(-(-2)/6x)+(-(-2)/6)",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "999",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "(-3/6)x-(-(-3)/6)+(-(-2)/6x)+(-(-2)/6)",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "998",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "(-3/6)x-(-(-3)/6)+(-(-2)/6x)+(-(-2)/6)",
+        "result": "incorrect",
+        "isCorrect": false
+      }
+    ],
+    "metaProbe": {
+      "number": 45,
+      "status": 48,
+      "font": 15,
+      "compact": true
+    }
+  },
+  {
+    "q": {
+      "id": "9",
+      "number": 301,
+      "type": "linear",
+      "variable": "x",
+      "expression": {
+        "kind": "binary",
+        "op": "+",
+        "left": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "-",
+            "left": {
+              "kind": "unary",
+              "op": "-",
+              "child": {
+                "kind": "variable",
+                "name": "x"
+              }
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "1"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "2"
+          }
+        },
+        "right": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "+",
+            "left": {
+              "kind": "variable",
+              "name": "x"
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "1"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "3"
+          }
+        }
+      },
+      "answer": {
+        "variable": "x",
+        "coefficient": [
+          -1,
+          6
+        ],
+        "constant": [
+          -1,
+          6
+        ]
+      },
+      "attrs": {}
+    },
+    "text": "(-3/6)x-(-(-3)/6)+(-(-2)/6x)+(-(-2)/6)",
+    "kind": "intermediate",
+    "variable": "x",
+    "label": "cross-fraction signs on negative source",
+    "verdict": {
+      "result": "intermediate",
+      "stage": 1
+    },
+    "prior": [],
+    "reviewHistory": [
+      {
+        "value": "(-3/6)x-(-(-3)/6)+(-(-2)/6x)+(-(-2)/6)",
+        "result": "intermediate",
+        "isCorrect": true
+      },
+      {
+        "value": "(-3/6)x-(-(-3)/6)+(-(-2)/6x)+(-(-2)/6)",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "999",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "(-3/6)x-(-(-3)/6)+(-(-2)/6x)+(-(-2)/6)",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "998",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "(-3/6)x-(-(-3)/6)+(-(-2)/6x)+(-(-2)/6)",
+        "result": "incorrect",
+        "isCorrect": false
+      }
+    ],
+    "metaProbe": {
+      "number": 45,
+      "status": 48,
+      "font": 15,
+      "compact": true,
+      "testNumbers": [
+        10,
+        11,
+        13,
+        15
+      ]
+    }
+  },
+  {
+    "q": {
+      "id": "9",
+      "number": 301,
+      "type": "linear",
+      "variable": "x",
+      "expression": {
+        "kind": "binary",
+        "op": "+",
+        "left": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "-",
+            "left": {
+              "kind": "unary",
+              "op": "-",
+              "child": {
+                "kind": "variable",
+                "name": "x"
+              }
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "1"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "2"
+          }
+        },
+        "right": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "+",
+            "left": {
+              "kind": "variable",
+              "name": "x"
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "1"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "3"
+          }
+        }
+      },
+      "answer": {
+        "variable": "x",
+        "coefficient": [
+          -1,
+          6
+        ],
+        "constant": [
+          -1,
+          6
+        ]
+      },
+      "attrs": {}
+    },
+    "text": "(-3/6)x-(-(-3)/6)+(-(-2)/6x)+(-(-2)/6)",
+    "kind": "intermediate",
+    "variable": "x",
+    "label": "cross-fraction signs on negative source",
+    "verdict": {
+      "result": "intermediate",
+      "stage": 1
+    },
+    "prior": [],
+    "reviewHistory": [
+      {
+        "value": "(-3/6)x-(-(-3)/6)+(-(-2)/6x)+(-(-2)/6)",
+        "result": "intermediate",
+        "isCorrect": true
+      },
+      {
+        "value": "(-3/6)x-(-(-3)/6)+(-(-2)/6x)+(-(-2)/6)",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "999",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "(-3/6)x-(-(-3)/6)+(-(-2)/6x)+(-(-2)/6)",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "998",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "(-3/6)x-(-(-3)/6)+(-(-2)/6x)+(-(-2)/6)",
+        "result": "incorrect",
+        "isCorrect": false
+      }
+    ],
+    "metaProbe": {
+      "number": 48,
+      "status": 48,
+      "font": 15,
+      "compact": true
+    }
+  },
+  {
+    "q": {
+      "id": "9",
+      "number": 301,
+      "type": "linear",
+      "variable": "x",
+      "expression": {
+        "kind": "binary",
+        "op": "+",
+        "left": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "-",
+            "left": {
+              "kind": "unary",
+              "op": "-",
+              "child": {
+                "kind": "variable",
+                "name": "x"
+              }
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "1"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "2"
+          }
+        },
+        "right": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "+",
+            "left": {
+              "kind": "variable",
+              "name": "x"
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "1"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "3"
+          }
+        }
+      },
+      "answer": {
+        "variable": "x",
+        "coefficient": [
+          -1,
+          6
+        ],
+        "constant": [
+          -1,
+          6
+        ]
+      },
+      "attrs": {}
+    },
+    "text": "(-3/6)x-(-(-3)/6)+(-(-2)/6x)+(-(-2)/6)",
+    "kind": "intermediate",
+    "variable": "x",
+    "label": "cross-fraction signs on negative source",
+    "verdict": {
+      "result": "intermediate",
+      "stage": 1
+    },
+    "prior": [],
+    "reviewHistory": [
+      {
+        "value": "(-3/6)x-(-(-3)/6)+(-(-2)/6x)+(-(-2)/6)",
+        "result": "intermediate",
+        "isCorrect": true
+      },
+      {
+        "value": "(-3/6)x-(-(-3)/6)+(-(-2)/6x)+(-(-2)/6)",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "999",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "(-3/6)x-(-(-3)/6)+(-(-2)/6x)+(-(-2)/6)",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "998",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "(-3/6)x-(-(-3)/6)+(-(-2)/6x)+(-(-2)/6)",
+        "result": "incorrect",
+        "isCorrect": false
+      }
+    ],
+    "metaProbe": {
+      "number": 48,
+      "status": 48,
+      "font": 15,
+      "compact": true,
+      "testNumbers": [
+        10,
+        11,
+        13,
+        15
+      ]
+    }
+  },
+  {
+    "q": {
+      "id": "9",
+      "number": 301,
+      "type": "linear",
+      "variable": "x",
+      "expression": {
+        "kind": "binary",
+        "op": "+",
+        "left": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "-",
+            "left": {
+              "kind": "unary",
+              "op": "-",
+              "child": {
+                "kind": "variable",
+                "name": "x"
+              }
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "1"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "2"
+          }
+        },
+        "right": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "+",
+            "left": {
+              "kind": "variable",
+              "name": "x"
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "1"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "3"
+          }
+        }
+      },
+      "answer": {
+        "variable": "x",
+        "coefficient": [
+          -1,
+          6
+        ],
+        "constant": [
+          -1,
+          6
+        ]
+      },
+      "attrs": {}
+    },
+    "text": "(-3/6)x-(-(-3)/6)+(-(-2)/6x)+(-(-2)/6)",
+    "kind": "intermediate",
+    "variable": "x",
+    "label": "cross-fraction signs on negative source",
+    "verdict": {
+      "result": "intermediate",
+      "stage": 1
+    },
+    "prior": [],
+    "reviewHistory": [
+      {
+        "value": "(-3/6)x-(-(-3)/6)+(-(-2)/6x)+(-(-2)/6)",
+        "result": "intermediate",
+        "isCorrect": true
+      },
+      {
+        "value": "(-3/6)x-(-(-3)/6)+(-(-2)/6x)+(-(-2)/6)",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "999",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "(-3/6)x-(-(-3)/6)+(-(-2)/6x)+(-(-2)/6)",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "998",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "(-3/6)x-(-(-3)/6)+(-(-2)/6x)+(-(-2)/6)",
+        "result": "incorrect",
+        "isCorrect": false
+      }
+    ],
+    "metaProbe": {
+      "number": 50,
+      "status": 50,
+      "font": 15,
+      "compact": true
+    }
+  },
+  {
+    "q": {
+      "id": "9",
+      "number": 301,
+      "type": "linear",
+      "variable": "x",
+      "expression": {
+        "kind": "binary",
+        "op": "+",
+        "left": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "-",
+            "left": {
+              "kind": "unary",
+              "op": "-",
+              "child": {
+                "kind": "variable",
+                "name": "x"
+              }
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "1"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "2"
+          }
+        },
+        "right": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "+",
+            "left": {
+              "kind": "variable",
+              "name": "x"
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "1"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "3"
+          }
+        }
+      },
+      "answer": {
+        "variable": "x",
+        "coefficient": [
+          -1,
+          6
+        ],
+        "constant": [
+          -1,
+          6
+        ]
+      },
+      "attrs": {}
+    },
+    "text": "(-3/6)x-(-(-3)/6)+(-(-2)/6x)+(-(-2)/6)",
+    "kind": "intermediate",
+    "variable": "x",
+    "label": "cross-fraction signs on negative source",
+    "verdict": {
+      "result": "intermediate",
+      "stage": 1
+    },
+    "prior": [],
+    "reviewHistory": [
+      {
+        "value": "(-3/6)x-(-(-3)/6)+(-(-2)/6x)+(-(-2)/6)",
+        "result": "intermediate",
+        "isCorrect": true
+      },
+      {
+        "value": "(-3/6)x-(-(-3)/6)+(-(-2)/6x)+(-(-2)/6)",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "999",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "(-3/6)x-(-(-3)/6)+(-(-2)/6x)+(-(-2)/6)",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "998",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "(-3/6)x-(-(-3)/6)+(-(-2)/6x)+(-(-2)/6)",
+        "result": "incorrect",
+        "isCorrect": false
+      }
+    ],
+    "metaProbe": {
+      "number": 50,
+      "status": 50,
+      "font": 15,
+      "compact": true,
+      "testNumbers": [
+        10,
+        11,
+        13,
+        15
+      ]
+    }
+  },
+  {
+    "q": {
+      "id": "6",
+      "type": "linear",
+      "number": 1,
+      "variable": "b",
+      "expression": {
+        "kind": "binary",
+        "op": "+",
+        "left": {
+          "kind": "binary",
+          "op": "+",
+          "left": {
+            "kind": "binary",
+            "op": "+",
+            "left": {
+              "kind": "binary",
+              "op": "+",
+              "left": {
+                "kind": "binary",
+                "op": "*",
+                "left": {
+                  "kind": "variable",
+                  "name": "b"
+                },
+                "right": {
+                  "kind": "integer",
+                  "digits": "2"
+                },
+                "multiplicationStyle": "explicit"
+              },
+              "right": {
+                "kind": "integer",
+                "digits": "1"
+              }
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "1"
+            }
+          },
+          "right": {
+            "kind": "integer",
+            "digits": "1"
+          }
+        },
+        "right": {
+          "kind": "integer",
+          "digits": "1"
+        }
+      },
+      "attrs": {},
+      "answer": {
+        "variable": "b",
+        "coefficient": [
+          2,
+          1
+        ],
+        "constant": [
+          4,
+          1
+        ]
+      }
+    },
+    "text": "-(-1+(-1))-(-2b)+(-(-1+(-1)))",
+    "variable": "b",
+    "m": 1,
+    "op": "M",
+    "verdict": {
+      "result": "intermediate",
+      "stage": 1
+    },
+    "kind": "intermediate",
+    "label": "ID6 min n5 M1 scaleM",
+    "prior": [],
+    "reviewHistory": [
+      {
+        "value": "-(-1+(-1))-(-2b)+(-(-1+(-1)))",
+        "result": "intermediate",
+        "isCorrect": true
+      },
+      {
+        "value": "-(-1+(-1))-(-2b)+(-(-1+(-1)))",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "999",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "-(-1+(-1))-(-2b)+(-(-1+(-1)))",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "998",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "-(-1+(-1))-(-2b)+(-(-1+(-1)))",
+        "result": "incorrect",
+        "isCorrect": false
+      }
+    ],
+    "metaProbe": {
+      "number": 80,
+      "status": 64,
+      "font": 15,
+      "compact": true,
+      "singleLine": true
+    }
   }
 ]

@@ -231,8 +231,18 @@ window.__stage301Geometry=Object.freeze({
     const targetRow=Math.max(0,projected.findIndex(r=>r.value===text));
     const row=document.querySelectorAll('#derivationNotebook .review-answer-item')[targetRow],expr=row.querySelector('.review-answer-expression'),o=expr.querySelector('mjx-container'),n=row.querySelector('.review-answer-number'),st=row.querySelector('.review-answer-status');
     if(metaProbe){
+      if(metaProbe.compact){
+       const entry=projected[targetRow],nums=metaProbe.testNumbers||entry.numbers,fullNumber=nums.join('・')+'回目：',fullStatus=entry.outcomes.join('・');
+       const short={'途中式正解':'途中○','正解':'○','不正解':'×','判定保留':'保留','判定対象外':'対象外','未提出':'未提出','時間切れ':'時間切れ'};
+       function tokens(el,items,full,separator){
+        el.setAttribute('aria-label',full);el.title=full;
+        const nodes=[];items.forEach((t,i)=>{const span=document.createElement('span');span.style.whiteSpace='nowrap';span.textContent=(i?separator:'')+t;if(i)nodes.push(document.createElement('wbr'));nodes.push(span)});
+        el.replaceChildren(...nodes);
+       }
+       tokens(n,nums.map(String),fullNumber,',');tokens(st,entry.outcomes.map(t=>short[t]||t),fullStatus,'/');
+      }
       for(const [el,width] of [[n,metaProbe.number],[st,metaProbe.status]]){
-       Object.assign(el.style,{flex:'0 0 '+width+'px',width:width+'px',minWidth:width+'px',maxWidth:width+'px',whiteSpace:'normal',wordBreak:'break-all',overflowWrap:'anywhere',fontSize:(metaProbe.font||15)+'px',lineHeight:'1.1'});
+       Object.assign(el.style,{flex:'0 0 '+width+'px',width:width+'px',minWidth:width+'px',maxWidth:width+'px',whiteSpace:metaProbe.singleLine?'nowrap':'normal',wordBreak:metaProbe.compact?'normal':'break-all',overflowWrap:metaProbe.compact?'normal':'anywhere',fontSize:(metaProbe.font||15)+'px',lineHeight:'1.1'});
       }
       await settled();
     }
@@ -242,7 +252,7 @@ window.__stage301Geometry=Object.freeze({
     g.actualExpressionSlotWidth=(b.left-14*g.content.sx-(a.right+14*g.content.sx))/g.content.sx;
     g.labelWidth=a.width/g.content.sx;g.statusWidth=b.width/g.content.sx;
     if(metaProbe){
-     const details=el=>{const range=document.createRange();range.selectNodeContents(el);const lines=[...range.getClientRects()].map(r=>({top:r.top,bottom:r.bottom,left:r.left,right:r.right}));const rect=box(el),tops=[...new Set(lines.map(l=>Math.round(l.top*10)/10))];return {text:el.textContent,font:parseFloat(getComputedStyle(el).fontSize),width:rect.width/g.content.sx,height:rect.height/g.content.sy,lines,count:tops.length,scrollWidth:el.scrollWidth,clientWidth:el.clientWidth,scrollHeight:el.scrollHeight,clientHeight:el.clientHeight,fit:lines.every(l=>l.left>=rect.left-.5&&l.right<=rect.right+.5&&l.top>=rowBounds.top-.5&&l.bottom<=rowBounds.bottom+.5)&&tops.length<=2}};
+     const details=el=>{const range=document.createRange();range.selectNodeContents(el);const lines=[...range.getClientRects()].map(r=>({top:r.top,bottom:r.bottom,left:r.left,right:r.right}));const rect=box(el),tops=[...new Set(lines.map(l=>Math.round(l.top*10)/10))];return {text:el.textContent,ariaLabel:el.getAttribute('aria-label'),title:el.title,font:parseFloat(getComputedStyle(el).fontSize),width:rect.width/g.content.sx,height:rect.height/g.content.sy,lines,count:tops.length,scrollWidth:el.scrollWidth,clientWidth:el.clientWidth,scrollHeight:el.scrollHeight,clientHeight:el.clientHeight,fit:lines.every(l=>l.left>=rect.left-.5&&l.right<=rect.right+.5&&l.top>=rowBounds.top-.5&&l.bottom<=rowBounds.bottom+.5)&&tops.length<=(metaProbe.singleLine?1:2)}};
      g.meta={diagnosticOnly:true,number:details(n),status:details(st),rowHeight:(rowBounds.bottom-rowBounds.top)/g.content.sy};
     }
     g.fit=g.fit&&ink.left>=a.right+14*g.content.sx-.5&&ink.right<=b.left-14*g.content.sx+.5&&g.row.right<=rowBounds.right+.5&&(!g.meta||g.meta.number.fit&&g.meta.status.fit);
