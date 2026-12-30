@@ -207,6 +207,11 @@ function judgeInput(ctx,adapter){
     !(r.stage===null||nonnegative(r.stage))||
     (Object.hasOwn(r,"reason")&&typeof r.reason!=="string")||
     (Object.hasOwn(r,"answerStage")&&!stageValue(r.answerStage)))throw new TypeError("JudgeResult");
+ if(Object.hasOwn(r,"feedback")){
+  const f=r.feedback,keys=ctx.mode==="practice"?["kind","practiceMessage"]:["kind"];
+  if(r.result!=="incorrect"||!plain(f)||Object.keys(f).length!==keys.length||!keys.every(k=>Object.hasOwn(f,k))||f.kind!=="notation"||
+     (ctx.mode==="practice"&&(typeof f.practiceMessage!=="string"||!f.practiceMessage.trim()||f.practiceMessage.length>200)))throw new TypeError("JudgeFeedback");
+ }
  // Both modes may have a material-specific pending condition (e.g. a valid
  // but out-of-range common denominator, or a required exercise step).
  // The adapter alone determines mathematical eligibility; the common engine
@@ -234,6 +239,17 @@ function modelCall(adapter,ctx){
  if(typeof value!=="string"||!value.trim())throw new TypeError("ForcedModel");
  return value;
 }
+// An optional explicit display decision, separate from model data and
+// mathematical judgement. Existing adapters retain the old display contract.
+function forcedModelPresentation(adapter,ctx,model){
+ if(!judgeContextValid(ctx,adapter)||ctx.mode!=="practice"||typeof model!=="string"||!model.trim())throw new TypeError("ModelPresentationContext");
+ const callback=adapter.isForcedModelFinalAnswer;
+ if(callback===undefined)return true;
+ if(typeof callback!=="function")throw new TypeError("ModelPresentationProvider");
+ const response=callback.call(adapter,copy(ctx),model);
+ if(typeof response!=="boolean")throw new TypeError("ModelPresentationResult");
+ return !response;
+}
 function identityContextValid(c,adapter){
  if(!plain(c)||!["practice","exam"].includes(c.mode))return false;
  // Identity uses the generation context, not JudgeContext's practice phase=null.
@@ -247,6 +263,6 @@ function labelCall(adapter,name,q,ctx){
  if(name==="getQuestionIdentity"&&!identityContextValid(ctx,adapter))throw new TypeError("IdentityContext");
  const x=adapter[name](q,ctx);if(typeof x!=="string"||!x.length||(name==="getQuestionIdentity"&&!x.trim()))throw new TypeError(name);return x;
 }
-const api=Object.freeze({getInitialStage:(a,c)=>stageCall(a,"getInitialStage",c),getForcedStage:(a,c)=>stageCall(a,"getForcedStage",c),getIncorrectStage:(a,c)=>stageCall(a,"getIncorrectStage",c),getNormalHint:(a,c)=>hintCall(a,"getNormalHint",c),getForcedHint:(a,c)=>hintCall(a,"getForcedHint",c),getOperationHint:(a,c)=>hintCall(a,"getOperationHint",c),getForcedModel:modelCall,getQuestionLabel:(a,q,c)=>labelCall(a,"getQuestionLabel",q,c),getQuestionIdentity:(a,q,c)=>labelCall(a,"getQuestionIdentity",q,c),rngFor,practiceSeed,examSeed,question,exact,requestError,structural,verify,execute,resolveExamConfig,metadataValid,metadataMatchesExpected,generateRound,isCompatibleRound,judgeContextValid,judgeInput});
+const api=Object.freeze({getInitialStage:(a,c)=>stageCall(a,"getInitialStage",c),getForcedStage:(a,c)=>stageCall(a,"getForcedStage",c),getIncorrectStage:(a,c)=>stageCall(a,"getIncorrectStage",c),getNormalHint:(a,c)=>hintCall(a,"getNormalHint",c),getForcedHint:(a,c)=>hintCall(a,"getForcedHint",c),getOperationHint:(a,c)=>hintCall(a,"getOperationHint",c),getForcedModel:modelCall,forcedModelPresentation,getQuestionLabel:(a,q,c)=>labelCall(a,"getQuestionLabel",q,c),getQuestionIdentity:(a,q,c)=>labelCall(a,"getQuestionIdentity",q,c),rngFor,practiceSeed,examSeed,question,exact,requestError,structural,verify,execute,resolveExamConfig,metadataValid,metadataMatchesExpected,generateRound,isCompatibleRound,judgeContextValid,judgeInput});
 if(typeof module==="object"&&module.exports)module.exports=api;else root.MathLABEngine=api;
 })(globalThis);
