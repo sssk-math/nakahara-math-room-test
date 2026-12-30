@@ -147,11 +147,11 @@ async function expectStopped(p){await waitState(p,'entry');let d=await displays(
   const p=await setup(c,base);await active(p);let b=await read(p);await typeAnswer(p,9);let d=await displays(p),t=Date.now();await p.waitForFunction(()=>document.querySelector('#examTP').getAttribute('aria-label')==='TP 残り2',null,{timeout:23000});let elapsed=Date.now()-t;assert.ok(elapsed>=18500&&elapsed<=22500,String(elapsed));let after=await displays(p);expectPoint(after,5,2);assert.match(after.input,/9/);assert.equal(after.label,d.label);await p.waitForTimeout(250);expectPoint(await displays(p),5,2);assert.equal(await read(p),b);return {elapsed,after}
  }));
  await test('LP5 exhaust durably saves one formal result; explicit replay new seed','native UI+Worker',()=>withContext(browser,async c=>{
-  const p=await setup(c,base);await active(p);const b=await read(p);for(let i=0;i<5;i++){await typeAnswer(p,9+i);await judge(p);if(i===0){await judge(p);expectPoint(await displays(p),4,3);}if(i<4)expectPoint(await displays(p),4-i,3)}const saved=await assertFormalResult(p,b,'mistakeLimit',{correct:0,incorrect:5,timeout:0});let a=await getAudit(p);
+  const p=await setup(c,base);await active(p);const b=await read(p);for(let i=0;i<5;i++){if(i){await p.locator('#answerEditor').focus();for(let j=0;j<String(8+i).length;j++)await p.keyboard.press('Backspace');}await typeAnswer(p,9+i);await judge(p);if(i===0){await judge(p);expectPoint(await displays(p),4,3);}if(i<4)expectPoint(await displays(p),4-i,3)}const saved=await assertFormalResult(p,b,'mistakeLimit',{correct:0,incorrect:5,timeout:0});let a=await getAudit(p);
   await p.locator('#examResultDialog button').filter({hasText:'再挑戦'}).click();await waitState(p,'entry');await begin(p);await waitState(p,'active');let after=await getAudit(p);assert.equal(after.created,2);assert.notEqual(a.requests[0].request.seed,after.requests[1].request.seed);assert.equal(await read(p),saved);return after.requests.map(x=>x.request.seed)
  }));
  await test('reconcile result keyboard navigation and durable record preservation','native UI+Worker',()=>withContext(browser,async c=>{
-  const p=await setup(c,base);await active(p);const b=await read(p);for(let i=0;i<5;i++){await typeAnswer(p,9+i);await judge(p);}
+  const p=await setup(c,base);await active(p);const b=await read(p);for(let i=0;i<5;i++){if(i){await p.locator('#answerEditor').focus();for(let j=0;j<String(8+i).length;j++)await p.keyboard.press('Backspace');}await typeAnswer(p,9+i);await judge(p);}
   const saved=await assertFormalResult(p,b,'mistakeLimit',{correct:0,incorrect:5,timeout:0});
   const focus=()=>p.evaluate(()=>document.activeElement.textContent);
   assert.equal(await focus(),'結果を見る');
