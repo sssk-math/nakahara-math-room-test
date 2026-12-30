@@ -181,8 +181,10 @@ function render(expr,asList){
     const c=visit(e.child),m=e.child;
     // A signed coefficient-times-letter monomial is conventionally written
     // -9x, not -(9x). Other products and sums retain grouping parentheses.
+    const simpleCoefficient=t=>t.kind==="integer"||t.kind==="decimal"||
+      (t.kind==="fraction"&&t.numerator.kind==="integer"&&t.denominator.kind==="integer");
     const monomial=m.kind==="binary"&&m.op==="*"&&m.multiplicationStyle==="implicit"&&
-      (m.left.kind==="integer"||m.left.kind==="decimal")&&m.right.kind==="variable";
+      simpleCoefficient(m.left)&&m.right.kind==="variable";
     return[...ch(e.op),...(prec(m)<3&&!monomial?paren(c):c)];
    }
    case"fraction":return[{type:"frac",num:visit(e.numerator),den:visit(e.denominator)}];

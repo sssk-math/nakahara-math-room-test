@@ -157,3 +157,15 @@ test('signed implicit monomial renders standard form without unnecessary inner p
  const general={kind:"unary",op:"-",child:{kind:"binary",op:"*",left:{kind:"integer",digits:"2"},right:{kind:"group",child:{kind:"binary",op:"+",left:{kind:"variable",name:"x"},right:{kind:"integer",digits:"3"}}},multiplicationStyle:"implicit"}};
  A.equal(L.label(general),"-(2(x+3))");
 });
+
+test('signed simple fractional coefficient omits only artificial inner monomial parentheses',()=>{
+ const f={kind:"fraction",numerator:{kind:"integer",digits:"2"},denominator:{kind:"integer",digits:"3"}};
+ const m={kind:"binary",op:"*",left:f,right:{kind:"variable",name:"x"},multiplicationStyle:"implicit"};
+ const raw={kind:"group",child:{kind:"unary",op:"-",child:m}};
+ A.equal(L.label(raw),"(-(2)/(3)x)");
+ A.deepEqual(L.toMathList(raw),[{type:"char",value:"("},{type:"char",value:"-"},{type:"frac",num:[{type:"char",value:"2"}],den:[{type:"char",value:"3"}]},{type:"char",value:"x"},{type:"char",value:")"}]);
+ A.deepEqual(L.evaluateExact(raw,"x"),L.evaluateExact(L.parseInput(L.label(raw),"x"),"x"));
+ const compound={...f,numerator:{kind:"binary",op:"+",left:{kind:"integer",digits:"1"},right:{kind:"integer",digits:"1"}}};
+ const general={kind:"unary",op:"-",child:{...m,left:compound}};
+ A.equal(L.label(general),"-((1+1)/(3)x)");
+});
