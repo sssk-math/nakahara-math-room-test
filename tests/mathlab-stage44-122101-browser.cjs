@@ -58,14 +58,19 @@ async function clearInput(p){await p.locator('#backControlButton').click()}
 const waitVerdict=(p,v)=>p.waitForFunction(v=>document.querySelector('#derivationHintHeading').dataset.verdict===v,v,{timeout:15000});
 const noteRows=p=>p.locator('#derivationNotebook .note-row');
 function integerCoefficients(expr,v){
- if(expr.kind==='integer')return [0,Number(expr.digits)];
- if(expr.kind==='variable'){assert.equal(expr.name,v);return [1,0]}
- if(expr.kind==='group')return integerCoefficients(expr.child,v);
- if(expr.kind==='unary'){const t=integerCoefficients(expr.child,v);return expr.op==='-'?[-t[0],-t[1]]:t;}
- assert.equal(expr.kind,'binary');const l=integerCoefficients(expr.left,v),r=integerCoefficients(expr.right,v);
- if(expr.op==='+')return [l[0]+r[0],l[1]+r[1]];
- if(expr.op==='-')return [l[0]-r[0],l[1]-r[1]];
- assert.equal(expr.op,'*');assert.ok(!l[0]||!r[0]);return [l[0]*r[1]+l[1]*r[0],l[1]*r[1]];
+ // Independent exact signed arithmetic. BigInt has one zero, so conversion
+ // at the final boundary is canonical +0 rather than JS negative zero.
+ function exact(e){
+  if(e.kind==='integer')return [0n,BigInt(e.digits)];
+  if(e.kind==='variable'){assert.equal(e.name,v);return [1n,0n]}
+  if(e.kind==='group')return exact(e.child);
+  if(e.kind==='unary'){const t=exact(e.child);return e.op==='-'?[-t[0],-t[1]]:t;}
+  assert.equal(e.kind,'binary');const l=exact(e.left),r=exact(e.right);
+  if(e.op==='+')return [l[0]+r[0],l[1]+r[1]];
+  if(e.op==='-')return [l[0]-r[0],l[1]-r[1]];
+  assert.equal(e.op,'*');assert.ok(!l[0]||!r[0]);return [l[0]*r[1]+l[1]*r[0],l[1]*r[1]];
+ }
+ return exact(expr).map(n=>{const a=Number(n);assert.ok(Number.isSafeInteger(a)&&BigInt(a)===n);return a});
 }
 function final(q){let [m,n]=integerCoefficients(q.expression,q.variable);assert.deepEqual(q.answer,{variable:q.variable,coefficient:[m,1],constant:[n,1]});let s=m?(m===1?q.variable:m===-1?'-'+q.variable:String(m)+q.variable):'';if(n)s+=(n>0&&s?'+':'')+String(n);return s||'0'}
 function nextForm(q){
