@@ -30,7 +30,11 @@ async function tc(name,fn){let start=Date.now();try{const observed=await fn();re
 const read=p=>p.evaluate(()=>localStorage.getItem('mathlab_test_122102'));
 const waitState=(p,s)=>p.waitForFunction(s=>document.querySelector('#practiceScreen').dataset.examState===s,s,{timeout:15000});
 const waitView=(p,s)=>p.waitForFunction(s=>document.querySelector('#stage').dataset.view===s,s,{timeout:15000});
-async function isolated(scene,fn,{member='9999',record=null,prereq=null,allowed=true,withClock=false}={}){
+async function isolated(scene,fn,{member='9999',record=null,prereq=null,allowed=true,withClock=false,target=null}={}){
+ // A later practice question requires the previous question to be cleared.
+ // Prepare a valid synthetic progression BEFORE loading the real page; the
+ // selected target itself stays untouched and the next question stays locked.
+ if(target){const ix=target.choose(allRounds[target.stage].questions);assert.ok(ix>=0);record=target.stage===1&&ix===0?null:own(target.stage,ix,ix)}
  const c=await browser.newContext({viewport:{width:1024,height:768},hasTouch:true});let p;
  try{
  await c.route('**/*',r=>{const u=r.request().url();if(u.startsWith(base))return r.continue();let prefix='https://cdn.jsdelivr.net/npm/mathjax@3/es5/';if(mathJaxDir&&u.startsWith(prefix)){const local=path.resolve(mathJaxDir,u.slice(prefix.length).split('?')[0]);if(local.startsWith(mathJaxDir+path.sep)&&fs.existsSync(local))return r.fulfill({path:local,headers:{'access-control-allow-origin':'*','content-type':MIMES[path.extname(local)]||'application/octet-stream'}})}return r.abort()});
@@ -121,7 +125,14 @@ function makeRecord(id,set,{clear=0,stars=0,formal=stars===100&&clear===100,noti
 const pre=(id,stage,clear,stars,priorCompleted=true)=>makeRecord(id,preRounds[id][stage],{clear,stars,priorCompleted});
 const goodPre=()=>({122101:pre('122101',2,100,80),112104:pre('112104',2,100,80)});
 const own=(stage,clear,stars)=>makeRecord('122102',allRounds[stage],{clear,stars});
-async function practice(p,n=1){await p.locator('[data-menu="問題演習"]').click();await waitView(p,'selection');await p.locator('#selectionGrid button').nth(n-1).click();await waitView(p,'practice')}
+const firstFraction=qs=>qs.findIndex(q=>q.answer.coefficient[1]>1||q.answer.constant[1]>1);
+const reductionIx=qs=>qs.findIndex(q=>{const ts=parts(q);if(ts.length!==2||!ts.every(t=>t.kind==='M'&&t.v[1]>1n)||ts[0].v[1]===ts[1].v[1])return false;const {l,nums}=commonTerms(q);const total=nums.reduce((a,b)=>a+b,0n);return total!==0n&&gcd(total,l)>1n&&q.answer.coefficient[1]>1});
+const rearrangementIx=qs=>qs.findIndex(q=>q.id==='9');
+const nonLCMIx=qs=>qs.findIndex(q=>{const ts=parts(q);if(ts.length!==2||!ts.every(t=>t.kind==='M'&&t.v[1]>1n)||ts[0].v[1]===ts[1].v[1])return false;const {l}=commonTerms(q);return ts[0].v[1]*ts[1].v[1]>=2n*l});
+const negativeIx=qs=>qs.findIndex(q=>q.answer.coefficient[0]<0&&q.answer.coefficient[1]>1&&q.answer.constant[0]===0);
+const canonicalIx=target=>qs=>qs.findIndex(q=>q.answer.coefficient[0]===target&&q.answer.coefficient[1]===1&&q.answer.constant[0]===0);
+async function assertTargetOpen(p,n){const buttons=p.locator('#selectionGrid button');assert.equal(await buttons.nth(n-1).isEnabled(),true,'target must unlock through synthetic completed prefix');assert.equal(await buttons.nth(n-1).getAttribute('class').then(x=>/status-clear|status-perfect/.test(x)),false,'target must be untouched');if(n<100)assert.equal(await buttons.nth(n).isEnabled(),false,'next question must remain locked')}
+async function practice(p,n=1){await p.locator('[data-menu="問題演習"]').click();await waitView(p,'selection');await assertTargetOpen(p,n);await p.locator('#selectionGrid button').nth(n-1).click();await waitView(p,'practice')}
 async function checkSentinels(p){assert.equal(await p.evaluate(()=>localStorage.getItem('mathlab_test_112101')),'SYNTHETIC_SENTINEL_DO_NOT_CHANGE');assert.equal(await p.evaluate(()=>localStorage.getItem('mathlab_other_setting')),'SYNTHETIC_SETTING')}
 async function noHint(p){const out=await p.evaluate(()=>({body:document.querySelector('#derivationHintBody').textContent,formula:document.querySelector('#derivationHintFormula').textContent,heading:document.querySelector('#derivationHintHeading').textContent,verdict:document.querySelector('#derivationHintHeading').dataset.verdict}));assert.ok(['途中式または答えを入力しよう。','もう一度入力して判定しよう。','次の途中式または答えを入力しよう。','あと1回のミスで検定終了だよ。',''].includes(out.body),JSON.stringify(out));assert.equal(out.formula,'');assert.ok(!/係数|同類項|符号|まとめ|模範|通分|約分|分母|分子/.test(out.body+out.heading));return out}
 (async()=>{
@@ -142,39 +153,39 @@ try{
  for(let stage=1;stage<=5;stage++)await tc('formal S'+stage+' full100 list, actual structured fraction reply and record',()=>isolated('open',async p=>{
   await p.locator('[data-menu="問題演習"]').click();await waitView(p,'selection');assert.equal(await p.locator('#selectionGrid button').count(),100);
   const current=JSON.parse(await read(p)).round.currentRound;assert.deepEqual(current.questionOrder.map(k=>current.questions[k]),allRounds[stage].questions);
-  const n=current.questionOrder.findIndex(k=>current.questions[k].answer.coefficient[1]>1||current.questions[k].answer.constant[1]>1);assert.ok(n>=0);
-  await p.locator('#selectionGrid button').nth(n).click();await waitView(p,'practice');await p.waitForFunction(()=>window.MathJax?.version==='3.2.2'&&document.querySelector('#practiceScreen .question-formula mjx-container'));
+  const n=firstFraction(current.questionOrder.map(k=>current.questions[k]));assert.ok(n>=0);
+  await assertTargetOpen(p,n+1);await p.locator('#selectionGrid button').nth(n).click();await waitView(p,'practice');await p.waitForFunction(()=>window.MathJax?.version==='3.2.2'&&document.querySelector('#practiceScreen .question-formula mjx-container'));
   const q=allRounds[stage].questions[n],before=JSON.parse(await read(p)).practice.totalCorrect;await finalInput(p,q,stage%2===1);assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('mathlab_test_122102')).practice.totalCorrect),before);await judge(p);await waitVerdict(p,'correct');
   await p.waitForFunction(n=>JSON.parse(localStorage.getItem('mathlab_test_122102')).practice.totalCorrect===n,before+1);const after=JSON.parse(await read(p));assert.equal(after.round.currentRound.progress[after.round.currentRound.questionOrder[n]].latestClearNoMiss,true);await checkSentinels(p);return {stage,questions:100,answer:q.answer};
- },{record:stage===1?null:own(stage,0,0)}));
+ },{target:{stage,choose:firstFraction}}));
  await tc('S2 200th star learning badge and durable S3 generation',()=>isolated('open',async p=>{await practice(p,100);await finalInput(p,allRounds[2].questions[99]);await judge(p);await p.locator('#badgeAwardDialog').waitFor({state:'visible'});let r=JSON.parse(await read(p));assert.equal(r.badges.learning.starCount,200);assert.ok(r.round.currentRound.completedAt);await p.locator('#badgeAwardNextStage').click();await p.waitForFunction(()=>JSON.parse(localStorage.getItem('mathlab_test_122102')).round.currentRound.roundNumber===3);r=JSON.parse(await read(p));assert.deepEqual(r.round.currentRound.questionOrder.map(k=>r.round.currentRound.questions[k]),allRounds[3].questions);await checkSentinels(p);return {star:200,stage:3}},{record:own(2,99,99)}));
  await tc('unknown saved schema protects existing raw without automatic initialization',()=>isolated('open',async p=>{const r=await read(p);assert.equal(r,'{"schemaVersion":999,"sentinel":"unknown"}');await p.reload();await p.waitForFunction(()=>document.querySelector('#stage')?.style.visibility==='visible');assert.equal(await read(p),r);return 'protected'},{record:'{"schemaVersion":999,"sentinel":"unknown"}'}));
  await tc('fraction通分 and未約分分子計算 then既約 final, actual structural input',()=>isolated('open',async p=>{
-  const ix=allRounds[1].questions.findIndex(q=>{const ts=parts(q);if(ts.length!==2||!ts.every(t=>t.kind==='M'&&t.v[1]>1n)||ts[0].v[1]===ts[1].v[1])return false;const {l,nums}=commonTerms(q);const total=nums.reduce((a,b)=>a+b,0n);return total!==0n&&gcd(total,l)>1n&&q.answer.coefficient[1]>1});
+  const ix=reductionIx(allRounds[1].questions);
   assert.ok(ix>=0);const q=allRounds[1].questions[ix];await practice(p,ix+1);
   await groupInput(p,q,{touch:true});await judge(p);await waitVerdict(p,'intermediate');
   await commonFraction(p,q);await judge(p);await waitVerdict(p,'intermediate');
   await commonFraction(p,q,{unreduced:true});await judge(p);await waitVerdict(p,'intermediate');
-  await finalInput(p,q);await judge(p);await waitVerdict(p,'correct');const r=JSON.parse(await read(p));assert.equal(r.practice.totalCorrect,1);return {q:q.number,answer:q.answer,stages:3}
- }));
+  await finalInput(p,q);await judge(p);await waitVerdict(p,'correct');const r=JSON.parse(await read(p));assert.equal(r.practice.totalCorrect,ix+1);return {q:q.number,answer:q.answer,stages:3}
+ },{target:{stage:1,choose:reductionIx}}));
  await tc('S2 same-kind rearrangement preserves original effective signs (stage1)',()=>isolated('open',async p=>{
-  const ix=allRounds[2].questions.findIndex(q=>q.id==='9');assert.ok(ix>=0);const q=allRounds[2].questions[ix];await practice(p,ix+1);
+  const ix=rearrangementIx(allRounds[2].questions);assert.ok(ix>=0);const q=allRounds[2].questions[ix];await practice(p,ix+1);
   const ts=parts(q),order=[...ts.filter(t=>t.kind==='M'),...ts.filter(t=>t.kind==='N')];for(const [i,t] of order.entries())await writeTerm(p,t.v,t.kind==='M'?q.variable:'',i===0,{touch:i%2===0});
   await judge(p);await waitVerdict(p,'intermediate');await finalInput(p,q);await judge(p);await waitVerdict(p,'correct');return {q:q.number,answer:q.answer};
- },{record:own(2,0,0)}));
+ },{target:{stage:2,choose:rearrangementIx}}));
  await tc('nonLCM common denominator within product accepted, larger equivalent denominator forbidden',()=>isolated('open',async p=>{
-  const ix=allRounds[1].questions.findIndex(q=>{const ts=parts(q);if(ts.length!==2||!ts.every(t=>t.kind==='M'&&t.v[1]>1n)||ts[0].v[1]===ts[1].v[1])return false;const {l}=commonTerms(q);return ts[0].v[1]*ts[1].v[1]>=2n*l});assert.ok(ix>=0);const q=allRounds[1].questions[ix],ts=parts(q),l=commonTerms(q).l,product=ts[0].v[1]*ts[1].v[1];
+  const ix=nonLCMIx(allRounds[1].questions);assert.ok(ix>=0);const q=allRounds[1].questions[ix],ts=parts(q),l=commonTerms(q).l,product=ts[0].v[1]*ts[1].v[1];
   await practice(p,ix+1);await commonFraction(p,q,{denominator:2n*product});await judge(p);await waitVerdict(p,'incorrect');await clearInput(p);await commonFraction(p,q,{denominator:2n*l});await judge(p);await waitVerdict(p,'intermediate');await finalInput(p,q);await judge(p);await waitVerdict(p,'correct');return {q:q.number,l:String(l),product:String(product)}
- }));
+ },{target:{stage:1,choose:nonLCMIx}}));
  for(const layout of ['negative numerator','negative denominator'])await tc('forbidden final '+layout+' despite same mathematical fraction',()=>isolated('open',async p=>{
-  const ix=allRounds[1].questions.findIndex(q=>q.answer.coefficient[0]<0&&q.answer.coefficient[1]>1&&q.answer.constant[0]===0);assert.ok(ix>=0);const q=allRounds[1].questions[ix],[n,d]=q.answer.coefficient;await practice(p,ix+1);
+  const ix=negativeIx(allRounds[1].questions);assert.ok(ix>=0);const q=allRounds[1].questions[ix],[n,d]=q.answer.coefficient;await practice(p,ix+1);
   if(layout==='negative numerator')await fractionInput(p,n,d,{touch:true});else{await chars(p,'(-'+d+')');await p.keyboard.press('/');await chars(p,Math.abs(n));await p.keyboard.press('ArrowRight')}
   await chars(p,q.variable);await judge(p);await waitVerdict(p,'incorrect');await clearInput(p);await finalInput(p,q);await judge(p);await waitVerdict(p,'correct');return {q:q.number,answer:q.answer,layout}
- }));
+ },{target:{stage:1,choose:negativeIx}}));
  for(const [target,invalid] of [[1,'1x'],[-1,'-1x'],[0,'0x']])await tc('canonical final '+target+' and forbidden '+invalid,()=>isolated('open',async p=>{
-  const ix=allRounds[1].questions.findIndex(q=>q.answer.coefficient[0]===target&&q.answer.coefficient[1]===1&&q.answer.constant[0]===0);assert.ok(ix>=0);const q=allRounds[1].questions[ix];await practice(p,ix+1);
+  const ix=canonicalIx(target)(allRounds[1].questions);assert.ok(ix>=0);const q=allRounds[1].questions[ix];await practice(p,ix+1);
   await chars(p,invalid);await judge(p);await waitVerdict(p,'incorrect');await clearInput(p);await finalInput(p,q);await judge(p);await waitVerdict(p,'correct');return {q:q.number,target}
- }));
+ },{target:{stage:1,choose:canonicalIx(target)}}));
  await tc('practice two misses forced meaningful stage, correct skipped pending, stage misses model once, then final',()=>isolated('open',async p=>{
   const ix=allRounds[1].questions.findIndex(q=>q.id==='0'&&parts(q).some(t=>t.v[1]>1n)&&q.answer.coefficient[1]>1);assert.ok(ix>=0);const q=allRounds[1].questions[ix];await practice(p,ix+1);
   await chars(p,'999');await judge(p);await waitVerdict(p,'incorrect');const hint=await p.locator('#derivationHintBody').innerText();assert.ok(hint.length>0);await judge(p);
