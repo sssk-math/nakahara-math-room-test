@@ -2774,5 +2774,453 @@
         "isCorrect": false
       }
     ]
+  },
+  {
+    "q": {
+      "type": "linear",
+      "number": 301,
+      "id": "9",
+      "variable": "x",
+      "expression": {
+        "kind": "binary",
+        "op": "+",
+        "left": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "-",
+            "left": {
+              "kind": "unary",
+              "op": "-",
+              "child": {
+                "kind": "variable",
+                "name": "x"
+              }
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "1"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "2"
+          }
+        },
+        "right": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "+",
+            "left": {
+              "kind": "variable",
+              "name": "x"
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "1"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "3"
+          }
+        }
+      },
+      "answer": {
+        "variable": "x",
+        "coefficient": [
+          -1,
+          6
+        ],
+        "constant": [
+          -1,
+          6
+        ]
+      },
+      "attrs": {
+        "rangeStage": 4
+      }
+    },
+    "text": "(-3/6)x+(-3/6)-(-2/6x)-(-2/6)",
+    "kind": "intermediate",
+    "label": "two-group bound candidate (diagnostic)",
+    "verdict": {
+      "result": "intermediate",
+      "stage": 1
+    },
+    "reviewHistory": [
+      {
+        "value": "(-3/6)x+(-3/6)-(-2/6x)-(-2/6)",
+        "result": "intermediate",
+        "isCorrect": true
+      },
+      {
+        "value": "(-3/6)x+(-3/6)-(-2/6x)-(-2/6)",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "999",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "(-3/6)x+(-3/6)-(-2/6x)-(-2/6)",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "998",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "(-3/6)x+(-3/6)-(-2/6x)-(-2/6)",
+        "result": "incorrect",
+        "isCorrect": false
+      }
+    ],
+    "metaProbe": {
+      "number": 64,
+      "status": 84,
+      "font": 15
+    }
+  },
+  {
+    "q": {
+      "type": "linear",
+      "number": 301,
+      "id": "9",
+      "variable": "x",
+      "expression": {
+        "kind": "binary",
+        "op": "+",
+        "left": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "-",
+            "left": {
+              "kind": "unary",
+              "op": "-",
+              "child": {
+                "kind": "variable",
+                "name": "x"
+              }
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "1"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "2"
+          }
+        },
+        "right": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "+",
+            "left": {
+              "kind": "variable",
+              "name": "x"
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "1"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "3"
+          }
+        }
+      },
+      "answer": {
+        "variable": "x",
+        "coefficient": [
+          -1,
+          6
+        ],
+        "constant": [
+          -1,
+          6
+        ]
+      },
+      "attrs": {
+        "rangeStage": 4
+      }
+    },
+    "text": "(-3/6)x+(-3/6)-(-2/6x)-(-2/6)",
+    "kind": "intermediate",
+    "label": "two-group bound candidate (diagnostic)",
+    "verdict": {
+      "result": "intermediate",
+      "stage": 1
+    },
+    "reviewHistory": [
+      {
+        "value": "(-3/6)x+(-3/6)-(-2/6x)-(-2/6)",
+        "result": "intermediate",
+        "isCorrect": true
+      },
+      {
+        "value": "(-3/6)x+(-3/6)-(-2/6x)-(-2/6)",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "999",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "(-3/6)x+(-3/6)-(-2/6x)-(-2/6)",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "998",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "(-3/6)x+(-3/6)-(-2/6x)-(-2/6)",
+        "result": "incorrect",
+        "isCorrect": false
+      }
+    ],
+    "metaProbe": {
+      "number": 66,
+      "status": 82,
+      "font": 15
+    }
+  },
+  {
+    "q": {
+      "type": "linear",
+      "number": 301,
+      "id": "9",
+      "variable": "x",
+      "expression": {
+        "kind": "binary",
+        "op": "+",
+        "left": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "-",
+            "left": {
+              "kind": "unary",
+              "op": "-",
+              "child": {
+                "kind": "variable",
+                "name": "x"
+              }
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "1"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "2"
+          }
+        },
+        "right": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "+",
+            "left": {
+              "kind": "variable",
+              "name": "x"
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "1"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "3"
+          }
+        }
+      },
+      "answer": {
+        "variable": "x",
+        "coefficient": [
+          -1,
+          6
+        ],
+        "constant": [
+          -1,
+          6
+        ]
+      },
+      "attrs": {
+        "rangeStage": 4
+      }
+    },
+    "text": "(-3/6)x+(-3/6)-(-2/6x)-(-2/6)",
+    "kind": "intermediate",
+    "label": "two-group bound candidate (diagnostic)",
+    "verdict": {
+      "result": "intermediate",
+      "stage": 1
+    },
+    "reviewHistory": [
+      {
+        "value": "(-3/6)x+(-3/6)-(-2/6x)-(-2/6)",
+        "result": "intermediate",
+        "isCorrect": true
+      },
+      {
+        "value": "(-3/6)x+(-3/6)-(-2/6x)-(-2/6)",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "999",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "(-3/6)x+(-3/6)-(-2/6x)-(-2/6)",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "998",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "(-3/6)x+(-3/6)-(-2/6x)-(-2/6)",
+        "result": "incorrect",
+        "isCorrect": false
+      }
+    ],
+    "metaProbe": {
+      "number": 74,
+      "status": 74,
+      "font": 15
+    }
+  },
+  {
+    "q": {
+      "type": "linear",
+      "number": 301,
+      "id": "9",
+      "variable": "x",
+      "expression": {
+        "kind": "binary",
+        "op": "+",
+        "left": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "-",
+            "left": {
+              "kind": "unary",
+              "op": "-",
+              "child": {
+                "kind": "variable",
+                "name": "x"
+              }
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "1"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "2"
+          }
+        },
+        "right": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "+",
+            "left": {
+              "kind": "variable",
+              "name": "x"
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "1"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "3"
+          }
+        }
+      },
+      "answer": {
+        "variable": "x",
+        "coefficient": [
+          -1,
+          6
+        ],
+        "constant": [
+          -1,
+          6
+        ]
+      },
+      "attrs": {
+        "rangeStage": 4
+      }
+    },
+    "text": "(-3/6)x+(-3/6)-(-2/6x)-(-2/6)",
+    "kind": "intermediate",
+    "label": "two-group bound candidate (diagnostic)",
+    "verdict": {
+      "result": "intermediate",
+      "stage": 1
+    },
+    "reviewHistory": [
+      {
+        "value": "(-3/6)x+(-3/6)-(-2/6x)-(-2/6)",
+        "result": "intermediate",
+        "isCorrect": true
+      },
+      {
+        "value": "(-3/6)x+(-3/6)-(-2/6x)-(-2/6)",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "999",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "(-3/6)x+(-3/6)-(-2/6x)-(-2/6)",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "998",
+        "result": "incorrect",
+        "isCorrect": false
+      },
+      {
+        "value": "(-3/6)x+(-3/6)-(-2/6x)-(-2/6)",
+        "result": "incorrect",
+        "isCorrect": false
+      }
+    ],
+    "metaProbe": {
+      "number": 75,
+      "status": 75,
+      "font": 15
+    }
   }
 ]

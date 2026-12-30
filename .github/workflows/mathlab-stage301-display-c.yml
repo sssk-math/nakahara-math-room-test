@@ -35,7 +35,7 @@ jobs:
             test -f tests/mathlab-stage301-display-witnesses.json
             opts+=(--manifest tests/mathlab-stage301-display-witnesses.json)
           elif [ -f tests/mathlab-stage301-display-witnesses-diagnostic.json ]; then
-            opts+=(--manifest tests/mathlab-stage301-display-witnesses-diagnostic.json)
+            opts+=(--manifest tests/mathlab-stage301-display-witnesses-diagnostic.json --quick-calibration)
           fi
           node tests/mathlab-stage301-display-c.cjs --repo "$PWD" --browser "$BROWSER" --viewport "$VIEWPORT" --mode "$MODE" --json evidence/301-display/results.json "${opts[@]}" | tee evidence/301-display/run.log
       - if: always()
