@@ -983,6 +983,7 @@ jobs:
           node tests/mathlab-stage49-122203-validator-negative.cjs | tee evidence/stage49-122203-unit/validator-negative.log
           node tests/mathlab-stage49-122203-judge.cjs | tee evidence/stage49-122203-unit/judge.log
           node tests/mathlab-stage49-122203-generated-contract.cjs | tee evidence/stage49-122203-unit/generated-judgment.log
+          node tests/mathlab-stage49-122203-pending-contract.cjs "$PWD/mathlab" | tee evidence/stage49-122203-unit/pending-contract.log
           node --test tests/mathlab-stage49-122203-record-access.cjs | tee evidence/stage49-122203-unit/record-access.log
           node tests/mathlab-stage49-122203-exhaustion.cjs evidence/stage49-122203-unit/exhaustion.json | tee evidence/stage49-122203-unit/exhaustion.log
       - uses: actions/upload-artifact@v4
