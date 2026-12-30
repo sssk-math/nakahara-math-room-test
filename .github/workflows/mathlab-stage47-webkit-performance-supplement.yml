@@ -1,0 +1,58 @@
+name: MathLAB stage47 same-source WebKit performance supplement
+on:
+  push:
+    branches:
+      - verification/mathlab-122201-divide-pad-ui
+    paths:
+      - .github/workflows/mathlab-stage47-webkit-performance-supplement.yml
+  workflow_dispatch:
+jobs:
+  old-cold-performance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [webkit]
+        material: ['112102']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: |
+          set -o pipefail
+          echo '9e31753a7c51ba372d4a348358197ef70e41b971180f011f6299499c30863e4c  tests/mathlab-stage434-old-cold-worker.cjs' | sha256sum -c -
+          m=${{ matrix.material }}
+          phases=("$m-early" "$m-late")
+          if [ "$m" = 112202 ]; then phases=("$m-early" "$m-middle" "$m-late"); fi
+          node tests/mathlab-stage434-old-cold-worker.cjs ${{ matrix.engine }} "${phases[@]}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "stage47-supplement-old-cold-${{ matrix.engine }}-${{ matrix.material }}", path: evidence/}
+  material-122201-s5-cold:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: |
+          set -o pipefail
+          echo 'a6cf10a44f027a10aa51a81276b38df13b8363bc2ffe01c0de01233101399440  tests/mathlab-stage47-122201-s5-cold.cjs' | sha256sum -c -
+          echo '8967cec53b832dbb08b69f2c4acce58fea2aa98cf4c03807ff23e4d1927d638a  mathlab/122201_mathlab.js' | sha256sum -c -
+          mkdir -p evidence/stage47-122201-s5
+          STAGE47_S5_OUTPUT=evidence/stage47-122201-s5 node tests/mathlab-stage47-122201-s5-cold.cjs ${{ matrix.engine }} | tee evidence/stage47-122201-s5/run.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage47-supplement-122201-s5-cold-${{ matrix.engine }}
+          path: evidence/stage47-122201-s5/
+          if-no-files-found: error
