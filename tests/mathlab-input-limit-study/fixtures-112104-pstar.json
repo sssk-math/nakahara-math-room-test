@@ -1,0 +1,8185 @@
+{
+  "meta": {
+    "scope": "Pstar approved mathematical condition native test-only display; no product/input cap change",
+    "candidate": "/workspace/scratch/c101b2b42c34/review-impl-candidate15",
+    "materialMetadata": {
+      "112101": {
+        "questionType": "numeric",
+        "allowedInputKeys": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "+",
+          "-",
+          "(",
+          ")",
+          "left",
+          "right"
+        ],
+        "maxInputNodes": 35,
+        "materialName": "加法"
+      },
+      "112102": {
+        "questionType": "numeric",
+        "allowedInputKeys": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "+",
+          "-",
+          "(",
+          ")",
+          "left",
+          "right"
+        ],
+        "maxInputNodes": 35,
+        "materialName": "減法"
+      },
+      "112103": {
+        "questionType": "numeric",
+        "allowedInputKeys": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "+",
+          "-",
+          "(",
+          ")",
+          "left",
+          "right"
+        ],
+        "maxInputNodes": 35,
+        "materialName": "加法・減法"
+      },
+      "112104": {
+        "questionType": "numeric",
+        "allowedInputKeys": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "+",
+          "-",
+          "(",
+          ")",
+          "frac",
+          "left",
+          "right"
+        ],
+        "maxInputNodes": 35,
+        "materialName": "分数の加法・減法"
+      },
+      "112201": {
+        "questionType": "numeric",
+        "allowedInputKeys": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "+",
+          "-",
+          "(",
+          ")",
+          "*",
+          "left",
+          "right"
+        ],
+        "maxInputNodes": 35,
+        "materialName": "乗法"
+      },
+      "112202": {
+        "questionType": "numeric",
+        "allowedInputKeys": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "+",
+          "-",
+          "*",
+          "(",
+          ")",
+          "frac",
+          "left",
+          "right"
+        ],
+        "maxInputNodes": 35,
+        "materialName": "除法"
+      },
+      "112203": {
+        "questionType": "numeric",
+        "allowedInputKeys": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "+",
+          "-",
+          "*",
+          "(",
+          ")",
+          "frac",
+          "left",
+          "right"
+        ],
+        "maxInputNodes": 35,
+        "materialName": "乗法・除法"
+      },
+      "112204": {
+        "questionType": "numeric",
+        "allowedInputKeys": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "+",
+          "-",
+          "*",
+          "(",
+          ")",
+          "frac",
+          "left",
+          "right"
+        ],
+        "maxInputNodes": 35,
+        "materialName": "分数の乗法・除法"
+      },
+      "122101": {
+        "questionType": "linear",
+        "allowedInputKeys": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "+",
+          "-",
+          "(",
+          ")",
+          "x",
+          "a",
+          "y",
+          "b",
+          "left",
+          "right"
+        ],
+        "maxInputNodes": 35,
+        "materialName": "加法・減法"
+      },
+      "122102": {
+        "questionType": "linear",
+        "allowedInputKeys": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "+",
+          "-",
+          "(",
+          ")",
+          "x",
+          "a",
+          "y",
+          "b",
+          "frac",
+          "left",
+          "right"
+        ],
+        "maxInputNodes": 35,
+        "materialName": "分数を含む加法・減法"
+      },
+      "122103": {
+        "questionType": "linear",
+        "allowedInputKeys": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "+",
+          "-",
+          "(",
+          ")",
+          "x",
+          "a",
+          "y",
+          "b",
+          "frac",
+          "left",
+          "right"
+        ],
+        "maxInputNodes": 35,
+        "materialName": "かっこがある加法・減法"
+      },
+      "122201": {
+        "questionType": "linear",
+        "allowedInputKeys": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "+",
+          "-",
+          "(",
+          ")",
+          "x",
+          "a",
+          "y",
+          "b",
+          "frac",
+          "left",
+          "right",
+          ".",
+          "*",
+          "÷"
+        ],
+        "maxInputNodes": 35,
+        "materialName": "乗法・除法"
+      },
+      "122202": {
+        "questionType": "linear",
+        "allowedInputKeys": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "+",
+          "-",
+          "(",
+          ")",
+          "x",
+          "a",
+          "y",
+          "b",
+          "frac",
+          "left",
+          "right",
+          "*",
+          "÷"
+        ],
+        "maxInputNodes": 35,
+        "materialName": "分配法則"
+      },
+      "122203": {
+        "questionType": "linear",
+        "allowedInputKeys": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "+",
+          "-",
+          "(",
+          ")",
+          "x",
+          "a",
+          "y",
+          "b",
+          "frac",
+          "left",
+          "right",
+          "*",
+          "÷"
+        ],
+        "maxInputNodes": 35,
+        "materialName": "分数式×数／分配法則を含む式の計算"
+      },
+      "122301": {
+        "questionType": "linear",
+        "allowedInputKeys": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "+",
+          "-",
+          "(",
+          ")",
+          "x",
+          "a",
+          "y",
+          "b",
+          "frac",
+          "left",
+          "right",
+          ".",
+          "*",
+          "÷"
+        ],
+        "maxInputNodes": 64,
+        "materialName": "四則計算（総合）"
+      }
+    },
+    "sourceHTMLSHA": "1c4d101298e80c025636f8e56ee3cd61e015f89104c520c04fdaf333567d9f23",
+    "widthContract": {
+      "inputCSS": 460,
+      "reviewCSS": 502,
+      "minFontPx": 18,
+      "physicalDevicesNotTested": true
+    }
+  },
+  "cases": [
+    {
+      "materialId": "112104",
+      "label": "pstar-S1-nodes-18",
+      "scope": "Pstar-local-math-domain-display-study-no-implemented-judge",
+      "q": {
+        "number": 1,
+        "terms": [
+          [
+            -3,
+            2
+          ],
+          [
+            -6,
+            5
+          ]
+        ],
+        "ops": [
+          "+"
+        ],
+        "answer": [
+          -27,
+          10
+        ],
+        "attrs": {
+          "denominator_class": "C",
+          "r": 0
+        }
+      },
+      "verdict": null,
+      "source": {
+        "file": "input-limit-112-add/pstar/finite-bound.json",
+        "sha": "e2fa127548e81cdcb9aceb5fe64e3a15e770bfbaee9478feb5bb2607ba8ac6b4",
+        "witness": {
+          "ds": [
+            2,
+            5
+          ],
+          "arr": [
+            3,
+            6
+          ],
+          "signs": [
+            -1,
+            -1
+          ],
+          "L": 10,
+          "D": 10,
+          "N": -27,
+          "C": "C",
+          "R": 0,
+          "nD": [
+            15,
+            12
+          ],
+          "rawProduct": 10
+        }
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": "S1",
+      "list": [
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "("
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "5"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": ")"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "("
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "2"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": ")"
+        }
+      ],
+      "raw": "+(-(15)/(10))+(-(12)/(10))",
+      "nodeCount": 18,
+      "rawLength": 26,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "pstar-S1-D-54",
+      "scope": "Pstar-local-math-domain-display-study-no-implemented-judge",
+      "q": {
+        "number": 1,
+        "terms": [
+          [
+            1,
+            6
+          ],
+          [
+            1,
+            9
+          ]
+        ],
+        "ops": [
+          "+"
+        ],
+        "answer": [
+          5,
+          18
+        ],
+        "attrs": {
+          "denominator_class": "D",
+          "r": 0
+        }
+      },
+      "verdict": null,
+      "source": {
+        "file": "input-limit-112-add/pstar/finite-bound.json",
+        "sha": "e2fa127548e81cdcb9aceb5fe64e3a15e770bfbaee9478feb5bb2607ba8ac6b4",
+        "witness": {
+          "ds": [
+            6,
+            9
+          ],
+          "arr": [
+            1,
+            1
+          ],
+          "signs": [
+            1,
+            1
+          ],
+          "L": 18,
+          "D": 54,
+          "N": 5,
+          "C": "D",
+          "R": 0,
+          "nD": [
+            9,
+            6
+          ],
+          "rawProduct": 54
+        }
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": "S1",
+      "list": [
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "9"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "5"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "5"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ]
+        }
+      ],
+      "raw": "+(9)/(54)+(6)/(54)",
+      "nodeCount": 10,
+      "rawLength": 18,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "pstar-S1-individual-81",
+      "scope": "Pstar-local-math-domain-display-study-no-implemented-judge",
+      "q": {
+        "number": 1,
+        "terms": [
+          [
+            9,
+            2
+          ],
+          [
+            1,
+            9
+          ]
+        ],
+        "ops": [
+          "+"
+        ],
+        "answer": [
+          83,
+          18
+        ],
+        "attrs": {
+          "denominator_class": "C",
+          "r": 0
+        }
+      },
+      "verdict": null,
+      "source": {
+        "file": "input-limit-112-add/pstar/finite-bound.json",
+        "sha": "e2fa127548e81cdcb9aceb5fe64e3a15e770bfbaee9478feb5bb2607ba8ac6b4",
+        "witness": {
+          "ds": [
+            2,
+            9
+          ],
+          "arr": [
+            9,
+            1
+          ],
+          "signs": [
+            1,
+            1
+          ],
+          "L": 18,
+          "D": 18,
+          "N": 83,
+          "C": "C",
+          "R": 0,
+          "nD": [
+            81,
+            2
+          ],
+          "rawProduct": 18
+        }
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": "S1",
+      "list": [
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "8"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "8"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "2"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "8"
+            }
+          ]
+        }
+      ],
+      "raw": "+(81)/(18)+(2)/(18)",
+      "nodeCount": 11,
+      "rawLength": 19,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "pstar-S1-partialAbs-111",
+      "scope": "Pstar-local-math-domain-display-study-no-implemented-judge",
+      "q": {
+        "number": 1,
+        "terms": [
+          [
+            7,
+            6
+          ],
+          [
+            8,
+            9
+          ]
+        ],
+        "ops": [
+          "+"
+        ],
+        "answer": [
+          37,
+          18
+        ],
+        "attrs": {
+          "denominator_class": "D",
+          "r": 0
+        }
+      },
+      "verdict": null,
+      "source": {
+        "file": "input-limit-112-add/pstar/finite-bound.json",
+        "sha": "e2fa127548e81cdcb9aceb5fe64e3a15e770bfbaee9478feb5bb2607ba8ac6b4",
+        "witness": {
+          "ds": [
+            6,
+            9
+          ],
+          "arr": [
+            7,
+            8
+          ],
+          "signs": [
+            1,
+            1
+          ],
+          "L": 18,
+          "D": 54,
+          "N": 37,
+          "C": "D",
+          "R": 0,
+          "nD": [
+            63,
+            48
+          ],
+          "rawProduct": 54
+        }
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": "S1",
+      "list": [
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "6"
+            },
+            {
+              "type": "char",
+              "value": "3"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "5"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "4"
+            },
+            {
+              "type": "char",
+              "value": "8"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "5"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ]
+        }
+      ],
+      "raw": "+(63)/(54)+(48)/(54)",
+      "nodeCount": 12,
+      "rawLength": 20,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "pstar-S2-nodes-33",
+      "scope": "Pstar-local-math-domain-display-study-no-implemented-judge",
+      "q": {
+        "number": 1,
+        "terms": [
+          [
+            -3,
+            4
+          ],
+          [
+            -5,
+            6
+          ],
+          [
+            -5,
+            9
+          ]
+        ],
+        "ops": [
+          "+",
+          "+"
+        ],
+        "answer": [
+          -77,
+          36
+        ],
+        "attrs": {
+          "denominator_class": "I",
+          "r": 0
+        }
+      },
+      "verdict": null,
+      "source": {
+        "file": "input-limit-112-add/pstar/finite-bound.json",
+        "sha": "e2fa127548e81cdcb9aceb5fe64e3a15e770bfbaee9478feb5bb2607ba8ac6b4",
+        "witness": {
+          "ds": [
+            4,
+            6,
+            9
+          ],
+          "arr": [
+            3,
+            5,
+            5
+          ],
+          "signs": [
+            -1,
+            -1,
+            -1
+          ],
+          "L": 36,
+          "D": 216,
+          "N": -77,
+          "C": "I",
+          "R": 0,
+          "nD": [
+            162,
+            180,
+            120
+          ],
+          "rawProduct": 216
+        }
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": "S2",
+      "list": [
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "("
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            },
+            {
+              "type": "char",
+              "value": "2"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": ")"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "("
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "8"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": ")"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "("
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": ")"
+        }
+      ],
+      "raw": "+(-(162)/(216))+(-(180)/(216))+(-(120)/(216))",
+      "nodeCount": 33,
+      "rawLength": 45,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "pstar-S2-D-216",
+      "scope": "Pstar-local-math-domain-display-study-no-implemented-judge",
+      "q": {
+        "number": 1,
+        "terms": [
+          [
+            1,
+            4
+          ],
+          [
+            1,
+            6
+          ],
+          [
+            1,
+            9
+          ]
+        ],
+        "ops": [
+          "+",
+          "+"
+        ],
+        "answer": [
+          19,
+          36
+        ],
+        "attrs": {
+          "denominator_class": "I",
+          "r": 0
+        }
+      },
+      "verdict": null,
+      "source": {
+        "file": "input-limit-112-add/pstar/finite-bound.json",
+        "sha": "e2fa127548e81cdcb9aceb5fe64e3a15e770bfbaee9478feb5bb2607ba8ac6b4",
+        "witness": {
+          "ds": [
+            4,
+            6,
+            9
+          ],
+          "arr": [
+            1,
+            1,
+            1
+          ],
+          "signs": [
+            1,
+            1,
+            1
+          ],
+          "L": 36,
+          "D": 216,
+          "N": 19,
+          "C": "I",
+          "R": 0,
+          "nD": [
+            54,
+            36,
+            24
+          ],
+          "rawProduct": 216
+        }
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": "S2",
+      "list": [
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "5"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "3"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        }
+      ],
+      "raw": "+(54)/(216)+(36)/(216)+(24)/(216)",
+      "nodeCount": 21,
+      "rawLength": 33,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "pstar-S2-individual-486",
+      "scope": "Pstar-local-math-domain-display-study-no-implemented-judge",
+      "q": {
+        "number": 1,
+        "terms": [
+          [
+            9,
+            4
+          ],
+          [
+            1,
+            6
+          ],
+          [
+            1,
+            9
+          ]
+        ],
+        "ops": [
+          "+",
+          "+"
+        ],
+        "answer": [
+          91,
+          36
+        ],
+        "attrs": {
+          "denominator_class": "I",
+          "r": 0
+        }
+      },
+      "verdict": null,
+      "source": {
+        "file": "input-limit-112-add/pstar/finite-bound.json",
+        "sha": "e2fa127548e81cdcb9aceb5fe64e3a15e770bfbaee9478feb5bb2607ba8ac6b4",
+        "witness": {
+          "ds": [
+            4,
+            6,
+            9
+          ],
+          "arr": [
+            9,
+            1,
+            1
+          ],
+          "signs": [
+            1,
+            1,
+            1
+          ],
+          "L": 36,
+          "D": 216,
+          "N": 91,
+          "C": "I",
+          "R": 0,
+          "nD": [
+            486,
+            36,
+            24
+          ],
+          "rawProduct": 216
+        }
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": "S2",
+      "list": [
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "4"
+            },
+            {
+              "type": "char",
+              "value": "8"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "3"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        }
+      ],
+      "raw": "+(486)/(216)+(36)/(216)+(24)/(216)",
+      "nodeCount": 22,
+      "rawLength": 34,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "pstar-S2-partialAbs-738",
+      "scope": "Pstar-local-math-domain-display-study-no-implemented-judge",
+      "q": {
+        "number": 1,
+        "terms": [
+          [
+            9,
+            4
+          ],
+          [
+            7,
+            6
+          ],
+          [
+            -7,
+            9
+          ]
+        ],
+        "ops": [
+          "+",
+          "+"
+        ],
+        "answer": [
+          95,
+          36
+        ],
+        "attrs": {
+          "denominator_class": "I",
+          "r": 0
+        }
+      },
+      "verdict": null,
+      "source": {
+        "file": "input-limit-112-add/pstar/finite-bound.json",
+        "sha": "e2fa127548e81cdcb9aceb5fe64e3a15e770bfbaee9478feb5bb2607ba8ac6b4",
+        "witness": {
+          "ds": [
+            4,
+            6,
+            9
+          ],
+          "arr": [
+            9,
+            7,
+            7
+          ],
+          "signs": [
+            1,
+            1,
+            -1
+          ],
+          "L": 36,
+          "D": 216,
+          "N": 95,
+          "C": "I",
+          "R": 0,
+          "nD": [
+            486,
+            252,
+            168
+          ],
+          "rawProduct": 216
+        }
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": "S2",
+      "list": [
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "4"
+            },
+            {
+              "type": "char",
+              "value": "8"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "5"
+            },
+            {
+              "type": "char",
+              "value": "2"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "("
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            },
+            {
+              "type": "char",
+              "value": "8"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": ")"
+        }
+      ],
+      "raw": "+(486)/(216)+(252)/(216)+(-(168)/(216))",
+      "nodeCount": 27,
+      "rawLength": 39,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "pstar-S3-nodes-33",
+      "scope": "Pstar-local-math-domain-display-study-no-implemented-judge",
+      "q": {
+        "number": 1,
+        "terms": [
+          [
+            -3,
+            4
+          ],
+          [
+            -5,
+            6
+          ],
+          [
+            -5,
+            9
+          ]
+        ],
+        "ops": [
+          "+",
+          "+"
+        ],
+        "answer": [
+          -77,
+          36
+        ],
+        "attrs": {
+          "denominator_class": "I",
+          "r": 0
+        }
+      },
+      "verdict": null,
+      "source": {
+        "file": "input-limit-112-add/pstar/finite-bound.json",
+        "sha": "e2fa127548e81cdcb9aceb5fe64e3a15e770bfbaee9478feb5bb2607ba8ac6b4",
+        "witness": {
+          "ds": [
+            4,
+            6,
+            9
+          ],
+          "arr": [
+            3,
+            5,
+            5
+          ],
+          "signs": [
+            -1,
+            -1,
+            -1
+          ],
+          "L": 36,
+          "D": 216,
+          "N": -77,
+          "C": "I",
+          "R": 0,
+          "nD": [
+            162,
+            180,
+            120
+          ],
+          "rawProduct": 216
+        }
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": "S3",
+      "list": [
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "("
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            },
+            {
+              "type": "char",
+              "value": "2"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": ")"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "("
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "8"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": ")"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "("
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": ")"
+        }
+      ],
+      "raw": "+(-(162)/(216))+(-(180)/(216))+(-(120)/(216))",
+      "nodeCount": 33,
+      "rawLength": 45,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "pstar-S3-D-216",
+      "scope": "Pstar-local-math-domain-display-study-no-implemented-judge",
+      "q": {
+        "number": 1,
+        "terms": [
+          [
+            1,
+            4
+          ],
+          [
+            1,
+            6
+          ],
+          [
+            1,
+            9
+          ]
+        ],
+        "ops": [
+          "+",
+          "+"
+        ],
+        "answer": [
+          19,
+          36
+        ],
+        "attrs": {
+          "denominator_class": "I",
+          "r": 0
+        }
+      },
+      "verdict": null,
+      "source": {
+        "file": "input-limit-112-add/pstar/finite-bound.json",
+        "sha": "e2fa127548e81cdcb9aceb5fe64e3a15e770bfbaee9478feb5bb2607ba8ac6b4",
+        "witness": {
+          "ds": [
+            4,
+            6,
+            9
+          ],
+          "arr": [
+            1,
+            1,
+            1
+          ],
+          "signs": [
+            1,
+            1,
+            1
+          ],
+          "L": 36,
+          "D": 216,
+          "N": 19,
+          "C": "I",
+          "R": 0,
+          "nD": [
+            54,
+            36,
+            24
+          ],
+          "rawProduct": 216
+        }
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": "S3",
+      "list": [
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "5"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "3"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        }
+      ],
+      "raw": "+(54)/(216)+(36)/(216)+(24)/(216)",
+      "nodeCount": 21,
+      "rawLength": 33,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "pstar-S3-individual-594",
+      "scope": "Pstar-local-math-domain-display-study-no-implemented-judge",
+      "q": {
+        "number": 1,
+        "terms": [
+          [
+            11,
+            4
+          ],
+          [
+            -1,
+            6
+          ],
+          [
+            1,
+            9
+          ]
+        ],
+        "ops": [
+          "+",
+          "+"
+        ],
+        "answer": [
+          97,
+          36
+        ],
+        "attrs": {
+          "denominator_class": "I",
+          "r": 0
+        }
+      },
+      "verdict": null,
+      "source": {
+        "file": "input-limit-112-add/pstar/finite-bound.json",
+        "sha": "e2fa127548e81cdcb9aceb5fe64e3a15e770bfbaee9478feb5bb2607ba8ac6b4",
+        "witness": {
+          "ds": [
+            4,
+            6,
+            9
+          ],
+          "arr": [
+            11,
+            1,
+            1
+          ],
+          "signs": [
+            1,
+            -1,
+            1
+          ],
+          "L": 36,
+          "D": 216,
+          "N": 97,
+          "C": "I",
+          "R": 0,
+          "nD": [
+            594,
+            36,
+            24
+          ],
+          "rawProduct": 216
+        }
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": "S3",
+      "list": [
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "5"
+            },
+            {
+              "type": "char",
+              "value": "9"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "("
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "3"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": ")"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        }
+      ],
+      "raw": "+(594)/(216)+(-(36)/(216))+(24)/(216)",
+      "nodeCount": 25,
+      "rawLength": 37,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "pstar-S3-partialAbs-858",
+      "scope": "Pstar-local-math-domain-display-study-no-implemented-judge",
+      "q": {
+        "number": 1,
+        "terms": [
+          [
+            11,
+            4
+          ],
+          [
+            -11,
+            6
+          ],
+          [
+            11,
+            9
+          ]
+        ],
+        "ops": [
+          "+",
+          "+"
+        ],
+        "answer": [
+          77,
+          36
+        ],
+        "attrs": {
+          "denominator_class": "I",
+          "r": 0
+        }
+      },
+      "verdict": null,
+      "source": {
+        "file": "input-limit-112-add/pstar/finite-bound.json",
+        "sha": "e2fa127548e81cdcb9aceb5fe64e3a15e770bfbaee9478feb5bb2607ba8ac6b4",
+        "witness": {
+          "ds": [
+            4,
+            6,
+            9
+          ],
+          "arr": [
+            11,
+            11,
+            11
+          ],
+          "signs": [
+            1,
+            -1,
+            1
+          ],
+          "L": 36,
+          "D": 216,
+          "N": 77,
+          "C": "I",
+          "R": 0,
+          "nD": [
+            594,
+            396,
+            264
+          ],
+          "rawProduct": 216
+        }
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": "S3",
+      "list": [
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "5"
+            },
+            {
+              "type": "char",
+              "value": "9"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "("
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "3"
+            },
+            {
+              "type": "char",
+              "value": "9"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": ")"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        }
+      ],
+      "raw": "+(594)/(216)+(-(396)/(216))+(264)/(216)",
+      "nodeCount": 27,
+      "rawLength": 39,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "pstar-S4-nodes-33",
+      "scope": "Pstar-local-math-domain-display-study-no-implemented-judge",
+      "q": {
+        "number": 1,
+        "terms": [
+          [
+            -3,
+            4
+          ],
+          [
+            -5,
+            6
+          ],
+          [
+            -5,
+            9
+          ]
+        ],
+        "ops": [
+          "+",
+          "+"
+        ],
+        "answer": [
+          -77,
+          36
+        ],
+        "attrs": {
+          "denominator_class": "I",
+          "r": 0
+        }
+      },
+      "verdict": null,
+      "source": {
+        "file": "input-limit-112-add/pstar/finite-bound.json",
+        "sha": "e2fa127548e81cdcb9aceb5fe64e3a15e770bfbaee9478feb5bb2607ba8ac6b4",
+        "witness": {
+          "ds": [
+            4,
+            6,
+            9
+          ],
+          "arr": [
+            3,
+            5,
+            5
+          ],
+          "signs": [
+            -1,
+            -1,
+            -1
+          ],
+          "L": 36,
+          "D": 216,
+          "N": -77,
+          "C": "I",
+          "R": 0,
+          "nD": [
+            162,
+            180,
+            120
+          ],
+          "rawProduct": 216
+        }
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": "S4",
+      "list": [
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "("
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            },
+            {
+              "type": "char",
+              "value": "2"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": ")"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "("
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "8"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": ")"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "("
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": ")"
+        }
+      ],
+      "raw": "+(-(162)/(216))+(-(180)/(216))+(-(120)/(216))",
+      "nodeCount": 33,
+      "rawLength": 45,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "pstar-S4-D-240",
+      "scope": "Pstar-local-math-domain-display-study-no-implemented-judge",
+      "q": {
+        "number": 1,
+        "terms": [
+          [
+            1,
+            4
+          ],
+          [
+            1,
+            6
+          ],
+          [
+            1,
+            10
+          ]
+        ],
+        "ops": [
+          "+",
+          "+"
+        ],
+        "answer": [
+          31,
+          60
+        ],
+        "attrs": {
+          "denominator_class": "I",
+          "r": 0
+        }
+      },
+      "verdict": null,
+      "source": {
+        "file": "input-limit-112-add/pstar/finite-bound.json",
+        "sha": "e2fa127548e81cdcb9aceb5fe64e3a15e770bfbaee9478feb5bb2607ba8ac6b4",
+        "witness": {
+          "ds": [
+            4,
+            6,
+            10
+          ],
+          "arr": [
+            1,
+            1,
+            1
+          ],
+          "signs": [
+            1,
+            1,
+            1
+          ],
+          "L": 60,
+          "D": 240,
+          "N": 31,
+          "C": "I",
+          "R": 0,
+          "nD": [
+            60,
+            40,
+            24
+          ],
+          "rawProduct": 240
+        }
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": "S4",
+      "list": [
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "6"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "4"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        }
+      ],
+      "raw": "+(60)/(240)+(40)/(240)+(24)/(240)",
+      "nodeCount": 21,
+      "rawLength": 33,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "pstar-S4-individual-594",
+      "scope": "Pstar-local-math-domain-display-study-no-implemented-judge",
+      "q": {
+        "number": 1,
+        "terms": [
+          [
+            11,
+            4
+          ],
+          [
+            -1,
+            6
+          ],
+          [
+            1,
+            9
+          ]
+        ],
+        "ops": [
+          "+",
+          "+"
+        ],
+        "answer": [
+          97,
+          36
+        ],
+        "attrs": {
+          "denominator_class": "I",
+          "r": 0
+        }
+      },
+      "verdict": null,
+      "source": {
+        "file": "input-limit-112-add/pstar/finite-bound.json",
+        "sha": "e2fa127548e81cdcb9aceb5fe64e3a15e770bfbaee9478feb5bb2607ba8ac6b4",
+        "witness": {
+          "ds": [
+            4,
+            6,
+            9
+          ],
+          "arr": [
+            11,
+            1,
+            1
+          ],
+          "signs": [
+            1,
+            -1,
+            1
+          ],
+          "L": 36,
+          "D": 216,
+          "N": 97,
+          "C": "I",
+          "R": 0,
+          "nD": [
+            594,
+            36,
+            24
+          ],
+          "rawProduct": 216
+        }
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": "S4",
+      "list": [
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "5"
+            },
+            {
+              "type": "char",
+              "value": "9"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "("
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "3"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": ")"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        }
+      ],
+      "raw": "+(594)/(216)+(-(36)/(216))+(24)/(216)",
+      "nodeCount": 25,
+      "rawLength": 37,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "pstar-S4-partialAbs-930",
+      "scope": "Pstar-local-math-domain-display-study-no-implemented-judge",
+      "q": {
+        "number": 1,
+        "terms": [
+          [
+            11,
+            4
+          ],
+          [
+            -11,
+            6
+          ],
+          [
+            14,
+            9
+          ]
+        ],
+        "ops": [
+          "+",
+          "+"
+        ],
+        "answer": [
+          89,
+          36
+        ],
+        "attrs": {
+          "denominator_class": "I",
+          "r": 0
+        }
+      },
+      "verdict": null,
+      "source": {
+        "file": "input-limit-112-add/pstar/finite-bound.json",
+        "sha": "e2fa127548e81cdcb9aceb5fe64e3a15e770bfbaee9478feb5bb2607ba8ac6b4",
+        "witness": {
+          "ds": [
+            4,
+            6,
+            9
+          ],
+          "arr": [
+            11,
+            11,
+            14
+          ],
+          "signs": [
+            1,
+            -1,
+            1
+          ],
+          "L": 36,
+          "D": 216,
+          "N": 89,
+          "C": "I",
+          "R": 0,
+          "nD": [
+            594,
+            396,
+            336
+          ],
+          "rawProduct": 216
+        }
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": "S4",
+      "list": [
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "5"
+            },
+            {
+              "type": "char",
+              "value": "9"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "("
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "3"
+            },
+            {
+              "type": "char",
+              "value": "9"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": ")"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "3"
+            },
+            {
+              "type": "char",
+              "value": "3"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        }
+      ],
+      "raw": "+(594)/(216)+(-(396)/(216))+(336)/(216)",
+      "nodeCount": 27,
+      "rawLength": 39,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "pstar-S5-nodes-33",
+      "scope": "Pstar-local-math-domain-display-study-no-implemented-judge",
+      "q": {
+        "number": 1,
+        "terms": [
+          [
+            -3,
+            4
+          ],
+          [
+            -5,
+            6
+          ],
+          [
+            -5,
+            9
+          ]
+        ],
+        "ops": [
+          "+",
+          "+"
+        ],
+        "answer": [
+          -77,
+          36
+        ],
+        "attrs": {
+          "denominator_class": "I",
+          "r": 0
+        }
+      },
+      "verdict": null,
+      "source": {
+        "file": "input-limit-112-add/pstar/finite-bound.json",
+        "sha": "e2fa127548e81cdcb9aceb5fe64e3a15e770bfbaee9478feb5bb2607ba8ac6b4",
+        "witness": {
+          "ds": [
+            4,
+            6,
+            9
+          ],
+          "arr": [
+            3,
+            5,
+            5
+          ],
+          "signs": [
+            -1,
+            -1,
+            -1
+          ],
+          "L": 36,
+          "D": 216,
+          "N": -77,
+          "C": "I",
+          "R": 0,
+          "nD": [
+            162,
+            180,
+            120
+          ],
+          "rawProduct": 216
+        }
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": "S5",
+      "list": [
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "("
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            },
+            {
+              "type": "char",
+              "value": "2"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": ")"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "("
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "8"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": ")"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "("
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": ")"
+        }
+      ],
+      "raw": "+(-(162)/(216))+(-(180)/(216))+(-(120)/(216))",
+      "nodeCount": 33,
+      "rawLength": 45,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "pstar-S5-D-240",
+      "scope": "Pstar-local-math-domain-display-study-no-implemented-judge",
+      "q": {
+        "number": 1,
+        "terms": [
+          [
+            1,
+            4
+          ],
+          [
+            1,
+            6
+          ],
+          [
+            1,
+            10
+          ]
+        ],
+        "ops": [
+          "+",
+          "+"
+        ],
+        "answer": [
+          31,
+          60
+        ],
+        "attrs": {
+          "denominator_class": "I",
+          "r": 0
+        }
+      },
+      "verdict": null,
+      "source": {
+        "file": "input-limit-112-add/pstar/finite-bound.json",
+        "sha": "e2fa127548e81cdcb9aceb5fe64e3a15e770bfbaee9478feb5bb2607ba8ac6b4",
+        "witness": {
+          "ds": [
+            4,
+            6,
+            10
+          ],
+          "arr": [
+            1,
+            1,
+            1
+          ],
+          "signs": [
+            1,
+            1,
+            1
+          ],
+          "L": 60,
+          "D": 240,
+          "N": 31,
+          "C": "I",
+          "R": 0,
+          "nD": [
+            60,
+            40,
+            24
+          ],
+          "rawProduct": 240
+        }
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": "S5",
+      "list": [
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "6"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "4"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        }
+      ],
+      "raw": "+(60)/(240)+(40)/(240)+(24)/(240)",
+      "nodeCount": 21,
+      "rawLength": 33,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "pstar-S5-individual-594",
+      "scope": "Pstar-local-math-domain-display-study-no-implemented-judge",
+      "q": {
+        "number": 1,
+        "terms": [
+          [
+            11,
+            4
+          ],
+          [
+            -1,
+            6
+          ],
+          [
+            1,
+            9
+          ]
+        ],
+        "ops": [
+          "+",
+          "+"
+        ],
+        "answer": [
+          97,
+          36
+        ],
+        "attrs": {
+          "denominator_class": "I",
+          "r": 0
+        }
+      },
+      "verdict": null,
+      "source": {
+        "file": "input-limit-112-add/pstar/finite-bound.json",
+        "sha": "e2fa127548e81cdcb9aceb5fe64e3a15e770bfbaee9478feb5bb2607ba8ac6b4",
+        "witness": {
+          "ds": [
+            4,
+            6,
+            9
+          ],
+          "arr": [
+            11,
+            1,
+            1
+          ],
+          "signs": [
+            1,
+            -1,
+            1
+          ],
+          "L": 36,
+          "D": 216,
+          "N": 97,
+          "C": "I",
+          "R": 0,
+          "nD": [
+            594,
+            36,
+            24
+          ],
+          "rawProduct": 216
+        }
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": "S5",
+      "list": [
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "5"
+            },
+            {
+              "type": "char",
+              "value": "9"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "("
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "3"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": ")"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        }
+      ],
+      "raw": "+(594)/(216)+(-(36)/(216))+(24)/(216)",
+      "nodeCount": 25,
+      "rawLength": 37,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "pstar-S5-partialAbs-930",
+      "scope": "Pstar-local-math-domain-display-study-no-implemented-judge",
+      "q": {
+        "number": 1,
+        "terms": [
+          [
+            11,
+            4
+          ],
+          [
+            -11,
+            6
+          ],
+          [
+            14,
+            9
+          ]
+        ],
+        "ops": [
+          "+",
+          "+"
+        ],
+        "answer": [
+          89,
+          36
+        ],
+        "attrs": {
+          "denominator_class": "I",
+          "r": 0
+        }
+      },
+      "verdict": null,
+      "source": {
+        "file": "input-limit-112-add/pstar/finite-bound.json",
+        "sha": "e2fa127548e81cdcb9aceb5fe64e3a15e770bfbaee9478feb5bb2607ba8ac6b4",
+        "witness": {
+          "ds": [
+            4,
+            6,
+            9
+          ],
+          "arr": [
+            11,
+            11,
+            14
+          ],
+          "signs": [
+            1,
+            -1,
+            1
+          ],
+          "L": 36,
+          "D": 216,
+          "N": 89,
+          "C": "I",
+          "R": 0,
+          "nD": [
+            594,
+            396,
+            336
+          ],
+          "rawProduct": 216
+        }
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": "S5",
+      "list": [
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "5"
+            },
+            {
+              "type": "char",
+              "value": "9"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "("
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "3"
+            },
+            {
+              "type": "char",
+              "value": "9"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": ")"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "3"
+            },
+            {
+              "type": "char",
+              "value": "3"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        }
+      ],
+      "raw": "+(594)/(216)+(-(396)/(216))+(336)/(216)",
+      "nodeCount": 27,
+      "rawLength": 39,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "pstar-early-nodes-12",
+      "scope": "Pstar-local-math-domain-display-study-no-implemented-judge",
+      "q": {
+        "number": 1,
+        "terms": [
+          [
+            3,
+            2
+          ],
+          [
+            5,
+            7
+          ]
+        ],
+        "ops": [
+          "+"
+        ],
+        "answer": [
+          31,
+          14
+        ],
+        "attrs": {
+          "denominator_class": "C",
+          "r": 0
+        }
+      },
+      "verdict": null,
+      "source": {
+        "file": "input-limit-112-add/pstar/finite-bound.json",
+        "sha": "e2fa127548e81cdcb9aceb5fe64e3a15e770bfbaee9478feb5bb2607ba8ac6b4",
+        "witness": {
+          "ds": [
+            2,
+            7
+          ],
+          "arr": [
+            3,
+            5
+          ],
+          "signs": [
+            1,
+            1
+          ],
+          "L": 14,
+          "D": 14,
+          "N": 31,
+          "C": "C",
+          "R": 0,
+          "nD": [
+            21,
+            10
+          ],
+          "rawProduct": 14
+        }
+      },
+      "variable": "x",
+      "mode": "exam",
+      "phase": "early",
+      "list": [
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ]
+        }
+      ],
+      "raw": "+(21)/(14)+(10)/(14)",
+      "nodeCount": 12,
+      "rawLength": 20,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "pstar-early-D-54",
+      "scope": "Pstar-local-math-domain-display-study-no-implemented-judge",
+      "q": {
+        "number": 1,
+        "terms": [
+          [
+            1,
+            6
+          ],
+          [
+            1,
+            9
+          ]
+        ],
+        "ops": [
+          "+"
+        ],
+        "answer": [
+          5,
+          18
+        ],
+        "attrs": {
+          "denominator_class": "D",
+          "r": 0
+        }
+      },
+      "verdict": null,
+      "source": {
+        "file": "input-limit-112-add/pstar/finite-bound.json",
+        "sha": "e2fa127548e81cdcb9aceb5fe64e3a15e770bfbaee9478feb5bb2607ba8ac6b4",
+        "witness": {
+          "ds": [
+            6,
+            9
+          ],
+          "arr": [
+            1,
+            1
+          ],
+          "signs": [
+            1,
+            1
+          ],
+          "L": 18,
+          "D": 54,
+          "N": 5,
+          "C": "D",
+          "R": 0,
+          "nD": [
+            9,
+            6
+          ],
+          "rawProduct": 54
+        }
+      },
+      "variable": "x",
+      "mode": "exam",
+      "phase": "early",
+      "list": [
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "9"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "5"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "5"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ]
+        }
+      ],
+      "raw": "+(9)/(54)+(6)/(54)",
+      "nodeCount": 10,
+      "rawLength": 18,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "pstar-early-individual-81",
+      "scope": "Pstar-local-math-domain-display-study-no-implemented-judge",
+      "q": {
+        "number": 1,
+        "terms": [
+          [
+            9,
+            2
+          ],
+          [
+            1,
+            9
+          ]
+        ],
+        "ops": [
+          "+"
+        ],
+        "answer": [
+          83,
+          18
+        ],
+        "attrs": {
+          "denominator_class": "C",
+          "r": 0
+        }
+      },
+      "verdict": null,
+      "source": {
+        "file": "input-limit-112-add/pstar/finite-bound.json",
+        "sha": "e2fa127548e81cdcb9aceb5fe64e3a15e770bfbaee9478feb5bb2607ba8ac6b4",
+        "witness": {
+          "ds": [
+            2,
+            9
+          ],
+          "arr": [
+            9,
+            1
+          ],
+          "signs": [
+            1,
+            1
+          ],
+          "L": 18,
+          "D": 18,
+          "N": 83,
+          "C": "C",
+          "R": 0,
+          "nD": [
+            81,
+            2
+          ],
+          "rawProduct": 18
+        }
+      },
+      "variable": "x",
+      "mode": "exam",
+      "phase": "early",
+      "list": [
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "8"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "8"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "2"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "8"
+            }
+          ]
+        }
+      ],
+      "raw": "+(81)/(18)+(2)/(18)",
+      "nodeCount": 11,
+      "rawLength": 19,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "pstar-early-partialAbs-111",
+      "scope": "Pstar-local-math-domain-display-study-no-implemented-judge",
+      "q": {
+        "number": 1,
+        "terms": [
+          [
+            7,
+            6
+          ],
+          [
+            8,
+            9
+          ]
+        ],
+        "ops": [
+          "+"
+        ],
+        "answer": [
+          37,
+          18
+        ],
+        "attrs": {
+          "denominator_class": "D",
+          "r": 0
+        }
+      },
+      "verdict": null,
+      "source": {
+        "file": "input-limit-112-add/pstar/finite-bound.json",
+        "sha": "e2fa127548e81cdcb9aceb5fe64e3a15e770bfbaee9478feb5bb2607ba8ac6b4",
+        "witness": {
+          "ds": [
+            6,
+            9
+          ],
+          "arr": [
+            7,
+            8
+          ],
+          "signs": [
+            1,
+            1
+          ],
+          "L": 18,
+          "D": 54,
+          "N": 37,
+          "C": "D",
+          "R": 0,
+          "nD": [
+            63,
+            48
+          ],
+          "rawProduct": 54
+        }
+      },
+      "variable": "x",
+      "mode": "exam",
+      "phase": "early",
+      "list": [
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "6"
+            },
+            {
+              "type": "char",
+              "value": "3"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "5"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "4"
+            },
+            {
+              "type": "char",
+              "value": "8"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "5"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ]
+        }
+      ],
+      "raw": "+(63)/(54)+(48)/(54)",
+      "nodeCount": 12,
+      "rawLength": 20,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "pstar-late2-nodes-15",
+      "scope": "Pstar-local-math-domain-display-study-no-implemented-judge",
+      "q": {
+        "number": 1,
+        "terms": [
+          [
+            1,
+            9
+          ],
+          [
+            13,
+            12
+          ]
+        ],
+        "ops": [
+          "+"
+        ],
+        "answer": [
+          43,
+          36
+        ],
+        "attrs": {
+          "denominator_class": "D",
+          "r": 0
+        }
+      },
+      "verdict": null,
+      "source": {
+        "file": "input-limit-112-add/pstar/finite-bound.json",
+        "sha": "e2fa127548e81cdcb9aceb5fe64e3a15e770bfbaee9478feb5bb2607ba8ac6b4",
+        "witness": {
+          "ds": [
+            9,
+            12
+          ],
+          "arr": [
+            1,
+            13
+          ],
+          "signs": [
+            1,
+            1
+          ],
+          "L": 36,
+          "D": 108,
+          "N": 43,
+          "C": "D",
+          "R": 0,
+          "nD": [
+            12,
+            117
+          ],
+          "rawProduct": 108
+        }
+      },
+      "variable": "x",
+      "mode": "exam",
+      "phase": "late2",
+      "list": [
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "2"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            },
+            {
+              "type": "char",
+              "value": "8"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "7"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            },
+            {
+              "type": "char",
+              "value": "8"
+            }
+          ]
+        }
+      ],
+      "raw": "+(12)/(108)+(117)/(108)",
+      "nodeCount": 15,
+      "rawLength": 23,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "pstar-late2-D-120",
+      "scope": "Pstar-local-math-domain-display-study-no-implemented-judge",
+      "q": {
+        "number": 1,
+        "terms": [
+          [
+            1,
+            10
+          ],
+          [
+            1,
+            12
+          ]
+        ],
+        "ops": [
+          "+"
+        ],
+        "answer": [
+          11,
+          60
+        ],
+        "attrs": {
+          "denominator_class": "D",
+          "r": 0
+        }
+      },
+      "verdict": null,
+      "source": {
+        "file": "input-limit-112-add/pstar/finite-bound.json",
+        "sha": "e2fa127548e81cdcb9aceb5fe64e3a15e770bfbaee9478feb5bb2607ba8ac6b4",
+        "witness": {
+          "ds": [
+            10,
+            12
+          ],
+          "arr": [
+            1,
+            1
+          ],
+          "signs": [
+            1,
+            1
+          ],
+          "L": 60,
+          "D": 120,
+          "N": 11,
+          "C": "D",
+          "R": 0,
+          "nD": [
+            12,
+            10
+          ],
+          "rawProduct": 120
+        }
+      },
+      "variable": "x",
+      "mode": "exam",
+      "phase": "late2",
+      "list": [
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "2"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        }
+      ],
+      "raw": "+(12)/(120)+(10)/(120)",
+      "nodeCount": 14,
+      "rawLength": 22,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "pstar-late2-individual-180",
+      "scope": "Pstar-local-math-domain-display-study-no-implemented-judge",
+      "q": {
+        "number": 1,
+        "terms": [
+          [
+            15,
+            8
+          ],
+          [
+            1,
+            12
+          ]
+        ],
+        "ops": [
+          "+"
+        ],
+        "answer": [
+          47,
+          24
+        ],
+        "attrs": {
+          "denominator_class": "D",
+          "r": 0
+        }
+      },
+      "verdict": null,
+      "source": {
+        "file": "input-limit-112-add/pstar/finite-bound.json",
+        "sha": "e2fa127548e81cdcb9aceb5fe64e3a15e770bfbaee9478feb5bb2607ba8ac6b4",
+        "witness": {
+          "ds": [
+            8,
+            12
+          ],
+          "arr": [
+            15,
+            1
+          ],
+          "signs": [
+            1,
+            1
+          ],
+          "L": 24,
+          "D": 96,
+          "N": 47,
+          "C": "D",
+          "R": 0,
+          "nD": [
+            180,
+            8
+          ],
+          "rawProduct": 96
+        }
+      },
+      "variable": "x",
+      "mode": "exam",
+      "phase": "late2",
+      "list": [
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "8"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "9"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "8"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "9"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        }
+      ],
+      "raw": "+(180)/(96)+(8)/(96)",
+      "nodeCount": 12,
+      "rawLength": 20,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "pstar-late2-partialAbs-236",
+      "scope": "Pstar-local-math-domain-display-study-no-implemented-judge",
+      "q": {
+        "number": 1,
+        "terms": [
+          [
+            15,
+            8
+          ],
+          [
+            7,
+            12
+          ]
+        ],
+        "ops": [
+          "+"
+        ],
+        "answer": [
+          59,
+          24
+        ],
+        "attrs": {
+          "denominator_class": "D",
+          "r": 0
+        }
+      },
+      "verdict": null,
+      "source": {
+        "file": "input-limit-112-add/pstar/finite-bound.json",
+        "sha": "e2fa127548e81cdcb9aceb5fe64e3a15e770bfbaee9478feb5bb2607ba8ac6b4",
+        "witness": {
+          "ds": [
+            8,
+            12
+          ],
+          "arr": [
+            15,
+            7
+          ],
+          "signs": [
+            1,
+            1
+          ],
+          "L": 24,
+          "D": 96,
+          "N": 59,
+          "C": "D",
+          "R": 0,
+          "nD": [
+            180,
+            56
+          ],
+          "rawProduct": 96
+        }
+      },
+      "variable": "x",
+      "mode": "exam",
+      "phase": "late2",
+      "list": [
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "8"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "9"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "5"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "9"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        }
+      ],
+      "raw": "+(180)/(96)+(56)/(96)",
+      "nodeCount": 13,
+      "rawLength": 21,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "pstar-late3-nodes-24",
+      "scope": "Pstar-local-math-domain-display-study-no-implemented-judge",
+      "q": {
+        "number": 1,
+        "terms": [
+          [
+            3,
+            4
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            -5,
+            9
+          ]
+        ],
+        "ops": [
+          "+",
+          "+"
+        ],
+        "answer": [
+          37,
+          36
+        ],
+        "attrs": {
+          "denominator_class": "I",
+          "r": 0
+        }
+      },
+      "verdict": null,
+      "source": {
+        "file": "input-limit-112-add/pstar/finite-bound.json",
+        "sha": "e2fa127548e81cdcb9aceb5fe64e3a15e770bfbaee9478feb5bb2607ba8ac6b4",
+        "witness": {
+          "ds": [
+            4,
+            6,
+            9
+          ],
+          "arr": [
+            3,
+            5,
+            5
+          ],
+          "signs": [
+            1,
+            1,
+            -1
+          ],
+          "L": 36,
+          "D": 216,
+          "N": 37,
+          "C": "I",
+          "R": 0,
+          "nD": [
+            162,
+            180,
+            120
+          ],
+          "rawProduct": 216
+        }
+      },
+      "variable": "x",
+      "mode": "exam",
+      "phase": "late3",
+      "list": [
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            },
+            {
+              "type": "char",
+              "value": "2"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "8"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        }
+      ],
+      "raw": "+(162)/(216)+(180)/(216)-(120)/(216)",
+      "nodeCount": 24,
+      "rawLength": 36,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "pstar-late3-D-216",
+      "scope": "Pstar-local-math-domain-display-study-no-implemented-judge",
+      "q": {
+        "number": 1,
+        "terms": [
+          [
+            1,
+            4
+          ],
+          [
+            1,
+            6
+          ],
+          [
+            -1,
+            9
+          ]
+        ],
+        "ops": [
+          "+",
+          "+"
+        ],
+        "answer": [
+          11,
+          36
+        ],
+        "attrs": {
+          "denominator_class": "I",
+          "r": 0
+        }
+      },
+      "verdict": null,
+      "source": {
+        "file": "input-limit-112-add/pstar/finite-bound.json",
+        "sha": "e2fa127548e81cdcb9aceb5fe64e3a15e770bfbaee9478feb5bb2607ba8ac6b4",
+        "witness": {
+          "ds": [
+            4,
+            6,
+            9
+          ],
+          "arr": [
+            1,
+            1,
+            1
+          ],
+          "signs": [
+            1,
+            1,
+            -1
+          ],
+          "L": 36,
+          "D": 216,
+          "N": 11,
+          "C": "I",
+          "R": 0,
+          "nD": [
+            54,
+            36,
+            24
+          ],
+          "rawProduct": 216
+        }
+      },
+      "variable": "x",
+      "mode": "exam",
+      "phase": "late3",
+      "list": [
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "5"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "3"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        }
+      ],
+      "raw": "+(54)/(216)+(36)/(216)-(24)/(216)",
+      "nodeCount": 21,
+      "rawLength": 33,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "pstar-late3-individual-486",
+      "scope": "Pstar-local-math-domain-display-study-no-implemented-judge",
+      "q": {
+        "number": 1,
+        "terms": [
+          [
+            9,
+            4
+          ],
+          [
+            1,
+            6
+          ],
+          [
+            -1,
+            9
+          ]
+        ],
+        "ops": [
+          "+",
+          "+"
+        ],
+        "answer": [
+          83,
+          36
+        ],
+        "attrs": {
+          "denominator_class": "I",
+          "r": 0
+        }
+      },
+      "verdict": null,
+      "source": {
+        "file": "input-limit-112-add/pstar/finite-bound.json",
+        "sha": "e2fa127548e81cdcb9aceb5fe64e3a15e770bfbaee9478feb5bb2607ba8ac6b4",
+        "witness": {
+          "ds": [
+            4,
+            6,
+            9
+          ],
+          "arr": [
+            9,
+            1,
+            1
+          ],
+          "signs": [
+            1,
+            1,
+            -1
+          ],
+          "L": 36,
+          "D": 216,
+          "N": 83,
+          "C": "I",
+          "R": 0,
+          "nD": [
+            486,
+            36,
+            24
+          ],
+          "rawProduct": 216
+        }
+      },
+      "variable": "x",
+      "mode": "exam",
+      "phase": "late3",
+      "list": [
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "4"
+            },
+            {
+              "type": "char",
+              "value": "8"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "3"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        }
+      ],
+      "raw": "+(486)/(216)+(36)/(216)-(24)/(216)",
+      "nodeCount": 22,
+      "rawLength": 34,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "pstar-late3-partialAbs-582",
+      "scope": "Pstar-local-math-domain-display-study-no-implemented-judge",
+      "q": {
+        "number": 1,
+        "terms": [
+          [
+            9,
+            4
+          ],
+          [
+            -1,
+            6
+          ],
+          [
+            4,
+            9
+          ]
+        ],
+        "ops": [
+          "+",
+          "+"
+        ],
+        "answer": [
+          91,
+          36
+        ],
+        "attrs": {
+          "denominator_class": "I",
+          "r": 0
+        }
+      },
+      "verdict": null,
+      "source": {
+        "file": "input-limit-112-add/pstar/finite-bound.json",
+        "sha": "e2fa127548e81cdcb9aceb5fe64e3a15e770bfbaee9478feb5bb2607ba8ac6b4",
+        "witness": {
+          "ds": [
+            4,
+            6,
+            9
+          ],
+          "arr": [
+            9,
+            1,
+            4
+          ],
+          "signs": [
+            1,
+            -1,
+            1
+          ],
+          "L": 36,
+          "D": 216,
+          "N": 91,
+          "C": "I",
+          "R": 0,
+          "nD": [
+            486,
+            36,
+            96
+          ],
+          "rawProduct": 216
+        }
+      },
+      "variable": "x",
+      "mode": "exam",
+      "phase": "late3",
+      "list": [
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "4"
+            },
+            {
+              "type": "char",
+              "value": "8"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "3"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "9"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        }
+      ],
+      "raw": "+(486)/(216)-(36)/(216)+(96)/(216)",
+      "nodeCount": 22,
+      "rawLength": 34,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "pstar-fullset-Q187",
+      "scope": "full-set-validator-witness-Pstar",
+      "q": {
+        "number": 187,
+        "terms": [
+          [
+            -3,
+            4
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            -5,
+            9
+          ]
+        ],
+        "ops": [
+          "-",
+          "+"
+        ],
+        "id": "8",
+        "attrs": {
+          "denominator_class": "I",
+          "r": 0,
+          "tk": "TTT",
+          "pattern": "-+",
+          "negative_count": 2,
+          "answer_type": "K",
+          "learning": true
+        },
+        "answer": [
+          -77,
+          36
+        ]
+      },
+      "verdict": {
+        "result": "intermediate",
+        "stage": 2
+      },
+      "source": {
+        "file": "input-limit-112-add/pstar/replacement.json",
+        "sha": "19bccaa6b989a018ce90b3a6f00897500968403473cb5c370b7cc8d01f5c11db",
+        "fullSetCheck": true
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": 2,
+      "list": [
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "("
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            },
+            {
+              "type": "char",
+              "value": "2"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": ")"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "("
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "8"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": ")"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "("
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": ")"
+        }
+      ],
+      "raw": "+(-(162)/(216))+(-(180)/(216))+(-(120)/(216))",
+      "nodeCount": 33,
+      "rawLength": 45,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "pstar-candidate-arbitrary-plus-25",
+      "scope": "arbitrary-editor-candidate35-study",
+      "q": null,
+      "verdict": null,
+      "source": null,
+      "variable": "x",
+      "mode": null,
+      "phase": null,
+      "list": [
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        }
+      ],
+      "raw": "+++++++++++++++++++++++++",
+      "nodeCount": 25,
+      "rawLength": 25,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": 35,
+      "withinCandidateLimit": true,
+      "hasFraction": false,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "pstar-candidate-arbitrary-minus-25",
+      "scope": "arbitrary-editor-candidate35-study",
+      "q": null,
+      "verdict": null,
+      "source": null,
+      "variable": "x",
+      "mode": null,
+      "phase": null,
+      "list": [
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        }
+      ],
+      "raw": "-------------------------",
+      "nodeCount": 25,
+      "rawLength": 25,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": 35,
+      "withinCandidateLimit": true,
+      "hasFraction": false,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "pstar-candidate-arbitrary-plus-26",
+      "scope": "arbitrary-editor-candidate35-study",
+      "q": null,
+      "verdict": null,
+      "source": null,
+      "variable": "x",
+      "mode": null,
+      "phase": null,
+      "list": [
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        }
+      ],
+      "raw": "++++++++++++++++++++++++++",
+      "nodeCount": 26,
+      "rawLength": 26,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": 35,
+      "withinCandidateLimit": true,
+      "hasFraction": false,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "pstar-candidate-arbitrary-minus-26",
+      "scope": "arbitrary-editor-candidate35-study",
+      "q": null,
+      "verdict": null,
+      "source": null,
+      "variable": "x",
+      "mode": null,
+      "phase": null,
+      "list": [
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        }
+      ],
+      "raw": "--------------------------",
+      "nodeCount": 26,
+      "rawLength": 26,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": 35,
+      "withinCandidateLimit": true,
+      "hasFraction": false,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "pstar-candidate-arbitrary-plus-30",
+      "scope": "arbitrary-editor-candidate35-study",
+      "q": null,
+      "verdict": null,
+      "source": null,
+      "variable": "x",
+      "mode": null,
+      "phase": null,
+      "list": [
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        }
+      ],
+      "raw": "++++++++++++++++++++++++++++++",
+      "nodeCount": 30,
+      "rawLength": 30,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": 35,
+      "withinCandidateLimit": true,
+      "hasFraction": false,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "pstar-candidate-arbitrary-minus-30",
+      "scope": "arbitrary-editor-candidate35-study",
+      "q": null,
+      "verdict": null,
+      "source": null,
+      "variable": "x",
+      "mode": null,
+      "phase": null,
+      "list": [
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        }
+      ],
+      "raw": "------------------------------",
+      "nodeCount": 30,
+      "rawLength": 30,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": 35,
+      "withinCandidateLimit": true,
+      "hasFraction": false,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "pstar-candidate-arbitrary-plus-32",
+      "scope": "arbitrary-editor-candidate35-study",
+      "q": null,
+      "verdict": null,
+      "source": null,
+      "variable": "x",
+      "mode": null,
+      "phase": null,
+      "list": [
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        }
+      ],
+      "raw": "++++++++++++++++++++++++++++++++",
+      "nodeCount": 32,
+      "rawLength": 32,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": 35,
+      "withinCandidateLimit": true,
+      "hasFraction": false,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "pstar-candidate-arbitrary-minus-32",
+      "scope": "arbitrary-editor-candidate35-study",
+      "q": null,
+      "verdict": null,
+      "source": null,
+      "variable": "x",
+      "mode": null,
+      "phase": null,
+      "list": [
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        }
+      ],
+      "raw": "--------------------------------",
+      "nodeCount": 32,
+      "rawLength": 32,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": 35,
+      "withinCandidateLimit": true,
+      "hasFraction": false,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "pstar-candidate-arbitrary-plus-33",
+      "scope": "arbitrary-editor-candidate35-study",
+      "q": null,
+      "verdict": null,
+      "source": null,
+      "variable": "x",
+      "mode": null,
+      "phase": null,
+      "list": [
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        }
+      ],
+      "raw": "+++++++++++++++++++++++++++++++++",
+      "nodeCount": 33,
+      "rawLength": 33,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": 35,
+      "withinCandidateLimit": true,
+      "hasFraction": false,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "pstar-candidate-arbitrary-minus-33",
+      "scope": "arbitrary-editor-candidate35-study",
+      "q": null,
+      "verdict": null,
+      "source": null,
+      "variable": "x",
+      "mode": null,
+      "phase": null,
+      "list": [
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        }
+      ],
+      "raw": "---------------------------------",
+      "nodeCount": 33,
+      "rawLength": 33,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": 35,
+      "withinCandidateLimit": true,
+      "hasFraction": false,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "pstar-candidate-arbitrary-plus-34",
+      "scope": "arbitrary-editor-candidate35-study",
+      "q": null,
+      "verdict": null,
+      "source": null,
+      "variable": "x",
+      "mode": null,
+      "phase": null,
+      "list": [
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        }
+      ],
+      "raw": "++++++++++++++++++++++++++++++++++",
+      "nodeCount": 34,
+      "rawLength": 34,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": 35,
+      "withinCandidateLimit": true,
+      "hasFraction": false,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "pstar-candidate-arbitrary-minus-34",
+      "scope": "arbitrary-editor-candidate35-study",
+      "q": null,
+      "verdict": null,
+      "source": null,
+      "variable": "x",
+      "mode": null,
+      "phase": null,
+      "list": [
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        }
+      ],
+      "raw": "----------------------------------",
+      "nodeCount": 34,
+      "rawLength": 34,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": 35,
+      "withinCandidateLimit": true,
+      "hasFraction": false,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "pstar-candidate-arbitrary-plus-35",
+      "scope": "arbitrary-editor-candidate35-study",
+      "q": null,
+      "verdict": null,
+      "source": null,
+      "variable": "x",
+      "mode": null,
+      "phase": null,
+      "list": [
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        }
+      ],
+      "raw": "+++++++++++++++++++++++++++++++++++",
+      "nodeCount": 35,
+      "rawLength": 35,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": 35,
+      "withinCandidateLimit": true,
+      "hasFraction": false,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "pstar-candidate-arbitrary-minus-35",
+      "scope": "arbitrary-editor-candidate35-study",
+      "q": null,
+      "verdict": null,
+      "source": null,
+      "variable": "x",
+      "mode": null,
+      "phase": null,
+      "list": [
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        }
+      ],
+      "raw": "-----------------------------------",
+      "nodeCount": 35,
+      "rawLength": 35,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": 35,
+      "withinCandidateLimit": true,
+      "hasFraction": false,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "pstar-geometric-upper-three999",
+      "scope": "geometric-upper-digit-envelope-synthetic-not-math-candidate",
+      "q": null,
+      "verdict": null,
+      "source": null,
+      "variable": "x",
+      "mode": null,
+      "phase": null,
+      "list": [
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "("
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "9"
+            },
+            {
+              "type": "char",
+              "value": "9"
+            },
+            {
+              "type": "char",
+              "value": "9"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": ")"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "("
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "9"
+            },
+            {
+              "type": "char",
+              "value": "9"
+            },
+            {
+              "type": "char",
+              "value": "9"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": ")"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "("
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "9"
+            },
+            {
+              "type": "char",
+              "value": "9"
+            },
+            {
+              "type": "char",
+              "value": "9"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": ")"
+        }
+      ],
+      "raw": "+(-(999)/(240))+(-(999)/(240))+(-(999)/(240))",
+      "nodeCount": 33,
+      "rawLength": 45,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": 35,
+      "withinCandidateLimit": true,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    }
+  ]
+}
