@@ -32,6 +32,9 @@
     return {result:'pending',stage:null,reason:'requiredStep'};
   return clone(v);
  }
+ function isRepeatedIncorrect(input,history){
+  const last=history.at(-1);return last?.result==='incorrect'&&last.input===input;
+ }
  function create({adapter,question,mode='practice',phase=null,roundNumber=null,token,legacy=false}={}){
   if(!adapter||typeof adapter.judgeInput!=='function'||typeof token==='undefined'||token===null||!['practice','exam'].includes(mode))throw TypeError('attempt');
   if(!legacy&&(!E.question(question)||!E.exact(question)))throw TypeError('Question');
@@ -55,10 +58,10 @@
    if(cancelled||requestToken!==token||state.locked)return fail('STALE_RESPONSE');
    if(active)return fail('PENDING_JUDGMENT');
    try{
-    const ctx=context(input),judged=classify(adapter,ctx,{legacy}),result=judged.result,next=clone(state);
+    const ctx=context(input),duplicate=isRepeatedIncorrect(input,state.answerHistory),judged=duplicate?{result:'ignored',stage:null,reason:'repeatedIncorrect'}:classify(adapter,ctx,{legacy}),result=judged.result,next=clone(state);
     let wrongTarget=null,wrongCount=0;
     // A real exam judge invocation is recorded even when ignored/pending.
-    if(mode==='exam'||!['ignored','pending'].includes(result))next.answerHistory.push({input,result,stage:judged.stage});
+    if(!duplicate&&(mode==='exam'||!['ignored','pending'].includes(result)))next.answerHistory.push({input,result,stage:judged.stage});
     if(result==='intermediate'){
      next.acceptedSteps.push(input);next.acceptedStageSteps.push({input,stage:judged.stage});
      const advanced=uint(next.reachedStage)&&judged.stage>next.reachedStage;
@@ -134,5 +137,5 @@
   }
   return Object.freeze({snapshot:()=>clone(state),context:input=>context(input),begin,finish,cancel(){active=null;cancelled=true;},busy:()=>active!==null});
  }
- return Object.freeze({create,classify});
+ return Object.freeze({create,classify,isRepeatedIncorrect});
 });
