@@ -52,7 +52,7 @@ async function isolated(scene,fn){
 }
 
 const L=require(path.join(root,'mathlab_linear.js'));
-function keyPlan(nodes){const out=[];for(const n of nodes){if(n.type==='char')out.pushn.value;else if(n.type==='frac'){out.push(...n.den.map(x=>x.value),'frac',...n.num.map(x=>x.value==='×'?'*':x.value),'right')}else throw Error('node')}return out}
+function keyPlan(nodes){const out=[];for(const n of nodes){if(n.type==='char')out.push(n.value==='×'?'*':n.value);else if(n.type==='frac'){out.push(...n.den.map(x=>x.value),'frac',...n.num.map(x=>x.value==='×'?'*':x.value),'right')}else throw Error('node')}return out}
 const data=[
  ['three38','(108x+162)/(216)-(108x+144)/(216)+(120x+120)/(216)',false],
  ['three38','(108x+162-108x-144+120x+120)/(216)',true],
