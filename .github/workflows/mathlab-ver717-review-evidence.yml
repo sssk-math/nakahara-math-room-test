@@ -1,0 +1,33 @@
+name: MathLAB ver7.17 real public review evidence
+on:
+  push:
+    branches: ['verify/mathlab-ver717-review-evidence']
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Actual public ver7.17 in isolated native browser
+        run: |
+          mkdir -p evidence/717-review
+          node tests/mathlab-ver717-review-evidence.cjs --browser ${{ matrix.browser }} --out evidence/717-review | tee evidence/717-review/run.log
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 'ver717-public-review-${{ matrix.browser }}'
+          path: evidence/717-review/
+          if-no-files-found: error
