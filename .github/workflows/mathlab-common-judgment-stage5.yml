@@ -316,7 +316,7 @@ jobs:
             set -e
             test "$status" -ne 0
             test -s evidence/results.json
-            node -e 'const a=require("./evidence/results.json");if(a.fatal||a.total!==2||a.passed!==0||!a.cases.every(c=>c.error?.includes("observed=")))throw Error("baseline did not independently reproduce both q008 failures")'
+            node tests/mathlab-bug5-baseline-audit.cjs evidence/results.json | tee evidence/baseline-audit.log
           else
             sha256sum mathlab/mathlab.html mathlab/mathlab_judgment.js > evidence/source-sha.txt
             node tests/mathlab-bug5-common-judgment-browser.cjs --browser ${{ matrix.browser }} --json evidence/results.json 2>&1 | tee evidence/results.log
