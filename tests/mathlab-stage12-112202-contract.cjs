@@ -166,7 +166,7 @@ if(require.main===module)(async()=>{
  const examNeedle=/rows=improve\(([^;]*?)[,]true\)/g,offNeedle='const sc=sum([...cc].map(([v,n])=>2*(freqs.get(v)||0)*n+n*n));';
  const offSource=source.replace(examNeedle,'rows=improve($1,false)').replace(offNeedle,'const sc=0;');
  let OFF=null;
- await test('test-only isolated OFF variant construction',()=>{A.notEqual(offSource,source);A.equal([...source.matchAll(examNeedle)].length,1);A.equal(source.split(offNeedle).length,2);const c=vm.createContext({MathLABEngine:E,performance});vm.runInContext(offSource,c);OFF=c.MathLabMaterial;result.contrast.offSHA=sha(offSource);});
+ await test('test-only isolated OFF variant construction',()=>{A.notEqual(offSource,source);A.equal([...source.matchAll(examNeedle)].length,1);A.equal(source.split(offNeedle).length,2);OFF=require('./mathlab-isolated-material-fixture.cjs')(base,offSource);result.contrast.offSHA=sha(offSource);});
  if(selected==='all'||selected==='practice'){
   let previous=[],all=0,replay=0;
   await test('actual 500 practice and 500 same-seed replay',async()=>{

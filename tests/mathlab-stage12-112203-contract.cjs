@@ -113,7 +113,7 @@ if(require.main===module)(async()=>{
  function seeds(p){if(series==='A')return Array.from({length:2000},(_,i)=>seed(p,i));A.equal(manifest.countPerPhase,600);const ss=Array.from({length:manifest.countPerPhase},(_,i)=>hash('stage11-112203-independent-B|'+manifest.salt+'|'+p+'|'+i).slice(0,32));A.equal(hash(ss.join('')),manifest.seedListSHA256[p]);return ss;}
  const vmJSON=x=>JSON.parse(JSON.stringify(x)),marker="rows=improve(phase,rows,res.template,rng(seed,'frequency'),di,prev,true);";
  let OFF=null;if(series==='A'&&phase!=='practice'){
-  A.equal(source.split(marker).length,2,'frequency-only removal marker');const isolated=source.replace(marker,'/* isolated frequency-OFF: full layout and history unchanged */'),ctx=VM.createContext({MathLABEngine:E,performance});VM.runInContext(isolated,ctx);OFF=ctx.MathLabMaterial;summary.offSHA=hash(isolated);
+  A.equal(source.split(marker).length,2,'frequency-only removal marker');const isolated=source.replace(marker,'/* isolated frequency-OFF: full layout and history unchanged */');OFF=require('./mathlab-isolated-material-fixture.cjs')(base,isolated);summary.offSHA=hash(isolated);
  }
  const write=(f,row)=>F.appendFileSync(f,JSON.stringify(row)+'\n');
  async function run(req,i){

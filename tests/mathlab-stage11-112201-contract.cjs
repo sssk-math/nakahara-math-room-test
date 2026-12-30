@@ -143,8 +143,7 @@ if(require.main===module){
   for(let s=1;s<=5;s++){const d=fixtures['S'+s];if(d)result.practice.push({stage:s,seed:d.request.seed,questions:d.set.questions,plan:d.set.plan,replayEqual:true,independent:audit(d.request,d.set,m)});}
   const timeStats=xs=>{const a=xs.slice().sort((a,b)=>a-b),p=q=>a[Math.max(0,Math.ceil(a.length*q)-1)];return {first:xs[0],mean:sum(xs)/xs.length,median:a.length%2?p(.5):(a[a.length/2-1]+a[a.length/2])/2,p95:p(.95),p99:p(.99),max:a.at(-1)};};
   const src=fs.readFileSync(path.join(base,'112201_mathlab.js'),'utf8'),needle='frequencyScore(freqs[n],v)';assert.equal(src.split(needle).length,2);
-  const offCtx=vm.createContext({MathLABEngine:E,performance});
-  vm.runInContext(src.replace(needle,'0'),offCtx);const OFF=offCtx.MathLabMaterial;result.contrast.sourceSHA=crypto.createHash('sha256').update(src.replace(needle,'0')).digest('hex');
+  const OFF=require('./mathlab-isolated-material-fixture.cjs')(base,src.replace(needle,'0'));result.contrast.sourceSHA=crypto.createHash('sha256').update(src.replace(needle,'0')).digest('hex');
   for(const phase of ['early','late']){
    const attempts=[],times=[],validation=[],comparison=[],obs={},freq=[0,0,0];let prev=[],successful=0,failed=0,invalid=0,deadline=0,bandExact=0,bandL1=0,normalized=0,previousOverlap=0,splitMatched=0,splitFailed=0;
    for(let i=0;i<2000;i++){
