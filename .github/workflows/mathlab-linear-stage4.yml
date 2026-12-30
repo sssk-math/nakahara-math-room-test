@@ -969,3 +969,166 @@ jobs:
           name: stage48-122202-s5-cold-${{ matrix.engine }}
           path: evidence/stage48-122202-s5/
           if-no-files-found: error
+
+  material-122203-unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: |
+          set -euo pipefail
+          mkdir -p evidence/stage49-122203-unit
+          node tests/mathlab-stage49-122203-validator-negative.cjs | tee evidence/stage49-122203-unit/validator-negative.log
+          node tests/mathlab-stage49-122203-judge.cjs | tee evidence/stage49-122203-unit/judge.log
+          node tests/mathlab-stage49-122203-generated-contract.cjs | tee evidence/stage49-122203-unit/generated-judgment.log
+          node --test tests/mathlab-stage49-122203-record-access.cjs | tee evidence/stage49-122203-unit/record-access.log
+          node tests/mathlab-stage49-122203-exhaustion.cjs evidence/stage49-122203-unit/exhaustion.json | tee evidence/stage49-122203-unit/exhaustion.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage49-122203-judge-validator-record-access
+          path: evidence/stage49-122203-unit/
+          if-no-files-found: error
+  material-122203-cold-worker:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+        phase: [early, late]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: |
+          set -o pipefail
+          mkdir -p evidence/stage49-122203-worker
+          STAGE49_WORKER_OUTPUT=evidence/stage49-122203-worker node tests/mathlab-stage49-122203-cold-worker.cjs ${{ matrix.engine }} ${{ matrix.phase }} | tee evidence/stage49-122203-worker/run.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage49-122203-cold-${{ matrix.engine }}-${{ matrix.phase }}
+          path: evidence/stage49-122203-worker/
+          if-no-files-found: error
+  material-122203-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save playwright mathjax@3.2.2
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: |
+          set -o pipefail
+          mkdir -p evidence/stage49-122203-browser
+          node tests/mathlab-stage49-122203-browser.cjs --browser ${{ matrix.engine }} --json evidence/stage49-122203-browser/ui.json | tee evidence/stage49-122203-browser/ui.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage49-122203-ui-${{ matrix.engine }}
+          path: evidence/stage49-122203-browser/
+          if-no-files-found: error
+  material-122203-generation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: |
+          set -euo pipefail
+          mkdir -p evidence/122203-generation
+          sha256sum mathlab/122203_mathlab.js | tee evidence/122203-generation/source-sha256.txt
+          node tests/mathlab-stage49-122203-verification.cjs --out=evidence/122203-generation --mode=all | tee evidence/122203-generation/node.log
+      - name: Independent exact Fraction oracle for each corpus
+        if: always()
+        run: |
+          set -euo pipefail
+          for name in primary same-process-replay separate-process-replay frequency-contrast; do
+            python3 tests/mathlab-stage49-122203-oracle.py "evidence/122203-generation/$name.jsonl" --out "evidence/122203-generation/$name-oracle.json" --expected-questions 61000 --expected-sets 2500 | tee "evidence/122203-generation/$name-oracle.log"
+          done
+          python3 tests/mathlab-stage49-122203-finite.py --out=evidence/122203-generation/finite.json --raw=evidence/122203-generation/primary.jsonl | tee evidence/122203-generation/finite.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage49-122203-independent-formal-generation
+          path: evidence/122203-generation/
+          if-no-files-found: error
+  material-122203-s5-cold:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: |
+          set -o pipefail
+          mkdir -p evidence/stage49-122203-s5
+          STAGE49_S5_OUTPUT=evidence/stage49-122203-s5 node tests/mathlab-stage49-122203-s5-cold.cjs ${{ matrix.engine }} | tee evidence/stage49-122203-s5/run.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage49-122203-s5-cold-${{ matrix.engine }}
+          path: evidence/stage49-122203-s5/
+          if-no-files-found: error
+  material-122203-focus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: |
+          set -euo pipefail
+          mkdir -p evidence/122203-focus
+          sha256sum mathlab/122203_mathlab.js | tee evidence/122203-focus/source-sha256.txt
+          node tests/mathlab-stage49-122203-verification.cjs --out=evidence/122203-focus --mode=primary --plan-only
+          for mode in focus focus-replay focus-contrast; do
+            node tests/mathlab-stage49-122203-verification.cjs --out=evidence/122203-focus --mode=$mode | tee evidence/122203-focus/$mode.log
+          done
+          for name in focus focus-replay focus-contrast; do
+            python3 tests/mathlab-stage49-122203-oracle.py "evidence/122203-focus/$name.jsonl" --out "evidence/122203-focus/$name-oracle.json" --expected-questions 10000 --expected-sets 100 | tee evidence/122203-focus/$name-oracle.log
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage49-122203-E08E09-focus
+          path: evidence/122203-focus/
+          if-no-files-found: error
+  material-122203-additional-exams:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: |
+          set -euo pipefail
+          mkdir -p evidence/122203-additional-exams
+          for mode in additional additional-replay; do
+            node tests/mathlab-stage49-122203-verification.cjs --out=evidence/122203-additional-exams --mode=$mode | tee evidence/122203-additional-exams/$mode.log
+            python3 tests/mathlab-stage49-122203-oracle.py "evidence/122203-additional-exams/$mode.jsonl" --out "evidence/122203-additional-exams/$mode-oracle.json" --expected-questions 11000 --expected-sets 2000 | tee evidence/122203-additional-exams/$mode-oracle.log
+          done
+          python3 tests/mathlab-stage49-122203-compare-additional.py evidence/122203-additional-exams
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage49-122203-additional-exams
+          path: evidence/122203-additional-exams/
+          if-no-files-found: error
