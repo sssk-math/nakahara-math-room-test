@@ -223,8 +223,10 @@ window.__stage301Geometry=Object.freeze({
   }
   if(kind==='review'){
     scr.classList.add('review-mode');scr.classList.add('has-equals');
-    renderNotebookRows(reviewHistory?uniqueReviewNotebookEntries(reviewHistory):[{value:text,number,numbers:[number],outcomes:[reviewVerdictLabel({result:reviewResult,isCorrect:true})],result:reviewResult,isCorrect:true}],{review:true});await notebookTypesetQueue;await settled();
-    const row=document.querySelector('#derivationNotebook .review-answer-item'),expr=row.querySelector('.review-answer-expression'),o=expr.querySelector('mjx-container'),n=row.querySelector('.review-answer-number'),st=row.querySelector('.review-answer-status'),g=geometry('review',row,o,{additional:[n,st]});
+    const projected=reviewHistory?uniqueReviewNotebookEntries(reviewHistory):[{value:text,number,numbers:[number],outcomes:[reviewVerdictLabel({result:reviewResult,isCorrect:true})],result:reviewResult,isCorrect:true}];
+    renderNotebookRows(projected,{review:true});await notebookTypesetQueue;await settled();
+    const targetRow=Math.max(0,projected.findIndex(r=>r.value===text));
+    const row=document.querySelectorAll('#derivationNotebook .review-answer-item')[targetRow],expr=row.querySelector('.review-answer-expression'),o=expr.querySelector('mjx-container'),n=row.querySelector('.review-answer-number'),st=row.querySelector('.review-answer-status'),g=geometry('review',row,o,{additional:[n,st]});
     const a=box(n),b=box(st),ink=g.ink,rowBounds=gap(row);
     g.availableWidth=(rowBounds.right-rowBounds.left-a.width-b.width)/g.content.sx-28;
     g.actualExpressionSlotWidth=(b.left-14*g.content.sx-(a.right+14*g.content.sx))/g.content.sx;
@@ -321,10 +323,19 @@ async function runGeometryRows(p,rows){
     if(browserVerdict.result!==wanted)throw Error('native judge changed legal witness '+JSON.stringify({row,browserVerdict,wanted}));
   }
   if(row.reviewHistory){
-    const first=await actualVerdict(p,row.q,row.text,'exam',[]);
-    const repeat=await actualVerdict(p,row.q,row.text,'exam',[row.text]);
+    const first=await actualVerdict(p,row.q,row.text,'exam',row.prior||[]);
+    const repeat=await actualVerdict(p,row.q,row.text,'exam',[...(row.prior||[]),row.text]);
     assert.equal(first.result,'intermediate');
     assert.equal(repeat.result,'incorrect');
+    const actual=await p.evaluate(({question,history})=>{
+      const j=window.MathLabJudgment.create({adapter:window.MathLabMaterial,question,mode:'exam',phase:'early',roundNumber:null,token:901,legacy:false});
+      const out=[];
+      for(const h of history){const plan=j.begin(h.value,901);if(!plan.ok)throw Error(JSON.stringify(plan));const done=j.finish(plan,{saved:true,token:901});if(!done.ok)throw Error(JSON.stringify(done));out.push(done.result)}
+      return {out,state:j.snapshot()};
+    },{question:row.q,history:row.reviewHistory});
+    assert.deepEqual(actual.out,row.reviewHistory.map(h=>h.result));
+    assert.equal(actual.state.materialIncorrectCount,row.reviewHistory.filter(h=>h.result==='incorrect').length);
+    row.historyController=actual;
   }
   const panes=rolePanes(row);
   for(const kind of panes){
@@ -335,7 +346,7 @@ async function runGeometryRows(p,rows){
     const parsedNodes=row.kind==='question'?0:count(L.toMathList(L.parseInput(row.text,row.q?.variable||row.variable||'x')));
     const fontOK=kind==='input'?g.font>=18:true;
     const ok=g.fit&&fontOK&&(kind!=='input'||parsedNodes<=M.metadata.maxInputNodes||row.historical||row.kind==='probe');
-    const evidence={id:row.q?.id,number:row.q?.number,stage:row.stage,role:row.kind,kind,nodes:parsedNodes,text:row.text,expression:row.kind==='question'?row.q.expression:undefined,prior:row.prior||[],tex:result.tex,historical:!!row.historical,reviewHistory:row.reviewHistory||null,geometry:g,ok};
+    const evidence={id:row.q?.id,number:row.q?.number,stage:row.stage,role:row.kind,kind,nodes:parsedNodes,text:row.text,expression:row.kind==='question'?row.q.expression:undefined,prior:row.prior||[],tex:result.tex,historical:!!row.historical,reviewHistory:row.reviewHistory||null,historyController:row.historyController||null,geometry:g,ok};
     observed.push(evidence);geometryRows.push(evidence);
     if(!ok&&!row.historical&&row.kind!=='probe')failures.push(evidence);
   }
@@ -370,6 +381,33 @@ async function runGeometryRows(p,rows){
    await tc('canonical and independent allowable-path witnesses render at existing bounds',()=>isolated('open',async p=>{
     await practice(p,1);const raw=await runGeometryRows(p,[...candidate,...witnesses]);report.displayFailures=raw.failures;
     assert.equal(raw.failures.length,0,JSON.stringify(raw.failures.slice(0,3)));return raw;
+   },{viewport,touch}));
+   // Actual inherited v7.17 controller: identical consecutive wrong inputs
+   // are not counted or persisted. Interleave distinct wrong replies to
+   // exercise the legitimate terminal LP5 grouped review history.
+   await tc('bounded LP5 grouped review history of actual widest accepted paths',()=>isolated('open',async p=>{
+    await practice(p,1);
+    const J=require(root+'/mathlab_judgment.js'),candidates=[];
+    for(const id of Array.from({length:10},(_,j)=>String(j))){
+      const ranked=geometryRows.filter(r=>r.id===id&&r.kind==='review'&&['intermediate','model'].includes(r.role)&&!r.historical&&r.stage).sort((a,b)=>b.geometry.width-a.geometry.width);
+      for(const r of ranked){
+        const q=allRounds[r.stage]?.questions.find(q=>q.number===r.number&&q.id===id);if(!q)continue;
+        const prior=r.prior||[],text=r.text,sequence=[...prior,text,text,'999',text,'998',text],j=J.create({adapter:M,question:q,mode:'exam',phase:'early',roundNumber:null,token:913,legacy:false}),history=[];
+        let pass=true;
+        for(const [i,input] of sequence.entries()){
+          const plan=j.begin(input,913);if(!plan.ok){pass=false;break}
+          const done=j.finish(plan,{saved:true,token:913});if(!done.ok){pass=false;break}
+          const expect=i<=prior.length?'intermediate':'incorrect';
+          if(done.result!==expect){pass=false;break}
+          history.push({value:input,result:expect,isCorrect:expect==='intermediate'});
+        }
+        if(!pass||j.snapshot().materialIncorrectCount!==5)continue;
+        candidates.push({q,text,kind:'intermediate',prior,stage:r.stage,reviewHistory:history});break;
+      }
+    }
+    assert.ok(candidates.length,'no compatible LP history fixture');
+    const raw=await runGeometryRows(p,candidates);report.groupedReviewFailures=raw.failures;
+    assert.equal(raw.failures.length,0,JSON.stringify(raw.failures.slice(0,2)));return raw;
    },{viewport,touch}));
    // Native key-entry + grade of each ID's actually generated worst
    // intermediate by measured ratio, never a fake stored question.
