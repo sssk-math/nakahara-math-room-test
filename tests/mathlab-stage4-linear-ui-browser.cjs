@@ -67,7 +67,7 @@ async function noHint(p){const out=await p.evaluate(()=>({body:document.querySel
   observed.push(await noHint(p)); // immediate
   await type(p,'9');await judge(p);await p.waitForFunction(()=>document.querySelector('#examLP').getAttribute('aria-label')==='LP 残り4');observed.push(await noHint(p));
   // Retype after an incorrect submission; the common UI normally retains the answer.
-  await judge(p);await p.waitForFunction(()=>document.querySelector('#examLP').getAttribute('aria-label')==='LP 残り3');observed.push(await noHint(p));
+  await judge(p);assert.equal(await p.locator('#examLP').getAttribute('aria-label'),'LP 残り4');await p.keyboard.press('Backspace');await type(p,'8');await judge(p);await p.waitForFunction(()=>document.querySelector('#examLP').getAttribute('aria-label')==='LP 残り3');observed.push(await noHint(p));
   // Clear physical input using common backspace and send autonomous intermediate.
   await p.keyboard.press('Backspace');await type(p,'x+x+1');observed.push(await noHint(p));await judge(p);
   await p.waitForFunction(()=>document.querySelector('#derivationHintHeading').dataset.verdict==='intermediate');observed.push(await noHint(p));

@@ -1,0 +1,174 @@
+name: MathLAB stage 7-2 fixture compensation (same original tests)
+on:
+  push:
+    branches: [verify/mathlab-stage7-2-fixture-compensation]
+permissions:
+  contents: read
+jobs:
+  practice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: |
+          set -o pipefail
+          mkdir -p evidence
+          node tests/mathlab-112104-v707-contract.cjs practice evidence/practice.json
+          python3 tests/mathlab-112104-revision-independent.py evidence/practice.json --v5 | tee evidence/independent.log
+          node tests/mathlab-stage11-112104-contract.cjs --phase practice --json evidence/stage11.json
+          node tests/mathlab-stage12-112104-contract.cjs --phase practice --json evidence/stage12.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: stage434-practice, path: evidence/}
+  exam-unchanged:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        phase: [early, late]
+        suite: [independent]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: |
+          mkdir -p evidence
+          if [ "${{ matrix.suite }}" = exact ]; then
+            node tests/mathlab-112104-v707-contract.cjs ${{ matrix.phase }} evidence/exact.json
+          else
+            node tests/mathlab-stage12-112104-contract.cjs --phase ${{ matrix.phase }} --json evidence/contract.json
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "stage434-exam-${{ matrix.phase }}-${{ matrix.suite }}", path: evidence/}
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [mathlab-stage11-112103-browser, mathlab-stage11-112104-browser, mathlab-stage11-112201-browser, mathlab-stage11-112202-browser, mathlab-stage11-112204-browser, mathlab-stage10-judgment-browser]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save playwright mathjax@3.2.2
+      - run: npx playwright install chromium
+      - run: |
+          set -o pipefail
+          mkdir -p evidence
+          node tests/${{ matrix.suite }}.cjs --json evidence/results.json | tee evidence/results.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "stage434-browser-${{ matrix.suite }}", path: evidence/}
+  independent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        material: ['112101','112102','112103','112104']
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Fixed stage 12 seed list and independent raw validation
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/base evidence/focus
+          m=${{ matrix.material }}
+          t=tests/mathlab-stage12-$m-contract.cjs
+          case "$m" in
+            112101|112102|112103|112201) node "$t" --json evidence/base/$m.json ;;
+            112104)
+              for p in practice early late; do node "$t" --phase "$p" --json evidence/base/$p.json; done
+              for p in early late; do STAGE12_SERIES=focus node "$t" --phase "$p" --json evidence/focus/$p.json; done ;;
+            112202)
+              for p in practice early middle late; do node "$t" --phase "$p" --json evidence/base/$p.json; done ;;
+            112203|112204)
+              for p in practice early late; do node "$t" --series A --phase "$p" --output evidence/base; done
+              if [[ "$m" == 112204 ]]; then for p in early late; do STAGE12_SERIES=focus node "$t" --series A --phase "$p" --output evidence/focus; done; fi ;;
+          esac
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage434-independent-${{ matrix.material }}
+          path: evidence/
+          if-no-files-found: error
+  linear-worker-native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save playwright mathjax@3.2.2
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: |
+          set -o pipefail
+          mkdir -p evidence
+          node tests/mathlab-stage4-linear-browser.cjs --browser ${{ matrix.engine }} --json evidence/linear-worker.json | tee evidence/linear-worker.log
+          node tests/mathlab-stage4-linear-ui-browser.cjs --browser ${{ matrix.engine }} --json evidence/linear-ui.json | tee evidence/linear-ui.log
+          if [ "${{ matrix.engine }}" = chromium ]; then UI_REPORT=evidence/linear-ui-extra.json node tests/mathlab-stage4-linear-ui.cjs | tee evidence/linear-ui-extra.log; node tests/mathlab-stage10-generation-html.cjs | tee evidence/generation-html.log; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "stage434-linear-worker-${{ matrix.engine }}", path: evidence/}
+  material-122202-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save playwright mathjax@3.2.2
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: |
+          set -o pipefail
+          mkdir -p evidence/stage48-122202-browser
+          STAGE48_OVERLAY=1 node tests/mathlab-stage48-122202-browser.cjs --browser ${{ matrix.engine }} --json evidence/stage48-122202-browser/ui.json | tee evidence/stage48-122202-browser/ui.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage48-122202-ui-${{ matrix.engine }}
+          path: evidence/stage48-122202-browser/
+          if-no-files-found: error
+
+  material-122203-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save playwright mathjax@3.2.2
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: |
+          set -o pipefail
+          mkdir -p evidence/stage49-122203-browser
+          STAGE49_OVERLAY=1 node tests/mathlab-stage49-122203-browser.cjs --browser ${{ matrix.engine }} --json evidence/stage49-122203-browser/ui.json | tee evidence/stage49-122203-browser/ui.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage49-122203-ui-${{ matrix.engine }}
+          path: evidence/stage49-122203-browser/
+          if-no-files-found: error
