@@ -37,7 +37,7 @@
   if(!legacy&&(!E.question(question)||!E.exact(question)))throw TypeError('Question');
   const q=clone(question),base={question:q,mode,phase,roundNumber};
   let state={acceptedSteps:[],acceptedStageSteps:[],answerHistory:[],reachedStage:0,currentStage:1,
-   stageIncorrectCount:0,materialIncorrectCount:0,forceTarget:null,wrongStageCounts:{},modelShown:{},locked:false};
+   stageIncorrectCount:0,materialIncorrectCount:0,forceTarget:null,wrongStageCounts:{},modelShown:{},forcedModel:null,locked:false};
   let active=null,cancelled=false;
   function context(input='',s=state){return {...clone(base),input,acceptedSteps:clone(s.acceptedSteps),acceptedStageSteps:clone(s.acceptedStageSteps),answerHistory:clone(s.answerHistory),reachedStage:s.reachedStage,currentStage:s.currentStage,stageIncorrectCount:s.stageIncorrectCount,materialIncorrectCount:s.materialIncorrectCount,forceTarget:s.forceTarget};}
   function callStage(name,ctx,{optional=false}={}){
@@ -75,10 +75,11 @@
       next.stageIncorrectCount=count;
       next.wrongStageCounts=count?{[ongoing]:count}:{};
       next.modelShown=shown?{[ongoing]:true}:{};
+      if(ongoing===null||next.forcedModel?.stage!==ongoing)next.forcedModel=null;
      }
     }else if(result==='correct'){
      if(uint(judged.stage)&&uint(next.reachedStage))next.reachedStage=Math.max(next.reachedStage,judged.stage);
-     next.currentStage=next.reachedStage;next.forceTarget=null;next.stageIncorrectCount=0;next.wrongStageCounts={};next.modelShown={};next.locked=true;
+     next.currentStage=next.reachedStage;next.forceTarget=null;next.stageIncorrectCount=0;next.wrongStageCounts={};next.modelShown={};next.forcedModel=null;next.locked=true;
     }else if(result==='incorrect'){
      if(!uint(next.materialIncorrectCount+1)||!uint(next.stageIncorrectCount+1))throw Error('counter overflow');
      next.materialIncorrectCount++;
@@ -113,18 +114,20 @@
       const lastInput=state.answerHistory.at(-1)?.input??'';
       const force=callStage('getForcedStage',context(lastInput),{optional:legacy});
       if(force!==null&&!(force==='final'&&state.currentStage==='final')){
-       state.forceTarget=force;state.stageIncorrectCount=0;state.wrongStageCounts={};state.modelShown={};forceChanged=true;
+       state.forceTarget=force;state.stageIncorrectCount=0;state.wrongStageCounts={};state.modelShown={};state.forcedModel=null;forceChanged=true;
       }
      }
-     if(!forceChanged&&count>=2&&!state.modelShown[target]){
-      const modelCtx={...context(''),forceTarget:target,currentStage:target,stageIncorrectCount:count};
+     // Show the actual required intermediate immediately on entry and retain
+     // it until that destination is accepted. The final answer is never a
+     // display model. No model is submitted, graded or recorded as an input.
+     const required=state.forceTarget;
+     if(uint(required)&&!state.forcedModel&&!state.modelShown[required]){
+      const modelCtx={...context(''),forceTarget:required,currentStage:required};
       const value=legacy?adapter.getForcedModel?.(clone(modelCtx)):E.getForcedModel(adapter,clone(modelCtx));
       if(typeof value!=='string'||!value.trim())throw Error('MODEL_UNAVAILABLE');
-      // A model row exists only in the display candidate. Never place it in
-      // accepted steps, actual answer history, input or recursive judge.
       const suppressed=!legacy&&E.forcedModelPresentation(adapter,clone(modelCtx),value)===false;
-      if(!suppressed)model={input:value,stage:target,model:true};
-      state.modelShown[target]=true;
+      if(!suppressed){model={input:value,stage:required,model:true};state.forcedModel=clone(model);}
+      state.modelShown[required]=true;
      }
     }catch(error){supportError=String(error?.message||error);}
    }

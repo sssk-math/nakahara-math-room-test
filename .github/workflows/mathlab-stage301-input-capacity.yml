@@ -1,0 +1,54 @@
+name: MathLAB 122301 isolated input-capacity comparison
+on:
+  push:
+    branches:
+      - 'verify/mathlab-122301-input-capacity'
+permissions:
+  contents: read
+jobs:
+  capacity:
+    name: 'input ${{ matrix.capacity }} - ${{ matrix.browser }}'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        capacity: [70, 71, 72]
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install test tools
+        run: |
+          npm install --no-save --no-package-lock playwright mathjax@3.2.2
+          npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Isolated capacity metadata only
+        env:
+          CAPACITY: ${{ matrix.capacity }}
+        run: |
+          mkdir -p /tmp/input-compare
+          sha256sum mathlab/122301_mathlab.js > /tmp/input-compare/source-original-sha.txt
+          python - <<'PY'
+          from pathlib import Path
+          import os
+          p=Path('mathlab/122301_mathlab.js')
+          s=p.read_text(); old='maxInputNodes:72'
+          assert s.count(old)==1
+          p.write_text(s.replace(old,'maxInputNodes:'+os.environ['CAPACITY']))
+          PY
+          sha256sum mathlab/122301_mathlab.js mathlab/mathlab.html mathlab/mathlab_engine.js mathlab/mathlab_access.js mathlab/mathlab_judgment.js tests/mathlab-stage301-browser.cjs > /tmp/input-compare/source-test-sha.txt
+          git diff -- mathlab/122301_mathlab.js > /tmp/input-compare/capacity-only.diff
+      - name: Exact isolated native input test subset
+        env:
+          CAPACITY: ${{ matrix.capacity }}
+          BROWSER: ${{ matrix.browser }}
+        run: |
+          node tests/mathlab-stage301-browser.cjs --repo "$PWD" --browser "$BROWSER" --capacity "$CAPACITY" --case-filter 'native input legal 66|canonical66|capacity N-1|source52 input|source122203 53-node|legacy linear 122101|touch keypad A/B|fraction creation and cancellation|capacity exact-boundary wrapped|dependency transport failure|source122103 product denominator guard' --json /tmp/input-compare/results.json
+      - name: Retain evidence even if test fails
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 'mathlab-301-capacity-${{ matrix.capacity }}-${{ matrix.browser }}'
+          path: /tmp/input-compare/

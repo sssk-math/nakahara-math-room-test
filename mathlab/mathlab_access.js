@@ -62,6 +62,34 @@ function loadMaterial(id){
  });
  queue=task.catch(()=>{});cache.set(id,task);task.catch(()=>{if(cache.get(id)===task)cache.delete(id);});return task;
 }
+// Full-adapter read access for declared mathematical source dependencies.
+ // Use the existing serialized loader queue: global active adapter is restored
+ // even on errors. No access/write to learning records and no generation call.
+const adapterCache=new Map();
+function loadMaterialAdapter(id,commonVersion){
+ if(!validId(id)||typeof commonVersion!=="string"||!/^\d+\.\d{2}$/.test(commonVersion))
+   return Promise.reject(Error("教材依存設定が不正です"));
+ const key=id+":"+commonVersion;
+ if(adapterCache.has(key))return adapterCache.get(key);
+ const task=queue.then(async()=>{
+  const previous=root.MathLabMaterial,had=own(root,"MathLabMaterial");
+  const script=root.document.createElement("script");
+  try{
+   root.MathLabMaterial=undefined;
+   script.src=new URL(id+"_mathlab.js?v="+commonVersion,base||root.document.baseURI).href;
+   await new Promise((resolve,reject)=>{script.onload=resolve;script.onerror=()=>reject(Error("依存教材読込失敗: "+id));root.document.head.appendChild(script);});
+   const a=root.MathLabMaterial;
+   if(!a||a.metadata?.materialId!==id||!root.MathLABEngine?.metadataValid(a.metadata)||
+      a.metadata.questionType!=="linear"||own(a.metadata,"judgmentSourceMaterials")||
+      !Object.isFrozen(a)||!["judgeInput","getForcedStage","getForcedModel","getInitialStage"].every(name=>typeof a[name]==="function"))
+      throw Error("依存教材設定が不正です: "+id);
+   return a;
+  }finally{script.remove();if(had)root.MathLabMaterial=previous;else delete root.MathLabMaterial;}
+ });
+ queue=task.catch(()=>{});adapterCache.set(key,task);
+ task.catch(()=>{if(adapterCache.get(key)===task)adapterCache.delete(key);});
+ return task;
+}
 function stageCounts(data,stage){
  if(!Number.isInteger(stage)||stage<1||stage>MAX)throw Error("ステージ番号が不正です");
  if(data&&own(data,"schemaVersion")&&data.schemaVersion!==2)throw Error("正式完了記録を確認できません");
@@ -107,5 +135,5 @@ async function evaluate(id,{storage=root.localStorage,loader=loadMaterial}={}){
   response.allowed=response.prerequisites.every(p=>p.complete);response.reason=response.allowed?"allowed":"locked";return response;
  }catch(error){return {...response,allowed:false,reason:"error",error:String(error?.message||error)};}
 }
-root.MathLabAccess=Object.freeze({version:VERSION,loadMaterial,stageCounts,evaluate,validMember});
+root.MathLabAccess=Object.freeze({version:VERSION,loadMaterial,loadMaterialAdapter,stageCounts,evaluate,validMember});
 })(window);
