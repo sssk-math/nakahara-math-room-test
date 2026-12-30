@@ -30,7 +30,12 @@ await run('P05 teacher 94 exact, 32 visible headings, 86 pending click/key', '99
    await p.locator('[data-unit="'+g+u+'2"]').click();await vis(p,'#materialView');
    const panel=p.locator('[data-series="'+g+u+'2"]'),rows=expected.filter(r=>r.grade===g&&r.unit===u);
    const observed=await panel.locator('.room').evaluateAll(es=>es.map(e=>({id:e.querySelector('.number').textContent,name:e.querySelector('.name').textContent,pending:e.classList.contains('disabled')})));
-   assert.deepEqual(observed,rows.map(r=>({id:r.id,name:r.button,pending:r.status==='準備中'})));total+=observed.length;heads+=await panel.locator('section').count();
+   // ver.7.15 approved 122204 visual line break only; catalog's formal/button names remain the approved original.
+   assert.deepEqual(observed,rows.map(r=>({id:r.id,name:r.id==='122204'?'分数式×数分配法則を含む式の計算':r.button,pending:r.status==='準備中'})));
+   const metadata=await p.evaluate(ids=>ids.map(id=>{const m=window.MathLabMaterials.find(id);return {id,formal:m.formalName,button:m.buttonName}}),rows.map(r=>r.id));
+   assert.deepEqual(metadata,rows.map(r=>({id:r.id,formal:r.formal,button:r.button})));
+   if(rows.some(r=>r.id==='122204')){const split=await panel.locator('[data-material-id="122204"] .name-lines').evaluate(e=>[...e.childNodes].map(n=>n.nodeName==='BR'?'BR':n.textContent));assert.deepEqual(split,['分数式×数','BR','分配法則を含む式の計算']);}
+   total+=observed.length;heads+=await panel.locator('section').count();
    for(const r of rows.filter(r=>r.status==='準備中')){
     const card=panel.locator('[data-material-id="'+r.id+'"]');assert.equal(await card.getAttribute('href'),null);assert.equal(await card.getAttribute('aria-disabled'),'true');await card.evaluate(e=>e.click());await card.focus();await p.keyboard.press('Enter');assert.equal(new URL(p.url()).pathname,new URL(index).pathname);pending++;
    }
@@ -87,7 +92,7 @@ await run('P07 synthetic grade2 release still denies grade1 direct before JS', '
 for(const id of expected.filter(r=>r.status==='開放済み').map(r=>r.id))await run('P06/P07 direct entry and exit '+id,'9999',async p=>{
  // Do not seed the deliberately malformed 112104 value for exercise startup.
  await start(p);await p.evaluate(()=>localStorage.removeItem('mathlab_test_112104'));
- await p.goto(direct(id));await vis(p,'#appTitle');assert.equal(await p.locator('#startMaterialNumber').textContent(),id);await p.waitForFunction(()=>document.querySelector('#versionLabel')?.textContent==='ver.7.10');assert.equal(await p.locator('#appVersion').textContent(),'ver.7.10（6.65／1.45）');
+ await p.goto(direct(id));await vis(p,'#appTitle');assert.equal(await p.locator('#startMaterialNumber').textContent(),id);await p.waitForFunction(()=>document.querySelector('#versionLabel')?.textContent==='ver.7.17');assert.equal(await p.locator('#appVersion').textContent(),'ver.7.17（6.68／1.49）');
  await p.locator('#exitRoom').click();await vis(p,'#materialView');assert.equal(await p.locator('[data-series="112"]').isVisible(),true);
 });
 await browser.close();const passed=results.filter(r=>r.pass).length;console.log(JSON.stringify({passed,total:results.length,results}));if(passed!==results.length)process.exitCode=1;

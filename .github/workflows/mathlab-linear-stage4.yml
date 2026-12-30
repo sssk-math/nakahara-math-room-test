@@ -1,7 +1,7 @@
 name: MathLAB stage 4-3 or 4-4 isolated full verification
 on:
   push:
-    branches: [feature/mathlab-linear-stage4]
+    branches: [feature/mathlab-linear-stage4, verify/mathlab-stage7-2-full-regression-14]
   workflow_dispatch:
 permissions:
   contents: read
@@ -878,7 +878,7 @@ jobs:
       - run: |
           set -o pipefail
           mkdir -p evidence/stage48-122202-browser
-          node tests/mathlab-stage48-122202-browser.cjs --browser ${{ matrix.engine }} --json evidence/stage48-122202-browser/ui.json | tee evidence/stage48-122202-browser/ui.log
+          STAGE48_OVERLAY=1 node tests/mathlab-stage48-122202-browser.cjs --browser ${{ matrix.engine }} --json evidence/stage48-122202-browser/ui.json | tee evidence/stage48-122202-browser/ui.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -1032,7 +1032,7 @@ jobs:
       - run: |
           set -o pipefail
           mkdir -p evidence/stage49-122203-browser
-          node tests/mathlab-stage49-122203-browser.cjs --browser ${{ matrix.engine }} --json evidence/stage49-122203-browser/ui.json | tee evidence/stage49-122203-browser/ui.log
+          STAGE49_OVERLAY=1 node tests/mathlab-stage49-122203-browser.cjs --browser ${{ matrix.engine }} --json evidence/stage49-122203-browser/ui.json | tee evidence/stage49-122203-browser/ui.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -1132,4 +1132,45 @@ jobs:
         with:
           name: stage49-122203-additional-exams
           path: evidence/122203-additional-exams/
+          if-no-files-found: error
+
+  inherited-common-repeat-unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: |
+          set -o pipefail
+          mkdir -p evidence/common-repeat
+          node tests/mathlab-stage7-2-repeated-incorrect-unit.cjs --scope base14 --json evidence/common-repeat/unit.json | tee evidence/common-repeat/unit.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: inherited-common-repeat-unit
+          path: evidence/common-repeat/
+          if-no-files-found: error
+  inherited-common-repeat-native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save playwright mathjax@3.2.2
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: |
+          set -o pipefail
+          mkdir -p evidence/common-repeat-native
+          node tests/mathlab-stage7-2-repeated-incorrect-browser.cjs --scope base14 --browser ${{ matrix.engine }} --json evidence/common-repeat-native/ui.json | tee evidence/common-repeat-native/ui.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: inherited-common-repeat-native-${{ matrix.engine }}
+          path: evidence/common-repeat-native/
           if-no-files-found: error

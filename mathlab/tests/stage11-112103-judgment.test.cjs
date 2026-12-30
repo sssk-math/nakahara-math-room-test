@@ -89,27 +89,27 @@ test('specific stage hints, no answer leakage, zero hint, exam suppression',()=>
    assert.throws(()=>E.getForcedModel(A,c));
  }
 });
-test('J2 actual save, forced stage zero, model only after two, no auto progress',()=>{
+test('J2 actual save, forced stage zero, model at second wrong, no auto progress',()=>{
  const a=J.create({adapter:A,question:example,mode:'practice',roundNumber:1,token:1});
  const run=(s,saved=true)=>{const p=a.begin(s,1);assert.equal(p.ok,true,JSON.stringify(p));return a.finish(p,{token:1,saved});};
  assert.equal(run('-3',false).ok,false);assert.equal(a.snapshot().materialIncorrectCount,0);
- assert.equal(run('-3').model,null);let r=run('-3');assert.equal(r.forceChanged,true);assert.equal(r.state.forceTarget,1);assert.equal(r.state.stageIncorrectCount,0);
+ assert.equal(run('-4').model,null);let r=run('-3');assert.equal(r.forceChanged,true);assert.equal(r.state.forceTarget,1);assert.equal(r.state.stageIncorrectCount,0);assert.equal(r.model.input,'1-2+3-4');const firstModel=r.model;assert.deepEqual(r.state.forcedModel,firstModel);
  assert.equal(run('-2').result,'pending');assert.equal(run('4-6').result,'pending');assert.equal(run('').result,'ignored');
- assert.equal(run('-3').model,null);r=run('-3');assert.equal(r.model.input,'1-2+3-4');assert.equal(r.model.model,true);assert.equal(r.state.acceptedSteps.length,0);
- assert.equal(run('-3').model,null);r=run('1-2+3-4');assert.equal(r.result,'intermediate');assert.equal(r.state.forceTarget,null);assert.equal(r.state.stageIncorrectCount,0);
- r=run('-3');assert.equal(r.state.forceTarget,2);assert.equal(r.state.stageIncorrectCount,0);
- assert.equal(run('-3').model,null);assert.equal(run('-3').model.input,'1+3-2-4');
+ assert.equal(run('-4').model,null);r=run('-3');assert.equal(r.model,null);assert.deepEqual(r.state.forcedModel,firstModel);assert.equal(r.state.acceptedSteps.length,0);
+ assert.equal(run('-4').model,null);r=run('1-2+3-4');assert.equal(r.result,'intermediate');assert.equal(r.state.forceTarget,null);assert.equal(r.state.stageIncorrectCount,0);
+ r=run('-3');assert.equal(r.state.forceTarget,2);assert.equal(r.state.stageIncorrectCount,0);assert.equal(r.model.input,'1+3-2-4');const shown2=r.model;assert.deepEqual(r.state.forcedModel,shown2);
+ assert.equal(run('-4').model,null);const persisted2=run('-3');assert.equal(persisted2.model,null);assert.deepEqual(persisted2.state.forcedModel,shown2);
  assert.equal(run('3+1-4-2').result,'intermediate');
- r=run('-3');assert.equal(r.state.forceTarget,3);assert.equal(r.state.stageIncorrectCount,0);
- assert.equal(run('-3').model,null);assert.equal(run('-3').model.input,'4-6');
+ r=run('-4');assert.equal(r.state.forceTarget,3);assert.equal(r.state.stageIncorrectCount,0);assert.equal(r.model.input,'4-6');const shown3=r.model;assert.deepEqual(r.state.forcedModel,shown3);
+ assert.equal(run('-3').model,null);const persisted3=run('-4');assert.equal(persisted3.model,null);assert.deepEqual(persisted3.state.forcedModel,shown3);
  assert.equal(run('4-6').result,'intermediate');
  r=run('-3');assert.equal(r.state.forceTarget,'final');assert.equal(r.state.stageIncorrectCount,0);
- assert.equal(run('-3').model,null);assert.equal(run('-3').model.input,'-2');
+ assert.equal(run('-4').model,null);const finalWrong=run('-3');assert.equal(finalWrong.model,null);assert.equal(finalWrong.state.forcedModel,null);
  r=run('-2');assert.equal(r.result,'correct');assert.equal(r.state.locked,true);assert.equal(r.state.materialIncorrectCount,14);
 });
 test('exam repeated errors never force or display model, early skip remains pending',()=>{
  const a=J.create({adapter:A,question:example,mode:'exam',phase:'early',token:1});
- for(let i=0;i<4;i++){const r=a.finish(a.begin('-3',1),{token:1,saved:true});assert.equal(r.model,null);assert.equal(r.state.forceTarget,null);}
+ for(let i=0;i<4;i++){const r=a.finish(a.begin('-3',1),{token:1,saved:true});assert.equal(r.model,null);assert.equal(r.state.forceTarget,null);assert.equal(r.state.forcedModel,null);}
  assert.equal(a.finish(a.begin('-2',1),{token:1,saved:true}).result,'pending');
  assert.equal(a.finish(a.begin('1-2+3-4',1),{token:1,saved:true}).result,'intermediate');
  assert.equal(a.finish(a.begin('1+3-2-4',1),{token:1,saved:true}).result,'intermediate');

@@ -58,16 +58,17 @@ tc('model for every generated-path stage is a valid judged step; final sign/zero
   }
  }
 });
-tc('common manual state: first wrong hint, second force reset, forced two mistakes gives model once, no autosave or accepted step',()=>{
+tc('common manual state: first wrong hint, distinct second wrong triggers immediate model; duplicate suppression, no autosave or accepted step',()=>{
  const metadata={materialId:'122101',materialName:'test',questionType:'linear',idCount:13,generationVersion:1,problemSetId:'isolated',learningStageEnd:2,learningClearRate:0.8,prerequisiteMaterials:[],prerequisiteStages:{},allowedInputKeys:['x'],supportsExam:true,supportsStageNavigation:true,examConfig:{phases:['early','middle','late'],phaseSettings:{early:{questionCount:10,rowTimeSeconds:20},middle:{questionCount:8,rowTimeSeconds:30},late:{questionCount:8,rowTimeSeconds:30}},totalTimeSeconds:300,lpLimit:5,tpLimit:3,rowTimeoutMode:'cumulative',transitions:[{phase:'middle',completedStage:1,cumulativeStars:100},{phase:'late',completedStage:2,cumulativeStars:200}]}};
  const adapter={metadata,...hooks};assert(Engine.metadataValid(metadata));
  const state=Common.create({adapter,question:q('3x-(-5x)'),mode:'practice',phase:null,roundNumber:1,token:'t'});
  const submit=input=>{const plan=state.begin(input,'t');assert(plan.ok,JSON.stringify(plan));return state.finish(plan,{token:'t',saved:true});};
  assert.equal(hooks.getNormalHint(state.context('')),null);let r=submit('7x');assert.equal(r.model,null);assert(hooks.getNormalHint(state.context('')));
- r=submit('7x');assert.equal(r.forceChanged,true);assert.equal(r.state.forceTarget,1);assert.equal(r.state.stageIncorrectCount,0);assert.equal(r.model,null);
- r=submit('8x');assert.equal(r.result,'pending');assert.equal(r.state.materialIncorrectCount,2);
- r=submit('9x');assert.equal(r.model,null);r=submit('9x');assert.equal(r.model.input,'3x+5x');assert.equal(r.model.model,true);assert.deepEqual(r.state.acceptedSteps,[]);
- r=submit('9x');assert.equal(r.model,null);
+ const first=state.snapshot();r=submit('7x');assert.equal(r.result,'ignored');assert.equal(r.judged.reason,'repeatedIncorrect');assert.deepEqual(r.state,first);
+ r=submit('6x');assert.equal(r.forceChanged,true);assert.equal(r.state.forceTarget,1);assert.equal(r.state.stageIncorrectCount,0);assert.equal(r.state.materialIncorrectCount,2);assert.equal(r.model.input,'3x+5x');assert.equal(r.model.model,true);assert.deepEqual(r.state.forcedModel,r.model);const held=r.model;
+ r=submit('8x');assert.equal(r.result,'pending');assert.equal(r.state.materialIncorrectCount,2);assert.deepEqual(r.state.forcedModel,held);
+ r=submit('9x');assert.equal(r.result,'incorrect');assert.equal(r.model,null);assert.equal(r.state.materialIncorrectCount,3);assert.deepEqual(r.state.forcedModel,held);assert.deepEqual(r.state.acceptedSteps,[]);
+ const afterWrong=state.snapshot();r=submit('9x');assert.equal(r.result,'ignored');assert.equal(r.judged.reason,'repeatedIncorrect');assert.deepEqual(r.state,afterWrong);
  r=submit('3x+5x');assert.equal(r.result,'intermediate');assert.equal(r.state.forceTarget,null);assert.equal(r.state.stageIncorrectCount,0);
  r=submit('8x');assert.equal(r.result,'correct');assert.equal(r.state.locked,true);
 });

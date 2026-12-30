@@ -52,34 +52,34 @@ const m=J.metadata,ad={...J};
 const initial=(C,q,mode='practice',over={})=>C.create({adapter:{...ad,...over},question:q,mode,phase:mode==='exam'?'early':null,roundNumber:mode==='practice'?1:null,token:'t'});
 const apply=(s,input,saved=true)=>{const p=s.begin(input,'t');A.ok(p.ok,JSON.stringify(p));return s.finish(p,{saved,token:'t'})};
 for(const [name,src,input] of [['divII simultaneous','(6x-9)÷(-4)','-(3)/(2)x+(9)/(4)'],['neg I simultaneous','-(2x-5)','-2x+5'],['integer+frac','(6x+5)÷3','2x+(5)/(3)'],['frac+integer','(5x+6)÷3','(5)/(3)x+2']]){
- for(const [v,C] of [['actual common',New]])T(v+' '+name,()=>{let s=initial(C,question(src));apply(s,'0');apply(s,'0');let p=apply(s,input);A.equal(p.result,'correct');A.equal(p.state.locked,true);A.equal(p.state.materialIncorrectCount,2);return p});
+ for(const [v,C] of [['actual common',New]])T(v+' '+name,()=>{let s=initial(C,question(src));apply(s,'0');apply(s,'1');let p=apply(s,input);A.equal(p.result,'correct');A.equal(p.state.locked,true);A.equal(p.state.materialIncorrectCount,2);return p});
 }
-for(const [v,C] of [['actual common',New]])T(v+' all integer skip and optional I',()=>{let s=initial(C,question('(6x-9)÷3'));apply(s,'0');apply(s,'0');let p=apply(s,'2x-3');A.equal(p.result,'pending');A.equal(p.state.materialIncorrectCount,2);A.equal(p.state.forceTarget,2);p=apply(s,'6x÷3-9÷3');A.equal(p.result,'intermediate');A.equal(p.state.forceTarget,2);p=apply(s,'(6)/(3)x-(9)/(3)');A.equal(p.result,'intermediate');A.equal(p.state.forceTarget,null);p=apply(s,'2x-3');A.equal(p.result,'correct');return p.state;});
+for(const [v,C] of [['actual common',New]])T(v+' all integer skip and optional I',()=>{let s=initial(C,question('(6x-9)÷3'));apply(s,'0');apply(s,'1');let p=apply(s,'2x-3');A.equal(p.result,'pending');A.equal(p.state.materialIncorrectCount,2);A.equal(p.state.forceTarget,2);p=apply(s,'6x÷3-9÷3');A.equal(p.result,'intermediate');A.equal(p.state.forceTarget,2);p=apply(s,'(6)/(3)x-(9)/(3)');A.equal(p.result,'intermediate');A.equal(p.state.forceTarget,null);p=apply(s,'2x-3');A.equal(p.result,'correct');return p.state;});
 T('actual common explicit suppression final-shaped model, single callback, provider data retained',()=>{
  let models=0,decisions=0;
  const q=question('(2x+3)÷5'),s=initial(New,q,'practice',{getForcedModel(c){models++;return J.getForcedModel(c)},isForcedModelFinalAnswer(c,d){decisions++;return J.isForcedModelFinalAnswer(c,d)}});
  const immediate=Object.hasOwn(s.snapshot(),'forcedModel');
- apply(s,'0');let p=apply(s,'0');A.equal(p.state.forceTarget,2);A.equal(p.model,null);
+ apply(s,'0');let duplicate=apply(s,'0');A.equal(duplicate.result,'ignored');A.equal(duplicate.state.materialIncorrectCount,1);let p=apply(s,'1');A.equal(p.state.forceTarget,2);A.equal(p.model,null);
  if(immediate){A.equal(p.state.forcedModel,null);A.equal(models,1);A.equal(decisions,1);}
- else {A.equal(models,0);apply(s,'0');p=apply(s,'0');A.equal(models,1);A.equal(decisions,1);}
+ else {A.equal(models,0);apply(s,'2');p=apply(s,'3');A.equal(models,1);A.equal(decisions,1);}
  A.equal(p.model,null);A.equal(p.state.modelShown[2],true);A.equal(p.supportError,undefined);
- p=apply(s,'0');A.equal(p.model,null);A.equal(models,1);A.equal(decisions,1);
+ p=apply(s,'2');A.equal(p.model,null);A.equal(models,1);A.equal(decisions,1);
  p=apply(s,'(2)/(5)x+(3)/(5)');A.equal(p.result,'correct');A.equal(p.state.locked,true);A.equal(p.state.forceTarget,null);return {immediate,models,decisions,state:p.state};
 });
 T('actual required model / optional progress and pending',()=>{
- const q=question('(6x-9)÷3'),s=initial(New,q);const immediate=Object.hasOwn(s.snapshot(),'forcedModel');apply(s,'0');let p=apply(s,'0');if(!immediate){apply(s,'0');p=apply(s,'0');}
+ const q=question('(6x-9)÷3'),s=initial(New,q);const immediate=Object.hasOwn(s.snapshot(),'forcedModel');apply(s,'0');let p=apply(s,'1');if(!immediate){apply(s,'2');p=apply(s,'3');}
  A.equal(p.model.stage,2);const model=p.model;
  p=apply(s,'2x-3');A.equal(p.result,'pending');if(immediate)A.deepEqual(p.state.forcedModel,model);
  p=apply(s,'6x÷3-9÷3');A.equal(p.result,'intermediate');A.equal(p.state.forceTarget,2);if(immediate)A.deepEqual(p.state.forcedModel,model);
  p=apply(s,model.input);A.equal(p.result,'intermediate');A.equal(p.state.forceTarget,null);if(immediate)A.equal(p.state.forcedModel,null);
  p=apply(s,'0');A.equal(p.state.forceTarget,'final');A.equal(p.model,null);
- p=apply(s,'0');if(immediate)A.equal(p.model,null);return {immediate,state:p.state};
+ const old=s.snapshot();p=apply(s,'0');A.equal(p.result,'ignored');A.deepEqual(p.state,old);if(immediate)A.equal(p.model,null);return {immediate,state:p.state};
 });
 for(const C of [New])T('transaction failure preserves prior count '+(C===New?'proposal':'merged'),()=>{
- const q=question('-(2x-5)'),s=initial(C,q);apply(s,'0');const old=s.snapshot(),p=apply(s,'0',false);A.equal(p.code,'SAVE_FAILED');A.deepEqual(s.snapshot(),old);return s.snapshot()
+ const q=question('-(2x-5)'),s=initial(C,q);apply(s,'0');const old=s.snapshot(),p=apply(s,'1',false);A.equal(p.code,'SAVE_FAILED');A.deepEqual(s.snapshot(),old);return s.snapshot()
 });
 T('exam no forced model or feedback leak',()=>{
- for(const C of [New]){let called=0,s=initial(C,question('(6x-9)÷3'),'exam',{getForcedModel(){called++;throw Error('must never call')},isForcedModelFinalAnswer(){called++;throw Error('must never call')}});for(let i=0;i<2;i++){const p=apply(s,'+2x-3');A.equal(p.state.materialIncorrectCount,i+1);A.equal(p.state.forceTarget,null);A.equal(p.model,null);A.deepEqual(p.judged.feedback,{kind:'notation'});}A.equal(called,0);A.equal(apply(s,'2x-3').result,'correct');}
+ for(const C of [New]){let called=0,s=initial(C,question('(6x-9)÷3'),'exam',{getForcedModel(){called++;throw Error('must never call')},isForcedModelFinalAnswer(){called++;throw Error('must never call')}});for(let i=0;i<2;i++){const p=apply(s,i===0?'+2x-3':'2x+(-3)');A.equal(p.state.materialIncorrectCount,i+1);A.equal(p.state.forceTarget,null);A.equal(p.model,null);A.deepEqual(p.judged.feedback,{kind:'notation'});}A.equal(called,0);A.equal(apply(s,'2x-3').result,'correct');}
  return true
 });
 T('feedback provider malicious malformed rejected; legacy old untouched',()=>{
@@ -140,10 +140,10 @@ function test(q,mode,phase){
  const ad={...M,getForcedModel(c){calls++;return M.getForcedModel(c)},isForcedModelFinalAnswer(c,v){callback++;return M.isForcedModelFinalAnswer(c,v)}};
  let calls=0,callback=0,s=C.create({adapter:ad,question:q,mode:'practice',phase:null,roundNumber:stage,token:'token'});
  // Wrong 0 fails any nonzero two-term problem.
- const immediate=Object.hasOwn(s.snapshot(),'forcedModel');let r=apply(s,'0');A.equal(r.result,'incorrect');r=apply(s,'0');A.equal(r.state.forceTarget,force);if(!immediate){A.equal(calls,0);apply(s,'0');r=apply(s,'0');}A.equal(calls,1);A.equal(callback,1);
+ const immediate=Object.hasOwn(s.snapshot(),'forcedModel');let r=apply(s,'0');A.equal(r.result,'incorrect');const first=s.snapshot();r=apply(s,'0');A.equal(r.result,'ignored');A.deepEqual(r.state,first);r=apply(s,'1');A.equal(r.state.forceTarget,force);if(!immediate){A.equal(calls,0);apply(s,'2');r=apply(s,'3');}A.equal(calls,1);A.equal(callback,1);
  A.equal(r.model?.input??null,suppress?null:model);if(immediate)A.equal(r.state.forcedModel?.input??null,suppress?null:model);
  const held=r.state.forcedModel;
- r=apply(s,'0');A.equal(calls,1);A.deepEqual(r.state.forcedModel,held);A.equal(r.state.materialIncorrectCount,immediate?3:5);A.equal(r.state.answerHistory.length,immediate?3:5);
+ r=apply(s,immediate?'2':'4');A.equal(calls,1);A.deepEqual(r.state.forcedModel,held);A.equal(r.state.materialIncorrectCount,immediate?3:5);A.equal(r.state.answerHistory.length,immediate?3:5);const beforeRepeat=s.snapshot();r=apply(s,immediate?'2':'4');A.equal(r.result,'ignored');A.deepEqual(r.state,beforeRepeat);
  r=apply(s,model);A.equal(r.result,forward.result);A.equal(r.state.forceTarget,null);if(immediate)A.equal(r.state.forcedModel,null);
  if(r.result==='intermediate')r=apply(s,answer);
  A.equal(r.result,'correct');A.equal(r.state.locked,true);
@@ -152,7 +152,7 @@ function test(q,mode,phase){
  const ec=context(q,'exam',mode==='practice'?'early':phase,null);
  A.equal(M.getNormalHint(ec),null);A.equal(M.getForcedHint(ec),null);A.equal(M.getOperationHint(ec),null);A.equal(M.getForcedModel({...ec,forceTarget:force}),null);
  let y=C.create({adapter:ad,question:q,mode:'exam',phase:ec.phase,roundNumber:null,token:'token'});
- for(let k=0;k<3;k++){const rr=apply(y,'0');A.equal(rr.state.forceTarget,null);A.equal(rr.model,null);A.equal(rr.state.materialIncorrectCount,k+1);}
+ for(let k=0;k<3;k++){const rr=apply(y,String(k));A.equal(rr.state.forceTarget,null);A.equal(rr.model,null);A.equal(rr.state.materialIncorrectCount,k+1);}
  A.equal(apply(y,answer).result,'correct');A.equal(calls,1);A.equal(callback,1);
  return {mode,phase,id:q.id,source:L.label(q.expression),answer,model,suppress,modelResult:forward.result,direct:direct.result,pass:true};
 }

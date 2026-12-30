@@ -184,13 +184,13 @@ async function main(){
    result.probes.push({scope:'judge',class:r.c,display:d,pass:true});
   }
  });
- await t('actual shared J2 two mistakes then forced target 0; next two mistakes model once, manual',()=>{
+ await t('actual shared J2 two mistakes then forced target 0 + immediate model once, retained until manual',()=>{
   const q=exercise.find(q=>q.attrs.display===B&&q.answer[0]!==0),attempt=J.create({adapter:M,question:q,mode:'practice',roundNumber:1,token:'real'});
   const fire=input=>{const p=attempt.begin(input,'real');A.equal(p.ok,true);return attempt.finish(p,{saved:true,token:'real'})};
   A.equal(fire('wrong').state.materialIncorrectCount,1);const second=fire('wrong');A.equal(second.state.forceTarget,1);A.equal(second.state.stageIncorrectCount,0);
-  A.equal(fire('wrong').model,null);const fourth=fire('wrong');A.equal(fourth.model.input,intermediate(row(q)));A.equal(fourth.state.acceptedSteps.length,0);A.equal(fire('wrong').model,null);
-  A.equal(fire(intermediate(row(q))).result,'intermediate');A.equal(fire(String(q.answer[0])).result,'correct');
-  const ex=J.create({adapter:M,question:q,mode:'exam',phase:'early',token:'ex'});for(let i=0;i<4;i++){const p=ex.begin('wrong','ex');const z=ex.finish(p,{saved:true,token:'ex'});A.equal(z.model,null);A.equal(z.state.forceTarget,null);}
+  A.equal(second.model.input,intermediate(row(q)));A.deepEqual(second.state.forcedModel,second.model);const third=fire('wrong'),fourth=fire('wrong');A.equal(third.model,null);A.equal(fourth.model,null);A.deepEqual(third.state.forcedModel,second.model);A.deepEqual(fourth.state.forcedModel,second.model);A.equal(fourth.state.acceptedSteps.length,0);const fifth=fire('wrong');A.equal(fifth.model,null);A.deepEqual(fifth.state.forcedModel,second.model);
+  const accepted=fire(intermediate(row(q)));A.equal(accepted.result,'intermediate');A.equal(accepted.state.forcedModel,null);A.equal(fire(String(q.answer[0])).result,'correct');
+  const ex=J.create({adapter:M,question:q,mode:'exam',phase:'early',token:'ex'});for(let i=0;i<4;i++){const p=ex.begin('wrong','ex');const z=ex.finish(p,{saved:true,token:'ex'});A.equal(z.model,null);A.equal(z.state.forceTarget,null);A.equal(z.state.forcedModel,null);}
  });
  await t('private candidate and placement boundary on test-only instrumented production copy',()=>{
   const expose='return {generate,getQuestionLabel,getQuestionIdentity};',patch='return {generate,getQuestionLabel,getQuestionIdentity,chooseBest,placeExam,pools};';

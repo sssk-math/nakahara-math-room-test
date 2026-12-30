@@ -94,14 +94,14 @@ test('common J2 saved mistakes, two required stages, one model each, no auto awa
  const a=J.create({adapter:A,question:d,mode:'practice',roundNumber:2,token:1});
  const run=(s,saved=true)=>{const p=a.begin(s,1);assert.equal(p.ok,true);return a.finish(p,{token:1,saved})};
  assert.equal(run('-14/2',false).ok,false);assert.equal(a.snapshot().materialIncorrectCount,0);
- assert.equal(run('-14/2').model,null);let r=run('-14/2');assert.equal(r.state.forceTarget,1);assert.equal(r.state.stageIncorrectCount,0);
- assert.equal(run('-15/2').result,'pending');assert.equal(run('').result,'ignored');assert.equal(run('-14/2').model,null);r=run('-14/2');assert.equal(r.model.input,s1);assert.equal(r.state.acceptedSteps.length,0);
- assert.equal(run('-14/2').model,null);r=run(s1);assert.equal(r.result,'intermediate');assert.equal(r.state.forceTarget,null);
- r=run('-14/2');assert.equal(r.state.forceTarget,2);assert.equal(r.state.stageIncorrectCount,0);assert.equal(run('-14/2').model,null);assert.equal(run('-14/2').model.input,s2);assert.equal(run(s2).result,'intermediate');
- r=run('-14/2');assert.equal(r.state.forceTarget,'final');assert.equal(r.state.stageIncorrectCount,0);assert.equal(run('-14/2').model,null);assert.equal(run('-14/2').model.input,'-(15)/(2)');assert.equal(run('-15/2').result,'correct');
+ assert.equal(run('-13/2').model,null);let r=run('-14/2');assert.equal(r.state.forceTarget,1);assert.equal(r.state.stageIncorrectCount,0);assert.equal(r.model.input,s1);const shown1=r.model;assert.deepEqual(r.state.forcedModel,shown1);
+ assert.equal(run('-15/2').result,'pending');assert.equal(run('').result,'ignored');assert.equal(run('-13/2').model,null);r=run('-14/2');assert.equal(r.model,null);assert.deepEqual(r.state.forcedModel,shown1);assert.equal(r.state.acceptedSteps.length,0);
+ assert.equal(run('-13/2').model,null);r=run(s1);assert.equal(r.result,'intermediate');assert.equal(r.state.forceTarget,null);
+ r=run('-14/2');assert.equal(r.state.forceTarget,2);assert.equal(r.state.stageIncorrectCount,0);assert.equal(r.model.input,s2);const shown2=r.model;assert.deepEqual(r.state.forcedModel,shown2);assert.equal(run('-13/2').model,null);const later=run('-14/2');assert.equal(later.model,null);assert.deepEqual(later.state.forcedModel,shown2);assert.equal(run(s2).result,'intermediate');
+ r=run('-13/2');assert.equal(r.state.forceTarget,'final');assert.equal(r.state.stageIncorrectCount,0);assert.equal(run('-14/2').model,null);const finalWrong=run('-13/2');assert.equal(finalWrong.model,null);assert.equal(finalWrong.state.forcedModel,null);assert.equal(run('-15/2').result,'correct');
 });
 test('exam repeated wrong responses no forced or model',()=>{
- for(const phase of ['early','middle','late']){const a=J.create({adapter:A,question:d,mode:'exam',phase,token:1});for(let i=0;i<4;i++){const r=a.finish(a.begin('-14/2',1),{token:1,saved:true});assert.equal(r.state.forceTarget,null);assert.equal(r.model,null);}assert.equal(a.finish(a.begin('-15/2',1),{token:1,saved:true}).result,'correct');}
+ for(const phase of ['early','middle','late']){const a=J.create({adapter:A,question:d,mode:'exam',phase,token:1});for(let i=0;i<4;i++){const r=a.finish(a.begin('-14/2',1),{token:1,saved:true});assert.equal(r.state.forceTarget,null);assert.equal(r.model,null);assert.equal(r.state.forcedModel,null);}assert.equal(a.finish(a.begin('-15/2',1),{token:1,saved:true}).result,'correct');}
 });
 const stages=(x)=>{
  if(x.ops[0]==='recip')return [];

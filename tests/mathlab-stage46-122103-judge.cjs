@@ -111,16 +111,17 @@ tc('forced denominator step explicitly witnessed while other group calculated',(
  verify(b,b5,'pending',null,over);
 });
 tc('empty ignored',()=>verify(a,' ','ignored',null));
-tc('common actual attempt state: initial mandatory pending, wrong1 hint, wrong2 force reset, model after 2 forced mistakes only, no implicit acceptance',()=>{
+tc('common actual attempt state: initial mandatory pending, wrong1 hint, distinct wrong2 force with immediate model, repeat suppression, no implicit acceptance',()=>{
  const metadata=H.metadata||{materialId:'122103',materialName:'test',questionType:'linear',idCount:13,generationVersion:1,problemSetId:'fixture',learningStageEnd:1,learningClearRate:0.8,prerequisiteMaterials:[],prerequisiteStages:{},allowedInputKeys:['x'],supportsExam:true,supportsStageNavigation:true,examConfig:{phases:['early','middle','late'],phaseSettings:{early:{questionCount:8,rowTimeSeconds:30},middle:{questionCount:6,rowTimeSeconds:45},late:{questionCount:6,rowTimeSeconds:45}},totalTimeSeconds:300,lpLimit:5,tpLimit:3,rowTimeoutMode:'cumulative',transitions:[{phase:'middle',completedStage:1,cumulativeStars:100},{phase:'late',completedStage:2,cumulativeStars:200}]}};
  const adapter={...H,metadata};const state=C.create({adapter,question:q(a),mode:'practice',phase:null,roundNumber:1,token:'t'});
  function send(input){const p=state.begin(input,'t');assert(p.ok,JSON.stringify(p));return state.finish(p,{saved:true,token:'t'});}
  let r=send(a4);assert.equal(r.result,'pending');assert.equal(r.state.materialIncorrectCount,0);assert.equal(H.getNormalHint(state.context('')),null);
  r=send('1x');assert.equal(r.model,null);assert(H.getNormalHint(state.context('')));
- r=send('1x');assert.equal(r.forceChanged,true);assert.equal(r.state.forceTarget,1);assert.equal(r.state.stageIncorrectCount,0);
- r=send(a2);assert.equal(r.result,'pending');assert.equal(r.state.materialIncorrectCount,2);
- r=send('1x');assert.equal(r.model,null);r=send('1x');assert.equal(r.model.input,a1);assert.deepEqual(r.state.acceptedSteps,[]);
- r=send('1x');assert.equal(r.model,null);r=send(a1);assert.equal(r.result,'intermediate');assert.equal(r.state.forceTarget,null);
+ const first=state.snapshot();r=send('1x');assert.equal(r.result,'ignored');assert.equal(r.judged.reason,'repeatedIncorrect');assert.deepEqual(r.state,first);
+ r=send('2x');assert.equal(r.forceChanged,true);assert.equal(r.state.forceTarget,1);assert.equal(r.state.stageIncorrectCount,0);assert.equal(r.state.materialIncorrectCount,2);assert.equal(r.model.input,a1);assert.deepEqual(r.state.forcedModel,r.model);const held=r.model;
+ r=send(a2);assert.equal(r.result,'pending');assert.equal(r.state.materialIncorrectCount,2);assert.deepEqual(r.state.forcedModel,held);
+ r=send('1x');assert.equal(r.result,'incorrect');assert.equal(r.model,null);assert.equal(r.state.materialIncorrectCount,3);assert.deepEqual(r.state.forcedModel,held);assert.deepEqual(r.state.acceptedSteps,[]);
+ const afterWrong=state.snapshot();r=send('1x');assert.equal(r.result,'ignored');assert.equal(r.judged.reason,'repeatedIncorrect');assert.deepEqual(r.state,afterWrong);r=send(a1);assert.equal(r.result,'intermediate');assert.equal(r.state.forceTarget,null);assert.equal(r.state.forcedModel,null);
  r=send(a4);assert.equal(r.result,'correct');assert.equal(r.state.locked,true);
 });
 async function generated(){

@@ -100,10 +100,10 @@ test('J2 combined common + numerator explicitly satisfies numeric force target a
  const a=J.create({adapter:A,question:Q,mode:'practice',roundNumber:1,token:1});
  const run=(s,saved=true)=>{const p=a.begin(s,1);assert.equal(p.ok,true,JSON.stringify(p));return a.finish(p,{token:1,saved})};
  assert.equal(run('4/6',false).ok,false);assert.equal(a.snapshot().materialIncorrectCount,0);
- assert.equal(run('4/6').model,null);let r=run('4/6');assert.equal(r.state.forceTarget,2);assert.equal(r.state.stageIncorrectCount,0);
- assert.equal(run('5/6').result,'pending');assert.equal(run('4/6').model,null);
- r=run('4/6');assert.equal(r.model.input,'(3)/(6)+(2)/(6)');assert.equal(r.state.acceptedSteps.length,0);
- r=run('(3+2)/(6)');assert.equal(r.result,'intermediate');assert.equal(r.state.forceTarget,null);assert.equal(r.state.reachedStage,3);assert.equal(r.state.acceptedStageSteps[0].stage,3);
+ assert.equal(run('7/6').model,null);let r=run('4/6');assert.equal(r.state.forceTarget,2);assert.equal(r.state.stageIncorrectCount,0);assert.equal(r.model.input,'(3)/(6)+(2)/(6)');const shown=r.model;assert.deepEqual(r.state.forcedModel,shown);
+ assert.equal(run('5/6').result,'pending');assert.equal(run('7/6').model,null);
+ r=run('4/6');assert.equal(r.model,null);assert.deepEqual(r.state.forcedModel,shown);assert.equal(r.state.acceptedSteps.length,0);
+ r=run('(3+2)/(6)');assert.equal(r.result,'intermediate');assert.equal(r.state.forceTarget,null);assert.equal(r.state.reachedStage,3);assert.equal(r.state.acceptedStageSteps[0].stage,3);assert.equal(r.state.forcedModel,null);
  r=run('5/6');assert.equal(r.result,'correct');assert.equal(r.state.locked,true);
 });
 test('force satisfaction marker must match numeric target and not precede it',()=>{
@@ -111,7 +111,7 @@ test('force satisfaction marker must match numeric target and not precede it',()
    const B={...A,judgeInput(c){if(c.input==='(99+99)/(7)')return {result:'intermediate',...marker};return A.judgeInput(c)}};
    const a=J.create({adapter:B,question:Q,mode:'practice',roundNumber:1,token:1});
    const run=s=>a.finish(a.begin(s,1),{token:1,saved:true});
-   run('4/6');run('4/6');assert.equal(a.snapshot().forceTarget,2);
+   run('4/6');run('7/6');assert.equal(a.snapshot().forceTarget,2);
    assert.equal(run('(99+99)/(7)').state.forceTarget,2);
  }
 });
@@ -120,7 +120,7 @@ test('exam no hints, model or automatic forced migration',()=>{
    const c=ctx(Q,'',ex(phase));for(const h of ['getNormalHint','getForcedHint','getOperationHint'])assert.equal(E[h](A,c),null);
    assert.throws(()=>E.getForcedModel(A,c));
    const a=J.create({adapter:A,question:Q,mode:'exam',phase,token:1});
-   for(let i=0;i<4;i++){const r=a.finish(a.begin('4/6',1),{token:1,saved:true});assert.equal(r.model,null);assert.equal(r.state.forceTarget,null);}
+   for(let i=0;i<4;i++){const r=a.finish(a.begin('4/6',1),{token:1,saved:true});assert.equal(r.model,null);assert.equal(r.state.forceTarget,null);assert.equal(r.state.forcedModel,null);}
  }
 });
 test('500 generated + 500 same-seed exercises, all representative mathematical stages',async()=>{

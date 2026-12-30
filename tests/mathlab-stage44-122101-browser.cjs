@@ -142,11 +142,11 @@ try{
   await practice(p);const q=allRounds[1].questions[0],solution=final(q),mid=nextForm(q);assert.notEqual(mid,solution);
   await touchType(p,'999');await judge(p);await waitVerdict(p,'incorrect');
   const hint=await p.locator('#derivationHintBody').innerText();assert.ok(hint.length>0);
-  await judge(p);await waitVerdict(p,'incorrect');assert.equal(await p.locator('#derivationNotebook .note-row.is-correct').count(),0);
+const duplicateBefore=await read(p);await judge(p);assert.equal(await read(p),duplicateBefore);await clearInput(p);await type(p,'998');await judge(p);await waitVerdict(p,'incorrect');
+  await p.locator('#derivationHintFormula mjx-container').waitFor({state:'visible'});const displayed=await p.locator('#derivationHintFormula').innerText();assert.ok(displayed.length>0);assert.equal(await p.locator('#derivationNotebook .note-row.is-correct').count(),0);
   await clearInput(p);await type(p,solution);await judge(p);await waitVerdict(p,'pending');
-  await clearInput(p);await type(p,'999');await judge(p);await waitVerdict(p,'incorrect');assert.equal(await p.locator('#derivationNotebook .note-row.is-correct').count(),0);
-  await judge(p);await waitVerdict(p,'incorrect');await p.waitForFunction(()=>document.querySelectorAll('#derivationNotebook .note-row.is-correct').length===1);
-  await judge(p);await waitVerdict(p,'incorrect');assert.equal(await p.locator('#derivationNotebook .note-row.is-correct').count(),1);
+  await clearInput(p);await type(p,'999');await judge(p);await waitVerdict(p,'incorrect');const repeatedBefore=await read(p);await judge(p);assert.equal(await read(p),repeatedBefore);
+  await p.locator('#derivationHintFormula mjx-container').waitFor({state:'visible'});assert.equal(await p.locator('#derivationHintFormula').innerText(),displayed);assert.equal(await p.locator('#derivationNotebook .note-row.is-correct').count(),0);
   await clearInput(p);await type(p,mid);await judge(p);await waitVerdict(p,'intermediate');await type(p,solution);await judge(p);await waitVerdict(p,'correct');
   const r=JSON.parse(await read(p));assert.equal(r.practice.totalCorrect,1);assert.equal(r.round.currentRound.progress[r.round.currentRound.questionOrder[0]].latestClearNoMiss,false);await checkSentinels(p);return {solution,mid,hint}
  }));
@@ -156,8 +156,7 @@ try{
   const startRow=Number(await p.locator('#rowTimerDisplay').innerText());assert.ok(startRow>row-5&&startRow<=row);
   await p.waitForFunction(()=>window.MathJax?.version==='3.2.2'&&document.querySelector('#practiceScreen .question-formula mjx-container'));
   const initial=await read(p),observed=[];observed.push(await noHint(p));
-  await touchType(p,'999');await judge(p);await waitVerdict(p,'incorrect');await p.waitForFunction(()=>document.querySelector('#examLP').getAttribute('aria-label')==='LP 残り4');observed.push(await noHint(p));
-  await judge(p);await p.waitForFunction(()=>document.querySelector('#examLP').getAttribute('aria-label')==='LP 残り3');observed.push(await noHint(p));
+  await touchType(p,'999');await judge(p);await waitVerdict(p,'incorrect');await p.waitForFunction(()=>document.querySelector('#examLP').getAttribute('aria-label')==='LP 残り4');observed.push(await noHint(p));await judge(p);assert.equal(await p.locator('#examLP').getAttribute('aria-label'),'LP 残り4');await clearInput(p);await type(p,'998');await judge(p);await p.waitForFunction(()=>document.querySelector('#examLP').getAttribute('aria-label')==='LP 残り3');observed.push(await noHint(p));
   await clearInput(p);const intermediate=nextForm(q);await type(p,intermediate);observed.push(await noHint(p));await judge(p);await waitVerdict(p,'intermediate');observed.push(await noHint(p));
   assert.equal(await p.locator('#derivationNotebook .note-row.is-correct').count(),1);
   for(let k=0;k<count;k++){await type(p,final(questions[k]));await judge(p);if(k<count-1)await p.waitForFunction(n=>document.querySelector('#practiceScreen .question-label').textContent.includes('第 '+n+' 問'),k+2)}
