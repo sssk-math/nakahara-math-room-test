@@ -1,0 +1,31 @@
+name: MathLAB stage 4-6 delayed WebKit middle supplemental verification
+on:
+  push:
+    branches: [verification/mathlab-stage46-122102-webkit-retry]
+permissions:
+  contents: read
+jobs:
+  material-122102-cold-worker:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [webkit]
+        phase: [middle]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: |
+          set -o pipefail
+          mkdir -p evidence/stage45-122102-worker
+          node tests/mathlab-stage45-122102-cold-worker.cjs ${{ matrix.engine }} ${{ matrix.phase }} | tee evidence/stage45-122102-worker/run.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage46-supplement-old-122102-cold-${{ matrix.engine }}-${{ matrix.phase }}
+          path: evidence/stage45-122102-worker/
+          if-no-files-found: error
