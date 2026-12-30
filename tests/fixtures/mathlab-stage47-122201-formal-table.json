@@ -1,0 +1,1871 @@
+[
+  {
+    "group": "整数乗法①",
+    "q": "(-3x)×4",
+    "input": "-(3×4)x",
+    "ok": true,
+    "source": "- ○ `-(3\\times4)x`"
+  },
+  {
+    "group": "整数乗法①",
+    "q": "(-3x)×4",
+    "input": "-(4×3)x",
+    "ok": false,
+    "source": "- × `-(4\\times3)x`"
+  },
+  {
+    "group": "整数乗法①",
+    "q": "(-3x)×4",
+    "input": "((-3)×4)x",
+    "ok": false,
+    "source": "- × `\\{(-3)\\times4\\}x`"
+  },
+  {
+    "group": "整数乗法①",
+    "q": "(-3x)×4",
+    "input": "(4×(-3))x",
+    "ok": false,
+    "source": "- × `\\{4\\times(-3)\\}x`"
+  },
+  {
+    "group": "整数乗法①",
+    "q": "(-3x)×4",
+    "input": "(3×(-4))x",
+    "ok": false,
+    "source": "- × `\\{3\\times(-4)\\}x`"
+  },
+  {
+    "group": "整数乗法①",
+    "q": "(-3x)×4",
+    "input": "((-4)×3)x",
+    "ok": false,
+    "source": "- × `\\{(-4)\\times3\\}x`"
+  },
+  {
+    "group": "整数乗法②",
+    "q": "(-3x)×(-4)",
+    "input": "(3×4)x",
+    "ok": true,
+    "source": "- ○ `(3\\times4)x`"
+  },
+  {
+    "group": "整数乗法②",
+    "q": "(-3x)×(-4)",
+    "input": "+(3×4)x",
+    "ok": true,
+    "source": "- ○ `+(3\\times4)x`"
+  },
+  {
+    "group": "整数乗法②",
+    "q": "(-3x)×(-4)",
+    "input": "(4×3)x",
+    "ok": false,
+    "source": "- × `(4\\times3)x`"
+  },
+  {
+    "group": "整数乗法②",
+    "q": "(-3x)×(-4)",
+    "input": "+(4×3)x",
+    "ok": false,
+    "source": "- × `+(4\\times3)x`"
+  },
+  {
+    "group": "整数乗法②",
+    "q": "(-3x)×(-4)",
+    "input": "((-3)×(-4))x",
+    "ok": false,
+    "source": "- × `\\{(-3)\\times(-4)\\}x`"
+  },
+  {
+    "group": "整数乗法②",
+    "q": "(-3x)×(-4)",
+    "input": "((-4)×(-3))x",
+    "ok": false,
+    "source": "- × `\\{(-4)\\times(-3)\\}x`"
+  },
+  {
+    "group": "分数乗法①",
+    "q": "3x×(-2/5)",
+    "input": "-(3×2)/(5)x",
+    "ok": true,
+    "source": "- ○ `-\\frac{3\\times2}{5}x`"
+  },
+  {
+    "group": "分数乗法①",
+    "q": "3x×(-2/5)",
+    "input": "-(2×3)/(5)x",
+    "ok": false,
+    "source": "- × `-\\frac{2\\times3}{5}x`"
+  },
+  {
+    "group": "分数乗法①",
+    "q": "3x×(-2/5)",
+    "input": "-(3×2)/(1×5)x",
+    "ok": false,
+    "source": "- × `-\\frac{3\\times2}{1\\times5}x`"
+  },
+  {
+    "group": "分数乗法①",
+    "q": "3x×(-2/5)",
+    "input": "(3×(-2))/(5)x",
+    "ok": false,
+    "source": "- × `\\frac{3\\times(-2)}{5}x`"
+  },
+  {
+    "group": "分数乗法①",
+    "q": "3x×(-2/5)",
+    "input": "-(3×(2)/(5))x",
+    "ok": true,
+    "source": "- ○ `-\\left(3\\times\\frac25\\right)x`"
+  },
+  {
+    "group": "分数乗法②",
+    "q": "(3/5)x×(-2)",
+    "input": "-(3×2)/(5)x",
+    "ok": true,
+    "source": "- ○ `-\\frac{3\\times2}{5}x`"
+  },
+  {
+    "group": "分数乗法②",
+    "q": "(3/5)x×(-2)",
+    "input": "-(2×3)/(5)x",
+    "ok": false,
+    "source": "- × `-\\frac{2\\times3}{5}x`"
+  },
+  {
+    "group": "分数乗法②",
+    "q": "(3/5)x×(-2)",
+    "input": "-(3×2)/(5×1)x",
+    "ok": false,
+    "source": "- × `-\\frac{3\\times2}{5\\times1}x`"
+  },
+  {
+    "group": "分数乗法②",
+    "q": "(3/5)x×(-2)",
+    "input": "(3×(-2))/(5)x",
+    "ok": false,
+    "source": "- × `\\frac{3\\times(-2)}{5}x`"
+  },
+  {
+    "group": "分数乗法②",
+    "q": "(3/5)x×(-2)",
+    "input": "-((3)/(5)×2)x",
+    "ok": true,
+    "source": "- ○ `-\\left(\\frac35\\times2\\right)x`"
+  },
+  {
+    "group": "分数乗法③",
+    "q": "(2/3)x×(-5/4)",
+    "input": "-(2×5)/(3×4)x",
+    "ok": true,
+    "source": "- ○ `-\\frac{2\\times5}{3\\times4}x`"
+  },
+  {
+    "group": "分数乗法③",
+    "q": "(2/3)x×(-5/4)",
+    "input": "-(5×2)/(4×3)x",
+    "ok": false,
+    "source": "- × `-\\frac{5\\times2}{4\\times3}x`"
+  },
+  {
+    "group": "分数乗法③",
+    "q": "(2/3)x×(-5/4)",
+    "input": "-(2×5)/(4×3)x",
+    "ok": false,
+    "source": "- × `-\\frac{2\\times5}{4\\times3}x`"
+  },
+  {
+    "group": "分数乗法③",
+    "q": "(2/3)x×(-5/4)",
+    "input": "(2×(-5))/(3×4)x",
+    "ok": false,
+    "source": "- × `\\frac{2\\times(-5)}{3\\times4}x`"
+  },
+  {
+    "group": "分数乗法③",
+    "q": "(2/3)x×(-5/4)",
+    "input": "-((2)/(3)×(5)/(4))x",
+    "ok": true,
+    "source": "- × `-\\left(\\frac23\\times\\frac54\\right)x`"
+  },
+  {
+    "group": "分数乗法③",
+    "q": "(2/3)x×(-5/4)",
+    "input": "-(1×5)/(3×2)x",
+    "ok": true,
+    "source": "- ○ `-\\frac{1\\times5}{3\\times2}x`"
+  },
+  {
+    "group": "分数乗法③",
+    "q": "(2/3)x×(-5/4)",
+    "input": "-(5)/(3×2)x",
+    "ok": true,
+    "source": "- ○ `-\\frac{5}{3\\times2}x`"
+  },
+  {
+    "group": "分数乗法③",
+    "q": "(2/3)x×(-5/4)",
+    "input": "-(10)/(12)x",
+    "ok": true,
+    "source": "- ○ `-\\frac{10}{12}x`"
+  },
+  {
+    "group": "分数乗法④",
+    "q": "(-2/3)x×(-5/4)",
+    "input": "(2×5)/(3×4)x",
+    "ok": true,
+    "source": "- ○ `\\frac{2\\times5}{3\\times4}x`"
+  },
+  {
+    "group": "分数乗法④",
+    "q": "(-2/3)x×(-5/4)",
+    "input": "+(2×5)/(3×4)x",
+    "ok": true,
+    "source": "- ○ `+\\frac{2\\times5}{3\\times4}x`"
+  },
+  {
+    "group": "分数乗法④",
+    "q": "(-2/3)x×(-5/4)",
+    "input": "((-2)×(-5))/(3×4)x",
+    "ok": false,
+    "source": "- × `\\frac{(-2)\\times(-5)}{3\\times4}x`"
+  },
+  {
+    "group": "小数乗法①",
+    "q": "3x×(-0.4)",
+    "input": "-(3×0.4)x",
+    "ok": true,
+    "source": "- ○ `-(3\\times0.4)x`"
+  },
+  {
+    "group": "小数乗法①",
+    "q": "3x×(-0.4)",
+    "input": "-(0.4×3)x",
+    "ok": false,
+    "source": "- × `-(0.4\\times3)x`"
+  },
+  {
+    "group": "小数乗法①",
+    "q": "3x×(-0.4)",
+    "input": "(3×(-0.4))x",
+    "ok": false,
+    "source": "- × `\\{3\\times(-0.4)\\}x`"
+  },
+  {
+    "group": "小数乗法①",
+    "q": "3x×(-0.4)",
+    "input": "-(3×4)/(10)x",
+    "ok": false,
+    "source": "- × `-\\frac{3\\times4}{10}x`"
+  },
+  {
+    "group": "小数乗法①",
+    "q": "3x×(-0.4)",
+    "input": "-(12)/(10)x",
+    "ok": false,
+    "source": "- × `-\\frac{12}{10}x`"
+  },
+  {
+    "group": "小数乗法②",
+    "q": "0.6x×(-3)",
+    "input": "-(0.6×3)x",
+    "ok": true,
+    "source": "- ○ `-(0.6\\times3)x`"
+  },
+  {
+    "group": "小数乗法②",
+    "q": "0.6x×(-3)",
+    "input": "-(3×0.6)x",
+    "ok": false,
+    "source": "- × `-(3\\times0.6)x`"
+  },
+  {
+    "group": "小数乗法②",
+    "q": "0.6x×(-3)",
+    "input": "(0.6×(-3))x",
+    "ok": false,
+    "source": "- × `\\{0.6\\times(-3)\\}x`"
+  },
+  {
+    "group": "小数乗法②",
+    "q": "0.6x×(-3)",
+    "input": "-(6×3)/(10)x",
+    "ok": false,
+    "source": "- × `-\\frac{6\\times3}{10}x`"
+  },
+  {
+    "group": "小数乗法②",
+    "q": "0.6x×(-3)",
+    "input": "-(18)/(10)x",
+    "ok": false,
+    "source": "- × `-\\frac{18}{10}x`"
+  },
+  {
+    "group": "小数乗法③",
+    "q": "0.6x×(-0.4)",
+    "input": "-(0.6×0.4)x",
+    "ok": true,
+    "source": "- ○ `-(0.6\\times0.4)x`"
+  },
+  {
+    "group": "小数乗法③",
+    "q": "0.6x×(-0.4)",
+    "input": "-(0.4×0.6)x",
+    "ok": false,
+    "source": "- × `-(0.4\\times0.6)x`"
+  },
+  {
+    "group": "小数乗法③",
+    "q": "0.6x×(-0.4)",
+    "input": "(0.6×(-0.4))x",
+    "ok": false,
+    "source": "- × `\\{0.6\\times(-0.4)\\}x`"
+  },
+  {
+    "group": "小数乗法③",
+    "q": "0.6x×(-0.4)",
+    "input": "-(6×4)/(100)x",
+    "ok": false,
+    "source": "- × `-\\frac{6\\times4}{100}x`"
+  },
+  {
+    "group": "小数乗法③",
+    "q": "0.6x×(-0.4)",
+    "input": "-(24)/(100)x",
+    "ok": false,
+    "source": "- × `-\\frac{24}{100}x`"
+  },
+  {
+    "group": "小数乗法③",
+    "q": "0.6x×(-0.4)",
+    "input": "-(6)/(25)x",
+    "ok": false,
+    "source": "- × `-\\frac6{25}x`"
+  },
+  {
+    "group": "小数乗法④",
+    "q": "(-0.6x)×(-0.4)",
+    "input": "(0.6×0.4)x",
+    "ok": true,
+    "source": "- ○ `(0.6\\times0.4)x`"
+  },
+  {
+    "group": "小数乗法④",
+    "q": "(-0.6x)×(-0.4)",
+    "input": "+(0.6×0.4)x",
+    "ok": true,
+    "source": "- ○ `+(0.6\\times0.4)x`"
+  },
+  {
+    "group": "小数乗法④",
+    "q": "(-0.6x)×(-0.4)",
+    "input": "((-0.6)×(-0.4))x",
+    "ok": false,
+    "source": "- × `\\{(-0.6)\\times(-0.4)\\}x`"
+  },
+  {
+    "group": "整数除法①",
+    "q": "6x÷(-3)",
+    "input": "-(6)/(3)x",
+    "ok": true,
+    "source": "- ○ `-\\frac63x`"
+  },
+  {
+    "group": "整数除法①",
+    "q": "6x÷(-3)",
+    "input": "-(6÷3)x",
+    "ok": true,
+    "source": "- ○ `-(6\\div3)x`"
+  },
+  {
+    "group": "整数除法①",
+    "q": "6x÷(-3)",
+    "input": "-(6×(1)/(3))x",
+    "ok": false,
+    "source": "- × `-\\left(6\\times\\frac13\\right)x`"
+  },
+  {
+    "group": "整数除法①",
+    "q": "6x÷(-3)",
+    "input": "-(6×1)/(3)x",
+    "ok": false,
+    "source": "- × `-\\frac{6\\times1}{3}x`"
+  },
+  {
+    "group": "整数除法①",
+    "q": "6x÷(-3)",
+    "input": "(6)/(-3)x",
+    "ok": true,
+    "source": "- ○ `\\frac6{-3}x`"
+  },
+  {
+    "group": "整数除法①",
+    "q": "6x÷(-3)",
+    "input": "(6÷(-3))x",
+    "ok": false,
+    "source": "- × `\\{6\\div(-3)\\}x`"
+  },
+  {
+    "group": "整数除法②",
+    "q": "6x÷(-8)",
+    "input": "-(6)/(8)x",
+    "ok": true,
+    "source": "- ○ `-\\frac68x`"
+  },
+  {
+    "group": "整数除法②",
+    "q": "6x÷(-8)",
+    "input": "-(6÷8)x",
+    "ok": true,
+    "source": "- ○ `-(6\\div8)x`"
+  },
+  {
+    "group": "整数除法②",
+    "q": "6x÷(-8)",
+    "input": "-(6×(1)/(8))x",
+    "ok": false,
+    "source": "- × `-\\left(6\\times\\frac18\\right)x`"
+  },
+  {
+    "group": "整数除法②",
+    "q": "6x÷(-8)",
+    "input": "-(6×1)/(8)x",
+    "ok": false,
+    "source": "- × `-\\frac{6\\times1}{8}x`"
+  },
+  {
+    "group": "整数除法②",
+    "q": "6x÷(-8)",
+    "input": "-(3×2)/(4×2)x",
+    "ok": false,
+    "source": "- × `-\\frac{3\\times2}{4\\times2}x`"
+  },
+  {
+    "group": "整数除法②",
+    "q": "6x÷(-8)",
+    "input": "-(3)/(4)x",
+    "ok": true,
+    "source": "- ○ `-\\frac34x`（後の第7-3-5追加及び横断⑥により○）"
+  },
+  {
+    "group": "整数除法③",
+    "q": "(-6x)÷(-8)",
+    "input": "(6)/(8)x",
+    "ok": true,
+    "source": "- ○ `\\frac68x`"
+  },
+  {
+    "group": "整数除法③",
+    "q": "(-6x)÷(-8)",
+    "input": "+(6)/(8)x",
+    "ok": true,
+    "source": "- ○ `+\\frac68x`"
+  },
+  {
+    "group": "整数除法③",
+    "q": "(-6x)÷(-8)",
+    "input": "(6÷8)x",
+    "ok": true,
+    "source": "- ○ `(6\\div8)x`"
+  },
+  {
+    "group": "整数除法③",
+    "q": "(-6x)÷(-8)",
+    "input": "+(6÷8)x",
+    "ok": true,
+    "source": "- ○ `+(6\\div8)x`"
+  },
+  {
+    "group": "整数除法③",
+    "q": "(-6x)÷(-8)",
+    "input": "(-6)/(-8)x",
+    "ok": true,
+    "source": "- ○ `\\frac{-6}{-8}x`"
+  },
+  {
+    "group": "整数除法③",
+    "q": "(-6x)÷(-8)",
+    "input": "((-6)÷(-8))x",
+    "ok": false,
+    "source": "- × `\\{(-6)\\div(-8)\\}x`"
+  },
+  {
+    "group": "分数除法①",
+    "q": "3x÷(-2/5)",
+    "input": "-(3÷(2)/(5))x",
+    "ok": false,
+    "source": "- × `-\\left(3\\div\\frac25\\right)x`"
+  },
+  {
+    "group": "分数除法①",
+    "q": "3x÷(-2/5)",
+    "input": "3x×(-(5)/(2))",
+    "ok": true,
+    "source": "- ○ `3x\\times\\left(-\\frac52\\right)`"
+  },
+  {
+    "group": "分数除法①",
+    "q": "3x÷(-2/5)",
+    "input": "-(3×(5)/(2))x",
+    "ok": true,
+    "source": "- ○ `-\\left(3\\times\\frac52\\right)x`"
+  },
+  {
+    "group": "分数除法①",
+    "q": "3x÷(-2/5)",
+    "input": "-(3×5)/(2)x",
+    "ok": true,
+    "source": "- ○ `-\\frac{3\\times5}{2}x`"
+  },
+  {
+    "group": "分数除法①",
+    "q": "3x÷(-2/5)",
+    "input": "-(3×5)/(1×2)x",
+    "ok": false,
+    "source": "- × `-\\frac{3\\times5}{1\\times2}x`"
+  },
+  {
+    "group": "分数除法①",
+    "q": "3x÷(-2/5)",
+    "input": "-(5×3)/(2)x",
+    "ok": false,
+    "source": "- × `-\\frac{5\\times3}{2}x`"
+  },
+  {
+    "group": "分数除法①",
+    "q": "3x÷(-2/5)",
+    "input": "(3×5)/(-2)x",
+    "ok": false,
+    "source": "- × `\\frac{3\\times5}{-2}x`"
+  },
+  {
+    "group": "分数除法①",
+    "q": "3x÷(-2/5)",
+    "input": "(3×(-5))/(2)x",
+    "ok": false,
+    "source": "- × `\\frac{3\\times(-5)}{2}x`"
+  },
+  {
+    "group": "分数除法②",
+    "q": "(3/5)x÷(-2)",
+    "input": "-((3)/(5)÷2)x",
+    "ok": false,
+    "source": "- × `-\\left(\\frac35\\div2\\right)x`"
+  },
+  {
+    "group": "分数除法②",
+    "q": "(3/5)x÷(-2)",
+    "input": "(3)/(5)x×(-(1)/(2))",
+    "ok": true,
+    "source": "- ○ `\\frac35x\\times\\left(-\\frac12\\right)`"
+  },
+  {
+    "group": "分数除法②",
+    "q": "(3/5)x÷(-2)",
+    "input": "-((3)/(5)×(1)/(2))x",
+    "ok": true,
+    "source": "- ○ `-\\left(\\frac35\\times\\frac12\\right)x`"
+  },
+  {
+    "group": "分数除法②",
+    "q": "(3/5)x÷(-2)",
+    "input": "-(3×1)/(5×2)x",
+    "ok": true,
+    "source": "- ○ `-\\frac{3\\times1}{5\\times2}x`"
+  },
+  {
+    "group": "分数除法②",
+    "q": "(3/5)x÷(-2)",
+    "input": "-(3)/(5×2)x",
+    "ok": true,
+    "source": "- ○ `-\\frac3{5\\times2}x`"
+  },
+  {
+    "group": "分数除法②",
+    "q": "(3/5)x÷(-2)",
+    "input": "(3)/(5×(-2))x",
+    "ok": false,
+    "source": "- × `\\frac3{5\\times(-2)}x`"
+  },
+  {
+    "group": "分数除法②",
+    "q": "(3/5)x÷(-2)",
+    "input": "-(3)/(2×5)x",
+    "ok": false,
+    "source": "- × `-\\frac3{2\\times5}x`"
+  },
+  {
+    "group": "分数除法③",
+    "q": "(2/3)x÷(-4/5)",
+    "input": "-((2)/(3)÷(4)/(5))x",
+    "ok": false,
+    "source": "- × `-\\left(\\frac23\\div\\frac45\\right)x`"
+  },
+  {
+    "group": "分数除法③",
+    "q": "(2/3)x÷(-4/5)",
+    "input": "(2)/(3)x×(-(5)/(4))",
+    "ok": true,
+    "source": "- ○ `\\frac23x\\times\\left(-\\frac54\\right)`"
+  },
+  {
+    "group": "分数除法③",
+    "q": "(2/3)x÷(-4/5)",
+    "input": "-((2)/(3)×(5)/(4))x",
+    "ok": true,
+    "source": "- ○ `-\\left(\\frac23\\times\\frac54\\right)x`"
+  },
+  {
+    "group": "分数除法③",
+    "q": "(2/3)x÷(-4/5)",
+    "input": "-(2×5)/(3×4)x",
+    "ok": true,
+    "source": "- ○ `-\\frac{2\\times5}{3\\times4}x`"
+  },
+  {
+    "group": "分数除法③",
+    "q": "(2/3)x÷(-4/5)",
+    "input": "-(5×2)/(4×3)x",
+    "ok": false,
+    "source": "- × `-\\frac{5\\times2}{4\\times3}x`"
+  },
+  {
+    "group": "分数除法③",
+    "q": "(2/3)x÷(-4/5)",
+    "input": "(2×5)/(3×(-4))x",
+    "ok": false,
+    "source": "- × `\\frac{2\\times5}{3\\times(-4)}x`"
+  },
+  {
+    "group": "分数除法③",
+    "q": "(2/3)x÷(-4/5)",
+    "input": "-(1×5)/(3×2)x",
+    "ok": true,
+    "source": "- ○ `-\\frac{1\\times5}{3\\times2}x`"
+  },
+  {
+    "group": "分数除法③",
+    "q": "(2/3)x÷(-4/5)",
+    "input": "-(5)/(3×2)x",
+    "ok": true,
+    "source": "- ○ `-\\frac5{3\\times2}x`"
+  },
+  {
+    "group": "分数除法③",
+    "q": "(2/3)x÷(-4/5)",
+    "input": "-(10)/(12)x",
+    "ok": true,
+    "source": "- ○ `-\\frac{10}{12}x`"
+  },
+  {
+    "group": "分数除法③",
+    "q": "(2/3)x÷(-4/5)",
+    "input": "-(5)/(6)x",
+    "ok": true,
+    "source": "- ○ `-\\frac56x`"
+  },
+  {
+    "group": "分数除法④",
+    "q": "(-2/3)x÷(-4/5)",
+    "input": "(-(2)/(3)x)×(-(5)/(4))",
+    "ok": true,
+    "source": "- ○ `\\left(-\\frac23x\\right)\\times\\left(-\\frac54\\right)`"
+  },
+  {
+    "group": "分数除法④",
+    "q": "(-2/3)x÷(-4/5)",
+    "input": "(2×5)/(3×4)x",
+    "ok": true,
+    "source": "- ○ `\\frac{2\\times5}{3\\times4}x`"
+  },
+  {
+    "group": "分数除法④",
+    "q": "(-2/3)x÷(-4/5)",
+    "input": "+(2×5)/(3×4)x",
+    "ok": true,
+    "source": "- ○ `+\\frac{2\\times5}{3\\times4}x`"
+  },
+  {
+    "group": "分数除法④",
+    "q": "(-2/3)x÷(-4/5)",
+    "input": "((-2)×5)/(3×(-4))x",
+    "ok": false,
+    "source": "- × `\\frac{(-2)\\times5}{3\\times(-4)}x`"
+  },
+  {
+    "group": "小数除法①",
+    "q": "3x÷(-0.4)",
+    "input": "3x÷(-(4)/(10))",
+    "ok": true,
+    "source": "- ○ `3x\\div\\left(-\\frac4{10}\\right)`"
+  },
+  {
+    "group": "小数除法①",
+    "q": "3x÷(-0.4)",
+    "input": "3x÷(-(2)/(5))",
+    "ok": true,
+    "source": "- ○ `3x\\div\\left(-\\frac25\\right)`"
+  },
+  {
+    "group": "小数除法①",
+    "q": "3x÷(-0.4)",
+    "input": "-(3÷(4)/(10))x",
+    "ok": false,
+    "source": "- × `-\\left(3\\div\\frac4{10}\\right)x`（横断②「分数化後の括弧内除法不可」で更新）"
+  },
+  {
+    "group": "小数除法①",
+    "q": "3x÷(-0.4)",
+    "input": "-(3÷(2)/(5))x",
+    "ok": false,
+    "source": "- × `-\\left(3\\div\\frac25\\right)x`（横断②「分数化後の括弧内除法不可」で更新）"
+  },
+  {
+    "group": "小数除法①",
+    "q": "3x÷(-0.4)",
+    "input": "3x×(-(10)/(4))",
+    "ok": true,
+    "source": "- ○ `3x\\times\\left(-\\frac{10}{4}\\right)`"
+  },
+  {
+    "group": "小数除法①",
+    "q": "3x÷(-0.4)",
+    "input": "3x×(-(5)/(2))",
+    "ok": true,
+    "source": "- ○ `3x\\times\\left(-\\frac52\\right)`"
+  },
+  {
+    "group": "小数除法①",
+    "q": "3x÷(-0.4)",
+    "input": "-(3÷0.4)x",
+    "ok": true,
+    "source": "- ○ `-(3\\div0.4)x`"
+  },
+  {
+    "group": "小数除法①",
+    "q": "3x÷(-0.4)",
+    "input": "-(30÷4)x",
+    "ok": true,
+    "source": "- ○ `-(30\\div4)x`"
+  },
+  {
+    "group": "小数除法①",
+    "q": "3x÷(-0.4)",
+    "input": "-(3)/(0.4)x",
+    "ok": true,
+    "source": "- ○ `-\\frac3{0.4}x`"
+  },
+  {
+    "group": "小数除法①",
+    "q": "3x÷(-0.4)",
+    "input": "-(30)/(4)x",
+    "ok": false,
+    "source": "- × `-\\frac{30}{4}x`"
+  },
+  {
+    "group": "小数除法①",
+    "q": "3x÷(-0.4)",
+    "input": "(3)/(-0.4)x",
+    "ok": true,
+    "source": "- ○ `\\frac3{-0.4}x`"
+  },
+  {
+    "group": "小数除法①",
+    "q": "3x÷(-0.4)",
+    "input": "(30)/(-4)x",
+    "ok": false,
+    "source": "- × `\\frac{30}{-4}x`"
+  },
+  {
+    "group": "小数除法①",
+    "q": "3x÷(-0.4)",
+    "input": "-(3×(5)/(2))x",
+    "ok": true,
+    "source": "- ○ `-\\left(3\\times\\frac52\\right)x`"
+  },
+  {
+    "group": "小数除法①",
+    "q": "3x÷(-0.4)",
+    "input": "-(3×5)/(2)x",
+    "ok": true,
+    "source": "- ○ `-\\frac{3\\times5}{2}x`"
+  },
+  {
+    "group": "小数除法①",
+    "q": "3x÷(-0.4)",
+    "input": "-(15)/(2)x",
+    "ok": true,
+    "source": "- ○ `-\\frac{15}{2}x`"
+  },
+  {
+    "group": "小数除法②",
+    "q": "0.6x÷(-4)",
+    "input": "(6)/(10)x÷(-4)",
+    "ok": true,
+    "source": "- ○ `\\frac6{10}x\\div(-4)`"
+  },
+  {
+    "group": "小数除法②",
+    "q": "0.6x÷(-4)",
+    "input": "(3)/(5)x÷(-4)",
+    "ok": true,
+    "source": "- ○ `\\frac35x\\div(-4)`"
+  },
+  {
+    "group": "小数除法②",
+    "q": "0.6x÷(-4)",
+    "input": "-((6)/(10)÷4)x",
+    "ok": false,
+    "source": "- × `-\\left(\\frac6{10}\\div4\\right)x`（横断②「分数化後の括弧内除法不可」で更新）"
+  },
+  {
+    "group": "小数除法②",
+    "q": "0.6x÷(-4)",
+    "input": "-((3)/(5)÷4)x",
+    "ok": false,
+    "source": "- × `-\\left(\\frac35\\div4\\right)x`（横断②「分数化後の括弧内除法不可」で更新）"
+  },
+  {
+    "group": "小数除法②",
+    "q": "0.6x÷(-4)",
+    "input": "(6)/(10)x×(-(1)/(4))",
+    "ok": true,
+    "source": "- ○ `\\frac6{10}x\\times\\left(-\\frac14\\right)`"
+  },
+  {
+    "group": "小数除法②",
+    "q": "0.6x÷(-4)",
+    "input": "(3)/(5)x×(-(1)/(4))",
+    "ok": true,
+    "source": "- ○ `\\frac35x\\times\\left(-\\frac14\\right)`"
+  },
+  {
+    "group": "小数除法②",
+    "q": "0.6x÷(-4)",
+    "input": "-(3)/(5×4)x",
+    "ok": true,
+    "source": "- ○ `-\\frac3{5\\times4}x`"
+  },
+  {
+    "group": "小数除法②",
+    "q": "0.6x÷(-4)",
+    "input": "-(0.6÷4)x",
+    "ok": true,
+    "source": "- ○ `-(0.6\\div4)x`"
+  },
+  {
+    "group": "小数除法②",
+    "q": "0.6x÷(-4)",
+    "input": "-(0.6)/(4)x",
+    "ok": true,
+    "source": "- ○ `-\\frac{0.6}{4}x`"
+  },
+  {
+    "group": "小数除法②",
+    "q": "0.6x÷(-4)",
+    "input": "(0.6)/(-4)x",
+    "ok": true,
+    "source": "- ○ `\\frac{0.6}{-4}x`"
+  },
+  {
+    "group": "小数除法②",
+    "q": "0.6x÷(-4)",
+    "input": "-(6)/(40)x",
+    "ok": false,
+    "source": "- × `-\\frac6{40}x`"
+  },
+  {
+    "group": "小数除法②",
+    "q": "0.6x÷(-4)",
+    "input": "-(3)/(20)x",
+    "ok": true,
+    "source": "- ○ `-\\frac3{20}x`（横断⑥により途中式可、最終は−0.15x）"
+  },
+  {
+    "group": "小数除法②",
+    "q": "0.6x÷(-4)",
+    "input": "-(0.6×(1)/(4))x",
+    "ok": true,
+    "source": "- ○ `-\\left(0.6\\times\\frac14\\right)x`"
+  },
+  {
+    "group": "小数除法③",
+    "q": "0.6x÷(-0.4)",
+    "input": "(6)/(10)x÷(-(4)/(10))",
+    "ok": true,
+    "source": "- ○ `\\frac6{10}x\\div\\left(-\\frac4{10}\\right)`"
+  },
+  {
+    "group": "小数除法③",
+    "q": "0.6x÷(-0.4)",
+    "input": "(3)/(5)x÷(-(2)/(5))",
+    "ok": true,
+    "source": "- ○ `\\frac35x\\div\\left(-\\frac25\\right)`"
+  },
+  {
+    "group": "小数除法③",
+    "q": "0.6x÷(-0.4)",
+    "input": "(3)/(5)x÷(-0.4)",
+    "ok": true,
+    "source": "- ○ `\\frac35x\\div(-0.4)`"
+  },
+  {
+    "group": "小数除法③",
+    "q": "0.6x÷(-0.4)",
+    "input": "0.6x÷(-(2)/(5))",
+    "ok": true,
+    "source": "- ○ `0.6x\\div\\left(-\\frac25\\right)`"
+  },
+  {
+    "group": "小数除法③",
+    "q": "0.6x÷(-0.4)",
+    "input": "-((3)/(5)÷(2)/(5))x",
+    "ok": false,
+    "source": "- × `-\\left(\\frac35\\div\\frac25\\right)x`（横断②「分数化後の括弧内除法不可」で更新）"
+  },
+  {
+    "group": "小数除法③",
+    "q": "0.6x÷(-0.4)",
+    "input": "(6)/(10)x×(-(10)/(4))",
+    "ok": true,
+    "source": "- ○ `\\frac6{10}x\\times\\left(-\\frac{10}{4}\\right)`"
+  },
+  {
+    "group": "小数除法③",
+    "q": "0.6x÷(-0.4)",
+    "input": "(3)/(5)x×(-(5)/(2))",
+    "ok": true,
+    "source": "- ○ `\\frac35x\\times\\left(-\\frac52\\right)`"
+  },
+  {
+    "group": "小数除法③",
+    "q": "0.6x÷(-0.4)",
+    "input": "-((3)/(5)×(5)/(2))x",
+    "ok": true,
+    "source": "- ○ `-\\left(\\frac35\\times\\frac52\\right)x`"
+  },
+  {
+    "group": "小数除法③",
+    "q": "0.6x÷(-0.4)",
+    "input": "-(3×5)/(5×2)x",
+    "ok": true,
+    "source": "- ○ `-\\frac{3\\times5}{5\\times2}x`"
+  },
+  {
+    "group": "小数除法③",
+    "q": "0.6x÷(-0.4)",
+    "input": "-(0.6÷0.4)x",
+    "ok": true,
+    "source": "- ○ `-(0.6\\div0.4)x`"
+  },
+  {
+    "group": "小数除法③",
+    "q": "0.6x÷(-0.4)",
+    "input": "-(6÷4)x",
+    "ok": true,
+    "source": "- ○ `-(6\\div4)x`"
+  },
+  {
+    "group": "小数除法③",
+    "q": "0.6x÷(-0.4)",
+    "input": "-(0.6)/(0.4)x",
+    "ok": true,
+    "source": "- ○ `-\\frac{0.6}{0.4}x`"
+  },
+  {
+    "group": "小数除法③",
+    "q": "0.6x÷(-0.4)",
+    "input": "-(6)/(4)x",
+    "ok": true,
+    "source": "- ○ `-\\frac64x`"
+  },
+  {
+    "group": "小数除法③",
+    "q": "0.6x÷(-0.4)",
+    "input": "(0.6)/(-0.4)x",
+    "ok": true,
+    "source": "- ○ `\\frac{0.6}{-0.4}x`"
+  },
+  {
+    "group": "小数除法③",
+    "q": "0.6x÷(-0.4)",
+    "input": "(6)/(-4)x",
+    "ok": true,
+    "source": "- ○ `\\frac6{-4}x`"
+  },
+  {
+    "group": "小数除法③",
+    "q": "0.6x÷(-0.4)",
+    "input": "-(3)/(2)x",
+    "ok": true,
+    "source": "- ○ `-\\frac32x`"
+  },
+  {
+    "group": "小数除法③",
+    "q": "0.6x÷(-0.4)",
+    "input": "-(0.6×(5)/(2))x",
+    "ok": true,
+    "source": "- ○ `-\\left(0.6\\times\\frac52\\right)x`"
+  },
+  {
+    "group": "小数除法④",
+    "q": "(-0.6x)÷(-0.4)",
+    "input": "(-(6)/(10)x)÷(-(4)/(10))",
+    "ok": true,
+    "source": "- ○ `\\left(-\\frac6{10}x\\right)\\div\\left(-\\frac4{10}\\right)`"
+  },
+  {
+    "group": "小数除法④",
+    "q": "(-0.6x)÷(-0.4)",
+    "input": "(-(3)/(5)x)÷(-(2)/(5))",
+    "ok": true,
+    "source": "- ○ `\\left(-\\frac35x\\right)\\div\\left(-\\frac25\\right)`"
+  },
+  {
+    "group": "小数除法④",
+    "q": "(-0.6x)÷(-0.4)",
+    "input": "(-(3)/(5)x)×(-(5)/(2))",
+    "ok": true,
+    "source": "- ○ `\\left(-\\frac35x\\right)\\times\\left(-\\frac52\\right)`"
+  },
+  {
+    "group": "小数除法④",
+    "q": "(-0.6x)÷(-0.4)",
+    "input": "(3×5)/(5×2)x",
+    "ok": true,
+    "source": "- ○ `\\frac{3\\times5}{5\\times2}x`"
+  },
+  {
+    "group": "小数除法④",
+    "q": "(-0.6x)÷(-0.4)",
+    "input": "+(3×5)/(5×2)x",
+    "ok": true,
+    "source": "- ○ `+\\frac{3\\times5}{5\\times2}x`"
+  },
+  {
+    "group": "小数除法④",
+    "q": "(-0.6x)÷(-0.4)",
+    "input": "(0.6÷0.4)x",
+    "ok": true,
+    "source": "- ○ `(0.6\\div0.4)x`"
+  },
+  {
+    "group": "小数除法④",
+    "q": "(-0.6x)÷(-0.4)",
+    "input": "+(0.6÷0.4)x",
+    "ok": true,
+    "source": "- ○ `+(0.6\\div0.4)x`"
+  },
+  {
+    "group": "小数除法④",
+    "q": "(-0.6x)÷(-0.4)",
+    "input": "(6÷4)x",
+    "ok": true,
+    "source": "- ○ `(6\\div4)x`"
+  },
+  {
+    "group": "小数除法④",
+    "q": "(-0.6x)÷(-0.4)",
+    "input": "+(6÷4)x",
+    "ok": true,
+    "source": "- ○ `+(6\\div4)x`"
+  },
+  {
+    "group": "小数除法④",
+    "q": "(-0.6x)÷(-0.4)",
+    "input": "(6)/(4)x",
+    "ok": true,
+    "source": "- ○ `\\frac64x`"
+  },
+  {
+    "group": "小数除法④",
+    "q": "(-0.6x)÷(-0.4)",
+    "input": "+(6)/(4)x",
+    "ok": true,
+    "source": "- ○ `+\\frac64x`"
+  },
+  {
+    "group": "小数除法④",
+    "q": "(-0.6x)÷(-0.4)",
+    "input": "(-0.6)/(-0.4)x",
+    "ok": true,
+    "source": "- ○ `\\frac{-0.6}{-0.4}x`"
+  },
+  {
+    "group": "小数除法④",
+    "q": "(-0.6x)÷(-0.4)",
+    "input": "(-6)/(-4)x",
+    "ok": true,
+    "source": "- ○ `\\frac{-6}{-4}x`"
+  },
+  {
+    "group": "小数除法④",
+    "q": "(-0.6x)÷(-0.4)",
+    "input": "((-0.6)÷(-0.4))x",
+    "ok": false,
+    "source": "- × `\\{(-0.6)\\div(-0.4)\\}x`"
+  },
+  {
+    "group": "混在乗除①",
+    "q": "(2/3)x×(-0.4)",
+    "input": "-((2)/(3)×0.4)x",
+    "ok": true,
+    "source": "- ○ `-\\left(\\frac23\\times0.4\\right)x`"
+  },
+  {
+    "group": "混在乗除①",
+    "q": "(2/3)x×(-0.4)",
+    "input": "(2)/(3)x×(-(4)/(10))",
+    "ok": true,
+    "source": "- ○ `\\frac23x\\times\\left(-\\frac4{10}\\right)`"
+  },
+  {
+    "group": "混在乗除①",
+    "q": "(2/3)x×(-0.4)",
+    "input": "(2)/(3)x×(-(2)/(5))",
+    "ok": true,
+    "source": "- ○ `\\frac23x\\times\\left(-\\frac25\\right)`"
+  },
+  {
+    "group": "混在乗除①",
+    "q": "(2/3)x×(-0.4)",
+    "input": "-((2)/(3)×(4)/(10))x",
+    "ok": true,
+    "source": "- ○ `-\\left(\\frac23\\times\\frac4{10}\\right)x`"
+  },
+  {
+    "group": "混在乗除①",
+    "q": "(2/3)x×(-0.4)",
+    "input": "-((2)/(3)×(2)/(5))x",
+    "ok": true,
+    "source": "- ○ `-\\left(\\frac23\\times\\frac25\\right)x`"
+  },
+  {
+    "group": "混在乗除①",
+    "q": "(2/3)x×(-0.4)",
+    "input": "-(2×0.4)/(3)x",
+    "ok": true,
+    "source": "- ○ `-\\frac{2\\times0.4}{3}x`"
+  },
+  {
+    "group": "混在乗除①",
+    "q": "(2/3)x×(-0.4)",
+    "input": "-(2×4)/(3×10)x",
+    "ok": true,
+    "source": "- ○ `-\\frac{2\\times4}{3\\times10}x`"
+  },
+  {
+    "group": "混在乗除①",
+    "q": "(2/3)x×(-0.4)",
+    "input": "-(2×2)/(3×5)x",
+    "ok": true,
+    "source": "- ○ `-\\frac{2\\times2}{3\\times5}x`"
+  },
+  {
+    "group": "混在乗除①",
+    "q": "(2/3)x×(-0.4)",
+    "input": "-(8)/(30)x",
+    "ok": true,
+    "source": "- ○ `-\\frac8{30}x`"
+  },
+  {
+    "group": "混在乗除①",
+    "q": "(2/3)x×(-0.4)",
+    "input": "-(4)/(15)x",
+    "ok": true,
+    "source": "- ○ `-\\frac4{15}x`"
+  },
+  {
+    "group": "混在乗除②",
+    "q": "0.6x×(-5/4)",
+    "input": "-(0.6×(5)/(4))x",
+    "ok": true,
+    "source": "- ○ `-\\left(0.6\\times\\frac54\\right)x`"
+  },
+  {
+    "group": "混在乗除②",
+    "q": "0.6x×(-5/4)",
+    "input": "(6)/(10)x×(-(5)/(4))",
+    "ok": true,
+    "source": "- ○ `\\frac6{10}x\\times\\left(-\\frac54\\right)`"
+  },
+  {
+    "group": "混在乗除②",
+    "q": "0.6x×(-5/4)",
+    "input": "(3)/(5)x×(-(5)/(4))",
+    "ok": true,
+    "source": "- ○ `\\frac35x\\times\\left(-\\frac54\\right)`"
+  },
+  {
+    "group": "混在乗除②",
+    "q": "0.6x×(-5/4)",
+    "input": "-((6)/(10)×(5)/(4))x",
+    "ok": true,
+    "source": "- ○ `-\\left(\\frac6{10}\\times\\frac54\\right)x`"
+  },
+  {
+    "group": "混在乗除②",
+    "q": "0.6x×(-5/4)",
+    "input": "-((3)/(5)×(5)/(4))x",
+    "ok": true,
+    "source": "- ○ `-\\left(\\frac35\\times\\frac54\\right)x`"
+  },
+  {
+    "group": "混在乗除②",
+    "q": "0.6x×(-5/4)",
+    "input": "-(0.6×5)/(4)x",
+    "ok": true,
+    "source": "- ○ `-\\frac{0.6\\times5}{4}x`"
+  },
+  {
+    "group": "混在乗除②",
+    "q": "0.6x×(-5/4)",
+    "input": "-(6×5)/(10×4)x",
+    "ok": true,
+    "source": "- ○ `-\\frac{6\\times5}{10\\times4}x`"
+  },
+  {
+    "group": "混在乗除②",
+    "q": "0.6x×(-5/4)",
+    "input": "-(3×5)/(5×4)x",
+    "ok": true,
+    "source": "- ○ `-\\frac{3\\times5}{5\\times4}x`"
+  },
+  {
+    "group": "混在乗除②",
+    "q": "0.6x×(-5/4)",
+    "input": "-(3×1)/(1×4)x",
+    "ok": true,
+    "source": "- ○ `-\\frac{3\\times1}{1\\times4}x`"
+  },
+  {
+    "group": "混在乗除②",
+    "q": "0.6x×(-5/4)",
+    "input": "-(3)/(4)x",
+    "ok": true,
+    "source": "- ○ `-\\frac34x`"
+  },
+  {
+    "group": "混在乗除③",
+    "q": "(2/3)x÷(-0.4)",
+    "input": "-((2)/(3)÷0.4)x",
+    "ok": false,
+    "source": "- × `-\\left(\\frac23\\div0.4\\right)x`"
+  },
+  {
+    "group": "混在乗除③",
+    "q": "(2/3)x÷(-0.4)",
+    "input": "(2)/(3)x÷(-(4)/(10))",
+    "ok": true,
+    "source": "- ○ `\\frac23x\\div\\left(-\\frac4{10}\\right)`"
+  },
+  {
+    "group": "混在乗除③",
+    "q": "(2/3)x÷(-0.4)",
+    "input": "(2)/(3)x÷(-(2)/(5))",
+    "ok": true,
+    "source": "- ○ `\\frac23x\\div\\left(-\\frac25\\right)`"
+  },
+  {
+    "group": "混在乗除③",
+    "q": "(2/3)x÷(-0.4)",
+    "input": "-((2)/(3)÷(2)/(5))x",
+    "ok": false,
+    "source": "- × `-\\left(\\frac23\\div\\frac25\\right)x`"
+  },
+  {
+    "group": "混在乗除③",
+    "q": "(2/3)x÷(-0.4)",
+    "input": "(2)/(3)x×(-(10)/(4))",
+    "ok": true,
+    "source": "- ○ `\\frac23x\\times\\left(-\\frac{10}{4}\\right)`"
+  },
+  {
+    "group": "混在乗除③",
+    "q": "(2/3)x÷(-0.4)",
+    "input": "(2)/(3)x×(-(5)/(2))",
+    "ok": true,
+    "source": "- ○ `\\frac23x\\times\\left(-\\frac52\\right)`"
+  },
+  {
+    "group": "混在乗除③",
+    "q": "(2/3)x÷(-0.4)",
+    "input": "-((2)/(3)×(5)/(2))x",
+    "ok": true,
+    "source": "- ○ `-\\left(\\frac23\\times\\frac52\\right)x`"
+  },
+  {
+    "group": "混在乗除③",
+    "q": "(2/3)x÷(-0.4)",
+    "input": "-(2×10)/(3×4)x",
+    "ok": true,
+    "source": "- ○ `-\\frac{2\\times10}{3\\times4}x`"
+  },
+  {
+    "group": "混在乗除③",
+    "q": "(2/3)x÷(-0.4)",
+    "input": "-(2×5)/(3×2)x",
+    "ok": true,
+    "source": "- ○ `-\\frac{2\\times5}{3\\times2}x`"
+  },
+  {
+    "group": "混在乗除③",
+    "q": "(2/3)x÷(-0.4)",
+    "input": "-(1×5)/(3×1)x",
+    "ok": true,
+    "source": "- ○ `-\\frac{1\\times5}{3\\times1}x`"
+  },
+  {
+    "group": "混在乗除③",
+    "q": "(2/3)x÷(-0.4)",
+    "input": "-(5)/(3)x",
+    "ok": true,
+    "source": "- ○ `-\\frac53x`"
+  },
+  {
+    "group": "混在乗除④",
+    "q": "0.6x÷(-4/5)",
+    "input": "-(0.6÷(4)/(5))x",
+    "ok": false,
+    "source": "- × `-\\left(0.6\\div\\frac45\\right)x`"
+  },
+  {
+    "group": "混在乗除④",
+    "q": "0.6x÷(-4/5)",
+    "input": "(6)/(10)x÷(-(4)/(5))",
+    "ok": false,
+    "source": "- × `\\frac6{10}x\\div\\left(-\\frac45\\right)`"
+  },
+  {
+    "group": "混在乗除④",
+    "q": "0.6x÷(-4/5)",
+    "input": "(3)/(5)x÷(-(4)/(5))",
+    "ok": false,
+    "source": "- × `\\frac35x\\div\\left(-\\frac45\\right)`"
+  },
+  {
+    "group": "混在乗除④",
+    "q": "0.6x÷(-4/5)",
+    "input": "-((3)/(5)÷(4)/(5))x",
+    "ok": false,
+    "source": "- × `-\\left(\\frac35\\div\\frac45\\right)x`"
+  },
+  {
+    "group": "混在乗除④",
+    "q": "0.6x÷(-4/5)",
+    "input": "0.6x×(-(5)/(4))",
+    "ok": true,
+    "source": "- ○ `0.6x\\times\\left(-\\frac54\\right)`"
+  },
+  {
+    "group": "混在乗除④",
+    "q": "0.6x÷(-4/5)",
+    "input": "-(0.6×(5)/(4))x",
+    "ok": true,
+    "source": "- ○ `-\\left(0.6\\times\\frac54\\right)x`"
+  },
+  {
+    "group": "混在乗除④",
+    "q": "0.6x÷(-4/5)",
+    "input": "(6)/(10)x×(-(5)/(4))",
+    "ok": true,
+    "source": "- ○ `\\frac6{10}x\\times\\left(-\\frac54\\right)`"
+  },
+  {
+    "group": "混在乗除④",
+    "q": "0.6x÷(-4/5)",
+    "input": "(3)/(5)x×(-(5)/(4))",
+    "ok": true,
+    "source": "- ○ `\\frac35x\\times\\left(-\\frac54\\right)`"
+  },
+  {
+    "group": "混在乗除④",
+    "q": "0.6x÷(-4/5)",
+    "input": "-((3)/(5)×(5)/(4))x",
+    "ok": true,
+    "source": "- ○ `-\\left(\\frac35\\times\\frac54\\right)x`"
+  },
+  {
+    "group": "混在乗除④",
+    "q": "0.6x÷(-4/5)",
+    "input": "-(0.6×5)/(4)x",
+    "ok": true,
+    "source": "- ○ `-\\frac{0.6\\times5}{4}x`"
+  },
+  {
+    "group": "混在乗除④",
+    "q": "0.6x÷(-4/5)",
+    "input": "-(3×5)/(5×4)x",
+    "ok": true,
+    "source": "- ○ `-\\frac{3\\times5}{5\\times4}x`"
+  },
+  {
+    "group": "混在乗除④",
+    "q": "0.6x÷(-4/5)",
+    "input": "-(3)/(4)x",
+    "ok": true,
+    "source": "- ○ `-\\frac34x`"
+  },
+  {
+    "group": "横断①",
+    "q": "3x×(-2/5)",
+    "input": "-(3×(2)/(5))x",
+    "ok": true,
+    "source": "- ○ `整数×分数：-\\left(3\\times\\frac25\\right)x`"
+  },
+  {
+    "group": "横断①",
+    "q": "(3/5)x×(-2)",
+    "input": "-((3)/(5)×2)x",
+    "ok": true,
+    "source": "- ○ `分数×整数：-\\left(\\frac35\\times2\\right)x`"
+  },
+  {
+    "group": "横断①",
+    "q": "(2/3)x×(-5/4)",
+    "input": "-((2)/(3)×(5)/(4))x",
+    "ok": true,
+    "source": "- ○ `分数×分数：-\\left(\\frac23\\times\\frac54\\right)x`"
+  },
+  {
+    "group": "横断①",
+    "q": "3x÷(-2/5)",
+    "input": "-(3×(5)/(2))x",
+    "ok": true,
+    "source": "- ○ `整数÷分数：-\\left(3\\times\\frac52\\right)x`"
+  },
+  {
+    "group": "横断①",
+    "q": "(3/5)x÷(-2)",
+    "input": "-((3)/(5)×(1)/(2))x",
+    "ok": true,
+    "source": "- ○ `分数÷整数：-\\left(\\frac35\\times\\frac12\\right)x`"
+  },
+  {
+    "group": "横断①",
+    "q": "(2/3)x÷(-4/5)",
+    "input": "-((2)/(3)×(5)/(4))x",
+    "ok": true,
+    "source": "- ○ `分数÷分数：-\\left(\\frac23\\times\\frac54\\right)x`"
+  },
+  {
+    "group": "横断②",
+    "q": "6x÷(-8)",
+    "input": "-(6÷8)x",
+    "ok": true,
+    "source": "- ○ `整数÷整数：-(6\\div8)x`"
+  },
+  {
+    "group": "横断②",
+    "q": "3x÷(-2/5)",
+    "input": "-(3÷(2)/(5))x",
+    "ok": false,
+    "source": "- × `整数÷分数：-\\left(3\\div\\frac25\\right)x`"
+  },
+  {
+    "group": "横断②",
+    "q": "(3/5)x÷(-2)",
+    "input": "-((3)/(5)÷2)x",
+    "ok": false,
+    "source": "- × `分数÷整数：-\\left(\\frac35\\div2\\right)x`"
+  },
+  {
+    "group": "横断②",
+    "q": "(2/3)x÷(-4/5)",
+    "input": "-((2)/(3)÷(4)/(5))x",
+    "ok": false,
+    "source": "- × `分数÷分数：-\\left(\\frac23\\div\\frac45\\right)x`"
+  },
+  {
+    "group": "横断②",
+    "q": "3x÷(-0.4)",
+    "input": "-(3÷0.4)x",
+    "ok": true,
+    "source": "- ○ `整数÷小数：-(3\\div0.4)x`"
+  },
+  {
+    "group": "横断②",
+    "q": "0.6x÷(-4)",
+    "input": "-(0.6÷4)x",
+    "ok": true,
+    "source": "- ○ `小数÷整数：-(0.6\\div4)x`"
+  },
+  {
+    "group": "横断②",
+    "q": "0.6x÷(-0.4)",
+    "input": "-(0.6÷0.4)x",
+    "ok": true,
+    "source": "- ○ `小数÷小数：-(0.6\\div0.4)x`"
+  },
+  {
+    "group": "横断②",
+    "q": "3x÷(-0.4)",
+    "input": "-(3÷(2)/(5))x",
+    "ok": false,
+    "source": "- × `整数÷小数（分数に変換後）：-\\left(3\\div\\frac25\\right)x`"
+  },
+  {
+    "group": "横断②",
+    "q": "0.6x÷(-4)",
+    "input": "-((3)/(5)÷4)x",
+    "ok": false,
+    "source": "- × `小数÷整数（分数に変換後）：-\\left(\\frac35\\div4\\right)x`"
+  },
+  {
+    "group": "横断②",
+    "q": "0.6x÷(-0.4)",
+    "input": "-((3)/(5)÷(2)/(5))x",
+    "ok": false,
+    "source": "- × `小数÷小数（分数に変換後）：-\\left(\\frac35\\div\\frac25\\right)x`"
+  },
+  {
+    "group": "横断③",
+    "q": "6x÷(-3)",
+    "input": "6x×(-(1)/(3))",
+    "ok": false,
+    "source": "- × `整数÷整数：6x\\times\\left(-\\frac13\\right)`"
+  },
+  {
+    "group": "横断③",
+    "q": "6x÷(-3)",
+    "input": "-(6×(1)/(3))x",
+    "ok": false,
+    "source": "- × `整数÷整数（符号分離）：-\\left(6\\times\\frac13\\right)x`"
+  },
+  {
+    "group": "横断③",
+    "q": "3x÷(-2/5)",
+    "input": "3x×(-(5)/(2))",
+    "ok": true,
+    "source": "- ○ `整数÷分数：3x\\times\\left(-\\frac52\\right)`"
+  },
+  {
+    "group": "横断③",
+    "q": "(3/5)x÷(-2)",
+    "input": "(3)/(5)x×(-(1)/(2))",
+    "ok": true,
+    "source": "- ○ `分数÷整数：\\frac35x\\times\\left(-\\frac12\\right)`"
+  },
+  {
+    "group": "横断③",
+    "q": "(2/3)x÷(-4/5)",
+    "input": "(2)/(3)x×(-(5)/(4))",
+    "ok": true,
+    "source": "- ○ `分数÷分数：\\frac23x\\times\\left(-\\frac54\\right)`"
+  },
+  {
+    "group": "横断③",
+    "q": "3x÷(-0.4)",
+    "input": "3x×(-(5)/(2))",
+    "ok": true,
+    "source": "- ○ `整数÷小数：3x\\times\\left(-\\frac52\\right)`"
+  },
+  {
+    "group": "横断③",
+    "q": "0.6x÷(-4)",
+    "input": "-(0.6×(1)/(4))x",
+    "ok": true,
+    "source": "- ○ `小数÷整数：-\\left(0.6\\times\\frac14\\right)x`"
+  },
+  {
+    "group": "横断③",
+    "q": "0.6x÷(-0.4)",
+    "input": "-(0.6×(5)/(2))x",
+    "ok": true,
+    "source": "- ○ `小数÷小数：-\\left(0.6\\times\\frac52\\right)x`"
+  },
+  {
+    "group": "横断④",
+    "q": "6x÷(-8)",
+    "input": "(6)/(-8)x",
+    "ok": true,
+    "source": "- ○ `整数÷整数：\\frac6{-8}x`"
+  },
+  {
+    "group": "横断④",
+    "q": "3x÷(-2/5)",
+    "input": "(3×5)/(-2)x",
+    "ok": false,
+    "source": "- × `整数÷分数：\\frac{3\\times5}{-2}x`"
+  },
+  {
+    "group": "横断④",
+    "q": "(3/5)x÷(-2)",
+    "input": "(3)/(5×(-2))x",
+    "ok": false,
+    "source": "- × `分数÷整数：\\frac3{5\\times(-2)}x`"
+  },
+  {
+    "group": "横断④",
+    "q": "(2/3)x÷(-4/5)",
+    "input": "(2×5)/(3×(-4))x",
+    "ok": false,
+    "source": "- × `分数÷分数：\\frac{2\\times5}{3\\times(-4)}x`"
+  },
+  {
+    "group": "横断④",
+    "q": "3x÷(-0.4)",
+    "input": "(3)/(-0.4)x",
+    "ok": true,
+    "source": "- ○ `整数÷小数：\\frac3{-0.4}x`"
+  },
+  {
+    "group": "横断④",
+    "q": "0.6x÷(-4)",
+    "input": "(0.6)/(-4)x",
+    "ok": true,
+    "source": "- ○ `小数÷整数：\\frac{0.6}{-4}x`"
+  },
+  {
+    "group": "横断④",
+    "q": "0.6x÷(-0.4)",
+    "input": "(0.6)/(-0.4)x",
+    "ok": true,
+    "source": "- ○ `小数÷小数：\\frac{0.6}{-0.4}x`"
+  },
+  {
+    "group": "横断⑤",
+    "q": "3x÷(-0.4)",
+    "input": "-(30)/(4)x",
+    "ok": false,
+    "source": "- × `整数÷小数（負号を外に出す）：-\\frac{30}{4}x`"
+  },
+  {
+    "group": "横断⑤",
+    "q": "3x÷(-0.4)",
+    "input": "(30)/(-4)x",
+    "ok": false,
+    "source": "- × `整数÷小数（分母に負号）：\\frac{30}{-4}x`"
+  },
+  {
+    "group": "横断⑤",
+    "q": "0.6x÷(-4)",
+    "input": "-(6)/(40)x",
+    "ok": false,
+    "source": "- × `小数÷整数（負号を外に出す）：-\\frac6{40}x`"
+  },
+  {
+    "group": "横断⑤",
+    "q": "0.6x÷(-4)",
+    "input": "(6)/(-40)x",
+    "ok": false,
+    "source": "- × `小数÷整数（分母に負号）：\\frac6{-40}x`"
+  },
+  {
+    "group": "横断⑤",
+    "q": "0.6x÷(-0.4)",
+    "input": "-(6)/(4)x",
+    "ok": true,
+    "source": "- ○ `小数÷小数（負号を外に出す）：-\\frac64x`"
+  },
+  {
+    "group": "横断⑤",
+    "q": "0.6x÷(-0.4)",
+    "input": "(6)/(-4)x",
+    "ok": true,
+    "source": "- ○ `小数÷小数（分母に負号）：\\frac6{-4}x`"
+  },
+  {
+    "group": "横断⑥",
+    "q": "6x÷(-8)",
+    "input": "-(3)/(4)x",
+    "ok": true,
+    "source": "- ○ `整数÷整数：-\\frac34x`"
+  },
+  {
+    "group": "横断⑥",
+    "q": "6x×(-3/8)",
+    "input": "-(9)/(4)x",
+    "ok": true,
+    "source": "- ○ `整数×分数（6x×(-2/8)ではなく、6x×(-3/8)）：-\\frac94x`"
+  },
+  {
+    "group": "横断⑥",
+    "q": "(3/8)x×(-6)",
+    "input": "-(9)/(4)x",
+    "ok": true,
+    "source": "- ○ `分数×整数（3/8 x×(-6)）：-\\frac94x`"
+  },
+  {
+    "group": "横断⑥",
+    "q": "(2/3)x×(-5/4)",
+    "input": "-(5)/(6)x",
+    "ok": true,
+    "source": "- ○ `分数×分数（2/3 x×(-5/4)）：-\\frac56x`"
+  },
+  {
+    "group": "横断⑥",
+    "q": "3x÷(-2/5)",
+    "input": "-(15)/(2)x",
+    "ok": true,
+    "source": "- ○ `整数÷分数（3x÷(-2/5)）：-\\frac{15}{2}x`"
+  },
+  {
+    "group": "横断⑥",
+    "q": "(3/5)x÷(-2)",
+    "input": "-(3)/(10)x",
+    "ok": true,
+    "source": "- ○ `分数÷整数（3/5 x÷(-2)）：-\\frac3{10}x`"
+  },
+  {
+    "group": "横断⑥",
+    "q": "(2/3)x÷(-4/5)",
+    "input": "-(5)/(6)x",
+    "ok": true,
+    "source": "- ○ `分数÷分数：-\\frac56x`"
+  },
+  {
+    "group": "横断⑥",
+    "q": "3x÷(-0.4)",
+    "input": "-(15)/(2)x",
+    "ok": true,
+    "source": "- ○ `整数÷小数：-\\frac{15}{2}x`"
+  },
+  {
+    "group": "横断⑥",
+    "q": "0.6x÷(-4)",
+    "input": "-(3)/(20)x",
+    "ok": true,
+    "source": "- ○ `小数÷整数：-\\frac3{20}x`"
+  },
+  {
+    "group": "横断⑥",
+    "q": "0.6x÷(-0.4)",
+    "input": "-(3)/(2)x",
+    "ok": true,
+    "source": "- ○ `小数÷小数：-\\frac32x`"
+  },
+  {
+    "group": "横断⑦",
+    "q": "3x×(-0.4)",
+    "input": "3x×(-(4)/(10))",
+    "ok": false,
+    "source": "- × `整数×小数（約分前への変換のみ）：3x\\times\\left(-\\frac4{10}\\right)`"
+  },
+  {
+    "group": "横断⑦",
+    "q": "3x×(-0.4)",
+    "input": "3x×(-(2)/(5))",
+    "ok": false,
+    "source": "- × `整数×小数（約分後への変換のみ）：3x\\times\\left(-\\frac25\\right)`"
+  },
+  {
+    "group": "横断⑦",
+    "q": "0.6x×(-3)",
+    "input": "(6)/(10)x×(-3)",
+    "ok": false,
+    "source": "- × `小数×整数（約分前への変換のみ）：\\frac6{10}x\\times(-3)`"
+  },
+  {
+    "group": "横断⑦",
+    "q": "0.6x×(-3)",
+    "input": "(3)/(5)x×(-3)",
+    "ok": false,
+    "source": "- × `小数×整数（約分後への変換のみ）：\\frac35x\\times(-3)`"
+  },
+  {
+    "group": "横断⑦",
+    "q": "0.6x×(-0.4)",
+    "input": "(6)/(10)x×(-(4)/(10))",
+    "ok": false,
+    "source": "- × `小数×小数（約分前への変換のみ）：\\frac6{10}x\\times\\left(-\\frac4{10}\\right)`"
+  },
+  {
+    "group": "横断⑦",
+    "q": "0.6x×(-0.4)",
+    "input": "(3)/(5)x×(-(2)/(5))",
+    "ok": false,
+    "source": "- × `小数×小数（約分後への変換のみ）：\\frac35x\\times\\left(-\\frac25\\right)`"
+  },
+  {
+    "group": "横断⑦",
+    "q": "0.6x×(-0.4)",
+    "input": "(3)/(5)x×(-0.4)",
+    "ok": false,
+    "source": "- × `小数×小数（片方のみ変換）：\\frac35x\\times(-0.4)`"
+  },
+  {
+    "group": "横断⑦",
+    "q": "0.6x×(-0.4)",
+    "input": "0.6x×(-(2)/(5))",
+    "ok": false,
+    "source": "- × `小数×小数（もう片方のみ変換）：0.6x\\times\\left(-\\frac25\\right)`"
+  },
+  {
+    "group": "横断⑦",
+    "q": "3x×(-0.4)",
+    "input": "-(3×4)/(10)x",
+    "ok": false,
+    "source": "- × `整数×小数（分数に変換して計算）：-\\frac{3\\times4}{10}x`"
+  },
+  {
+    "group": "横断⑦",
+    "q": "0.6x×(-3)",
+    "input": "-(6×3)/(10)x",
+    "ok": false,
+    "source": "- × `小数×整数（分数に変換して計算）：-\\frac{6\\times3}{10}x`"
+  },
+  {
+    "group": "横断⑦",
+    "q": "0.6x×(-0.4)",
+    "input": "-(6×4)/(100)x",
+    "ok": false,
+    "source": "- × `小数×小数（分数に変換して計算）：-\\frac{6\\times4}{100}x`"
+  },
+  {
+    "group": "横断⑦",
+    "q": "3x÷(-0.4)",
+    "input": "3x÷(-(4)/(10))",
+    "ok": true,
+    "source": "- ○ `整数÷小数（約分前への変換のみ）：3x\\div\\left(-\\frac4{10}\\right)`"
+  },
+  {
+    "group": "横断⑦",
+    "q": "3x÷(-0.4)",
+    "input": "3x÷(-(2)/(5))",
+    "ok": true,
+    "source": "- ○ `整数÷小数（約分後への変換のみ）：3x\\div\\left(-\\frac25\\right)`"
+  },
+  {
+    "group": "横断⑦",
+    "q": "0.6x÷(-4)",
+    "input": "(6)/(10)x÷(-4)",
+    "ok": true,
+    "source": "- ○ `小数÷整数（約分前への変換のみ）：\\frac6{10}x\\div(-4)`"
+  },
+  {
+    "group": "横断⑦",
+    "q": "0.6x÷(-4)",
+    "input": "(3)/(5)x÷(-4)",
+    "ok": true,
+    "source": "- ○ `小数÷整数（約分後への変換のみ）：\\frac35x\\div(-4)`"
+  },
+  {
+    "group": "横断⑦",
+    "q": "0.6x÷(-0.4)",
+    "input": "(6)/(10)x÷(-(4)/(10))",
+    "ok": true,
+    "source": "- ○ `小数÷小数（約分前への変換のみ）：\\frac6{10}x\\div\\left(-\\frac4{10}\\right)`"
+  },
+  {
+    "group": "横断⑦",
+    "q": "0.6x÷(-0.4)",
+    "input": "(3)/(5)x÷(-(2)/(5))",
+    "ok": true,
+    "source": "- ○ `小数÷小数（約分後への変換のみ）：\\frac35x\\div\\left(-\\frac25\\right)`"
+  },
+  {
+    "group": "横断⑦",
+    "q": "0.6x÷(-0.4)",
+    "input": "(3)/(5)x÷(-0.4)",
+    "ok": true,
+    "source": "- ○ `小数÷小数（片方のみ変換）：\\frac35x\\div(-0.4)`"
+  },
+  {
+    "group": "横断⑦",
+    "q": "0.6x÷(-0.4)",
+    "input": "0.6x÷(-(2)/(5))",
+    "ok": true,
+    "source": "- ○ `小数÷小数（もう片方のみ変換）：0.6x\\div\\left(-\\frac25\\right)`"
+  }
+]

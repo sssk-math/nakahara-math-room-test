@@ -1,0 +1,34 @@
+const E=require('../mathlab/mathlab_engine.js'),L=require('../mathlab/mathlab_linear.js'),G=require('../mathlab/122201_mathlab.js'),V=G,fs=require('fs');const copy=x=>JSON.parse(JSON.stringify(x));
+let p={material:'122201',mode:'practice',phase:1,count:100,seed:'mathlab:122201:1:1:practice',previous:[]};let s=G.generate(p);const base=V.validate(p,s);if(!base.ok)throw Error(JSON.stringify(base.errors));
+let rows=[];function test(name,mutate,code){const r=copy(p),set=copy(s);mutate(r,set);const x=V.validate(r,set),codes=x.errors.map(e=>e.code);rows.push({name,expected:code,codes,ok:!x.ok&&codes.includes(code)});}
+test('wrong ID',(r,x)=>x.questions[0].id='8','ID');
+test('forged attrs',(r,x)=>x.questions[0].attrs.c=99,'QUESTION');
+test('inaccurate math answer',(r,x)=>x.questions[0].answer.coefficient[0]++,'ANSWER');
+test('unreduced answer pair',(r,x)=>{x.questions[0].answer.coefficient=x.questions[0].answer.coefficient.map(v=>v*2)},'ANSWER');
+test('nonzero constant',(r,x)=>x.questions[0].answer.constant=[1,1],'ANSWER');
+test('wrong number',(r,x)=>x.questions[0].number=2,'QUESTION');
+test('wrong root',(r,x)=>x.questions[0].expression.op='+','FORM');
+test('noncanonical seed',(r,x)=>{r.seed='other';x.seed='other'},'SEED');
+test('fake plan',(r,x)=>x.plan.properCount++,'PLAN');
+test('missing plan count',(r,x)=>delete x.plan.reduceCount,'PLAN');
+test('missing Q',(r,x)=>x.questions.pop(),'ENVELOPE');
+test('sparse Q',(r,x)=>delete x.questions[0],'ENVELOPE');
+test('cross-letter',(r,x)=>x.questions[0].variable='z','QUESTION');
+test('wrong material',(r,x)=>r.material='122202','ENVELOPE');
+test('wrong phase',(r,x)=>r.phase=9,'ENVELOPE');
+test('wrong history count',(r,x)=>r.previous.push(x.questions[0]),'HISTORY');
+test('wrong generation',(r,x)=>x.generationVersion=2,'ENVELOPE');
+test('wrong problemSet',(r,x)=>x.problemSetId='fake','ENVELOPE');
+test('duplicate with corrected ordinal',(r,x)=>{x.questions[1]=copy(x.questions[0]);x.questions[1].number=2},'P-DUP');
+test('out of order block with corrected ordinals',(r,x)=>{[x.questions[0],x.questions[99]]=[x.questions[99],x.questions[0]];x.questions[0].number=1;x.questions[99].number=100},'P-ORDER');
+function mutation(src,id,number=1){const e=L.parseInput(src,'x');return{type:'linear',number,id:String(id),variable:'x',expression:e,answer:L.evaluate(e,'x'),attrs:{}}}
+test('partner ±1',(r,x)=>x.questions[0]=mutation('3x×1',0),'PARTNER-ONE');
+test('integer coef outside stage',(r,x)=>x.questions[0]=mutation('10x×2',0),'RANGE');
+test('invalid monomial coefficient zero',(r,x)=>x.questions[0]=mutation('0x×2',0),'OPERAND');
+test('unreduced original fraction',(r,x)=>{const q=mutation('(2/4)x×2',1);q.expression.left.left=q.expression.left.left.child;x.questions[0]=q},'FRACTION');
+test('unapproved S1 mixed',(r,x)=>{const q=mutation('(2/3)x×0.4',1);q.expression.left.left=q.expression.left.left.child;x.questions[0]=q},'MIX');
+test('unapproved finite decimal precision',(r,x)=>x.questions[0]=mutation('0.3x÷8',8),'ANSWER-RANGE');
+test('noncanonical decimal trailing zero',(r,x)=>x.questions[0]=mutation('0.30x×2',2),'DECIMAL');
+test('explicit variable factor',(r,x)=>x.questions[0]=mutation('3×x×2',0),'FORM');
+test('scalar divided by monomial',(r,x)=>{let q=copy(x.questions[0]);q.expression={kind:'binary',op:'/',left:{kind:'integer',digits:'1'},right:{kind:'variable',name:'x'}};x.questions[0]=q},'FORM');
+console.log(rows.length,rows.filter(x=>x.ok).length);for(const x of rows.filter(x=>!x.ok))console.log(x);if(rows.some(x=>!x.ok))process.exitCode=1;
