@@ -64,7 +64,7 @@ async function isolated(scene,fn,{member='9999',record=null,prereq=null,allowed=
  }).observe(document,{childList:true,subtree:true});window.Worker=class extends Native{postMessage(m,...a){requests.push(structuredClone(m));return super.postMessage(m,...a)}constructor(...a){super(...a);this.addEventListener('message',e=>responses.push(e.data));this.addEventListener('error',e=>nativeErrors.push(String(e.message)))}};
  },{member,record,prereq,withClock});
   await p.goto(base+'/fx/'+scene+'/mathlab.html?material='+material,{waitUntil:'domcontentloaded'});
- if(scene!=='closed'&&scene!=='dependency-failure'&&allowed){await p.waitForFunction(()=>document.querySelector('#stage')?.style.visibility==='visible',null,{timeout:20000});assert.equal(await p.evaluate(()=>MathLabMaterial.metadata.questionType),'linear');assert.equal(await p.evaluate(()=>MathLabMaterial.metadata.materialId),material)}
+ if(scene!=='closed'&&scene!=='dependency-failure'&&allowed){await p.waitForFunction(()=>document.querySelector('#stage')?.style.visibility==='visible',null,{timeout:20000});assert.equal(await p.evaluate(()=>MathLabMaterial.metadata.questionType),material.startsWith('122')?'linear':undefined);assert.equal(await p.evaluate(()=>MathLabMaterial.metadata.materialId),material)}
  return await fn(p,c,diagnostics);
  }catch(e){try{e.diagnostics=await p.evaluate(()=>({url:location.href,view:document.querySelector('#stage')?.dataset.view,exam:document.querySelector('#practiceScreen')?.dataset.examState,body:document.querySelector('#derivationHintBody')?.innerText,heading:document.querySelector('#derivationHintHeading')?.innerText,dialogs:[...document.querySelectorAll('dialog[open]')].map(d=>({id:d.id,text:d.innerText})),requests:window.requests,responses:window.responses?.map(r=>({token:r.token,ok:r.result?.ok,code:r.result?.code})),errors:window.nativeErrors}))}catch{}throw e}
  finally{await c.close()}
@@ -161,6 +161,8 @@ const decimal=Q('0.6x÷(-4)',3,{sourceId:'10',sourceStage:5});
  */
 const GEOMETRY_HOOK=`
 window.__stage301Geometry=Object.freeze({
+ inputText(){return getMaterialAnswerText()},
+ notebookCount(){return document.querySelectorAll('#derivationNotebook .note-row').length},
  async paint({kind,text,q,variable='x',number=1,reviewResult='intermediate',label=null,cursor='right'}) {
   const scr=document.getElementById('practiceScreen');
   const target=document.getElementById('answerEditor');
@@ -224,7 +226,9 @@ window.__stage301Geometry=Object.freeze({
     renderNotebookRows([{value:text,number,numbers:[number],outcomes:[reviewVerdictLabel({result:reviewResult,isCorrect:true})],result:reviewResult,isCorrect:true}],{review:true});await notebookTypesetQueue;await settled();
     const row=document.querySelector('#derivationNotebook .review-answer-item'),expr=row.querySelector('.review-answer-expression'),o=expr.querySelector('mjx-container'),n=row.querySelector('.review-answer-number'),st=row.querySelector('.review-answer-status'),g=geometry('review',row,o,{additional:[n,st]});
     const a=box(n),b=box(st),ink=g.ink,rowBounds=gap(row);
-    g.availableWidth=(b.left-14*g.content.sx-(a.right+14*g.content.sx))/g.content.sx;
+    g.availableWidth=(rowBounds.right-rowBounds.left-a.width-b.width)/g.content.sx-28;
+    g.actualExpressionSlotWidth=(b.left-14*g.content.sx-(a.right+14*g.content.sx))/g.content.sx;
+    g.labelWidth=a.width/g.content.sx;g.statusWidth=b.width/g.content.sx;
     g.fit=g.fit&&ink.left>=a.right+14*g.content.sx-.5&&ink.right<=b.left-14*g.content.sx+.5&&g.row.right<=rowBounds.right+.5;
     return {kind,tex,geometry:g};
   }
@@ -244,7 +248,7 @@ assert.ok(VIEWPORTS[viewportKey]);
 const viewport=VIEWPORTS[viewportKey],touch=viewportKey!=='pc',manifestFile=arg('--manifest',null),maxCanonical=Number(arg('--max-canonical','500'));
 const geometryRows=[];
 function judgeNode(q,text,prior=[],mode='practice'){return M.judgeInput(ctx(q,text,mode,prior))}
-function validInput(q,text,prior=[]){return ['intermediate','correct'].includes(judgeNode(q,text,prior).result)}
+function validInput(q,text,prior=[]){return judgeNode(q,text,prior).result==='intermediate'}
 function intermediateCandidates(q){
  const prior=[],modelSteps=[],rows=[];
  while(prior.length<10){
@@ -321,9 +325,10 @@ async function runGeometryRows(p,rows){
     const g=result.geometry;
     // 18px is the product input base-point contract. Notebook renderer may
     // preserve the previous fraction scaling contract separately; report it.
+    const parsedNodes=row.kind==='question'?0:count(L.toMathList(L.parseInput(row.text,row.q?.variable||row.variable||'x')));
     const fontOK=kind==='input'?g.font>=18:true;
-    const ok=g.fit&&fontOK;
-    const evidence={id:row.q?.id,number:row.q?.number,stage:row.stage,role:row.kind,kind,text:row.text,expression:row.kind==='question'?row.q.expression:undefined,prior:row.prior||[],tex:result.tex,historical:!!row.historical,geometry:g,ok};
+    const ok=g.fit&&fontOK&&(kind!=='input'||parsedNodes<=M.metadata.maxInputNodes||row.historical||row.kind==='probe');
+    const evidence={id:row.q?.id,number:row.q?.number,stage:row.stage,role:row.kind,kind,nodes:parsedNodes,text:row.text,expression:row.kind==='question'?row.q.expression:undefined,prior:row.prior||[],tex:result.tex,historical:!!row.historical,geometry:g,ok};
     observed.push(evidence);geometryRows.push(evidence);
     if(!ok&&!row.historical&&row.kind!=='probe')failures.push(evidence);
   }
@@ -353,7 +358,7 @@ async function runGeometryRows(p,rows){
   }else{
    const candidate=Object.values(allRounds).flatMap(r=>r.questions).slice(0,maxCanonical).flatMap(q=>canonicalRows(q).map(x=>({...x,stage:Math.floor((q.number-1)/100)+1})));
    const external=manifestFile?JSON.parse(fs.readFileSync(manifestFile,'utf8')):[],witnesses=Array.isArray(external)?external:external.rows;
-   assert.ok(Array.isArray(witnesses));
+   assert.ok(Array.isArray(witnesses));assert.ok(witnesses.length,'independent witness manifest missing or empty');
    for(const [i,row] of [...candidate,...witnesses].entries()){if(row.q)assert.ok(row.q.expression&&row.q.answer,'nonraw fixture '+i);}
    await tc('canonical and independent allowable-path witnesses render at existing bounds',()=>isolated('open',async p=>{
     await practice(p,1);const raw=await runGeometryRows(p,[...candidate,...witnesses]);report.displayFailures=raw.failures;
@@ -371,7 +376,8 @@ async function runGeometryRows(p,rows){
      for(const t of [...r.prior,r.text]){
       await modelInput(p,t,touch,q.variable);const d=await display(p);
       assert.ok(d.font>=18&&d.width<=d.availableWidth+.5&&d.height<=d.availableHeight+.5,JSON.stringify(d));
-      await judge(p);await waitVerdict(p,'intermediate');
+      const countBefore=await p.evaluate(()=>window.__stage301Geometry.notebookCount());
+      await judge(p);await p.waitForFunction(n=>document.querySelector('#derivationHintHeading').dataset.verdict==='intermediate'&&window.__stage301Geometry.inputText()===''&&window.__stage301Geometry.notebookCount()>n,countBefore);
      }
      await finalInput(p,q,touch);const d=await display(p);
      assert.ok(d.font>=18&&d.width<=d.availableWidth+.5&&d.height<=d.availableHeight+.5,JSON.stringify(d));
@@ -379,6 +385,25 @@ async function runGeometryRows(p,rows){
      await checkSentinels(p);assert.notEqual(await read(p),raw);
      return {q,maximum:r,final:d};
     },{target:{stage,choose:qs=>qs.findIndex(q=>q.number===r.number&&q.id===id)},viewport,touch}));
+   }
+
+   // Actual 35-node legacy capacity and unchanged geometry, each old material.
+   // Do not grade the arbitrary digit sequence. The test only exercises key
+   // capacity and UI layout with a synthetic, isolated teacher identity.
+   for(const id of [...['112101','112102','112103','112104','112201','112202','112203','112204'],...ids]){
+    await tc('legacy '+id+' actual key35/36 and existing frame',()=>isolated('open',async p=>{
+     await practice(p,1);
+     const observed=await p.evaluate(id=>({raw:localStorage.getItem('mathlab_test_'+id),capacity:MathLABEngine.resolveMaxInputNodes(MathLabMaterial.metadata)}),id);
+     assert.equal(observed.capacity,35);
+     await chars(p,'1'.repeat(34));await p.waitForTimeout(100);
+     await p.keyboard.press('2');await p.waitForFunction(()=>window.__stage301Geometry.inputText()==='1'.repeat(34)+'2');
+     const state=await p.evaluate(()=>window.__stage301Geometry.inputText());
+     await p.keyboard.press('3');await p.waitForTimeout(50);
+     assert.equal(await p.evaluate(()=>window.__stage301Geometry.inputText()),state);
+     assert.equal(await p.evaluate(id=>localStorage.getItem('mathlab_test_'+id),id),observed.raw);
+     const dimensions=await p.evaluate(()=>({input:document.getElementById('answerEditor').clientWidth,side:document.querySelector('.input-right').clientHeight,question:document.querySelector('.question-formula-box').clientWidth,notebook:document.querySelector('.notebook').clientWidth,model:document.querySelector('.hint').clientWidth}));
+     return {material:id,capacity:observed.capacity,dimensions};
+    },{material:id,viewport,touch}));
    }
   }
  }catch(e){report.fatal=e.stack||String(e);console.error('FATAL',e)}

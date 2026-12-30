@@ -1070,5 +1070,1179 @@
       "result": "intermediate",
       "stage": 1
     }
+  },
+  {
+    "q": {
+      "type": "linear",
+      "number": 301,
+      "id": "9",
+      "variable": "x",
+      "expression": {
+        "kind": "binary",
+        "op": "+",
+        "left": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "-",
+            "left": {
+              "kind": "unary",
+              "op": "-",
+              "child": {
+                "kind": "variable",
+                "name": "x"
+              }
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "1"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "2"
+          }
+        },
+        "right": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "+",
+            "left": {
+              "kind": "variable",
+              "name": "x"
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "1"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "3"
+          }
+        }
+      },
+      "answer": {
+        "variable": "x",
+        "coefficient": [
+          -1,
+          6
+        ],
+        "constant": [
+          -1,
+          6
+        ]
+      },
+      "attrs": {
+        "rangeStage": 4
+      }
+    },
+    "text": "(-3/6)x+(-3/6)-(-2/6x)-(-2/6)",
+    "kind": "intermediate",
+    "label": "two-group bound candidate (diagnostic)",
+    "verdict": {
+      "result": "intermediate",
+      "stage": 1
+    }
+  },
+  {
+    "q": {
+      "type": "linear",
+      "number": 301,
+      "id": "8",
+      "variable": "x",
+      "expression": {
+        "kind": "binary",
+        "op": "+",
+        "left": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "-",
+            "left": {
+              "kind": "binary",
+              "op": "*",
+              "left": {
+                "kind": "unary",
+                "op": "-",
+                "child": {
+                  "kind": "integer",
+                  "digits": "2"
+                }
+              },
+              "right": {
+                "kind": "variable",
+                "name": "x"
+              },
+              "multiplicationStyle": "implicit"
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "1"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "3"
+          }
+        },
+        "right": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "+",
+            "left": {
+              "kind": "variable",
+              "name": "x"
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "2"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "3"
+          }
+        }
+      },
+      "answer": {
+        "variable": "x",
+        "coefficient": [
+          -1,
+          3
+        ],
+        "constant": [
+          1,
+          3
+        ]
+      },
+      "attrs": {
+        "rangeStage": 4
+      }
+    },
+    "text": "(-6/9)x+(-3/9)-(-3/9x)-(-6/9)",
+    "kind": "intermediate",
+    "label": "two-group bound candidate (diagnostic)",
+    "verdict": {
+      "result": "intermediate",
+      "stage": 1
+    }
+  },
+  {
+    "q": {
+      "type": "linear",
+      "number": 116,
+      "id": "5",
+      "variable": "a",
+      "expression": {
+        "kind": "binary",
+        "op": "-",
+        "left": {
+          "kind": "binary",
+          "op": "/",
+          "left": {
+            "kind": "group",
+            "child": {
+              "kind": "binary",
+              "op": "-",
+              "left": {
+                "kind": "unary",
+                "op": "-",
+                "child": {
+                  "kind": "binary",
+                  "op": "*",
+                  "left": {
+                    "kind": "integer",
+                    "digits": "9"
+                  },
+                  "right": {
+                    "kind": "variable",
+                    "name": "a"
+                  },
+                  "multiplicationStyle": "implicit"
+                }
+              },
+              "right": {
+                "kind": "integer",
+                "digits": "1"
+              }
+            }
+          },
+          "right": {
+            "kind": "group",
+            "child": {
+              "kind": "unary",
+              "op": "-",
+              "child": {
+                "kind": "integer",
+                "digits": "8"
+              }
+            }
+          }
+        },
+        "right": {
+          "kind": "binary",
+          "op": "/",
+          "left": {
+            "kind": "group",
+            "child": {
+              "kind": "binary",
+              "op": "-",
+              "left": {
+                "kind": "unary",
+                "op": "-",
+                "child": {
+                  "kind": "binary",
+                  "op": "*",
+                  "left": {
+                    "kind": "integer",
+                    "digits": "4"
+                  },
+                  "right": {
+                    "kind": "variable",
+                    "name": "a"
+                  },
+                  "multiplicationStyle": "implicit"
+                }
+              },
+              "right": {
+                "kind": "integer",
+                "digits": "2"
+              }
+            }
+          },
+          "right": {
+            "kind": "integer",
+            "digits": "2"
+          }
+        }
+      },
+      "answer": {
+        "variable": "a",
+        "coefficient": [
+          25,
+          8
+        ],
+        "constant": [
+          9,
+          8
+        ]
+      },
+      "attrs": {
+        "sourceStage": 2,
+        "sourceId": "12"
+      }
+    },
+    "text": "(-9a)×(-(1)/(8))+(-1)×(-(1)/(8))-(-4a)×(1)/(2)-(-2)×(1)/(2)",
+    "kind": "intermediate",
+    "label": "source122203 ID12 widest observed official prior 500 (diagnostic)",
+    "verdict": {
+      "result": "intermediate",
+      "stage": 1
+    }
+  },
+  {
+    "q": {
+      "type": "linear",
+      "number": 21,
+      "id": "5",
+      "variable": "b",
+      "expression": {
+        "kind": "binary",
+        "op": "+",
+        "left": {
+          "kind": "binary",
+          "op": "*",
+          "left": {
+            "kind": "integer",
+            "digits": "2"
+          },
+          "right": {
+            "kind": "group",
+            "child": {
+              "kind": "binary",
+              "op": "+",
+              "left": {
+                "kind": "unary",
+                "op": "-",
+                "child": {
+                  "kind": "binary",
+                  "op": "*",
+                  "left": {
+                    "kind": "integer",
+                    "digits": "2"
+                  },
+                  "right": {
+                    "kind": "variable",
+                    "name": "b"
+                  },
+                  "multiplicationStyle": "implicit"
+                }
+              },
+              "right": {
+                "kind": "integer",
+                "digits": "6"
+              }
+            }
+          },
+          "multiplicationStyle": "implicit"
+        },
+        "right": {
+          "kind": "binary",
+          "op": "/",
+          "left": {
+            "kind": "group",
+            "child": {
+              "kind": "binary",
+              "op": "+",
+              "left": {
+                "kind": "binary",
+                "op": "*",
+                "left": {
+                  "kind": "integer",
+                  "digits": "5"
+                },
+                "right": {
+                  "kind": "variable",
+                  "name": "b"
+                },
+                "multiplicationStyle": "implicit"
+              },
+              "right": {
+                "kind": "integer",
+                "digits": "7"
+              }
+            }
+          },
+          "right": {
+            "kind": "group",
+            "child": {
+              "kind": "unary",
+              "op": "-",
+              "child": {
+                "kind": "integer",
+                "digits": "3"
+              }
+            }
+          }
+        }
+      },
+      "answer": {
+        "variable": "b",
+        "coefficient": [
+          -17,
+          3
+        ],
+        "constant": [
+          29,
+          3
+        ]
+      },
+      "attrs": {
+        "sourceStage": 2,
+        "sourceId": "13"
+      }
+    },
+    "text": "2×(-2b)+2×6+5b×(-(1)/(3))+7×(-(1)/(3))",
+    "kind": "intermediate",
+    "label": "source122203 ID13 widest observed official prior 500 (diagnostic)",
+    "verdict": {
+      "result": "intermediate",
+      "stage": 1
+    }
+  },
+  {
+    "q": {
+      "type": "linear",
+      "number": 265,
+      "id": "5",
+      "variable": "a",
+      "expression": {
+        "kind": "binary",
+        "op": "+",
+        "left": {
+          "kind": "binary",
+          "op": "/",
+          "left": {
+            "kind": "group",
+            "child": {
+              "kind": "binary",
+              "op": "-",
+              "left": {
+                "kind": "integer",
+                "digits": "12"
+              },
+              "right": {
+                "kind": "binary",
+                "op": "*",
+                "left": {
+                  "kind": "integer",
+                  "digits": "10"
+                },
+                "right": {
+                  "kind": "variable",
+                  "name": "a"
+                },
+                "multiplicationStyle": "implicit"
+              }
+            }
+          },
+          "right": {
+            "kind": "group",
+            "child": {
+              "kind": "unary",
+              "op": "-",
+              "child": {
+                "kind": "integer",
+                "digits": "6"
+              }
+            }
+          }
+        },
+        "right": {
+          "kind": "group",
+          "child": {
+            "kind": "unary",
+            "op": "-",
+            "child": {
+              "kind": "integer",
+              "digits": "13"
+            }
+          }
+        }
+      },
+      "answer": {
+        "variable": "a",
+        "coefficient": [
+          5,
+          3
+        ],
+        "constant": [
+          -15,
+          1
+        ]
+      },
+      "attrs": {
+        "sourceStage": 4,
+        "sourceId": "11"
+      }
+    },
+    "text": "12×(-(1)/(6))+(-10a)×(-(1)/(6))-13",
+    "kind": "intermediate",
+    "label": "source122203 ID11 widest observed official prior 500 (diagnostic)",
+    "verdict": {
+      "result": "intermediate",
+      "stage": 1
+    }
+  },
+  {
+    "q": {
+      "type": "linear",
+      "number": 254,
+      "id": "5",
+      "variable": "y",
+      "expression": {
+        "kind": "binary",
+        "op": "+",
+        "left": {
+          "kind": "binary",
+          "op": "+",
+          "left": {
+            "kind": "group",
+            "child": {
+              "kind": "unary",
+              "op": "-",
+              "child": {
+                "kind": "binary",
+                "op": "*",
+                "left": {
+                  "kind": "integer",
+                  "digits": "10"
+                },
+                "right": {
+                  "kind": "variable",
+                  "name": "y"
+                },
+                "multiplicationStyle": "implicit"
+              }
+            }
+          },
+          "right": {
+            "kind": "binary",
+            "op": "*",
+            "left": {
+              "kind": "group",
+              "child": {
+                "kind": "binary",
+                "op": "+",
+                "left": {
+                  "kind": "unary",
+                  "op": "-",
+                  "child": {
+                    "kind": "integer",
+                    "digits": "4"
+                  }
+                },
+                "right": {
+                  "kind": "binary",
+                  "op": "*",
+                  "left": {
+                    "kind": "integer",
+                    "digits": "6"
+                  },
+                  "right": {
+                    "kind": "variable",
+                    "name": "y"
+                  },
+                  "multiplicationStyle": "implicit"
+                }
+              }
+            },
+            "right": {
+              "kind": "fraction",
+              "numerator": {
+                "kind": "integer",
+                "digits": "9"
+              },
+              "denominator": {
+                "kind": "integer",
+                "digits": "8"
+              }
+            },
+            "multiplicationStyle": "explicit"
+          }
+        },
+        "right": {
+          "kind": "group",
+          "child": {
+            "kind": "unary",
+            "op": "-",
+            "child": {
+              "kind": "integer",
+              "digits": "7"
+            }
+          }
+        }
+      },
+      "answer": {
+        "variable": "y",
+        "coefficient": [
+          -13,
+          4
+        ],
+        "constant": [
+          -23,
+          2
+        ]
+      },
+      "attrs": {
+        "sourceStage": 3,
+        "sourceId": "8"
+      }
+    },
+    "text": "-10y+(-4)×(9)/(8)+6y×(9)/(8)-7",
+    "kind": "intermediate",
+    "label": "source122203 ID8 widest observed official prior 500 (diagnostic)",
+    "verdict": {
+      "result": "intermediate",
+      "stage": 1
+    }
+  },
+  {
+    "q": {
+      "type": "linear",
+      "number": 334,
+      "id": "5",
+      "variable": "y",
+      "expression": {
+        "kind": "binary",
+        "op": "/",
+        "left": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "+",
+            "left": {
+              "kind": "unary",
+              "op": "-",
+              "child": {
+                "kind": "binary",
+                "op": "*",
+                "left": {
+                  "kind": "integer",
+                  "digits": "7"
+                },
+                "right": {
+                  "kind": "variable",
+                  "name": "y"
+                },
+                "multiplicationStyle": "implicit"
+              }
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "4"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "4"
+          }
+        },
+        "right": {
+          "kind": "group",
+          "child": {
+            "kind": "unary",
+            "op": "-",
+            "child": {
+              "kind": "integer",
+              "digits": "3"
+            }
+          }
+        }
+      },
+      "answer": {
+        "variable": "y",
+        "coefficient": [
+          7,
+          12
+        ],
+        "constant": [
+          -1,
+          3
+        ]
+      },
+      "attrs": {
+        "sourceStage": 4,
+        "sourceId": "5"
+      }
+    },
+    "text": "(-7y+4)/(4)×(-(1)/(3))",
+    "kind": "intermediate",
+    "label": "source122203 ID5 widest observed official prior 500 (diagnostic)",
+    "verdict": {
+      "result": "intermediate",
+      "stage": 1
+    }
+  },
+  {
+    "q": {
+      "type": "linear",
+      "number": 329,
+      "id": "5",
+      "variable": "x",
+      "expression": {
+        "kind": "binary",
+        "op": "*",
+        "left": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "+",
+            "left": {
+              "kind": "unary",
+              "op": "-",
+              "child": {
+                "kind": "binary",
+                "op": "*",
+                "left": {
+                  "kind": "integer",
+                  "digits": "9"
+                },
+                "right": {
+                  "kind": "variable",
+                  "name": "x"
+                },
+                "multiplicationStyle": "implicit"
+              }
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "1"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "9"
+          }
+        },
+        "right": {
+          "kind": "group",
+          "child": {
+            "kind": "unary",
+            "op": "-",
+            "child": {
+              "kind": "integer",
+              "digits": "9"
+            }
+          }
+        },
+        "multiplicationStyle": "explicit"
+      },
+      "answer": {
+        "variable": "x",
+        "coefficient": [
+          9,
+          1
+        ],
+        "constant": [
+          -1,
+          1
+        ]
+      },
+      "attrs": {
+        "sourceStage": 4,
+        "sourceId": "1"
+      }
+    },
+    "text": "((-9x+1)×(-9))/(9)",
+    "kind": "intermediate",
+    "label": "source122203 ID1 widest observed official prior 500 (diagnostic)",
+    "verdict": {
+      "result": "intermediate",
+      "stage": 1
+    }
+  },
+  {
+    "q": {
+      "type": "linear",
+      "number": 276,
+      "id": "5",
+      "variable": "b",
+      "expression": {
+        "kind": "binary",
+        "op": "*",
+        "left": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "-",
+            "left": {
+              "kind": "unary",
+              "op": "-",
+              "child": {
+                "kind": "integer",
+                "digits": "11"
+              }
+            },
+            "right": {
+              "kind": "binary",
+              "op": "*",
+              "left": {
+                "kind": "integer",
+                "digits": "9"
+              },
+              "right": {
+                "kind": "variable",
+                "name": "b"
+              },
+              "multiplicationStyle": "implicit"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "10"
+          }
+        },
+        "right": {
+          "kind": "integer",
+          "digits": "10"
+        },
+        "multiplicationStyle": "explicit"
+      },
+      "answer": {
+        "variable": "b",
+        "coefficient": [
+          -9,
+          1
+        ],
+        "constant": [
+          -11,
+          1
+        ]
+      },
+      "attrs": {
+        "sourceStage": 4,
+        "sourceId": "0"
+      }
+    },
+    "text": "((-11-9b)×10)/(10)",
+    "kind": "intermediate",
+    "label": "source122203 ID0 widest observed official prior 500 (diagnostic)",
+    "verdict": {
+      "result": "intermediate",
+      "stage": 1
+    }
+  },
+  {
+    "q": {
+      "type": "linear",
+      "number": 252,
+      "id": "5",
+      "variable": "x",
+      "expression": {
+        "kind": "binary",
+        "op": "-",
+        "left": {
+          "kind": "binary",
+          "op": "*",
+          "left": {
+            "kind": "group",
+            "child": {
+              "kind": "binary",
+              "op": "+",
+              "left": {
+                "kind": "unary",
+                "op": "-",
+                "child": {
+                  "kind": "integer",
+                  "digits": "12"
+                }
+              },
+              "right": {
+                "kind": "binary",
+                "op": "*",
+                "left": {
+                  "kind": "integer",
+                  "digits": "6"
+                },
+                "right": {
+                  "kind": "variable",
+                  "name": "x"
+                },
+                "multiplicationStyle": "implicit"
+              }
+            }
+          },
+          "right": {
+            "kind": "group",
+            "child": {
+              "kind": "unary",
+              "op": "-",
+              "child": {
+                "kind": "integer",
+                "digits": "2"
+              }
+            }
+          },
+          "multiplicationStyle": "explicit"
+        },
+        "right": {
+          "kind": "binary",
+          "op": "*",
+          "left": {
+            "kind": "integer",
+            "digits": "5"
+          },
+          "right": {
+            "kind": "variable",
+            "name": "x"
+          },
+          "multiplicationStyle": "implicit"
+        }
+      },
+      "answer": {
+        "variable": "x",
+        "coefficient": [
+          -17,
+          1
+        ],
+        "constant": [
+          24,
+          1
+        ]
+      },
+      "attrs": {
+        "sourceStage": 3,
+        "sourceId": "6"
+      }
+    },
+    "text": "-12x-5x+24",
+    "kind": "intermediate",
+    "label": "source122203 ID6 widest observed official prior 500 (diagnostic)",
+    "verdict": {
+      "result": "intermediate",
+      "stage": 1
+    }
+  },
+  {
+    "q": {
+      "type": "linear",
+      "number": 137,
+      "id": "5",
+      "variable": "x",
+      "expression": {
+        "kind": "binary",
+        "op": "*",
+        "left": {
+          "kind": "group",
+          "child": {
+            "kind": "unary",
+            "op": "-",
+            "child": {
+              "kind": "integer",
+              "digits": "2"
+            }
+          }
+        },
+        "right": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "-",
+            "left": {
+              "kind": "integer",
+              "digits": "7"
+            },
+            "right": {
+              "kind": "binary",
+              "op": "*",
+              "left": {
+                "kind": "integer",
+                "digits": "11"
+              },
+              "right": {
+                "kind": "variable",
+                "name": "x"
+              },
+              "multiplicationStyle": "implicit"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "6"
+          }
+        },
+        "multiplicationStyle": "explicit"
+      },
+      "answer": {
+        "variable": "x",
+        "coefficient": [
+          11,
+          3
+        ],
+        "constant": [
+          -7,
+          3
+        ]
+      },
+      "attrs": {
+        "sourceStage": 3,
+        "sourceId": "3"
+      }
+    },
+    "text": "-1×(7-11x)/(3)",
+    "kind": "intermediate",
+    "label": "source122203 ID3 widest observed official prior 500 (diagnostic)",
+    "verdict": {
+      "result": "intermediate",
+      "stage": 1
+    }
+  },
+  {
+    "q": {
+      "type": "linear",
+      "number": 157,
+      "id": "5",
+      "variable": "y",
+      "expression": {
+        "kind": "binary",
+        "op": "*",
+        "left": {
+          "kind": "integer",
+          "digits": "6"
+        },
+        "right": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "+",
+            "left": {
+              "kind": "binary",
+              "op": "*",
+              "left": {
+                "kind": "integer",
+                "digits": "10"
+              },
+              "right": {
+                "kind": "variable",
+                "name": "y"
+              },
+              "multiplicationStyle": "implicit"
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "5"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "8"
+          }
+        },
+        "multiplicationStyle": "explicit"
+      },
+      "answer": {
+        "variable": "y",
+        "coefficient": [
+          15,
+          2
+        ],
+        "constant": [
+          15,
+          4
+        ]
+      },
+      "attrs": {
+        "sourceStage": 3,
+        "sourceId": "2"
+      }
+    },
+    "text": "(3×(10y+5))/(4)",
+    "kind": "intermediate",
+    "label": "source122203 ID2 widest observed official prior 500 (diagnostic)",
+    "verdict": {
+      "result": "intermediate",
+      "stage": 1
+    }
+  },
+  {
+    "q": {
+      "type": "linear",
+      "number": 146,
+      "id": "5",
+      "variable": "x",
+      "expression": {
+        "kind": "binary",
+        "op": "-",
+        "left": {
+          "kind": "binary",
+          "op": "*",
+          "left": {
+            "kind": "group",
+            "child": {
+              "kind": "binary",
+              "op": "+",
+              "left": {
+                "kind": "binary",
+                "op": "*",
+                "left": {
+                  "kind": "integer",
+                  "digits": "9"
+                },
+                "right": {
+                  "kind": "variable",
+                  "name": "x"
+                },
+                "multiplicationStyle": "implicit"
+              },
+              "right": {
+                "kind": "integer",
+                "digits": "11"
+              }
+            }
+          },
+          "right": {
+            "kind": "integer",
+            "digits": "2"
+          },
+          "multiplicationStyle": "explicit"
+        },
+        "right": {
+          "kind": "integer",
+          "digits": "12"
+        }
+      },
+      "answer": {
+        "variable": "x",
+        "coefficient": [
+          18,
+          1
+        ],
+        "constant": [
+          10,
+          1
+        ]
+      },
+      "attrs": {
+        "sourceStage": 3,
+        "sourceId": "7"
+      }
+    },
+    "text": "18x+22-12",
+    "kind": "intermediate",
+    "label": "source122203 ID7 widest observed official prior 500 (diagnostic)",
+    "verdict": {
+      "result": "intermediate",
+      "stage": 1
+    }
+  },
+  {
+    "q": {
+      "type": "linear",
+      "number": 13,
+      "id": "5",
+      "variable": "b",
+      "expression": {
+        "kind": "binary",
+        "op": "/",
+        "left": {
+          "kind": "fraction",
+          "numerator": {
+            "kind": "binary",
+            "op": "+",
+            "left": {
+              "kind": "binary",
+              "op": "*",
+              "left": {
+                "kind": "integer",
+                "digits": "2"
+              },
+              "right": {
+                "kind": "variable",
+                "name": "b"
+              },
+              "multiplicationStyle": "implicit"
+            },
+            "right": {
+              "kind": "integer",
+              "digits": "9"
+            }
+          },
+          "denominator": {
+            "kind": "integer",
+            "digits": "3"
+          }
+        },
+        "right": {
+          "kind": "integer",
+          "digits": "6"
+        }
+      },
+      "answer": {
+        "variable": "b",
+        "coefficient": [
+          1,
+          9
+        ],
+        "constant": [
+          1,
+          2
+        ]
+      },
+      "attrs": {
+        "sourceStage": 1,
+        "sourceId": "4"
+      }
+    },
+    "text": "(2b+9)/(3)×(1)/(6)",
+    "kind": "intermediate",
+    "label": "source122203 ID4 widest observed official prior 500 (diagnostic)",
+    "verdict": {
+      "result": "intermediate",
+      "stage": 1
+    }
   }
 ]
