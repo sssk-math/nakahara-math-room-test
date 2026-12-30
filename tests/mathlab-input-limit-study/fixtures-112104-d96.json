@@ -1,0 +1,7227 @@
+{
+  "meta": {
+    "scope": "D96 revised proposal comparison test-only; no product/formal input cap change",
+    "candidate": "/workspace/scratch/c101b2b42c34/review-impl-candidate15",
+    "materialMetadata": {
+      "112101": {
+        "questionType": "numeric",
+        "allowedInputKeys": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "+",
+          "-",
+          "(",
+          ")",
+          "left",
+          "right"
+        ],
+        "maxInputNodes": 35,
+        "materialName": "加法"
+      },
+      "112102": {
+        "questionType": "numeric",
+        "allowedInputKeys": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "+",
+          "-",
+          "(",
+          ")",
+          "left",
+          "right"
+        ],
+        "maxInputNodes": 35,
+        "materialName": "減法"
+      },
+      "112103": {
+        "questionType": "numeric",
+        "allowedInputKeys": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "+",
+          "-",
+          "(",
+          ")",
+          "left",
+          "right"
+        ],
+        "maxInputNodes": 35,
+        "materialName": "加法・減法"
+      },
+      "112104": {
+        "questionType": "numeric",
+        "allowedInputKeys": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "+",
+          "-",
+          "(",
+          ")",
+          "frac",
+          "left",
+          "right"
+        ],
+        "maxInputNodes": 35,
+        "materialName": "分数の加法・減法"
+      },
+      "112201": {
+        "questionType": "numeric",
+        "allowedInputKeys": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "+",
+          "-",
+          "(",
+          ")",
+          "*",
+          "left",
+          "right"
+        ],
+        "maxInputNodes": 35,
+        "materialName": "乗法"
+      },
+      "112202": {
+        "questionType": "numeric",
+        "allowedInputKeys": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "+",
+          "-",
+          "*",
+          "(",
+          ")",
+          "frac",
+          "left",
+          "right"
+        ],
+        "maxInputNodes": 35,
+        "materialName": "除法"
+      },
+      "112203": {
+        "questionType": "numeric",
+        "allowedInputKeys": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "+",
+          "-",
+          "*",
+          "(",
+          ")",
+          "frac",
+          "left",
+          "right"
+        ],
+        "maxInputNodes": 35,
+        "materialName": "乗法・除法"
+      },
+      "112204": {
+        "questionType": "numeric",
+        "allowedInputKeys": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "+",
+          "-",
+          "*",
+          "(",
+          ")",
+          "frac",
+          "left",
+          "right"
+        ],
+        "maxInputNodes": 35,
+        "materialName": "分数の乗法・除法"
+      },
+      "122101": {
+        "questionType": "linear",
+        "allowedInputKeys": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "+",
+          "-",
+          "(",
+          ")",
+          "x",
+          "a",
+          "y",
+          "b",
+          "left",
+          "right"
+        ],
+        "maxInputNodes": 35,
+        "materialName": "加法・減法"
+      },
+      "122102": {
+        "questionType": "linear",
+        "allowedInputKeys": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "+",
+          "-",
+          "(",
+          ")",
+          "x",
+          "a",
+          "y",
+          "b",
+          "frac",
+          "left",
+          "right"
+        ],
+        "maxInputNodes": 35,
+        "materialName": "分数を含む加法・減法"
+      },
+      "122103": {
+        "questionType": "linear",
+        "allowedInputKeys": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "+",
+          "-",
+          "(",
+          ")",
+          "x",
+          "a",
+          "y",
+          "b",
+          "frac",
+          "left",
+          "right"
+        ],
+        "maxInputNodes": 35,
+        "materialName": "かっこがある加法・減法"
+      },
+      "122201": {
+        "questionType": "linear",
+        "allowedInputKeys": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "+",
+          "-",
+          "(",
+          ")",
+          "x",
+          "a",
+          "y",
+          "b",
+          "frac",
+          "left",
+          "right",
+          ".",
+          "*",
+          "÷"
+        ],
+        "maxInputNodes": 35,
+        "materialName": "乗法・除法"
+      },
+      "122202": {
+        "questionType": "linear",
+        "allowedInputKeys": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "+",
+          "-",
+          "(",
+          ")",
+          "x",
+          "a",
+          "y",
+          "b",
+          "frac",
+          "left",
+          "right",
+          "*",
+          "÷"
+        ],
+        "maxInputNodes": 35,
+        "materialName": "分配法則"
+      },
+      "122203": {
+        "questionType": "linear",
+        "allowedInputKeys": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "+",
+          "-",
+          "(",
+          ")",
+          "x",
+          "a",
+          "y",
+          "b",
+          "frac",
+          "left",
+          "right",
+          "*",
+          "÷"
+        ],
+        "maxInputNodes": 35,
+        "materialName": "分数式×数／分配法則を含む式の計算"
+      },
+      "122301": {
+        "questionType": "linear",
+        "allowedInputKeys": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "+",
+          "-",
+          "(",
+          ")",
+          "x",
+          "a",
+          "y",
+          "b",
+          "frac",
+          "left",
+          "right",
+          ".",
+          "*",
+          "÷"
+        ],
+        "maxInputNodes": 64,
+        "materialName": "四則計算（総合）"
+      }
+    },
+    "sourceHTMLSHA": "1c4d101298e80c025636f8e56ee3cd61e015f89104c520c04fdaf333567d9f23",
+    "widthContract": {
+      "inputCSS": 460,
+      "reviewCSS": 502,
+      "minFontPx": 18,
+      "physicalDevicesNotTested": true
+    }
+  },
+  "cases": [
+    {
+      "materialId": "112104",
+      "label": "d96-local-S1-234-12",
+      "scope": "local-math-domain-maximum-new-constraint-not-implemented",
+      "q": {
+        "number": 95,
+        "id": "0",
+        "terms": [
+          [
+            -6,
+            5
+          ],
+          [
+            3,
+            2
+          ]
+        ],
+        "ops": [
+          "+"
+        ],
+        "answer": [
+          3,
+          10
+        ],
+        "attrs": {}
+      },
+      "verdict": {
+        "result": "intermediate",
+        "stage": 2
+      },
+      "source": {
+        "file": "input-limit-112-add/pstar-d96/width-fixtures.json",
+        "sha": "ba548935899000e297f6423bea7f6c071b01f596ac879836c6afdbf6bca7d534",
+        "options": [
+          "2_D96_N99_sum120_side99",
+          "3_D96_N99_sum120_side120",
+          "4_D96_N99_sum120_side_no_extra"
+        ],
+        "tag": "局所最大の旧現行API受理;新制約実装なし",
+        "D": 10,
+        "P": 10,
+        "L": 10
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": 1,
+      "list": [
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "2"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "5"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        }
+      ],
+      "raw": "-(12)/(10)+(15)/(10)",
+      "nodeCount": 12,
+      "rawLength": 20,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-local-S2-234-18",
+      "scope": "local-math-domain-maximum-new-constraint-not-implemented",
+      "q": {
+        "number": 195,
+        "id": "14",
+        "terms": [
+          [
+            -6,
+            5
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            2
+          ]
+        ],
+        "ops": [
+          "+",
+          "+"
+        ],
+        "answer": [
+          13,
+          10
+        ],
+        "attrs": {}
+      },
+      "verdict": {
+        "result": "intermediate",
+        "stage": 2
+      },
+      "source": {
+        "file": "input-limit-112-add/pstar-d96/width-fixtures.json",
+        "sha": "ba548935899000e297f6423bea7f6c071b01f596ac879836c6afdbf6bca7d534",
+        "options": [
+          "2_D96_N99_sum120_side99",
+          "3_D96_N99_sum120_side120",
+          "4_D96_N99_sum120_side_no_extra"
+        ],
+        "tag": "局所最大の旧現行API受理;新制約実装なし",
+        "D": 10,
+        "P": 10,
+        "L": 10
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": 2,
+      "list": [
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "2"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "5"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        }
+      ],
+      "raw": "-(12)/(10)+(10)/(10)+(15)/(10)",
+      "nodeCount": 18,
+      "rawLength": 30,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-local-S3-234-18",
+      "scope": "local-math-domain-maximum-new-constraint-not-implemented",
+      "q": {
+        "number": 295,
+        "id": "30",
+        "terms": [
+          [
+            -11,
+            10
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "ops": [
+          "+",
+          "+"
+        ],
+        "answer": [
+          9,
+          10
+        ],
+        "attrs": {}
+      },
+      "verdict": {
+        "result": "intermediate",
+        "stage": 2
+      },
+      "source": {
+        "file": "input-limit-112-add/pstar-d96/width-fixtures.json",
+        "sha": "ba548935899000e297f6423bea7f6c071b01f596ac879836c6afdbf6bca7d534",
+        "options": [
+          "2_D96_N99_sum120_side99",
+          "3_D96_N99_sum120_side120",
+          "4_D96_N99_sum120_side_no_extra"
+        ],
+        "tag": "局所最大の旧現行API受理;新制約実装なし",
+        "D": 10,
+        "P": 10,
+        "L": 10
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": 3,
+      "list": [
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        }
+      ],
+      "raw": "-(11)/(10)+(10)/(10)+(10)/(10)",
+      "nodeCount": 18,
+      "rawLength": 30,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-local-S4-234-18",
+      "scope": "local-math-domain-maximum-new-constraint-not-implemented",
+      "q": {
+        "number": 395,
+        "id": "30",
+        "terms": [
+          [
+            -11,
+            10
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "ops": [
+          "+",
+          "+"
+        ],
+        "answer": [
+          9,
+          10
+        ],
+        "attrs": {}
+      },
+      "verdict": {
+        "result": "intermediate",
+        "stage": 2
+      },
+      "source": {
+        "file": "input-limit-112-add/pstar-d96/width-fixtures.json",
+        "sha": "ba548935899000e297f6423bea7f6c071b01f596ac879836c6afdbf6bca7d534",
+        "options": [
+          "2_D96_N99_sum120_side99",
+          "3_D96_N99_sum120_side120",
+          "4_D96_N99_sum120_side_no_extra"
+        ],
+        "tag": "局所最大の旧現行API受理;新制約実装なし",
+        "D": 10,
+        "P": 10,
+        "L": 10
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": 4,
+      "list": [
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        }
+      ],
+      "raw": "-(11)/(10)+(10)/(10)+(10)/(10)",
+      "nodeCount": 18,
+      "rawLength": 30,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-local-S4-raw-24",
+      "scope": "raw-original-edit-not-judged-step",
+      "q": {
+        "number": 395,
+        "id": "9",
+        "terms": [
+          [
+            -11,
+            10
+          ],
+          [
+            -11,
+            10
+          ],
+          [
+            -11,
+            10
+          ]
+        ],
+        "ops": [
+          "-",
+          "-"
+        ],
+        "answer": [
+          11,
+          10
+        ],
+        "attrs": {}
+      },
+      "verdict": null,
+      "source": {
+        "file": "input-limit-112-add/pstar-d96/width-fixtures.json",
+        "sha": "ba548935899000e297f6423bea7f6c071b01f596ac879836c6afdbf6bca7d534",
+        "options": [
+          "raw_original"
+        ],
+        "tag": "符号整理前の必要括弧入り原問題表記;同じ出題の再入力を正解としない"
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": 4,
+      "list": [
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "("
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": ")"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "("
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": ")"
+        }
+      ],
+      "raw": "-(11)/(10)-(-(11)/(10))-(-(11)/(10))",
+      "nodeCount": 24,
+      "rawLength": 36,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-local-S5-234-18",
+      "scope": "local-math-domain-maximum-new-constraint-not-implemented",
+      "q": {
+        "number": 495,
+        "id": "30",
+        "terms": [
+          [
+            -11,
+            10
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "ops": [
+          "+",
+          "+"
+        ],
+        "answer": [
+          9,
+          10
+        ],
+        "attrs": {}
+      },
+      "verdict": {
+        "result": "intermediate",
+        "stage": 2
+      },
+      "source": {
+        "file": "input-limit-112-add/pstar-d96/width-fixtures.json",
+        "sha": "ba548935899000e297f6423bea7f6c071b01f596ac879836c6afdbf6bca7d534",
+        "options": [
+          "2_D96_N99_sum120_side99",
+          "3_D96_N99_sum120_side120",
+          "4_D96_N99_sum120_side_no_extra"
+        ],
+        "tag": "局所最大の旧現行API受理;新制約実装なし",
+        "D": 10,
+        "P": 10,
+        "L": 10
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": 5,
+      "list": [
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        }
+      ],
+      "raw": "-(11)/(10)+(10)/(10)+(10)/(10)",
+      "nodeCount": 18,
+      "rawLength": 30,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-local-early-234-12",
+      "scope": "local-math-domain-maximum-new-constraint-not-implemented",
+      "q": {
+        "number": 4,
+        "id": "0",
+        "terms": [
+          [
+            -5,
+            7
+          ],
+          [
+            3,
+            2
+          ]
+        ],
+        "ops": [
+          "+"
+        ],
+        "answer": [
+          11,
+          14
+        ],
+        "attrs": {}
+      },
+      "verdict": {
+        "result": "intermediate",
+        "stage": 2
+      },
+      "source": {
+        "file": "input-limit-112-add/pstar-d96/width-fixtures.json",
+        "sha": "ba548935899000e297f6423bea7f6c071b01f596ac879836c6afdbf6bca7d534",
+        "options": [
+          "2_D96_N99_sum120_side99",
+          "3_D96_N99_sum120_side120",
+          "4_D96_N99_sum120_side_no_extra"
+        ],
+        "tag": "局所最大の旧現行API受理;新制約実装なし",
+        "D": 14,
+        "P": 14,
+        "L": 14
+      },
+      "variable": "x",
+      "mode": "exam",
+      "phase": "early",
+      "list": [
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ]
+        }
+      ],
+      "raw": "-(10)/(14)+(21)/(14)",
+      "nodeCount": 12,
+      "rawLength": 20,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-local-late2-234-12",
+      "scope": "local-math-domain-maximum-new-constraint-not-implemented",
+      "q": {
+        "number": 4,
+        "id": "4",
+        "terms": [
+          [
+            -11,
+            10
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "ops": [
+          "+"
+        ],
+        "answer": [
+          -1,
+          10
+        ],
+        "attrs": {}
+      },
+      "verdict": {
+        "result": "intermediate",
+        "stage": 2
+      },
+      "source": {
+        "file": "input-limit-112-add/pstar-d96/width-fixtures.json",
+        "sha": "ba548935899000e297f6423bea7f6c071b01f596ac879836c6afdbf6bca7d534",
+        "options": [
+          "2_D96_N99_sum120_side99",
+          "3_D96_N99_sum120_side120",
+          "4_D96_N99_sum120_side_no_extra"
+        ],
+        "tag": "局所最大の旧現行API受理;新制約実装なし",
+        "D": 10,
+        "P": 10,
+        "L": 10
+      },
+      "variable": "x",
+      "mode": "exam",
+      "phase": "late",
+      "list": [
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        }
+      ],
+      "raw": "-(11)/(10)+(10)/(10)",
+      "nodeCount": 12,
+      "rawLength": 20,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-local-late3-234-18",
+      "scope": "local-math-domain-maximum-new-constraint-not-implemented",
+      "q": {
+        "number": 4,
+        "id": "15",
+        "terms": [
+          [
+            -6,
+            5
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            -3,
+            2
+          ]
+        ],
+        "ops": [
+          "+",
+          "-"
+        ],
+        "answer": [
+          13,
+          10
+        ],
+        "attrs": {}
+      },
+      "verdict": {
+        "result": "intermediate",
+        "stage": 2
+      },
+      "source": {
+        "file": "input-limit-112-add/pstar-d96/width-fixtures.json",
+        "sha": "ba548935899000e297f6423bea7f6c071b01f596ac879836c6afdbf6bca7d534",
+        "options": [
+          "2_D96_N99_sum120_side99",
+          "3_D96_N99_sum120_side120",
+          "4_D96_N99_sum120_side_no_extra"
+        ],
+        "tag": "局所最大の旧現行API受理;新制約実装なし",
+        "D": 10,
+        "P": 10,
+        "L": 10
+      },
+      "variable": "x",
+      "mode": "exam",
+      "phase": "late",
+      "list": [
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "2"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "5"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        }
+      ],
+      "raw": "-(12)/(10)+(10)/(10)+(15)/(10)",
+      "nodeCount": 18,
+      "rawLength": 30,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-local-S4-prestage22-22",
+      "scope": "full-set-accepted-prestage22",
+      "q": {
+        "number": 378,
+        "terms": [
+          [
+            -13,
+            11
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            -10,
+            11
+          ]
+        ],
+        "ops": [
+          "+",
+          "+"
+        ],
+        "id": "14",
+        "attrs": {
+          "denominator_class": "A",
+          "r": 0,
+          "tk": "KT",
+          "pattern": "++",
+          "negative_count": 2,
+          "answer_type": "T",
+          "learning": false
+        },
+        "answer": [
+          -1,
+          11
+        ]
+      },
+      "verdict": {
+        "result": "intermediate",
+        "stage": 1
+      },
+      "source": {
+        "file": "input-limit-112-add/pstar-d96/width-fixtures.json",
+        "sha": "ba548935899000e297f6423bea7f6c071b01f596ac879836c6afdbf6bca7d534",
+        "options": [
+          "prestage22"
+        ],
+        "tag": "全500セット成立証人・符号整理前の整数分数化"
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": 4,
+      "list": [
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "2"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "("
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "3"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": ")"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "("
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": ")"
+        }
+      ],
+      "raw": "+(2)/(1)+(-(13)/(11))+(-(10)/(11))",
+      "nodeCount": 22,
+      "rawLength": 34,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-observed-0-nodes-2-12",
+      "scope": "official-set-observed-bound-witness-old-judge-only",
+      "q": {
+        "number": 27,
+        "terms": [
+          [
+            9,
+            2
+          ],
+          [
+            6,
+            5
+          ]
+        ],
+        "ops": [
+          "-"
+        ],
+        "id": "1",
+        "attrs": {
+          "denominator_class": "C",
+          "r": 0,
+          "tk": "KK",
+          "pattern": "P2",
+          "negative_count": 0,
+          "answer_type": "K",
+          "learning": true
+        },
+        "answer": [
+          33,
+          10
+        ]
+      },
+      "verdict": {
+        "result": "intermediate",
+        "stage": 2
+      },
+      "source": {
+        "file": "input-limit-112-add/pstar-d96/observed.json",
+        "sha": "033b56d0e7b297164f437b7fdb8d8177bbc144e3c03f3d51337bee826519dfaa",
+        "option": 2,
+        "D": 10,
+        "P": 10,
+        "L": 10,
+        "individual": 45,
+        "sum": 33,
+        "side": 45
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": 1,
+      "list": [
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "2"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "4"
+            },
+            {
+              "type": "char",
+              "value": "5"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        }
+      ],
+      "raw": "-(12)/(10)+(45)/(10)",
+      "nodeCount": 12,
+      "rawLength": 20,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-observed-0-D-2-12",
+      "scope": "official-set-observed-bound-witness-old-judge-only",
+      "q": {
+        "number": 41,
+        "terms": [
+          [
+            8,
+            9
+          ],
+          [
+            5,
+            6
+          ]
+        ],
+        "ops": [
+          "-"
+        ],
+        "id": "1",
+        "attrs": {
+          "denominator_class": "D",
+          "r": 0,
+          "tk": "TT",
+          "pattern": "P2",
+          "negative_count": 0,
+          "answer_type": "T",
+          "learning": true
+        },
+        "answer": [
+          1,
+          18
+        ]
+      },
+      "verdict": {
+        "result": "intermediate",
+        "stage": 2
+      },
+      "source": {
+        "file": "input-limit-112-add/pstar-d96/observed.json",
+        "sha": "033b56d0e7b297164f437b7fdb8d8177bbc144e3c03f3d51337bee826519dfaa",
+        "option": 2,
+        "D": 54,
+        "P": 54,
+        "L": 18,
+        "individual": 48,
+        "sum": 3,
+        "side": 48
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": 1,
+      "list": [
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "4"
+            },
+            {
+              "type": "char",
+              "value": "5"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "5"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "4"
+            },
+            {
+              "type": "char",
+              "value": "8"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "5"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ]
+        }
+      ],
+      "raw": "-(45)/(54)+(48)/(54)",
+      "nodeCount": 12,
+      "rawLength": 20,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-observed-0-individual-2-11",
+      "scope": "official-set-observed-bound-witness-old-judge-only",
+      "q": {
+        "number": 29,
+        "terms": [
+          [
+            6,
+            7
+          ],
+          [
+            9,
+            2
+          ]
+        ],
+        "ops": [
+          "+"
+        ],
+        "id": "0",
+        "attrs": {
+          "denominator_class": "C",
+          "r": 0,
+          "tk": "TK",
+          "pattern": "P1",
+          "negative_count": 0,
+          "answer_type": "K",
+          "learning": true
+        },
+        "answer": [
+          75,
+          14
+        ]
+      },
+      "verdict": {
+        "result": "intermediate",
+        "stage": 2
+      },
+      "source": {
+        "file": "input-limit-112-add/pstar-d96/observed.json",
+        "sha": "033b56d0e7b297164f437b7fdb8d8177bbc144e3c03f3d51337bee826519dfaa",
+        "option": 2,
+        "D": 14,
+        "P": 14,
+        "L": 14,
+        "individual": 63,
+        "sum": 75,
+        "side": 75
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": 1,
+      "list": [
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "2"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "6"
+            },
+            {
+              "type": "char",
+              "value": "3"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ]
+        }
+      ],
+      "raw": "(12)/(14)+(63)/(14)",
+      "nodeCount": 11,
+      "rawLength": 19,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-observed-0-sum-2-11",
+      "scope": "official-set-observed-bound-witness-old-judge-only",
+      "q": {
+        "number": 51,
+        "terms": [
+          [
+            7,
+            6
+          ],
+          [
+            9,
+            8
+          ]
+        ],
+        "ops": [
+          "+"
+        ],
+        "id": "0",
+        "attrs": {
+          "denominator_class": "D",
+          "r": 0,
+          "tk": "KK",
+          "pattern": "P1",
+          "negative_count": 0,
+          "answer_type": "K",
+          "learning": true
+        },
+        "answer": [
+          55,
+          24
+        ]
+      },
+      "verdict": {
+        "result": "intermediate",
+        "stage": 2
+      },
+      "source": {
+        "file": "input-limit-112-add/pstar-d96/observed.json",
+        "sha": "033b56d0e7b297164f437b7fdb8d8177bbc144e3c03f3d51337bee826519dfaa",
+        "option": 2,
+        "D": 48,
+        "P": 48,
+        "L": 24,
+        "individual": 56,
+        "sum": 110,
+        "side": 110
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": 1,
+      "list": [
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "5"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "4"
+            },
+            {
+              "type": "char",
+              "value": "8"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "5"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "4"
+            },
+            {
+              "type": "char",
+              "value": "8"
+            }
+          ]
+        }
+      ],
+      "raw": "(56)/(48)+(54)/(48)",
+      "nodeCount": 11,
+      "rawLength": 19,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-observed-1-nodes-2-18",
+      "scope": "official-set-observed-bound-witness-old-judge-only",
+      "q": {
+        "number": 181,
+        "terms": [
+          [
+            -6,
+            7
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            -6,
+            7
+          ]
+        ],
+        "ops": [
+          "+",
+          "+"
+        ],
+        "id": "6",
+        "attrs": {
+          "denominator_class": "G",
+          "r": 0,
+          "tk": "TTT",
+          "pattern": "++",
+          "negative_count": 2,
+          "answer_type": "K",
+          "learning": true
+        },
+        "answer": [
+          -22,
+          21
+        ]
+      },
+      "verdict": {
+        "result": "intermediate",
+        "stage": 2
+      },
+      "source": {
+        "file": "input-limit-112-add/pstar-d96/observed.json",
+        "sha": "033b56d0e7b297164f437b7fdb8d8177bbc144e3c03f3d51337bee826519dfaa",
+        "option": 2,
+        "D": 21,
+        "P": 21,
+        "L": 21,
+        "individual": 18,
+        "sum": 22,
+        "side": 36
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": 2,
+      "list": [
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "8"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "8"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "1"
+            }
+          ]
+        }
+      ],
+      "raw": "-(18)/(21)+(14)/(21)-(18)/(21)",
+      "nodeCount": 18,
+      "rawLength": 30,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-observed-1-D-2-11",
+      "scope": "official-set-observed-bound-witness-old-judge-only",
+      "q": {
+        "number": 111,
+        "terms": [
+          [
+            -1,
+            6
+          ],
+          [
+            4,
+            9
+          ]
+        ],
+        "ops": [
+          "-"
+        ],
+        "id": "1",
+        "attrs": {
+          "denominator_class": "D",
+          "r": 0,
+          "tk": "TT",
+          "pattern": "M6",
+          "negative_count": 1,
+          "answer_type": "T",
+          "learning": false
+        },
+        "answer": [
+          -11,
+          18
+        ]
+      },
+      "verdict": {
+        "result": "intermediate",
+        "stage": 2
+      },
+      "source": {
+        "file": "input-limit-112-add/pstar-d96/observed.json",
+        "sha": "033b56d0e7b297164f437b7fdb8d8177bbc144e3c03f3d51337bee826519dfaa",
+        "option": 2,
+        "D": 54,
+        "P": 54,
+        "L": 18,
+        "individual": 24,
+        "sum": 33,
+        "side": 33
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": 2,
+      "list": [
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "9"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "5"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "5"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ]
+        }
+      ],
+      "raw": "-(9)/(54)-(24)/(54)",
+      "nodeCount": 11,
+      "rawLength": 19,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-observed-1-individual-2-17",
+      "scope": "official-set-observed-bound-witness-old-judge-only",
+      "q": {
+        "number": 192,
+        "terms": [
+          [
+            3,
+            8
+          ],
+          [
+            -4,
+            1
+          ],
+          [
+            -8,
+            3
+          ]
+        ],
+        "ops": [
+          "+",
+          "-"
+        ],
+        "id": "15",
+        "attrs": {
+          "denominator_class": "C",
+          "r": 0,
+          "tk": "TK",
+          "pattern": "+-",
+          "negative_count": 2,
+          "answer_type": "T",
+          "learning": true
+        },
+        "answer": [
+          -23,
+          24
+        ]
+      },
+      "verdict": {
+        "result": "intermediate",
+        "stage": 2
+      },
+      "source": {
+        "file": "input-limit-112-add/pstar-d96/observed.json",
+        "sha": "033b56d0e7b297164f437b7fdb8d8177bbc144e3c03f3d51337bee826519dfaa",
+        "option": 2,
+        "D": 24,
+        "P": 24,
+        "L": 24,
+        "individual": 96,
+        "sum": 23,
+        "side": 96
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": 2,
+      "list": [
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "9"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "9"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "6"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ]
+        }
+      ],
+      "raw": "-(96)/(24)+(9)/(24)+(64)/(24)",
+      "nodeCount": 17,
+      "rawLength": 29,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-observed-1-sum-2-11",
+      "scope": "official-set-observed-bound-witness-old-judge-only",
+      "q": {
+        "number": 159,
+        "terms": [
+          [
+            8,
+            9
+          ],
+          [
+            -7,
+            6
+          ]
+        ],
+        "ops": [
+          "-"
+        ],
+        "id": "1",
+        "attrs": {
+          "denominator_class": "D",
+          "r": 0,
+          "tk": "TK",
+          "pattern": "M5",
+          "negative_count": 1,
+          "answer_type": "K",
+          "learning": false
+        },
+        "answer": [
+          37,
+          18
+        ]
+      },
+      "verdict": {
+        "result": "intermediate",
+        "stage": 2
+      },
+      "source": {
+        "file": "input-limit-112-add/pstar-d96/observed.json",
+        "sha": "033b56d0e7b297164f437b7fdb8d8177bbc144e3c03f3d51337bee826519dfaa",
+        "option": 2,
+        "D": 54,
+        "P": 54,
+        "L": 18,
+        "individual": 63,
+        "sum": 111,
+        "side": 111
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": 2,
+      "list": [
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "4"
+            },
+            {
+              "type": "char",
+              "value": "8"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "5"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "6"
+            },
+            {
+              "type": "char",
+              "value": "3"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "5"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ]
+        }
+      ],
+      "raw": "(48)/(54)+(63)/(54)",
+      "nodeCount": 11,
+      "rawLength": 19,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-observed-2-nodes-2-18",
+      "scope": "official-set-observed-bound-witness-old-judge-only",
+      "q": {
+        "number": 255,
+        "terms": [
+          [
+            -1,
+            1
+          ],
+          [
+            9,
+            10
+          ],
+          [
+            -7,
+            6
+          ]
+        ],
+        "ops": [
+          "-",
+          "+"
+        ],
+        "id": "12",
+        "attrs": {
+          "denominator_class": "D",
+          "r": 1,
+          "tk": "TK",
+          "pattern": "-+",
+          "negative_count": 2,
+          "answer_type": "K",
+          "learning": false
+        },
+        "answer": [
+          -46,
+          15
+        ]
+      },
+      "verdict": {
+        "result": "intermediate",
+        "stage": 2
+      },
+      "source": {
+        "file": "input-limit-112-add/pstar-d96/observed.json",
+        "sha": "033b56d0e7b297164f437b7fdb8d8177bbc144e3c03f3d51337bee826519dfaa",
+        "option": 2,
+        "D": 30,
+        "P": 60,
+        "L": 30,
+        "individual": 35,
+        "sum": 92,
+        "side": 92
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": 3,
+      "list": [
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "3"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "3"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "7"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "3"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "3"
+            },
+            {
+              "type": "char",
+              "value": "5"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "3"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        }
+      ],
+      "raw": "-(30)/(30)-(27)/(30)-(35)/(30)",
+      "nodeCount": 18,
+      "rawLength": 30,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-observed-2-D-2-12",
+      "scope": "official-set-observed-bound-witness-old-judge-only",
+      "q": {
+        "number": 234,
+        "terms": [
+          [
+            9,
+            10
+          ],
+          [
+            7,
+            8
+          ]
+        ],
+        "ops": [
+          "-"
+        ],
+        "id": "1",
+        "attrs": {
+          "denominator_class": "D",
+          "r": 0,
+          "tk": "TT",
+          "pattern": "P2",
+          "negative_count": 0,
+          "answer_type": "T",
+          "learning": false
+        },
+        "answer": [
+          1,
+          40
+        ]
+      },
+      "verdict": {
+        "result": "intermediate",
+        "stage": 2
+      },
+      "source": {
+        "file": "input-limit-112-add/pstar-d96/observed.json",
+        "sha": "033b56d0e7b297164f437b7fdb8d8177bbc144e3c03f3d51337bee826519dfaa",
+        "option": 2,
+        "D": 80,
+        "P": 80,
+        "L": 40,
+        "individual": 72,
+        "sum": 2,
+        "side": 72
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": 3,
+      "list": [
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "7"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "8"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "7"
+            },
+            {
+              "type": "char",
+              "value": "2"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "8"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        }
+      ],
+      "raw": "-(70)/(80)+(72)/(80)",
+      "nodeCount": 12,
+      "rawLength": 20,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-observed-2-individual-2-18",
+      "scope": "official-set-observed-bound-witness-old-judge-only",
+      "q": {
+        "number": 262,
+        "terms": [
+          [
+            -3,
+            1
+          ],
+          [
+            -11,
+            6
+          ],
+          [
+            11,
+            10
+          ]
+        ],
+        "ops": [
+          "-",
+          "+"
+        ],
+        "id": "12",
+        "attrs": {
+          "denominator_class": "D",
+          "r": 1,
+          "tk": "KK",
+          "pattern": "-+",
+          "negative_count": 2,
+          "answer_type": "T",
+          "learning": false
+        },
+        "answer": [
+          -1,
+          15
+        ]
+      },
+      "verdict": {
+        "result": "intermediate",
+        "stage": 2
+      },
+      "source": {
+        "file": "input-limit-112-add/pstar-d96/observed.json",
+        "sha": "033b56d0e7b297164f437b7fdb8d8177bbc144e3c03f3d51337bee826519dfaa",
+        "option": 2,
+        "D": 30,
+        "P": 60,
+        "L": 30,
+        "individual": 90,
+        "sum": 2,
+        "side": 90
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": 3,
+      "list": [
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "9"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "3"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "5"
+            },
+            {
+              "type": "char",
+              "value": "5"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "3"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "3"
+            },
+            {
+              "type": "char",
+              "value": "3"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "3"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        }
+      ],
+      "raw": "-(90)/(30)+(55)/(30)+(33)/(30)",
+      "nodeCount": 18,
+      "rawLength": 30,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-observed-2-sum-2-11",
+      "scope": "official-set-observed-bound-witness-old-judge-only",
+      "q": {
+        "number": 231,
+        "terms": [
+          [
+            5,
+            6
+          ],
+          [
+            -10,
+            9
+          ]
+        ],
+        "ops": [
+          "-"
+        ],
+        "id": "1",
+        "attrs": {
+          "denominator_class": "D",
+          "r": 0,
+          "tk": "TK",
+          "pattern": "M5",
+          "negative_count": 1,
+          "answer_type": "K",
+          "learning": false
+        },
+        "answer": [
+          35,
+          18
+        ]
+      },
+      "verdict": {
+        "result": "intermediate",
+        "stage": 2
+      },
+      "source": {
+        "file": "input-limit-112-add/pstar-d96/observed.json",
+        "sha": "033b56d0e7b297164f437b7fdb8d8177bbc144e3c03f3d51337bee826519dfaa",
+        "option": 2,
+        "D": 54,
+        "P": 54,
+        "L": 18,
+        "individual": 60,
+        "sum": 105,
+        "side": 105
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": 3,
+      "list": [
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "4"
+            },
+            {
+              "type": "char",
+              "value": "5"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "5"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "6"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "5"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ]
+        }
+      ],
+      "raw": "(45)/(54)+(60)/(54)",
+      "nodeCount": 11,
+      "rawLength": 19,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-observed-2-side-2-18",
+      "scope": "official-set-observed-bound-witness-old-judge-only",
+      "q": {
+        "number": 272,
+        "terms": [
+          [
+            7,
+            3
+          ],
+          [
+            12,
+            5
+          ],
+          [
+            -5,
+            2
+          ]
+        ],
+        "ops": [
+          "-",
+          "-"
+        ],
+        "id": "9",
+        "attrs": {
+          "denominator_class": "H",
+          "r": 0,
+          "tk": "KKK",
+          "pattern": "--",
+          "negative_count": 1,
+          "answer_type": "K",
+          "learning": false
+        },
+        "answer": [
+          73,
+          30
+        ]
+      },
+      "verdict": {
+        "result": "intermediate",
+        "stage": 2
+      },
+      "source": {
+        "file": "input-limit-112-add/pstar-d96/observed.json",
+        "sha": "033b56d0e7b297164f437b7fdb8d8177bbc144e3c03f3d51337bee826519dfaa",
+        "option": 2,
+        "D": 30,
+        "P": 30,
+        "L": 30,
+        "individual": 75,
+        "sum": 73,
+        "side": 145
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": 3,
+      "list": [
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "7"
+            },
+            {
+              "type": "char",
+              "value": "2"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "3"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "7"
+            },
+            {
+              "type": "char",
+              "value": "5"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "3"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "7"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "3"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        }
+      ],
+      "raw": "-(72)/(30)+(75)/(30)+(70)/(30)",
+      "nodeCount": 18,
+      "rawLength": 30,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-observed-3-nodes-2-18",
+      "scope": "official-set-observed-bound-witness-old-judge-only",
+      "q": {
+        "number": 333,
+        "terms": [
+          [
+            8,
+            9
+          ],
+          [
+            -11,
+            12
+          ],
+          [
+            -2,
+            1
+          ]
+        ],
+        "ops": [
+          "-",
+          "+"
+        ],
+        "id": "20",
+        "attrs": {
+          "denominator_class": "D",
+          "r": 0,
+          "tk": "TT",
+          "pattern": "-+",
+          "negative_count": 2,
+          "answer_type": "T",
+          "learning": false
+        },
+        "answer": [
+          -7,
+          36
+        ]
+      },
+      "verdict": {
+        "result": "intermediate",
+        "stage": 2
+      },
+      "source": {
+        "file": "input-limit-112-add/pstar-d96/observed.json",
+        "sha": "033b56d0e7b297164f437b7fdb8d8177bbc144e3c03f3d51337bee826519dfaa",
+        "option": 2,
+        "D": 36,
+        "P": 108,
+        "L": 36,
+        "individual": 72,
+        "sum": 7,
+        "side": 72
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": 4,
+      "list": [
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "7"
+            },
+            {
+              "type": "char",
+              "value": "2"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "3"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "3"
+            },
+            {
+              "type": "char",
+              "value": "2"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "3"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "3"
+            },
+            {
+              "type": "char",
+              "value": "3"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "3"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        }
+      ],
+      "raw": "-(72)/(36)+(32)/(36)+(33)/(36)",
+      "nodeCount": 18,
+      "rawLength": 30,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-observed-3-D-2-12",
+      "scope": "official-set-observed-bound-witness-old-judge-only",
+      "q": {
+        "number": 395,
+        "terms": [
+          [
+            -7,
+            8
+          ],
+          [
+            -11,
+            12
+          ]
+        ],
+        "ops": [
+          "-"
+        ],
+        "id": "1",
+        "attrs": {
+          "denominator_class": "D",
+          "r": 0,
+          "tk": "TT",
+          "pattern": "M7",
+          "negative_count": 2,
+          "answer_type": "T",
+          "learning": false
+        },
+        "answer": [
+          1,
+          24
+        ]
+      },
+      "verdict": {
+        "result": "intermediate",
+        "stage": 2
+      },
+      "source": {
+        "file": "input-limit-112-add/pstar-d96/observed.json",
+        "sha": "033b56d0e7b297164f437b7fdb8d8177bbc144e3c03f3d51337bee826519dfaa",
+        "option": 2,
+        "D": 96,
+        "P": 96,
+        "L": 24,
+        "individual": 88,
+        "sum": 4,
+        "side": 88
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": 4,
+      "list": [
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "8"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "9"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "8"
+            },
+            {
+              "type": "char",
+              "value": "8"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "9"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        }
+      ],
+      "raw": "-(84)/(96)+(88)/(96)",
+      "nodeCount": 12,
+      "rawLength": 20,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-observed-3-individual-2-12",
+      "scope": "official-set-observed-bound-witness-old-judge-only",
+      "q": {
+        "number": 301,
+        "terms": [
+          [
+            -9,
+            2
+          ],
+          [
+            -6,
+            11
+          ]
+        ],
+        "ops": [
+          "-"
+        ],
+        "id": "1",
+        "attrs": {
+          "denominator_class": "C",
+          "r": 0,
+          "tk": "KT",
+          "pattern": "M7",
+          "negative_count": 2,
+          "answer_type": "K",
+          "learning": false
+        },
+        "answer": [
+          -87,
+          22
+        ]
+      },
+      "verdict": {
+        "result": "intermediate",
+        "stage": 2
+      },
+      "source": {
+        "file": "input-limit-112-add/pstar-d96/observed.json",
+        "sha": "033b56d0e7b297164f437b7fdb8d8177bbc144e3c03f3d51337bee826519dfaa",
+        "option": 2,
+        "D": 22,
+        "P": 22,
+        "L": 22,
+        "individual": 99,
+        "sum": 87,
+        "side": 99
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": 4,
+      "list": [
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "9"
+            },
+            {
+              "type": "char",
+              "value": "9"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "2"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "2"
+            }
+          ]
+        }
+      ],
+      "raw": "-(99)/(22)+(12)/(22)",
+      "nodeCount": 12,
+      "rawLength": 20,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-observed-3-sum-2-11",
+      "scope": "official-set-observed-bound-witness-old-judge-only",
+      "q": {
+        "number": 307,
+        "terms": [
+          [
+            5,
+            6
+          ],
+          [
+            -9,
+            10
+          ]
+        ],
+        "ops": [
+          "-"
+        ],
+        "id": "1",
+        "attrs": {
+          "denominator_class": "D",
+          "r": 1,
+          "tk": "TT",
+          "pattern": "M5",
+          "negative_count": 1,
+          "answer_type": "K",
+          "learning": false
+        },
+        "answer": [
+          26,
+          15
+        ]
+      },
+      "verdict": {
+        "result": "intermediate",
+        "stage": 2
+      },
+      "source": {
+        "file": "input-limit-112-add/pstar-d96/observed.json",
+        "sha": "033b56d0e7b297164f437b7fdb8d8177bbc144e3c03f3d51337bee826519dfaa",
+        "option": 2,
+        "D": 60,
+        "P": 60,
+        "L": 30,
+        "individual": 54,
+        "sum": 104,
+        "side": 104
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": 4,
+      "list": [
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "5"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "6"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "5"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "6"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        }
+      ],
+      "raw": "(50)/(60)+(54)/(60)",
+      "nodeCount": 11,
+      "rawLength": 19,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-observed-3-side-2-18",
+      "scope": "official-set-observed-bound-witness-old-judge-only",
+      "q": {
+        "number": 388,
+        "terms": [
+          [
+            -5,
+            6
+          ],
+          [
+            -13,
+            12
+          ],
+          [
+            8,
+            9
+          ]
+        ],
+        "ops": [
+          "-",
+          "-"
+        ],
+        "id": "9",
+        "attrs": {
+          "denominator_class": "I",
+          "r": 0,
+          "tk": "TKT",
+          "pattern": "--",
+          "negative_count": 2,
+          "answer_type": "T",
+          "learning": false
+        },
+        "answer": [
+          -23,
+          36
+        ]
+      },
+      "verdict": {
+        "result": "intermediate",
+        "stage": 2
+      },
+      "source": {
+        "file": "input-limit-112-add/pstar-d96/observed.json",
+        "sha": "033b56d0e7b297164f437b7fdb8d8177bbc144e3c03f3d51337bee826519dfaa",
+        "option": 2,
+        "D": 72,
+        "P": 108,
+        "L": 36,
+        "individual": 78,
+        "sum": 46,
+        "side": 124
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": 4,
+      "list": [
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "6"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "7"
+            },
+            {
+              "type": "char",
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "7"
+            },
+            {
+              "type": "char",
+              "value": "8"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "7"
+            },
+            {
+              "type": "char",
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "6"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "7"
+            },
+            {
+              "type": "char",
+              "value": "2"
+            }
+          ]
+        }
+      ],
+      "raw": "-(60)/(72)+(78)/(72)-(64)/(72)",
+      "nodeCount": 18,
+      "rawLength": 30,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-observed-4-nodes-2-18",
+      "scope": "official-set-observed-bound-witness-old-judge-only",
+      "q": {
+        "number": 402,
+        "terms": [
+          [
+            1,
+            1
+          ],
+          [
+            -3,
+            10
+          ],
+          [
+            11,
+            12
+          ]
+        ],
+        "ops": [
+          "-",
+          "-"
+        ],
+        "id": "13",
+        "attrs": {
+          "denominator_class": "D",
+          "r": 0,
+          "tk": "TT",
+          "pattern": "--",
+          "negative_count": 1,
+          "answer_type": "T",
+          "learning": false
+        },
+        "answer": [
+          23,
+          60
+        ]
+      },
+      "verdict": {
+        "result": "intermediate",
+        "stage": 2
+      },
+      "source": {
+        "file": "input-limit-112-add/pstar-d96/observed.json",
+        "sha": "033b56d0e7b297164f437b7fdb8d8177bbc144e3c03f3d51337bee826519dfaa",
+        "option": 2,
+        "D": 60,
+        "P": 120,
+        "L": 60,
+        "individual": 60,
+        "sum": 23,
+        "side": 78
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": 5,
+      "list": [
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "5"
+            },
+            {
+              "type": "char",
+              "value": "5"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "6"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "6"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "6"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "8"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "6"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        }
+      ],
+      "raw": "-(55)/(60)+(60)/(60)+(18)/(60)",
+      "nodeCount": 18,
+      "rawLength": 30,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-observed-4-D-2-18",
+      "scope": "official-set-observed-bound-witness-old-judge-only",
+      "q": {
+        "number": 494,
+        "terms": [
+          [
+            2,
+            5
+          ],
+          [
+            -9,
+            10
+          ],
+          [
+            -7,
+            8
+          ]
+        ],
+        "ops": [
+          "+",
+          "+"
+        ],
+        "id": "6",
+        "attrs": {
+          "denominator_class": "I",
+          "r": 1,
+          "tk": "TTT",
+          "pattern": "++",
+          "negative_count": 2,
+          "answer_type": "K",
+          "learning": false
+        },
+        "answer": [
+          -11,
+          8
+        ]
+      },
+      "verdict": {
+        "result": "intermediate",
+        "stage": 2
+      },
+      "source": {
+        "file": "input-limit-112-add/pstar-d96/observed.json",
+        "sha": "033b56d0e7b297164f437b7fdb8d8177bbc144e3c03f3d51337bee826519dfaa",
+        "option": 2,
+        "D": 80,
+        "P": 80,
+        "L": 40,
+        "individual": 72,
+        "sum": 110,
+        "side": 142
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": 5,
+      "list": [
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "7"
+            },
+            {
+              "type": "char",
+              "value": "2"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "8"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "7"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "8"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "3"
+            },
+            {
+              "type": "char",
+              "value": "2"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "8"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        }
+      ],
+      "raw": "-(72)/(80)-(70)/(80)+(32)/(80)",
+      "nodeCount": 18,
+      "rawLength": 30,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-observed-4-individual-2-18",
+      "scope": "official-set-observed-bound-witness-old-judge-only",
+      "q": {
+        "number": 429,
+        "terms": [
+          [
+            -8,
+            9
+          ],
+          [
+            11,
+            4
+          ],
+          [
+            11,
+            12
+          ]
+        ],
+        "ops": [
+          "-",
+          "+"
+        ],
+        "id": "8",
+        "attrs": {
+          "denominator_class": "I",
+          "r": 1,
+          "tk": "TKT",
+          "pattern": "-+",
+          "negative_count": 1,
+          "answer_type": "K",
+          "learning": false
+        },
+        "answer": [
+          -49,
+          18
+        ]
+      },
+      "verdict": {
+        "result": "intermediate",
+        "stage": 2
+      },
+      "source": {
+        "file": "input-limit-112-add/pstar-d96/observed.json",
+        "sha": "033b56d0e7b297164f437b7fdb8d8177bbc144e3c03f3d51337bee826519dfaa",
+        "option": 2,
+        "D": 36,
+        "P": 108,
+        "L": 36,
+        "individual": 99,
+        "sum": 98,
+        "side": 131
+      },
+      "variable": "x",
+      "mode": "practice",
+      "phase": 5,
+      "list": [
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "3"
+            },
+            {
+              "type": "char",
+              "value": "2"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "3"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "9"
+            },
+            {
+              "type": "char",
+              "value": "9"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "3"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "3"
+            },
+            {
+              "type": "char",
+              "value": "3"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "3"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        }
+      ],
+      "raw": "-(32)/(36)-(99)/(36)+(33)/(36)",
+      "nodeCount": 18,
+      "rawLength": 30,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-observed-5-nodes-2-12",
+      "scope": "official-set-observed-bound-witness-old-judge-only",
+      "q": {
+        "number": 3,
+        "terms": [
+          [
+            -5,
+            6
+          ],
+          [
+            -2,
+            9
+          ]
+        ],
+        "ops": [
+          "+"
+        ],
+        "id": "0",
+        "attrs": {
+          "denominator_class": "D",
+          "r": 0,
+          "tk": "TT",
+          "pattern": "M3",
+          "negative_count": 2,
+          "answer_type": "K",
+          "learning": false
+        },
+        "answer": [
+          -19,
+          18
+        ]
+      },
+      "verdict": {
+        "result": "intermediate",
+        "stage": 2
+      },
+      "source": {
+        "file": "input-limit-112-add/pstar-d96/observed.json",
+        "sha": "033b56d0e7b297164f437b7fdb8d8177bbc144e3c03f3d51337bee826519dfaa",
+        "option": 2,
+        "D": 54,
+        "P": 54,
+        "L": 18,
+        "individual": 45,
+        "sum": 57,
+        "side": 57
+      },
+      "variable": "x",
+      "mode": "exam",
+      "phase": "early",
+      "list": [
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "4"
+            },
+            {
+              "type": "char",
+              "value": "5"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "5"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "2"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "5"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ]
+        }
+      ],
+      "raw": "-(45)/(54)-(12)/(54)",
+      "nodeCount": 12,
+      "rawLength": 20,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-observed-5-D-2-11",
+      "scope": "official-set-observed-bound-witness-old-judge-only",
+      "q": {
+        "number": 3,
+        "terms": [
+          [
+            -5,
+            6
+          ],
+          [
+            1,
+            9
+          ]
+        ],
+        "ops": [
+          "-"
+        ],
+        "id": "1",
+        "attrs": {
+          "denominator_class": "D",
+          "r": 0,
+          "tk": "TT",
+          "pattern": "M6",
+          "negative_count": 1,
+          "answer_type": "T",
+          "learning": false
+        },
+        "answer": [
+          -17,
+          18
+        ]
+      },
+      "verdict": {
+        "result": "intermediate",
+        "stage": 2
+      },
+      "source": {
+        "file": "input-limit-112-add/pstar-d96/observed.json",
+        "sha": "033b56d0e7b297164f437b7fdb8d8177bbc144e3c03f3d51337bee826519dfaa",
+        "option": 2,
+        "D": 54,
+        "P": 54,
+        "L": 18,
+        "individual": 45,
+        "sum": 51,
+        "side": 51
+      },
+      "variable": "x",
+      "mode": "exam",
+      "phase": "early",
+      "list": [
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "4"
+            },
+            {
+              "type": "char",
+              "value": "5"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "5"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "5"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ]
+        }
+      ],
+      "raw": "-(45)/(54)-(6)/(54)",
+      "nodeCount": 11,
+      "rawLength": 19,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-observed-5-individual-2-12",
+      "scope": "official-set-observed-bound-witness-old-judge-only",
+      "q": {
+        "number": 6,
+        "terms": [
+          [
+            -4,
+            9
+          ],
+          [
+            7,
+            6
+          ]
+        ],
+        "ops": [
+          "+"
+        ],
+        "id": "0",
+        "attrs": {
+          "denominator_class": "D",
+          "r": 0,
+          "tk": "TK",
+          "pattern": "M2",
+          "negative_count": 1,
+          "answer_type": "T",
+          "learning": false
+        },
+        "answer": [
+          13,
+          18
+        ]
+      },
+      "verdict": {
+        "result": "intermediate",
+        "stage": 2
+      },
+      "source": {
+        "file": "input-limit-112-add/pstar-d96/observed.json",
+        "sha": "033b56d0e7b297164f437b7fdb8d8177bbc144e3c03f3d51337bee826519dfaa",
+        "option": 2,
+        "D": 54,
+        "P": 54,
+        "L": 18,
+        "individual": 63,
+        "sum": 39,
+        "side": 63
+      },
+      "variable": "x",
+      "mode": "exam",
+      "phase": "early",
+      "list": [
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "5"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "6"
+            },
+            {
+              "type": "char",
+              "value": "3"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "5"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ]
+        }
+      ],
+      "raw": "-(24)/(54)+(63)/(54)",
+      "nodeCount": 12,
+      "rawLength": 20,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-observed-5-sum-2-11",
+      "scope": "official-set-observed-bound-witness-old-judge-only",
+      "q": {
+        "number": 6,
+        "terms": [
+          [
+            7,
+            6
+          ],
+          [
+            -7,
+            8
+          ]
+        ],
+        "ops": [
+          "-"
+        ],
+        "id": "1",
+        "attrs": {
+          "denominator_class": "D",
+          "r": 0,
+          "tk": "KT",
+          "pattern": "M5",
+          "negative_count": 1,
+          "answer_type": "K",
+          "learning": false
+        },
+        "answer": [
+          49,
+          24
+        ]
+      },
+      "verdict": {
+        "result": "intermediate",
+        "stage": 2
+      },
+      "source": {
+        "file": "input-limit-112-add/pstar-d96/observed.json",
+        "sha": "033b56d0e7b297164f437b7fdb8d8177bbc144e3c03f3d51337bee826519dfaa",
+        "option": 2,
+        "D": 48,
+        "P": 48,
+        "L": 24,
+        "individual": 56,
+        "sum": 98,
+        "side": 98
+      },
+      "variable": "x",
+      "mode": "exam",
+      "phase": "early",
+      "list": [
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "5"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "4"
+            },
+            {
+              "type": "char",
+              "value": "8"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "4"
+            },
+            {
+              "type": "char",
+              "value": "2"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "4"
+            },
+            {
+              "type": "char",
+              "value": "8"
+            }
+          ]
+        }
+      ],
+      "raw": "(56)/(48)+(42)/(48)",
+      "nodeCount": 11,
+      "rawLength": 19,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-observed-6-nodes-2-12",
+      "scope": "official-set-observed-bound-witness-old-judge-only",
+      "q": {
+        "number": 1,
+        "terms": [
+          [
+            -7,
+            6
+          ],
+          [
+            -8,
+            9
+          ]
+        ],
+        "ops": [
+          "+"
+        ],
+        "id": "0",
+        "attrs": {
+          "denominator_class": "D",
+          "r": 0,
+          "tk": "KT",
+          "pattern": "M3",
+          "negative_count": 2,
+          "answer_type": "K",
+          "learning": false
+        },
+        "answer": [
+          -37,
+          18
+        ]
+      },
+      "verdict": {
+        "result": "intermediate",
+        "stage": 2
+      },
+      "source": {
+        "file": "input-limit-112-add/pstar-d96/observed.json",
+        "sha": "033b56d0e7b297164f437b7fdb8d8177bbc144e3c03f3d51337bee826519dfaa",
+        "option": 2,
+        "D": 54,
+        "P": 54,
+        "L": 18,
+        "individual": 63,
+        "sum": 111,
+        "side": 111
+      },
+      "variable": "x",
+      "mode": "exam",
+      "phase": "late",
+      "list": [
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "6"
+            },
+            {
+              "type": "char",
+              "value": "3"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "5"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "4"
+            },
+            {
+              "type": "char",
+              "value": "8"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "5"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ]
+        }
+      ],
+      "raw": "-(63)/(54)-(48)/(54)",
+      "nodeCount": 12,
+      "rawLength": 20,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-observed-6-D-2-11",
+      "scope": "official-set-observed-bound-witness-old-judge-only",
+      "q": {
+        "number": 2,
+        "terms": [
+          [
+            9,
+            8
+          ],
+          [
+            -3,
+            10
+          ]
+        ],
+        "ops": [
+          "+"
+        ],
+        "id": "0",
+        "attrs": {
+          "denominator_class": "D",
+          "r": 0,
+          "tk": "KT",
+          "pattern": "M1",
+          "negative_count": 1,
+          "answer_type": "T",
+          "learning": false
+        },
+        "answer": [
+          33,
+          40
+        ]
+      },
+      "verdict": {
+        "result": "intermediate",
+        "stage": 2
+      },
+      "source": {
+        "file": "input-limit-112-add/pstar-d96/observed.json",
+        "sha": "033b56d0e7b297164f437b7fdb8d8177bbc144e3c03f3d51337bee826519dfaa",
+        "option": 2,
+        "D": 80,
+        "P": 80,
+        "L": 40,
+        "individual": 90,
+        "sum": 66,
+        "side": 90
+      },
+      "variable": "x",
+      "mode": "exam",
+      "phase": "late",
+      "list": [
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "9"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "8"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "8"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        }
+      ],
+      "raw": "(90)/(80)-(24)/(80)",
+      "nodeCount": 11,
+      "rawLength": 19,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-observed-7-nodes-2-18",
+      "scope": "official-set-observed-bound-witness-old-judge-only",
+      "q": {
+        "number": 4,
+        "terms": [
+          [
+            -9,
+            4
+          ],
+          [
+            7,
+            6
+          ],
+          [
+            -1,
+            1
+          ]
+        ],
+        "ops": [
+          "+",
+          "-"
+        ],
+        "id": "19",
+        "attrs": {
+          "denominator_class": "D",
+          "r": 0,
+          "tk": "KK",
+          "pattern": "+-",
+          "negative_count": 2,
+          "answer_type": "T",
+          "learning": false
+        },
+        "answer": [
+          -1,
+          12
+        ]
+      },
+      "verdict": {
+        "result": "intermediate",
+        "stage": 2
+      },
+      "source": {
+        "file": "input-limit-112-add/pstar-d96/observed.json",
+        "sha": "033b56d0e7b297164f437b7fdb8d8177bbc144e3c03f3d51337bee826519dfaa",
+        "option": 2,
+        "D": 24,
+        "P": 24,
+        "L": 12,
+        "individual": 54,
+        "sum": 2,
+        "side": 54
+      },
+      "variable": "x",
+      "mode": "exam",
+      "phase": "late",
+      "list": [
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "5"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "8"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ]
+        }
+      ],
+      "raw": "-(54)/(24)+(28)/(24)+(24)/(24)",
+      "nodeCount": 18,
+      "rawLength": 30,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-observed-7-D-2-18",
+      "scope": "official-set-observed-bound-witness-old-judge-only",
+      "q": {
+        "number": 6,
+        "terms": [
+          [
+            -2,
+            3
+          ],
+          [
+            5,
+            4
+          ],
+          [
+            -2,
+            5
+          ]
+        ],
+        "ops": [
+          "+",
+          "-"
+        ],
+        "id": "7",
+        "attrs": {
+          "denominator_class": "H",
+          "r": 0,
+          "tk": "TKT",
+          "pattern": "+-",
+          "negative_count": 2,
+          "answer_type": "T",
+          "learning": false
+        },
+        "answer": [
+          59,
+          60
+        ]
+      },
+      "verdict": {
+        "result": "intermediate",
+        "stage": 2
+      },
+      "source": {
+        "file": "input-limit-112-add/pstar-d96/observed.json",
+        "sha": "033b56d0e7b297164f437b7fdb8d8177bbc144e3c03f3d51337bee826519dfaa",
+        "option": 2,
+        "D": 60,
+        "P": 60,
+        "L": 60,
+        "individual": 75,
+        "sum": 59,
+        "side": 99
+      },
+      "variable": "x",
+      "mode": "exam",
+      "phase": "late",
+      "list": [
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "4"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "6"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "7"
+            },
+            {
+              "type": "char",
+              "value": "5"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "6"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "6"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        }
+      ],
+      "raw": "-(40)/(60)+(75)/(60)+(24)/(60)",
+      "nodeCount": 18,
+      "rawLength": 30,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-observed-7-individual-2-16",
+      "scope": "official-set-observed-bound-witness-old-judge-only",
+      "q": {
+        "number": 6,
+        "terms": [
+          [
+            2,
+            1
+          ],
+          [
+            9,
+            8
+          ],
+          [
+            -1,
+            6
+          ]
+        ],
+        "ops": [
+          "-",
+          "+"
+        ],
+        "id": "12",
+        "attrs": {
+          "denominator_class": "D",
+          "r": 0,
+          "tk": "KT",
+          "pattern": "-+",
+          "negative_count": 1,
+          "answer_type": "T",
+          "learning": false
+        },
+        "answer": [
+          17,
+          24
+        ]
+      },
+      "verdict": {
+        "result": "intermediate",
+        "stage": 2
+      },
+      "source": {
+        "file": "input-limit-112-add/pstar-d96/observed.json",
+        "sha": "033b56d0e7b297164f437b7fdb8d8177bbc144e3c03f3d51337bee826519dfaa",
+        "option": 2,
+        "D": 48,
+        "P": 48,
+        "L": 24,
+        "individual": 96,
+        "sum": 34,
+        "side": 96
+      },
+      "variable": "x",
+      "mode": "exam",
+      "phase": "late",
+      "list": [
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "9"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "4"
+            },
+            {
+              "type": "char",
+              "value": "8"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "5"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "4"
+            },
+            {
+              "type": "char",
+              "value": "8"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "8"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "4"
+            },
+            {
+              "type": "char",
+              "value": "8"
+            }
+          ]
+        }
+      ],
+      "raw": "(96)/(48)-(54)/(48)-(8)/(48)",
+      "nodeCount": 16,
+      "rawLength": 28,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-observed-7-sum-2-17",
+      "scope": "official-set-observed-bound-witness-old-judge-only",
+      "q": {
+        "number": 5,
+        "terms": [
+          [
+            3,
+            2
+          ],
+          [
+            -9,
+            5
+          ],
+          [
+            -2,
+            3
+          ]
+        ],
+        "ops": [
+          "-",
+          "+"
+        ],
+        "id": "8",
+        "attrs": {
+          "denominator_class": "H",
+          "r": 0,
+          "tk": "KKT",
+          "pattern": "-+",
+          "negative_count": 2,
+          "answer_type": "K",
+          "learning": false
+        },
+        "answer": [
+          79,
+          30
+        ]
+      },
+      "verdict": {
+        "result": "intermediate",
+        "stage": 2
+      },
+      "source": {
+        "file": "input-limit-112-add/pstar-d96/observed.json",
+        "sha": "033b56d0e7b297164f437b7fdb8d8177bbc144e3c03f3d51337bee826519dfaa",
+        "option": 2,
+        "D": 30,
+        "P": 30,
+        "L": 30,
+        "individual": 54,
+        "sum": 79,
+        "side": 99
+      },
+      "variable": "x",
+      "mode": "exam",
+      "phase": "late",
+      "list": [
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "4"
+            },
+            {
+              "type": "char",
+              "value": "5"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "3"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "5"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "3"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "3"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ]
+        }
+      ],
+      "raw": "(45)/(30)+(54)/(30)-(20)/(30)",
+      "nodeCount": 17,
+      "rawLength": 29,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-observed-7-side-3-18",
+      "scope": "official-set-observed-bound-witness-old-judge-only",
+      "q": {
+        "number": 4,
+        "terms": [
+          [
+            -7,
+            6
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            -9,
+            8
+          ]
+        ],
+        "ops": [
+          "+",
+          "-"
+        ],
+        "id": "15",
+        "attrs": {
+          "denominator_class": "D",
+          "r": 0,
+          "tk": "KK",
+          "pattern": "+-",
+          "negative_count": 2,
+          "answer_type": "T",
+          "learning": false
+        },
+        "answer": [
+          23,
+          24
+        ]
+      },
+      "verdict": {
+        "result": "intermediate",
+        "stage": 2
+      },
+      "source": {
+        "file": "input-limit-112-add/pstar-d96/observed.json",
+        "sha": "033b56d0e7b297164f437b7fdb8d8177bbc144e3c03f3d51337bee826519dfaa",
+        "option": 3,
+        "D": 48,
+        "P": 48,
+        "L": 24,
+        "individual": 56,
+        "sum": 46,
+        "side": 102
+      },
+      "variable": "x",
+      "mode": "exam",
+      "phase": "late",
+      "list": [
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "5"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "4"
+            },
+            {
+              "type": "char",
+              "value": "8"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "4"
+            },
+            {
+              "type": "char",
+              "value": "8"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "4"
+            },
+            {
+              "type": "char",
+              "value": "8"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "5"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "4"
+            },
+            {
+              "type": "char",
+              "value": "8"
+            }
+          ]
+        }
+      ],
+      "raw": "-(56)/(48)+(48)/(48)+(54)/(48)",
+      "nodeCount": 18,
+      "rawLength": 30,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-exam-partial-side-side99-99",
+      "scope": "geometric-aggregated-side-witness-mathematical-not-judge-replay",
+      "q": null,
+      "verdict": null,
+      "source": {
+        "file": "input-limit-112-add/pstar-d96/finite-bound.json",
+        "sha": "3eed43df3a8eed974f4d0010b2538b21a72d32d8dd0487aaacfaa89b47878a87",
+        "option": "2_D96_N99_sum120_side99",
+        "witness": {
+          "ds": [
+            1,
+            2,
+            9
+          ],
+          "arr": [
+            1,
+            9,
+            1
+          ],
+          "signs": [
+            1,
+            1,
+            -1
+          ],
+          "L": 18,
+          "P": 18,
+          "D": 18,
+          "N": 97,
+          "C": "C",
+          "R": 0,
+          "nD": [
+            18,
+            81,
+            2
+          ],
+          "mode": "late3"
+        }
+      },
+      "variable": "x",
+      "mode": "exam",
+      "phase": "late",
+      "list": [
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "9"
+            },
+            {
+              "type": "char",
+              "value": "9"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "8"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "2"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "8"
+            }
+          ]
+        }
+      ],
+      "raw": "(99)/(18)-(2)/(18)",
+      "nodeCount": 10,
+      "rawLength": 18,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-exam-partial-side-side120-120",
+      "scope": "geometric-aggregated-side-witness-mathematical-not-judge-replay",
+      "q": null,
+      "verdict": null,
+      "source": {
+        "file": "input-limit-112-add/pstar-d96/finite-bound.json",
+        "sha": "3eed43df3a8eed974f4d0010b2538b21a72d32d8dd0487aaacfaa89b47878a87",
+        "option": "3_D96_N99_sum120_side120",
+        "witness": {
+          "ds": [
+            2,
+            6,
+            9
+          ],
+          "arr": [
+            5,
+            5,
+            1
+          ],
+          "signs": [
+            1,
+            1,
+            -1
+          ],
+          "L": 18,
+          "P": 54,
+          "D": 36,
+          "N": 58,
+          "C": "I",
+          "R": 1,
+          "nD": [
+            90,
+            30,
+            4
+          ],
+          "mode": "late3"
+        }
+      },
+      "variable": "x",
+      "mode": "exam",
+      "phase": "late",
+      "list": [
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "2"
+            },
+            {
+              "type": "char",
+              "value": "0"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "3"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "3"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        }
+      ],
+      "raw": "(120)/(36)-(4)/(36)",
+      "nodeCount": 11,
+      "rawLength": 19,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-exam-partial-side-extra-174",
+      "scope": "geometric-aggregated-side-witness-mathematical-not-judge-replay",
+      "q": null,
+      "verdict": null,
+      "source": {
+        "file": "input-limit-112-add/pstar-d96/finite-bound.json",
+        "sha": "3eed43df3a8eed974f4d0010b2538b21a72d32d8dd0487aaacfaa89b47878a87",
+        "option": "4_D96_N99_sum120_side_no_extra",
+        "witness": {
+          "ds": [
+            4,
+            6,
+            9
+          ],
+          "arr": [
+            5,
+            7,
+            7
+          ],
+          "signs": [
+            1,
+            1,
+            -1
+          ],
+          "L": 36,
+          "P": 216,
+          "D": 72,
+          "N": 59,
+          "C": "I",
+          "R": 0,
+          "nD": [
+            90,
+            84,
+            56
+          ],
+          "mode": "late3"
+        }
+      },
+      "variable": "x",
+      "mode": "exam",
+      "phase": "late",
+      "list": [
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "7"
+            },
+            {
+              "type": "char",
+              "value": "4"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "7"
+            },
+            {
+              "type": "char",
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "5"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "7"
+            },
+            {
+              "type": "char",
+              "value": "2"
+            }
+          ]
+        }
+      ],
+      "raw": "(174)/(72)-(56)/(72)",
+      "nodeCount": 12,
+      "rawLength": 20,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-arbitrary-plus-24",
+      "scope": "arbitrary-editor-candidate-not-approved",
+      "q": null,
+      "verdict": null,
+      "source": null,
+      "variable": "x",
+      "mode": null,
+      "phase": null,
+      "list": [
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        }
+      ],
+      "raw": "++++++++++++++++++++++++",
+      "nodeCount": 24,
+      "rawLength": 24,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": 24,
+      "withinCandidateLimit": true,
+      "hasFraction": false,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-arbitrary-minus-24",
+      "scope": "arbitrary-editor-candidate-not-approved",
+      "q": null,
+      "verdict": null,
+      "source": null,
+      "variable": "x",
+      "mode": null,
+      "phase": null,
+      "list": [
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        }
+      ],
+      "raw": "------------------------",
+      "nodeCount": 24,
+      "rawLength": 24,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": 24,
+      "withinCandidateLimit": true,
+      "hasFraction": false,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-arbitrary-plus-25",
+      "scope": "arbitrary-editor-candidate-not-approved",
+      "q": null,
+      "verdict": null,
+      "source": null,
+      "variable": "x",
+      "mode": null,
+      "phase": null,
+      "list": [
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        }
+      ],
+      "raw": "+++++++++++++++++++++++++",
+      "nodeCount": 25,
+      "rawLength": 25,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": 25,
+      "withinCandidateLimit": true,
+      "hasFraction": false,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-arbitrary-minus-25",
+      "scope": "arbitrary-editor-candidate-not-approved",
+      "q": null,
+      "verdict": null,
+      "source": null,
+      "variable": "x",
+      "mode": null,
+      "phase": null,
+      "list": [
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        }
+      ],
+      "raw": "-------------------------",
+      "nodeCount": 25,
+      "rawLength": 25,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": 25,
+      "withinCandidateLimit": true,
+      "hasFraction": false,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-arbitrary-plus-26",
+      "scope": "arbitrary-editor-candidate-not-approved",
+      "q": null,
+      "verdict": null,
+      "source": null,
+      "variable": "x",
+      "mode": null,
+      "phase": null,
+      "list": [
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "char",
+          "value": "+"
+        }
+      ],
+      "raw": "++++++++++++++++++++++++++",
+      "nodeCount": 26,
+      "rawLength": 26,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": 26,
+      "withinCandidateLimit": true,
+      "hasFraction": false,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-arbitrary-minus-26",
+      "scope": "arbitrary-editor-candidate-not-approved",
+      "q": null,
+      "verdict": null,
+      "source": null,
+      "variable": "x",
+      "mode": null,
+      "phase": null,
+      "list": [
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "char",
+          "value": "-"
+        }
+      ],
+      "raw": "--------------------------",
+      "nodeCount": 26,
+      "rawLength": 26,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": 26,
+      "withinCandidateLimit": true,
+      "hasFraction": false,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-geometric-envelope-three99",
+      "scope": "geometric-upper-digits-synthetic-NOT-math-candidate",
+      "q": null,
+      "verdict": null,
+      "source": null,
+      "variable": "x",
+      "mode": null,
+      "phase": null,
+      "list": [
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "9"
+            },
+            {
+              "type": "char",
+              "value": "9"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "9"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "9"
+            },
+            {
+              "type": "char",
+              "value": "9"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "9"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "9"
+            },
+            {
+              "type": "char",
+              "value": "9"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "9"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        }
+      ],
+      "raw": "-(99)/(96)-(99)/(96)-(99)/(96)",
+      "nodeCount": 18,
+      "rawLength": 30,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    },
+    {
+      "materialId": "112104",
+      "label": "d96-geometric-envelope-partial198",
+      "scope": "geometric-upper-digits-synthetic-NOT-math-candidate",
+      "q": null,
+      "verdict": null,
+      "source": null,
+      "variable": "x",
+      "mode": null,
+      "phase": null,
+      "list": [
+        {
+          "type": "char",
+          "value": "-"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "1"
+            },
+            {
+              "type": "char",
+              "value": "9"
+            },
+            {
+              "type": "char",
+              "value": "8"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "9"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "type": "char",
+          "value": "+"
+        },
+        {
+          "type": "frac",
+          "num": [
+            {
+              "type": "char",
+              "value": "9"
+            },
+            {
+              "type": "char",
+              "value": "9"
+            }
+          ],
+          "den": [
+            {
+              "type": "char",
+              "value": "9"
+            },
+            {
+              "type": "char",
+              "value": "6"
+            }
+          ]
+        }
+      ],
+      "raw": "-(198)/(96)+(99)/(96)",
+      "nodeCount": 13,
+      "rawLength": 21,
+      "currentInputLimit": 35,
+      "arithmeticallyInputableUnderCurrentCap": true,
+      "candidateLimit": null,
+      "withinCandidateLimit": null,
+      "hasFraction": true,
+      "note": "Synthetic geometry fixture. Judge evidence and actual current editor entry are separate."
+    }
+  ]
+}
