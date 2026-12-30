@@ -255,8 +255,8 @@ async function main(){
  });
  await t('actual common J2 force stage0, two new errors model once, manual and exam nonapplication',()=>{
   const q=mk([1,-2,-3,4],['+','-','-'],[1,2]),a=J.create({adapter:M,question:q,mode:'practice',roundNumber:1,token:'j2'}),fire=input=>{const p=a.begin(input,'j2');A.equal(p.ok,true);return a.finish(p,{saved:true,token:'j2'})};
-  A.equal(fire('bad').state.materialIncorrectCount,1);const x=fire('bad');A.equal(x.state.forceTarget,1);A.equal(x.state.stageIncorrectCount,0);A.equal(fire('bad').model,null);const model=fire('bad');A.equal(model.model.input,'1-2+3-4');A.equal(model.state.acceptedSteps.length,0);A.equal(fire('bad').model,null);A.equal(fire('1-2+3-4').result,'intermediate');A.equal(fire('-2').result,'correct');
-  const ex=J.create({adapter:M,question:q,mode:'exam',phase:'early',token:'x'});for(let k=0;k<4;k++){const p=ex.begin('bad','x');const a=ex.finish(p,{saved:true,token:'x'});A.equal(a.model,null);A.equal(a.state.forceTarget,null);}
+  A.equal(fire('bad').state.materialIncorrectCount,1);const x=fire('bad');A.equal(x.state.forceTarget,1);A.equal(x.state.stageIncorrectCount,0);A.equal(x.model.input,'1-2+3-4');A.deepEqual(x.state.forcedModel,x.model);const third=fire('bad'),fourth=fire('bad');A.equal(third.model,null);A.equal(fourth.model,null);A.deepEqual(third.state.forcedModel,x.model);A.deepEqual(fourth.state.forcedModel,x.model);A.equal(fourth.state.acceptedSteps.length,0);const fifth=fire('bad');A.equal(fifth.model,null);A.deepEqual(fifth.state.forcedModel,x.model);const accepted=fire('1-2+3-4');A.equal(accepted.result,'intermediate');A.equal(accepted.state.forcedModel,null);A.equal(fire('-2').result,'correct');
+  const ex=J.create({adapter:M,question:q,mode:'exam',phase:'early',token:'x'});for(let k=0;k<4;k++){const p=ex.begin('bad','x');const a=ex.finish(p,{saved:true,token:'x'});A.equal(a.model,null);A.equal(a.state.forceTarget,null);A.equal(a.state.forcedModel,null);}
  });
  // Supplementary exact same-request split-time replay. No overlap with
  // the primary timing judgment; no extra sets counted in basic scale.

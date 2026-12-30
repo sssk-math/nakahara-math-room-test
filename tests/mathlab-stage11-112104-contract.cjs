@@ -312,7 +312,7 @@ async function runJudgment(M){
  });
  await t('J2 actual common controller: 2 errors then forced target starts 0, manual model once, exam never',()=>{
   const q=mk([[1,2],[1,3]],['+']),a=J.create({adapter:M,question:q,mode:'practice',roundNumber:1,token:'j2'}),fire=input=>{const p=a.begin(input,'j2');A.equal(p.ok,true);return a.finish(p,{saved:true,token:'j2'})};
-  A.equal(fire('bad').model,null);const x=fire('bad');A.equal(x.state.forceTarget,2);A.equal(x.state.stageIncorrectCount,0);A.equal(x.model,null);A.equal(fire('bad').model,null);const model=fire('bad');A.ok(model.model);A.equal(model.state.acceptedSteps.length,0);A.equal(fire('bad').model,null);A.equal(fire('(3)/(6)+(2)/(6)').result,'intermediate');A.equal(fire('5/6').result,'correct');
-  const ex=J.create({adapter:M,question:q,mode:'exam',phase:'early',token:'ex'});for(let i=0;i<4;i++){const p=ex.begin('bad','ex'),x=ex.finish(p,{saved:true,token:'ex'});A.equal(x.model,null);A.equal(x.state.forceTarget,null);}
+  A.equal(fire('bad').model,null);const x=fire('bad');A.equal(x.state.forceTarget,2);A.equal(x.state.stageIncorrectCount,0);A.ok(x.model);A.deepEqual(x.state.forcedModel,x.model);const third=fire('bad'),fourth=fire('bad');A.equal(third.model,null);A.equal(fourth.model,null);A.deepEqual(third.state.forcedModel,x.model);A.deepEqual(fourth.state.forcedModel,x.model);A.equal(fourth.state.acceptedSteps.length,0);const fifth=fire('bad');A.equal(fifth.model,null);A.deepEqual(fifth.state.forcedModel,x.model);const accepted=fire('(3)/(6)+(2)/(6)');A.equal(accepted.result,'intermediate');A.equal(accepted.state.forcedModel,null);A.equal(fire('5/6').result,'correct');
+  const ex=J.create({adapter:M,question:q,mode:'exam',phase:'early',token:'ex'});for(let i=0;i<4;i++){const p=ex.begin('bad','ex'),x=ex.finish(p,{saved:true,token:'ex'});A.equal(x.model,null);A.equal(x.state.forceTarget,null);A.equal(x.state.forcedModel,null);}
  });
 }

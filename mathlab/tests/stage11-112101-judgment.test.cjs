@@ -69,25 +69,25 @@ test('J2 state: forced stage starts at zero, repeat one model, manual progressio
  const a=J.create({adapter:A,question:q(7,-3),mode:'practice',roundNumber:1,token:1});
  const run=(s,saved=true)=>{const p=a.begin(s,1);assert.equal(p.ok,true);return a.finish(p,{token:1,saved});};
  let r=run('5',false);assert.equal(r.ok,false);assert.equal(a.snapshot().materialIncorrectCount,0);
- r=run('5');assert.equal(r.model,null);r=run('5');assert.equal(r.forceChanged,true);assert.equal(r.state.forceTarget,1);assert.equal(r.state.stageIncorrectCount,0);assert.equal(r.model,null);
+ r=run('5');assert.equal(r.model,null);r=run('5');assert.equal(r.forceChanged,true);assert.equal(r.state.forceTarget,1);assert.equal(r.state.stageIncorrectCount,0);assert.equal(r.model.input,'+(7-3)');const shown=r.model;assert.deepEqual(r.state.forcedModel,shown);
  r=run('4');assert.equal(r.result,'pending');assert.equal(r.state.materialIncorrectCount,2);
  r=run('');assert.equal(r.result,'ignored');
- r=run('5');assert.equal(r.model,null);r=run('5');assert.equal(r.model.input,'+(7-3)');assert.equal(r.model.model,true);assert.equal(r.state.acceptedSteps.length,0);
- r=run('5');assert.equal(r.model,null);
- r=run('+(7-3)');assert.equal(r.result,'intermediate');assert.deepEqual(r.state.acceptedSteps,['+(7-3)']);assert.equal(r.state.stageIncorrectCount,0);
+ r=run('5');assert.equal(r.model,null);assert.deepEqual(r.state.forcedModel,shown);r=run('5');assert.equal(r.model,null);assert.deepEqual(r.state.forcedModel,shown);assert.equal(r.state.acceptedSteps.length,0);
+ r=run('5');assert.equal(r.model,null);assert.deepEqual(r.state.forcedModel,shown);
+ r=run('+(7-3)');assert.equal(r.result,'intermediate');assert.deepEqual(r.state.acceptedSteps,['+(7-3)']);assert.equal(r.state.stageIncorrectCount,0);assert.equal(r.state.forcedModel,null);
  r=run('5');assert.equal(r.state.forceTarget,'final');assert.equal(r.state.stageIncorrectCount,0);
- r=run('5');assert.equal(r.model,null);r=run('5');assert.equal(r.model.input,'4');
+ r=run('5');assert.equal(r.model,null);r=run('5');assert.equal(r.model,null);assert.equal(r.state.forcedModel,null);
  r=run('4');assert.equal(r.result,'correct');assert.equal(r.state.locked,true);assert.equal(r.state.materialIncorrectCount,8);
 });
-test('no meaningful intermediate: model exactly once at current final stage',()=>{
+test('no meaningful intermediate: no model at current final stage',()=>{
  const a=J.create({adapter:A,question:q(7,3,'simplified'),mode:'practice',roundNumber:3,token:1});
  const run=s=>a.finish(a.begin(s,1),{token:1,saved:true});
- assert.equal(a.snapshot().currentStage,'final');assert.equal(run('9').model,null);assert.equal(run('9').model.input,'10');assert.equal(run('9').model,null);
+ assert.equal(a.snapshot().currentStage,'final');assert.equal(run('9').model,null);const second=run('9');assert.equal(second.model,null);assert.equal(second.state.forcedModel,null);assert.equal(run('9').model,null);
  assert.equal(run('10').result,'correct');
 });
 test('exam never forces or provides model',()=>{
  const a=J.create({adapter:A,question:q(7,-3),mode:'exam',phase:'early',token:1});
- for(let i=0;i<4;i++){const p=a.begin('5',1),r=a.finish(p,{token:1,saved:true});assert.equal(r.model,null);assert.equal(r.state.forceTarget,null);}
+ for(let i=0;i<4;i++){const p=a.begin('5',1),r=a.finish(p,{token:1,saved:true});assert.equal(r.model,null);assert.equal(r.state.forceTarget,null);assert.equal(r.state.forcedModel,null);}
  assert.equal(a.finish(a.begin('4',1),{token:1,saved:true}).result,'correct');
 });
 test('all 500 actual generated exercises: exact mathematical answer, stage and model',async()=>{

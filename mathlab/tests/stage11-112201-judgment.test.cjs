@@ -65,20 +65,20 @@ test('J2 saved mistakes, forced-stage zero restart, single model and manual prog
  const a=J.create({adapter:A,question:q([3,-4]),mode:'practice',roundNumber:1,token:1});
  const run=(s,saved=true)=>{const p=a.begin(s,1);assert.equal(p.ok,true);return a.finish(p,{token:1,saved});};
  assert.equal(run('11',false).ok,false);assert.equal(a.snapshot().materialIncorrectCount,0);
- assert.equal(run('11').model,null);let r=run('11');assert.equal(r.forceChanged,true);assert.equal(r.state.forceTarget,1);assert.equal(r.state.stageIncorrectCount,0);
+ assert.equal(run('11').model,null);let r=run('11');assert.equal(r.forceChanged,true);assert.equal(r.state.forceTarget,1);assert.equal(r.state.stageIncorrectCount,0);assert.equal(r.model.input,'-(3×4)');const shown=r.model;assert.deepEqual(r.state.forcedModel,shown);
  assert.equal(run('-12').result,'pending');assert.equal(run('').result,'ignored');
- assert.equal(run('11').model,null);r=run('11');assert.equal(r.model.input,'-(3×4)');assert.equal(r.model.model,true);assert.equal(r.state.acceptedSteps.length,0);
+ assert.equal(run('11').model,null);r=run('11');assert.equal(r.model,null);assert.deepEqual(r.state.forcedModel,shown);assert.equal(r.state.acceptedSteps.length,0);
  assert.equal(run('11').model,null);r=run('-(4×3)');assert.equal(r.result,'intermediate');assert.equal(r.state.forceTarget,null);assert.equal(r.state.stageIncorrectCount,0);
- r=run('11');assert.equal(r.state.forceTarget,'final');assert.equal(r.state.stageIncorrectCount,0);assert.equal(run('11').model,null);assert.equal(run('11').model.input,'-12');
+ r=run('11');assert.equal(r.state.forceTarget,'final');assert.equal(r.state.stageIncorrectCount,0);assert.equal(run('11').model,null);const finalWrong=run('11');assert.equal(finalWrong.model,null);assert.equal(finalWrong.state.forcedModel,null);
  r=run('-12');assert.equal(r.result,'correct');assert.equal(r.state.locked,true);assert.equal(r.state.materialIncorrectCount,8);
 });
-test('J2 zero: model at 2 saved actual errors exactly once; exam never forces',()=>{
+test('J2 zero: no final model after saved actual errors; exam never forces',()=>{
  const a=J.create({adapter:A,question:q([0,-3]),mode:'practice',roundNumber:1,token:1});
  const run=s=>a.finish(a.begin(s,1),{token:1,saved:true});
- assert.equal(a.snapshot().currentStage,'final');assert.equal(run('1').model,null);assert.equal(run('1').model.input,'0');assert.equal(run('1').model,null);assert.equal(run('0').result,'correct');
+ assert.equal(a.snapshot().currentStage,'final');assert.equal(run('1').model,null);const zeroWrong=run('1');assert.equal(zeroWrong.model,null);assert.equal(zeroWrong.state.forcedModel,null);assert.equal(run('1').model,null);assert.equal(run('0').result,'correct');
  for(const phase of ['early','late']){
    const b=J.create({adapter:A,question:q([3,-4]),mode:'exam',phase,token:1});
-   for(let i=0;i<4;i++){const r=b.finish(b.begin('12',1),{token:1,saved:true});assert.equal(r.model,null);assert.equal(r.state.forceTarget,null);}
+   for(let i=0;i<4;i++){const r=b.finish(b.begin('12',1),{token:1,saved:true});assert.equal(r.model,null);assert.equal(r.state.forceTarget,null);assert.equal(r.state.forcedModel,null);}
    assert.equal(b.finish(b.begin('-12',1),{token:1,saved:true}).result,'correct');
  }
 });

@@ -1,0 +1,328 @@
+name: MathLAB common judgment and notebook stage 5 verification
+on:
+  push:
+    branches: [fix/mathlab-common-judgment-notebook]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  practice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: |
+          set -o pipefail
+          mkdir -p evidence
+          node tests/mathlab-112104-v707-contract.cjs practice evidence/practice.json
+          python3 tests/mathlab-112104-revision-independent.py evidence/practice.json --v5 | tee evidence/independent.log
+          node tests/mathlab-stage11-112104-contract.cjs --phase practice --json evidence/stage11.json
+          node tests/mathlab-stage12-112104-contract.cjs --phase practice --json evidence/stage12.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: bug5-practice, path: evidence/}
+  exam-unchanged:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        phase: [early, late]
+        suite: [exact, independent]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: |
+          mkdir -p evidence
+          if [ "${{ matrix.suite }}" = exact ]; then
+            node tests/mathlab-112104-v707-contract.cjs ${{ matrix.phase }} evidence/exact.json
+          else
+            node tests/mathlab-stage12-112104-contract.cjs --phase ${{ matrix.phase }} --json evidence/contract.json
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "bug5-exam-${{ matrix.phase }}-${{ matrix.suite }}", path: evidence/}
+  common-unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: |
+          set -o pipefail
+          mkdir -p evidence
+          node --test mathlab/tests/*.test.cjs | tee evidence/unit.log
+          MATHLAB_BUG5_NOTEBOOK_RESULT=evidence/notebook.json node tests/mathlab-bug5-notebook-contract.cjs | tee evidence/notebook.log
+          node tests/mathlab-bug5-attempt-contract.cjs --root="$PWD/mathlab" --published-only=1 --out=evidence/attempt.json | tee evidence/attempt.log
+          node tests/mathlab-stage10-generation-independent.cjs | tee evidence/worker.log
+          for x in exam integration judgment records badges reset; do node tests/mathlab-stage10-$x-contract.cjs --json evidence/$x.json | tee evidence/$x.log; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: bug5-common-unit, path: evidence/}
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [mathlab-stage11-112101-browser, mathlab-stage11-112102-browser, mathlab-stage11-112103-browser, mathlab-stage11-112104-browser, mathlab-stage11-112201-browser, mathlab-stage11-112202-browser, mathlab-stage11-112203-browser, mathlab-stage11-112204-browser, mathlab-stage10-generation-browser, mathlab-stage10-reset-browser, mathlab-stage10-integration-browser, mathlab-stage10-storage-browser, mathlab-stage10-exam-browser, mathlab-stage10-judgment-browser, mathlab-stage10-result-browser, mathlab-stage10-badges-browser]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save playwright mathjax@3.2.2
+      - run: npx playwright install chromium
+      - run: |
+          set -o pipefail
+          mkdir -p evidence
+          node tests/${{ matrix.suite }}.cjs --json evidence/results.json | tee evidence/results.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "bug5-browser-${{ matrix.suite }}", path: evidence/}
+  cache:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save playwright
+      - run: npx playwright install chromium
+      - run: |
+          mkdir -p evidence
+          node tests/mathlab-112104-cache-browser.cjs evidence/cache.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: bug5-cache, path: evidence/}
+  platform-cache:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save playwright
+      - run: npx playwright install chromium
+      - run: |
+          mkdir -p evidence
+          node tests/mathlab-platform-stage7-cache.cjs evidence/cache.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: bug5-cache-new, path: evidence/}
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save playwright mathjax@3.2.2
+      - run: npx playwright install chromium
+      - run: node scripts/build-pages.mjs
+      - run: |
+          set -o pipefail
+          mkdir -p evidence
+          python3 -m http.server 4173 > evidence/server.log 2>&1 &
+          sleep 2
+          node tests/browser-smoke-formal.mjs | tee evidence/smoke.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: bug5-smoke, path: evidence/}
+  independent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        material: ['112101','112102','112103','112104','112201','112202','112203','112204']
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Fixed stage 12 seed list and independent raw validation
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/base evidence/focus
+          m=${{ matrix.material }}
+          t=tests/mathlab-stage12-$m-contract.cjs
+          case "$m" in
+            112101|112102|112103|112201) node "$t" --json evidence/base/$m.json ;;
+            112104)
+              for p in practice early late; do node "$t" --phase "$p" --json evidence/base/$p.json; done
+              for p in early late; do STAGE12_SERIES=focus node "$t" --phase "$p" --json evidence/focus/$p.json; done ;;
+            112202)
+              for p in practice early middle late; do node "$t" --phase "$p" --json evidence/base/$p.json; done ;;
+            112203|112204)
+              for p in practice early late; do node "$t" --series A --phase "$p" --output evidence/base; done
+              if [[ "$m" == 112204 ]]; then for p in early late; do STAGE12_SERIES=focus node "$t" --series A --phase "$p" --output evidence/focus; done; fi ;;
+          esac
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bug5-independent-${{ matrix.material }}
+          path: evidence/
+          if-no-files-found: error
+  real-worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        group: ['base-112101-early','base-112101-late','base-112102-early','base-112102-late','base-112103-early','base-112103-late','base-112104-early','base-112104-late','focus-112104-early','focus-112104-late','base-112201-early','base-112201-late','base-112202-early','base-112202-middle','base-112202-late','base-112203-early','base-112203-late','base-112204-early','base-112204-late','focus-112204-early','focus-112204-late']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/mathlab-stage12-worker.cjs ${{ matrix.group }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bug5-worker-${{ matrix.group }}
+          path: evidence/worker/
+          if-no-files-found: error
+  stage6-unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: |
+          set -o pipefail
+          mkdir -p evidence
+          node --test mathlab/tests/*.test.cjs | tee evidence/unit.log
+          node tests/mathlab-stage10-storage-audit.cjs | tee evidence/storage.log
+          node tests/mathlab-access-unit.mjs | tee evidence/access.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: bug5-platform-unit, path: evidence/}
+  stage6-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          set -o pipefail
+          mkdir -p evidence
+          python3 -m http.server 4173 > evidence/server.log 2>&1 &
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:4173/mathlab/index.html >/dev/null; then break; fi
+            sleep 1
+          done
+          node tests/mathlab-platform-stage6-browser.mjs | tee evidence/platform.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: bug5-platform-browser, path: evidence/}
+  reconcile-focused:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+        suite: [id, result]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - run: npm install --no-save playwright@1.51.1 mathjax@3.2.2
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Actual product browser tests, isolated data
+        env:
+          BROWSER: ${{ matrix.browser }}
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          sha256sum mathlab/index.html mathlab/mathlab.html mathlab/mathlab_access.js > evidence/product-sha.txt
+          if [ "${{ matrix.suite }}" = id ]; then
+            node tests/mathlab-stage13-10-id-browser.cjs --json evidence/id.json | tee evidence/id.log
+          else
+            node tests/mathlab-stage13-reconcile-result-browser.cjs --browser "${{ matrix.browser }}" --json evidence/result.json | tee evidence/result.log
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bug5-reconcile-${{ matrix.browser }}-${{ matrix.suite }}
+          path: evidence/
+  reconcile-webkit-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [mathlab-stage13-webkit-storage-browser, mathlab-stage13-webkit-badges-browser, mathlab-stage10-exam-browser, mathlab-stage10-result-browser, mathlab-stage10-integration-browser, mathlab-stage10-storage-profile]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - run: npm install --no-save playwright@1.51.1 mathjax@3.2.2
+      - run: npx playwright install --with-deps webkit
+      - name: Preserve existing regression assertions, WebKit equivalent
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          sha256sum tests/${{ matrix.suite }}.cjs tests/mathlab-stage13-webkit-preload.cjs > evidence/test-sha.txt
+          node --require ./tests/mathlab-stage13-webkit-preload.cjs tests/${{ matrix.suite }}.cjs --json evidence/suite.json 2>&1 | tee evidence/suite.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bug5-reconcile-webkit-${{ matrix.suite }}
+          path: |
+            evidence/
+            stage10-storage-profile.json
+  bug5-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+        version: [baseline, candidate]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save playwright mathjax@3.2.2
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Real UI, exact candidate or known failing product
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          if [ "${{ matrix.version }}" = baseline ]; then
+            git show 9d3857e356b01e4fd89e9a300d6c9af09c7a1d03:mathlab/mathlab.html > mathlab/mathlab.html
+            git show 9d3857e356b01e4fd89e9a300d6c9af09c7a1d03:mathlab/mathlab_judgment.js > mathlab/mathlab_judgment.js
+            sha256sum mathlab/mathlab.html mathlab/mathlab_judgment.js > evidence/source-sha.txt
+            set +e
+            node tests/mathlab-bug5-common-judgment-browser.cjs --browser ${{ matrix.browser }} --only "fixed q008" --json evidence/results.json 2>&1 | tee evidence/results.log
+            status=${PIPESTATUS[0]}
+            set -e
+            test "$status" -ne 0
+            test -s evidence/results.json
+            node -e 'const a=require("./evidence/results.json");if(a.fatal||a.total!==2||a.passed!==0||!a.cases.every(c=>c.error?.includes("observed=")))throw Error("baseline did not independently reproduce both q008 failures")'
+          else
+            sha256sum mathlab/mathlab.html mathlab/mathlab_judgment.js > evidence/source-sha.txt
+            node tests/mathlab-bug5-common-judgment-browser.cjs --browser ${{ matrix.browser }} --json evidence/results.json 2>&1 | tee evidence/results.log
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bug5-ui-${{ matrix.browser }}-${{ matrix.version }}
+          path: evidence/

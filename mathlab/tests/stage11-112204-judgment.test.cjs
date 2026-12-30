@@ -117,21 +117,21 @@ test('formal hints & model stage3/full denominator and final; exam never has lea
  }
  for(const phase of ['early','late']){const x=ctx(sample,'',ex(phase));assert.equal(E.getForcedStage(A,x),'final');for(const fn of ['getNormalHint','getForcedHint','getOperationHint'])assert.equal(E[fn](A,x),null);assert.throws(()=>E.getForcedModel(A,x));}
 });
-test('J2: actual saved errors; forced destination starts 0, one model at 2, manual continuation and exam exclusion',()=>{
+test('J2: actual saved errors; forced destination starts 0, one model immediately at second mistake, manual continuation and exam exclusion',()=>{
  for(const roundNumber of [1,4]){
   const a=J.create({adapter:A,question:sample,mode:'practice',roundNumber,token:1});
   const run=(input,saved=true)=>{const p=a.begin(input,1);assert.equal(p.ok,true,JSON.stringify(p));return a.finish(p,{token:1,saved});};
   assert.equal(run('0',false).ok,false);assert.equal(a.snapshot().materialIncorrectCount,0);
-  assert.equal(run('0').model,null);let r=run('0');assert.equal(r.forceChanged,true);assert.equal(r.state.forceTarget,3);assert.equal(r.state.stageIncorrectCount,0);
+  assert.equal(run('0').model,null);let r=run('0');assert.equal(r.forceChanged,true);assert.equal(r.state.forceTarget,3);assert.equal(r.state.stageIncorrectCount,0);assert.equal(r.model.input,c1);const shown=r.model;assert.deepEqual(r.state.forcedModel,shown);
   assert.equal(run('-4/3').result,'pending');assert.equal(run('').result,'ignored');assert.equal(run('0').model,null);
-  r=run('0');assert.equal(r.model.input,c1);assert.equal(r.model.model,true);assert.equal(r.state.acceptedSteps.length,0);
+  r=run('0');assert.equal(r.model,null);assert.deepEqual(r.state.forcedModel,shown);assert.equal(r.state.acceptedSteps.length,0);
   assert.equal(run('0').model,null);
-  r=run('(-3/4)*(8/9)*2');assert.equal(r.result,'intermediate');assert.equal(r.state.forceTarget,3);
+  r=run('(-3/4)*(8/9)*2');assert.equal(r.result,'intermediate');assert.equal(r.state.forceTarget,3);assert.deepEqual(r.state.forcedModel,shown);
   r=run(c);assert.equal(r.result,'intermediate');assert.equal(r.state.forceTarget,null);assert.equal(r.state.stageIncorrectCount,0);
-  r=run('0');assert.equal(r.state.forceTarget,'final');assert.equal(r.state.stageIncorrectCount,0);assert.equal(run('0').model,null);assert.equal(run('0').model.input,'-(4)/(3)');
+  r=run('0');assert.equal(r.state.forceTarget,'final');assert.equal(r.state.stageIncorrectCount,0);assert.equal(run('0').model,null);const finalWrong=run('0');assert.equal(finalWrong.model,null);assert.equal(finalWrong.state.forcedModel,null);
   assert.equal(run('-4/3').result,'correct');assert.equal(a.snapshot().locked,true);
  }
- for(const phase of ['early','late']){const a=J.create({adapter:A,question:sample,mode:'exam',phase,token:1}),run=s=>a.finish(a.begin(s,1),{token:1,saved:true});for(let i=0;i<4;i++){const r=run('0');assert.equal(r.state.forceTarget,null);assert.equal(r.model,null);}assert.equal(run('-4/3').result,'correct');}
+ for(const phase of ['early','late']){const a=J.create({adapter:A,question:sample,mode:'exam',phase,token:1}),run=s=>a.finish(a.begin(s,1),{token:1,saved:true});for(let i=0;i<4;i++){const r=run('0');assert.equal(r.state.forceTarget,null);assert.equal(r.model,null);assert.equal(r.state.forcedModel,null);}assert.equal(run('-4/3').result,'correct');}
 });
 test('acceptedStageSteps authoritative, malformed history and resurrected 1 rejected',()=>{
  eq(sample,'-4/3','correct',5,{acceptedStageSteps:[{input:c,stage:3}],acceptedSteps:['bogus']});
