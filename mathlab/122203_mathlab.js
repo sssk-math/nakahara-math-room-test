@@ -533,7 +533,7 @@ function classifyInput(ctx){
   if(accepted.includes(k)||k===keyExpr(q.expression,q.variable))return{result:'incorrect',stage:null,reason:'nonProgress'};
   if(p&&p.level<=prior&&accepted.length)return{result:'incorrect',stage:null,reason:'nonProgress'};
   const required=ctx.mode!=='exam'&&((ctx.roundNumber<=2&&ctx.roundNumber>0)||ctx.forceTarget===1)&&reached<1;
-  if(finalType(z,q.variable)){if(required&&!p)return{result:'pending',stage:1,reason:'requiredStep'};return{result:'correct',stage:Math.max(2,reached+1),...(p&&required?{answerStage:1}:{})}}
+  if(finalType(z,q.variable)){if(required&&!p)return{result:'pending',stage:null,reason:'requiredStep'};return{result:'correct',stage:Math.max(2,reached+1),...(p&&required?{answerStage:1}:{})}}
   if(p&&ctx.forceTarget!=='final')return{result:'intermediate',stage:Math.max(1,reached+1)};
   return{result:'incorrect',stage:null,reason:'notation'};
  }catch{return{result:'incorrect',stage:null,reason:'format'}}
