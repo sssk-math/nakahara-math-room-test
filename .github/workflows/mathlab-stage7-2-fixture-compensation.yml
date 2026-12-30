@@ -1,4 +1,4 @@
-name: MathLAB stage 7-2 fixture compensation round2 (same original tests)
+name: MathLAB stage 7-2 fixture compensation round3 (same original tests)
 on:
   push:
     branches: [verify/mathlab-stage7-2-fixture-compensation]
@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [mathlab-stage10-integration-browser, mathlab-stage11-112203-browser]
+        suite: [mathlab-stage11-112104-browser, mathlab-stage11-112201-browser, mathlab-stage11-112202-browser, mathlab-stage11-112203-browser, mathlab-stage11-112204-browser, mathlab-stage10-judgment-browser]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -25,3 +25,25 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: "stage434-browser-${{ matrix.suite }}", path: evidence/}
+  linear-worker-native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save playwright mathjax@3.2.2
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: |
+          set -o pipefail
+          mkdir -p evidence
+          node tests/mathlab-stage4-linear-browser.cjs --browser ${{ matrix.engine }} --json evidence/linear-worker.json | tee evidence/linear-worker.log
+          node tests/mathlab-stage4-linear-ui-browser.cjs --browser ${{ matrix.engine }} --json evidence/linear-ui.json | tee evidence/linear-ui.log
+          if [ "${{ matrix.engine }}" = chromium ]; then UI_REPORT=evidence/linear-ui-extra.json node tests/mathlab-stage4-linear-ui.cjs | tee evidence/linear-ui-extra.log; node tests/mathlab-stage10-generation-html.cjs | tee evidence/generation-html.log; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "stage434-linear-worker-${{ matrix.engine }}", path: evidence/}

@@ -56,7 +56,7 @@ async function main(){
   assert.equal(await L(p,'rowTimerDisplay').textContent(),seconds.toFixed(1));await L(p,'judgeDerivationButton').click();
   await p.waitForFunction(()=>window.__uiRead().active);assert.equal((await read(p)).state.index,0);assert.doesNotMatch(await hint(p),/SYNTHETIC/);
   await type(p,['9']);await L(p,'judgeDerivationButton').click();assert.equal((await read(p)).wrong,1);assert.doesNotMatch(await hint(p),/SYNTHETIC/);
-  await L(p,'backControlButton').click();await type(p,['9']);await L(p,'judgeDerivationButton').click();assert.equal((await read(p)).wrong,2);assert.equal((await read(p)).force,null);assert.doesNotMatch(await hint(p),/SYNTHETIC/);
+  await L(p,'judgeDerivationButton').click();assert.equal((await read(p)).wrong,1);await L(p,'backControlButton').click();await type(p,['8']);await L(p,'judgeDerivationButton').click();assert.equal((await read(p)).wrong,2);assert.equal((await read(p)).force,null);assert.doesNotMatch(await hint(p),/SYNTHETIC/);
   return {count,seconds,wrong:(await read(p)).wrong};
  }));
  }catch(e){report.fatal=String(e.stack||e);throw e;}finally{if(browser)await browser.close();server.close();report.passed=report.cases.filter(c=>c.pass).length;report.total=report.cases.length;if(process.env.UI_REPORT)fs.writeFileSync(process.env.UI_REPORT,JSON.stringify(report,null,2));if(report.passed!==report.total)process.exitCode=1;}

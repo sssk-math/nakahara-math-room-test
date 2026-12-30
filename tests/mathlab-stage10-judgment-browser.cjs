@@ -145,7 +145,7 @@ async function expectStopped(p){await waitState(p,'entry');let d=await displays(
  }));
  for(const id of ['112101','112102','112103','112104','112201','112202','112203','112204'])await test('forced target starts 0; after two actual target misses, one model only; manual progress '+id,'native HTML+IDB synthetic metadata',()=>withContext(browser,async c=>{
    const p=await practiceSetup(c,id);await practice(p);
-   await submit(p,'9');await waitBad(p,1,id);assert.equal(await models(p).count(),0);const duplicateRaw=await read(p,id);await submit(p,'9');assert.equal(await read(p,id),duplicateRaw);assert.equal((await calls(p,'judge')).length,1);
+   await submit(p,'9');await waitBad(p,1,id);assert.equal(await models(p).count(),0);const duplicateRaw=await read(p,id);await judge(p);assert.equal(await read(p,id),duplicateRaw);assert.equal((await calls(p,'judge')).length,1);
    await submit(p,'6');await waitBad(p,2,id);assert.equal(await models(p).count(),0);assert.equal(await p.locator('#derivationNotebook .note-row[data-model="true"]').count(),0);assert.match(await p.locator('#derivationHintFormula').textContent(),/入力したら判定しよう/);assert.equal(await p.locator('#derivationHintHeading').innerText(),'途中式を使って考えよう');
    await submit(p,'5');await waitBad(p,3,id);assert.equal(await models(p).count(),0);
    await submit(p,'-9');await waitBad(p,4,id);assert.equal(await p.locator('#derivationNotebook .note-row[data-model="true"]').count(),0);assert.match(await p.locator('#derivationHintFormula').textContent(),/入力したら判定しよう/);assert.equal(await p.locator('#derivationHintHeading').innerText(),'途中式を使って考えよう');assert.match((await displays(p)).input,/9/);
@@ -158,7 +158,7 @@ async function expectStopped(p){await waitState(p,'entry');let d=await displays(
  }));
  await test('same ID new forced target starts zero, continued forced target second miss displays once','native HTML+IDB',()=>withContext(browser,async c=>{
    const p=await setup(c,base,{member:'9999',scenario:'same',raw:record('112101',{clear:0,stars:0})});await practice(p);
-   await submit(p,'9');await waitBad(p,1);assert.equal(await models(p).count(),0);const duplicateRaw=await read(p);await submit(p,'9');assert.equal(await read(p),duplicateRaw);assert.equal((await calls(p,'judge')).length,1);
+   await submit(p,'9');await waitBad(p,1);assert.equal(await models(p).count(),0);const duplicateRaw=await read(p);await judge(p);assert.equal(await read(p),duplicateRaw);assert.equal((await calls(p,'judge')).length,1);
    await submit(p,'6');await waitBad(p,2);assert.equal(await p.locator('#derivationNotebook .note-row[data-model="true"]').count(),0);assert.match(await p.locator('#derivationHintFormula').textContent(),/入力したら判定しよう/);assert.equal(await p.locator('#derivationHintHeading').innerText(),'途中式を使って考えよう');
    await submit(p,'5');await waitBad(p,3);assert.equal(await models(p).count(),0);
    await submit(p,'-9');await waitBad(p,4);assert.equal(await p.locator('#derivationNotebook .note-row[data-model="true"]').count(),0);assert.match(await p.locator('#derivationHintFormula').textContent(),/入力したら判定しよう/);assert.equal(await p.locator('#derivationHintHeading').innerText(),'途中式を使って考えよう');assert.equal((await calls(p,'judge')).length,4);assert.equal((await calls(p,'model')).length,1);
