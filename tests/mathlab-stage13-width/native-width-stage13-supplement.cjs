@@ -60,7 +60,7 @@ window.__inputLimitWidthStudy=Object.freeze({
   let payload=events;
   if(f.legacyReview&&f.q){
    const q=structuredClone(f.q);q.number=1;
-   const phase='early',cfg=window.MathLABEngine.resolveExamConfig(materialConfig,phase),count=cfg.questionCount;
+   const phase='early',c=window.MathLABEngine.resolveExamConfig(materialConfig,phase),cfg={phase,questionCount:c.questionCount,rowTimeSeconds:c.rowTimeSeconds,totalTimeSeconds:c.totalTimeSeconds,lpLimit:c.lpLimit,tpLimit:c.tpLimit,rowTimeoutMode:c.rowTimeoutMode},count=cfg.questionCount;
    // All rows/formal counts are structurally valid but synthetic: saved old
    // generation zero forces the product's savedReviewFormula fallback.
    const rows=Array.from({length:count},(_,i)=>({question:{...structuredClone(q),number:i+1},answers:i===0?events:[],started:i===0,finalCorrect:i===0}));
