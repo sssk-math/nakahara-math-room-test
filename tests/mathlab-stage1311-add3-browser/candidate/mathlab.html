@@ -1850,12 +1850,13 @@ function queueMathJax(work,config={}){
    const g=mathJaxGeneration,start=performance.now();
    if(g.blocked&&kind!=='input-probe'&&!config.retryRecovery)throw Error('renderer-recovery-blocked');
    g.blocked=false;
-   let readyAt=start,jobAt=start;
+   let readyAt=start,jobAt=start,readySucceeded=false;
    try{
      mathJaxTrace('job-start',{kind,generation:g.id,queueMs:start-queuedAt});
      const raw=await mathJaxBound(g.id===0?waitForMathJaxReady():mathJaxRecoveryRuntime(g),6000,'renderer-ready-timeout');
      mathJaxCheck(g);readyAt=performance.now();
      if(!raw?.typesetPromise)throw Error('renderer-unavailable');
+     readySucceeded=true;
      const facade=guardedMathJax(g,raw);
      jobAt=performance.now();
      const result=await mathJaxBound(Promise.resolve().then(()=>work(facade)),workLimit,'renderer-work-timeout');
@@ -1865,7 +1866,7 @@ function queueMathJax(work,config={}){
    }catch(error){
      mathJaxDiagnostic.failures++;mathJaxTrace('job-failed',{kind,generation:g.id,queueMs:start-queuedAt,readyMs:readyAt-start,workMs:performance.now()-jobAt,reason:String(error?.message||error)});
      g.detach?.();g.detach=null;retireMathJax(g,error);
-     if(g.id>0&&readyAt===start)mathJaxGeneration.blocked=true;
+     if(g.id>0&&!readySucceeded)mathJaxGeneration.blocked=true;
      throw error;
    }
  });
@@ -2697,7 +2698,7 @@ async function ensureTripleVisibleInput(basis){
    // Repaint the exact currently pinned question, never an old label.
    await renderQuestionFormula(question,typedQuestionLabel(getMaterialAdapter(),materialQuestion,{mode:basis.exam?'exam':'practice',phase:basis.exam?examRuntime.examPhase:practiceJudgmentRound??selectionRound}));
  }
- return tripleCheckClock(basis)&&!!questionVisible();
+ return tripleCheckClock(basis)&&tripleVisibleEditorVerified()&&!!questionVisible();
 }
 function renderMathInput(preparedOutput=null,retryRecovery=false){
   if(mathTripleTrial){mathTripleTrial.render=true;return;}

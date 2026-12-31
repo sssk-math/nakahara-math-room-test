@@ -90,11 +90,12 @@ window.__inputLimitWidthStudy=Object.freeze({
    const owner=(typeof mathJaxGeneration!=='undefined'&&mathJaxGeneration.frame?.contentWindow?.MathJax)||window.MathJax,fn=owner.typesetPromise;if(typeof fn!=='function')throw Error('typesetPromise missing');
    const original={typesetPromise:fn},r={owner,original,calls:0,resolved:0};__studyFault=r;
    owner.typesetPromise=function(elements){
-     if(mode==='hangOnce'||mode==='rejectOnce'||mode==='lateOnce'||mode==='delayOnce'){
+     if(mode==='hangOnce'||mode==='rejectOnce'||mode==='lateOnce'||mode==='lateResultOnce'||mode==='delayOnce'){
        r.calls++;
        if(r.calls!==1)return fn.call(this,elements);
        if(mode==='hangOnce')return new Promise(()=>{});
        if(mode==='rejectOnce')return Promise.reject(Error('test-only one-shot renderer rejection'));
+       if(mode==='lateResultOnce'){const work=Promise.resolve().then(()=>fn.call(owner,elements));work.catch(()=>{});return new Promise((resolve,reject)=>setTimeout(()=>work.then(x=>{r.resolved++;resolve(x)},reject),delay));}
        return new Promise((resolve,reject)=>setTimeout(()=>Promise.resolve().then(()=>fn.call(owner,elements)).then(x=>{r.resolved++;resolve(x)},reject),delay));
      }
      if(mode==='hangAll'){r.calls++;return new Promise(()=>{});}
@@ -296,8 +297,16 @@ async function recoveryProbe(p,id,mode,md){
  assert(post.raw===pre.raw||post.nodeCount===pre.nodeCount+1,'reject corrupted accepted data');r.rejectCalls=await p.evaluate(()=>window.__inputLimitWidthStudy.faultData());assert(r.rejectCalls?.calls>0,'rejection injection not reached');await p.evaluate(()=>window.__inputLimitWidthStudy.setFault('restore'));assertGeometry(await geom(p),'rendering rejection recovered');pass('one-shot rejection recovery');
  // Delayed obsolete result: old request resolves later; accepted AST and visible expression must agree.
  const old=await snap(p);await p.evaluate(()=>window.__inputLimitWidthStudy.setFault('lateOnce',2400));await key(p,'8');await timedReady(p,9000);
- await p.evaluate(()=>window.__inputLimitWidthStudy.setFault('restore'));await key(p,'9');await timedReady(p,9000);const newState=await snap(p);await p.waitForTimeout(2700);await timedReady(p,9000);
- const final=await snap(p);eq(final.raw,newState.raw,'late old result changed internal data');eq(final.cursor,newState.cursor,'late old result changed cursor');const g=await geom(p);assertGeometry(g,'late draw recovery');r.recoveredRenderer=await p.evaluate(()=>window.__inputLimitWidthStudy.rendererData());pass('late old draw did not overwrite current AST/cursor');
+ await p.evaluate(()=>window.__inputLimitWidthStudy.setFault('restore'));await key(p,'9');await timedReady(p,9000);const newState=await snap(p),newVisual=await geom(p);await p.waitForTimeout(2700);await timedReady(p,9000);
+ const final=await snap(p);eq(final.raw,newState.raw,'late old result changed internal data');eq(final.cursor,newState.cursor,'late old result changed cursor');const g=await geom(p);assertGeometry(g,'late draw recovery');eq(g.assistiveText,newVisual.assistiveText,'late renderer altered actual visual expression');r.recoveredRenderer=await p.evaluate(()=>window.__inputLimitWidthStudy.rendererData());pass('late old draw did not overwrite current AST/cursor/visual');
+ // Stale Promise resolving successfully after retirement, not merely cancelled API.
+ const old2=await snap(p);await p.evaluate(()=>window.__inputLimitWidthStudy.setFault('lateResultOnce',2400));await key(p,'6');await timedReady(p,9000);
+ const beforeRecovery=await snap(p);noEffect(beforeRecovery,old2,'late result changed accepted editor before recovery');
+ await key(p,'4');await timedReady(p,9000);const laterState=await snap(p),laterVisual=await geom(p);
+ const lateResult=await p.evaluate(()=>window.__inputLimitWidthStudy.faultData());await p.waitForTimeout(2500);await timedReady(p);
+ const lr2=await p.evaluate(()=>window.__inputLimitWidthStudy.faultData());r.lateResult={before:lateResult,after:lr2};
+ assert(lr2?.resolved===1,'old renderer completion did not actually resolve');
+ const final2=await snap(p);eq(final2.raw,laterState.raw,'late successful Promise changed accepted AST');eq(final2.cursor,laterState.cursor,'late successful Promise changed cursor');eq((await geom(p)).assistiveText,laterVisual.assistiveText,'late successful Promise changed visual content');await p.evaluate(()=>window.__inputLimitWidthStudy.setFault('restore'));pass('late resolved old successful MathJax Promise fenced');
  // Permanent render unavailability blocks grading, including explicit confirm.
  const f0=await snap(p),block=route=>route.abort();
  // Block recovery iframe script and additionally stall active render API; initial realm and any fresh realm unavailable.

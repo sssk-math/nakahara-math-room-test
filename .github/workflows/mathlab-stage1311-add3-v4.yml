@@ -1,0 +1,78 @@
+name: MathLAB Stage1311 addition3 V4 native protection and recovery
+on:
+  push:
+    branches: [verify/mathlab-stage1311-add3-v4]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+        device: [pc, ipad-landscape, ipad-portrait]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save --no-package-lock playwright mathjax@3.2.2
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Cold exact witness baseline timing
+        run: |
+          hand=right
+          if [ '${{ matrix.device }}' = 'ipad-landscape' ]; then hand=left; fi
+          cp tests/mathlab-stage1310-rework-browser/native-isolation/mathlab_engine.js mathlab/mathlab_engine.js
+          cp tests/mathlab-stage1311-browser/isolated/122202_mathlab.js mathlab/122202_mathlab.js
+          cp tests/mathlab-stage1311-triple-browser/candidate/mathlab.html mathlab/mathlab.html
+          node tests/mathlab-stage1311-add3-browser/native-cold-timing.cjs --fixture tests/mathlab-stage1311-triple-browser/fixture.json --models tests/mathlab-stage1311-triple-browser/actual-models-fixture.json --repo "$GITHUB_WORKSPACE" --browser ${{ matrix.browser }} --viewport ${{ matrix.device }} --handedness "$hand" --variant baseline --material 112101 --out evidence/cold-baseline
+      - name: Cold exact witness candidate timing
+        if: always()
+        run: |
+          hand=right
+          if [ '${{ matrix.device }}' = 'ipad-landscape' ]; then hand=left; fi
+          cp tests/mathlab-stage1311-add3-browser/candidate/mathlab.html mathlab/mathlab.html
+          node tests/mathlab-stage1311-add3-browser/native-cold-timing.cjs --fixture tests/mathlab-stage1311-triple-browser/fixture.json --models tests/mathlab-stage1311-triple-browser/actual-models-fixture.json --repo "$GITHUB_WORKSPACE" --browser ${{ matrix.browser }} --viewport ${{ matrix.device }} --handedness "$hand" --variant candidate --material 112101 --out evidence/cold-candidate
+      - name: Native protection recovery and matched timing all materials
+        if: always()
+        run: |
+          hand=right
+          if [ '${{ matrix.device }}' = 'ipad-landscape' ]; then hand=left; fi
+          cp tests/mathlab-stage1311-add3-browser/candidate/mathlab.html mathlab/mathlab.html
+          node tests/mathlab-stage1311-add3-browser/native-protection-recovery.cjs --fixture tests/mathlab-stage1311-triple-browser/fixture.json --models tests/mathlab-stage1311-triple-browser/actual-models-fixture.json --repo "$GITHUB_WORKSPACE" --browser ${{ matrix.browser }} --viewport ${{ matrix.device }} --handedness "$hand" --variant candidate --out evidence/native
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'stage1311-add3-v4-candidate-${{ matrix.browser }}-${{ matrix.device }}', path: evidence}
+  regression:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+        device: [pc, ipad-landscape, ipad-portrait]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save --no-package-lock playwright mathjax@3.2.2
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Unmodified previous all-material boundary/operation tests
+        run: |
+          hand=right
+          if [ '${{ matrix.device }}' = 'ipad-landscape' ]; then hand=left; fi
+          cp tests/mathlab-stage1310-rework-browser/native-isolation/mathlab_engine.js mathlab/mathlab_engine.js
+          cp tests/mathlab-stage1311-browser/isolated/122202_mathlab.js mathlab/122202_mathlab.js
+          cp tests/mathlab-stage1311-add3-browser/candidate/mathlab.html mathlab/mathlab.html
+          node tests/mathlab-stage1311-triple-browser/native-triple-probes.cjs --fixture tests/mathlab-stage1311-triple-browser/fixture.json --models tests/mathlab-stage1311-triple-browser/actual-models-fixture.json --repo "$GITHUB_WORKSPACE" --browser ${{ matrix.browser }} --viewport ${{ matrix.device }} --handedness "$hand" --variant candidate --out evidence
+      - name: Prior delayed first-input plus Enter/click verification
+        if: always()
+        run: |
+          hand=right
+          if [ '${{ matrix.device }}' = 'ipad-landscape' ]; then hand=left; fi
+          node tests/mathlab-stage1311-add3-browser/native-triple-async.cjs --fixture tests/mathlab-stage1311-triple-browser/fixture.json --models tests/mathlab-stage1311-triple-browser/actual-models-fixture.json --repo "$GITHUB_WORKSPACE" --browser ${{ matrix.browser }} --viewport ${{ matrix.device }} --handedness "$hand" --variant candidate --out evidence/async
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'stage1311-add3-v4-regression-${{ matrix.browser }}-${{ matrix.device }}', path: evidence}
