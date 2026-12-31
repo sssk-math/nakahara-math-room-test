@@ -1,0 +1,33 @@
+name: MathLAB Stage1311 final isolated candidate native display
+on:
+  push:
+    branches: [verify/mathlab-stage1311-final-browser]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  width:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+        device: [pc, ipad-landscape, ipad-portrait]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save --no-package-lock playwright mathjax@3.2.2
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Final isolated all-material display verification, evidence only
+        run: |
+          hand=right
+          if [ '${{ matrix.device }}' = 'ipad-landscape' ]; then hand=left; fi
+          cp tests/mathlab-stage1310-rework-browser/native-isolation/mathlab_engine.js mathlab/mathlab_engine.js
+          cp tests/mathlab-stage1311-browser/isolated/122202_mathlab.js mathlab/122202_mathlab.js
+          cp tests/mathlab-stage1311-browser/isolated-final/mathlab.html mathlab/mathlab.html
+          node tests/mathlab-stage1311-browser/native-stage1311-final.cjs --fixture tests/mathlab-stage1311-browser/fixture.json --repo "$GITHUB_WORKSPACE" --browser ${{ matrix.browser }} --viewport ${{ matrix.device }} --handedness "$hand" --variant candidate --out evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'stage1311-final-browser-${{ matrix.browser }}-${{ matrix.device }}', path: evidence}
