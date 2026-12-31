@@ -90,7 +90,16 @@ function decode(q){
  return JSON.stringify([op,k,a,b])
 }
 function getQuestionIdentity(q){return decode(q)}
-function getQuestionLabel(q){return linear.label(q.expression)}
+// Display-only projection: remove unnecessary grouping around a negative
+// scalar immediately before an implicit multiplication of a parenthesized sum.
+// Do not mutate source AST, generator, identity, saved data, or judgment.
+function questionDisplayExpression(q){
+ const x=q.expression,left=x?.left,sign=left?.child,scalar=sign?.child;
+ const scalarNumber=scalar?.kind==='integer'||scalar?.kind==='decimal'||(scalar?.kind==='fraction'&&scalar.numerator?.kind==='integer'&&scalar.denominator?.kind==='integer');
+ return x?.kind==='binary'&&x.op==='*'&&x.multiplicationStyle==='implicit'&&x.right?.kind==='group'&&left?.kind==='group'&&sign?.kind==='unary'&&sign.op==='-'&&scalarNumber?{...x,left:sign}:x;
+}
+function getQuestionLabel(q){return linear.label(questionDisplayExpression(q))}
+function getQuestionMathList(q){return linear.toMathList(questionDisplayExpression(q))}
 function getCandidates(p,s){const k=kind(s.id);return k==='D'?p.D.get(s.attr)||[]:p[k]}
 function solveAttrs(p,slots,forbid,targetP,targetR,minR,r){
  const cs=slots.map(s=>[...p.D.entries()].filter(([t,a])=>Math.floor(t/9)===s.form&&a.some(c=>!forbid.has(key(s.id,c)))).map(([t])=>t));
@@ -150,7 +159,7 @@ function generate(r){
  const start=practice?ph*100:0;
  return{material:r.material,mode:r.mode,phase:r.phase,seed:r.seed,generationVersion:VERSION,problemSetId:SET,questions:picked.map(([s,c],i)=>question(s,c,start+i+1)),plan:{properCount,reduceCount,fractionCount}}
 }
-return Object.freeze({metadata,generate,getQuestionIdentity,getQuestionLabel})
+return Object.freeze({metadata,generate,getQuestionIdentity,getQuestionLabel,getQuestionMathList})
 }
 if(typeof module==='object'&&module.exports)module.exports=make122202Generator;
 /* 122202 formal independent validator. No generator or judge dependency. */
