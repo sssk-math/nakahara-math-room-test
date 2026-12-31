@@ -14,7 +14,7 @@ window.__inputLimitWidthStudy=Object.freeze({
    const d=loadLearningData(),r=d.round.currentRound,idx=r.questionOrder.findIndex(id=>r.questions[id].number===11);
    if(idx!==10)throw Error('S1 fixture did not locate Q011');
    for(let i=0;i<idx;i++)r.progress[r.questionOrder[i]]={isCleared:true,hasFirstAttemptMistake:false,latestClearNoMiss:true,notebookEntries:[]};
-   r.clearCount=idx;r.noMissClearCount=idx;
+   r.clearCount=0;r.noMissClearCount=idx;
    if(!await saveLearningData(d))throw Error('synthetic prerequisite save failed');
    await startMaterialQuestion(idx);
    if(materialQuestion?.number!==11||!materialCanEdit())throw Error('real generated Q011 selection failed');
