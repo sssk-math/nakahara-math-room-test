@@ -1,0 +1,1349 @@
+[
+  {
+    "materialId": "122102",
+    "label": "new-122102-natural37-ID11-original-groups",
+    "classification": "natural-retained-group",
+    "scope": "local mathematically valid witness preserving original negative groups; actual API intermediate, not full-set witness",
+    "q": {
+      "type": "linear",
+      "number": 450,
+      "id": "11",
+      "variable": "x",
+      "expression": {
+        "kind": "binary",
+        "op": "+",
+        "left": {
+          "kind": "binary",
+          "op": "-",
+          "left": {
+            "kind": "binary",
+            "op": "+",
+            "left": {
+              "kind": "group",
+              "child": {
+                "kind": "binary",
+                "op": "*",
+                "left": {
+                  "kind": "unary",
+                  "op": "-",
+                  "child": {
+                    "kind": "fraction",
+                    "numerator": {
+                      "kind": "integer",
+                      "digits": "15"
+                    },
+                    "denominator": {
+                      "kind": "integer",
+                      "digits": "11"
+                    }
+                  }
+                },
+                "right": {
+                  "kind": "variable",
+                  "name": "x"
+                },
+                "multiplicationStyle": "implicit"
+              }
+            },
+            "right": {
+              "kind": "group",
+              "child": {
+                "kind": "binary",
+                "op": "*",
+                "left": {
+                  "kind": "unary",
+                  "op": "-",
+                  "child": {
+                    "kind": "fraction",
+                    "numerator": {
+                      "kind": "integer",
+                      "digits": "16"
+                    },
+                    "denominator": {
+                      "kind": "integer",
+                      "digits": "11"
+                    }
+                  }
+                },
+                "right": {
+                  "kind": "variable",
+                  "name": "x"
+                },
+                "multiplicationStyle": "implicit"
+              }
+            }
+          },
+          "right": {
+            "kind": "group",
+            "child": {
+              "kind": "binary",
+              "op": "*",
+              "left": {
+                "kind": "unary",
+                "op": "-",
+                "child": {
+                  "kind": "fraction",
+                  "numerator": {
+                    "kind": "integer",
+                    "digits": "17"
+                  },
+                  "denominator": {
+                    "kind": "integer",
+                    "digits": "11"
+                  }
+                }
+              },
+              "right": {
+                "kind": "variable",
+                "name": "x"
+              },
+              "multiplicationStyle": "implicit"
+            }
+          }
+        },
+        "right": {
+          "kind": "group",
+          "child": {
+            "kind": "binary",
+            "op": "*",
+            "left": {
+              "kind": "unary",
+              "op": "-",
+              "child": {
+                "kind": "fraction",
+                "numerator": {
+                  "kind": "integer",
+                  "digits": "18"
+                },
+                "denominator": {
+                  "kind": "integer",
+                  "digits": "11"
+                }
+              }
+            },
+            "right": {
+              "kind": "variable",
+              "name": "x"
+            },
+            "multiplicationStyle": "implicit"
+          }
+        }
+      },
+      "answer": {
+        "variable": "x",
+        "coefficient": [
+          -32,
+          11
+        ],
+        "constant": [
+          0,
+          1
+        ]
+      },
+      "attrs": {}
+    },
+    "mode": "practice",
+    "phase": 5,
+    "variable": "x",
+    "list": [
+      {
+        "type": "char",
+        "value": "-"
+      },
+      {
+        "type": "frac",
+        "num": [
+          {
+            "type": "char",
+            "value": "1"
+          },
+          {
+            "type": "char",
+            "value": "5"
+          }
+        ],
+        "den": [
+          {
+            "type": "char",
+            "value": "1"
+          },
+          {
+            "type": "char",
+            "value": "1"
+          }
+        ]
+      },
+      {
+        "type": "char",
+        "value": "x"
+      },
+      {
+        "type": "char",
+        "value": "+"
+      },
+      {
+        "type": "char",
+        "value": "("
+      },
+      {
+        "type": "char",
+        "value": "-"
+      },
+      {
+        "type": "frac",
+        "num": [
+          {
+            "type": "char",
+            "value": "1"
+          },
+          {
+            "type": "char",
+            "value": "6"
+          }
+        ],
+        "den": [
+          {
+            "type": "char",
+            "value": "1"
+          },
+          {
+            "type": "char",
+            "value": "1"
+          }
+        ]
+      },
+      {
+        "type": "char",
+        "value": "x"
+      },
+      {
+        "type": "char",
+        "value": ")"
+      },
+      {
+        "type": "char",
+        "value": "-"
+      },
+      {
+        "type": "char",
+        "value": "("
+      },
+      {
+        "type": "char",
+        "value": "-"
+      },
+      {
+        "type": "frac",
+        "num": [
+          {
+            "type": "char",
+            "value": "1"
+          },
+          {
+            "type": "char",
+            "value": "7"
+          }
+        ],
+        "den": [
+          {
+            "type": "char",
+            "value": "1"
+          },
+          {
+            "type": "char",
+            "value": "1"
+          }
+        ]
+      },
+      {
+        "type": "char",
+        "value": "x"
+      },
+      {
+        "type": "char",
+        "value": ")"
+      },
+      {
+        "type": "char",
+        "value": "+"
+      },
+      {
+        "type": "char",
+        "value": "("
+      },
+      {
+        "type": "char",
+        "value": "-"
+      },
+      {
+        "type": "frac",
+        "num": [
+          {
+            "type": "char",
+            "value": "1"
+          },
+          {
+            "type": "char",
+            "value": "8"
+          }
+        ],
+        "den": [
+          {
+            "type": "char",
+            "value": "1"
+          },
+          {
+            "type": "char",
+            "value": "1"
+          }
+        ]
+      },
+      {
+        "type": "char",
+        "value": "x"
+      },
+      {
+        "type": "char",
+        "value": ")"
+      }
+    ],
+    "raw": "-(15)/(11)x+(-(16)/(11)x)-(-(17)/(11)x)+(-(18)/(11)x)",
+    "nodeCount": 37,
+    "verdict": {
+      "result": "intermediate",
+      "stage": 1
+    },
+    "ctx": {
+      "question": {
+        "type": "linear",
+        "number": 450,
+        "id": "11",
+        "variable": "x",
+        "expression": {
+          "kind": "binary",
+          "op": "+",
+          "left": {
+            "kind": "binary",
+            "op": "-",
+            "left": {
+              "kind": "binary",
+              "op": "+",
+              "left": {
+                "kind": "group",
+                "child": {
+                  "kind": "binary",
+                  "op": "*",
+                  "left": {
+                    "kind": "unary",
+                    "op": "-",
+                    "child": {
+                      "kind": "fraction",
+                      "numerator": {
+                        "kind": "integer",
+                        "digits": "15"
+                      },
+                      "denominator": {
+                        "kind": "integer",
+                        "digits": "11"
+                      }
+                    }
+                  },
+                  "right": {
+                    "kind": "variable",
+                    "name": "x"
+                  },
+                  "multiplicationStyle": "implicit"
+                }
+              },
+              "right": {
+                "kind": "group",
+                "child": {
+                  "kind": "binary",
+                  "op": "*",
+                  "left": {
+                    "kind": "unary",
+                    "op": "-",
+                    "child": {
+                      "kind": "fraction",
+                      "numerator": {
+                        "kind": "integer",
+                        "digits": "16"
+                      },
+                      "denominator": {
+                        "kind": "integer",
+                        "digits": "11"
+                      }
+                    }
+                  },
+                  "right": {
+                    "kind": "variable",
+                    "name": "x"
+                  },
+                  "multiplicationStyle": "implicit"
+                }
+              }
+            },
+            "right": {
+              "kind": "group",
+              "child": {
+                "kind": "binary",
+                "op": "*",
+                "left": {
+                  "kind": "unary",
+                  "op": "-",
+                  "child": {
+                    "kind": "fraction",
+                    "numerator": {
+                      "kind": "integer",
+                      "digits": "17"
+                    },
+                    "denominator": {
+                      "kind": "integer",
+                      "digits": "11"
+                    }
+                  }
+                },
+                "right": {
+                  "kind": "variable",
+                  "name": "x"
+                },
+                "multiplicationStyle": "implicit"
+              }
+            }
+          },
+          "right": {
+            "kind": "group",
+            "child": {
+              "kind": "binary",
+              "op": "*",
+              "left": {
+                "kind": "unary",
+                "op": "-",
+                "child": {
+                  "kind": "fraction",
+                  "numerator": {
+                    "kind": "integer",
+                    "digits": "18"
+                  },
+                  "denominator": {
+                    "kind": "integer",
+                    "digits": "11"
+                  }
+                }
+              },
+              "right": {
+                "kind": "variable",
+                "name": "x"
+              },
+              "multiplicationStyle": "implicit"
+            }
+          }
+        },
+        "answer": {
+          "variable": "x",
+          "coefficient": [
+            -32,
+            11
+          ],
+          "constant": [
+            0,
+            1
+          ]
+        },
+        "attrs": {}
+      },
+      "input": "-(15)/(11)x+(-(16)/(11)x)-(-(17)/(11)x)+(-(18)/(11)x)",
+      "mode": "practice",
+      "roundNumber": 5,
+      "reachedStage": 0,
+      "currentStage": 1,
+      "forceTarget": null,
+      "acceptedSteps": [],
+      "acceptedStageSteps": [],
+      "answerHistory": [],
+      "phase": null,
+      "materialIncorrectCount": 0,
+      "stageIncorrectCount": 0
+    },
+    "currentInputLimit": 35,
+    "trialCaps": [
+      37,
+      39
+    ],
+    "examProbe": true
+  },
+  {
+    "materialId": "122102",
+    "label": "new-122102-natural37-ID12-sorted",
+    "classification": "natural-retained-group",
+    "scope": "local mathematically valid witness preserving original negative groups; actual API intermediate, not full-set witness",
+    "q": {
+      "type": "linear",
+      "number": 450,
+      "id": "12",
+      "variable": "x",
+      "expression": {
+        "kind": "binary",
+        "op": "+",
+        "left": {
+          "kind": "binary",
+          "op": "-",
+          "left": {
+            "kind": "binary",
+            "op": "+",
+            "left": {
+              "kind": "group",
+              "child": {
+                "kind": "binary",
+                "op": "*",
+                "left": {
+                  "kind": "unary",
+                  "op": "-",
+                  "child": {
+                    "kind": "fraction",
+                    "numerator": {
+                      "kind": "integer",
+                      "digits": "15"
+                    },
+                    "denominator": {
+                      "kind": "integer",
+                      "digits": "11"
+                    }
+                  }
+                },
+                "right": {
+                  "kind": "variable",
+                  "name": "x"
+                },
+                "multiplicationStyle": "implicit"
+              }
+            },
+            "right": {
+              "kind": "group",
+              "child": {
+                "kind": "unary",
+                "op": "-",
+                "child": {
+                  "kind": "fraction",
+                  "numerator": {
+                    "kind": "integer",
+                    "digits": "16"
+                  },
+                  "denominator": {
+                    "kind": "integer",
+                    "digits": "11"
+                  }
+                }
+              }
+            }
+          },
+          "right": {
+            "kind": "group",
+            "child": {
+              "kind": "binary",
+              "op": "*",
+              "left": {
+                "kind": "unary",
+                "op": "-",
+                "child": {
+                  "kind": "fraction",
+                  "numerator": {
+                    "kind": "integer",
+                    "digits": "17"
+                  },
+                  "denominator": {
+                    "kind": "integer",
+                    "digits": "11"
+                  }
+                }
+              },
+              "right": {
+                "kind": "variable",
+                "name": "x"
+              },
+              "multiplicationStyle": "implicit"
+            }
+          }
+        },
+        "right": {
+          "kind": "group",
+          "child": {
+            "kind": "unary",
+            "op": "-",
+            "child": {
+              "kind": "fraction",
+              "numerator": {
+                "kind": "integer",
+                "digits": "18"
+              },
+              "denominator": {
+                "kind": "integer",
+                "digits": "11"
+              }
+            }
+          }
+        }
+      },
+      "answer": {
+        "variable": "x",
+        "coefficient": [
+          2,
+          11
+        ],
+        "constant": [
+          -34,
+          11
+        ]
+      },
+      "attrs": {}
+    },
+    "mode": "practice",
+    "phase": 5,
+    "variable": "x",
+    "list": [
+      {
+        "type": "char",
+        "value": "("
+      },
+      {
+        "type": "char",
+        "value": "-"
+      },
+      {
+        "type": "frac",
+        "num": [
+          {
+            "type": "char",
+            "value": "1"
+          },
+          {
+            "type": "char",
+            "value": "5"
+          }
+        ],
+        "den": [
+          {
+            "type": "char",
+            "value": "1"
+          },
+          {
+            "type": "char",
+            "value": "1"
+          }
+        ]
+      },
+      {
+        "type": "char",
+        "value": "x"
+      },
+      {
+        "type": "char",
+        "value": ")"
+      },
+      {
+        "type": "char",
+        "value": "-"
+      },
+      {
+        "type": "char",
+        "value": "("
+      },
+      {
+        "type": "char",
+        "value": "-"
+      },
+      {
+        "type": "frac",
+        "num": [
+          {
+            "type": "char",
+            "value": "1"
+          },
+          {
+            "type": "char",
+            "value": "7"
+          }
+        ],
+        "den": [
+          {
+            "type": "char",
+            "value": "1"
+          },
+          {
+            "type": "char",
+            "value": "1"
+          }
+        ]
+      },
+      {
+        "type": "char",
+        "value": "x"
+      },
+      {
+        "type": "char",
+        "value": ")"
+      },
+      {
+        "type": "char",
+        "value": "+"
+      },
+      {
+        "type": "char",
+        "value": "("
+      },
+      {
+        "type": "char",
+        "value": "-"
+      },
+      {
+        "type": "frac",
+        "num": [
+          {
+            "type": "char",
+            "value": "1"
+          },
+          {
+            "type": "char",
+            "value": "6"
+          }
+        ],
+        "den": [
+          {
+            "type": "char",
+            "value": "1"
+          },
+          {
+            "type": "char",
+            "value": "1"
+          }
+        ]
+      },
+      {
+        "type": "char",
+        "value": ")"
+      },
+      {
+        "type": "char",
+        "value": "+"
+      },
+      {
+        "type": "char",
+        "value": "("
+      },
+      {
+        "type": "char",
+        "value": "-"
+      },
+      {
+        "type": "frac",
+        "num": [
+          {
+            "type": "char",
+            "value": "1"
+          },
+          {
+            "type": "char",
+            "value": "8"
+          }
+        ],
+        "den": [
+          {
+            "type": "char",
+            "value": "1"
+          },
+          {
+            "type": "char",
+            "value": "1"
+          }
+        ]
+      },
+      {
+        "type": "char",
+        "value": ")"
+      }
+    ],
+    "raw": "(-(15)/(11)x)-(-(17)/(11)x)+(-(16)/(11))+(-(18)/(11))",
+    "nodeCount": 37,
+    "verdict": {
+      "result": "intermediate",
+      "stage": 1
+    },
+    "ctx": {
+      "question": {
+        "type": "linear",
+        "number": 450,
+        "id": "12",
+        "variable": "x",
+        "expression": {
+          "kind": "binary",
+          "op": "+",
+          "left": {
+            "kind": "binary",
+            "op": "-",
+            "left": {
+              "kind": "binary",
+              "op": "+",
+              "left": {
+                "kind": "group",
+                "child": {
+                  "kind": "binary",
+                  "op": "*",
+                  "left": {
+                    "kind": "unary",
+                    "op": "-",
+                    "child": {
+                      "kind": "fraction",
+                      "numerator": {
+                        "kind": "integer",
+                        "digits": "15"
+                      },
+                      "denominator": {
+                        "kind": "integer",
+                        "digits": "11"
+                      }
+                    }
+                  },
+                  "right": {
+                    "kind": "variable",
+                    "name": "x"
+                  },
+                  "multiplicationStyle": "implicit"
+                }
+              },
+              "right": {
+                "kind": "group",
+                "child": {
+                  "kind": "unary",
+                  "op": "-",
+                  "child": {
+                    "kind": "fraction",
+                    "numerator": {
+                      "kind": "integer",
+                      "digits": "16"
+                    },
+                    "denominator": {
+                      "kind": "integer",
+                      "digits": "11"
+                    }
+                  }
+                }
+              }
+            },
+            "right": {
+              "kind": "group",
+              "child": {
+                "kind": "binary",
+                "op": "*",
+                "left": {
+                  "kind": "unary",
+                  "op": "-",
+                  "child": {
+                    "kind": "fraction",
+                    "numerator": {
+                      "kind": "integer",
+                      "digits": "17"
+                    },
+                    "denominator": {
+                      "kind": "integer",
+                      "digits": "11"
+                    }
+                  }
+                },
+                "right": {
+                  "kind": "variable",
+                  "name": "x"
+                },
+                "multiplicationStyle": "implicit"
+              }
+            }
+          },
+          "right": {
+            "kind": "group",
+            "child": {
+              "kind": "unary",
+              "op": "-",
+              "child": {
+                "kind": "fraction",
+                "numerator": {
+                  "kind": "integer",
+                  "digits": "18"
+                },
+                "denominator": {
+                  "kind": "integer",
+                  "digits": "11"
+                }
+              }
+            }
+          }
+        },
+        "answer": {
+          "variable": "x",
+          "coefficient": [
+            2,
+            11
+          ],
+          "constant": [
+            -34,
+            11
+          ]
+        },
+        "attrs": {}
+      },
+      "input": "(-(15)/(11)x)-(-(17)/(11)x)+(-(16)/(11))+(-(18)/(11))",
+      "mode": "practice",
+      "roundNumber": 5,
+      "reachedStage": 0,
+      "currentStage": 1,
+      "forceTarget": null,
+      "acceptedSteps": [],
+      "acceptedStageSteps": [],
+      "answerHistory": [],
+      "phase": null,
+      "materialIncorrectCount": 0,
+      "stageIncorrectCount": 0
+    },
+    "currentInputLimit": 35,
+    "trialCaps": [
+      37,
+      39
+    ],
+    "examProbe": true
+  },
+  {
+    "materialId": "122102",
+    "label": "new-122102-natural37-ID12-source-outer-minus",
+    "classification": "source-derived-sign-preservation",
+    "scope": "local mathematically valid witness preserving original negative groups; actual API intermediate, not full-set witness",
+    "q": {
+      "type": "linear",
+      "number": 450,
+      "id": "12",
+      "variable": "x",
+      "expression": {
+        "kind": "binary",
+        "op": "-",
+        "left": {
+          "kind": "binary",
+          "op": "-",
+          "left": {
+            "kind": "binary",
+            "op": "+",
+            "left": {
+              "kind": "group",
+              "child": {
+                "kind": "binary",
+                "op": "*",
+                "left": {
+                  "kind": "unary",
+                  "op": "-",
+                  "child": {
+                    "kind": "fraction",
+                    "numerator": {
+                      "kind": "integer",
+                      "digits": "17"
+                    },
+                    "denominator": {
+                      "kind": "integer",
+                      "digits": "10"
+                    }
+                  }
+                },
+                "right": {
+                  "kind": "variable",
+                  "name": "x"
+                },
+                "multiplicationStyle": "implicit"
+              }
+            },
+            "right": {
+              "kind": "group",
+              "child": {
+                "kind": "unary",
+                "op": "-",
+                "child": {
+                  "kind": "fraction",
+                  "numerator": {
+                    "kind": "integer",
+                    "digits": "17"
+                  },
+                  "denominator": {
+                    "kind": "integer",
+                    "digits": "10"
+                  }
+                }
+              }
+            }
+          },
+          "right": {
+            "kind": "group",
+            "child": {
+              "kind": "binary",
+              "op": "*",
+              "left": {
+                "kind": "unary",
+                "op": "-",
+                "child": {
+                  "kind": "fraction",
+                  "numerator": {
+                    "kind": "integer",
+                    "digits": "15"
+                  },
+                  "denominator": {
+                    "kind": "integer",
+                    "digits": "7"
+                  }
+                }
+              },
+              "right": {
+                "kind": "variable",
+                "name": "x"
+              },
+              "multiplicationStyle": "implicit"
+            }
+          }
+        },
+        "right": {
+          "kind": "group",
+          "child": {
+            "kind": "unary",
+            "op": "-",
+            "child": {
+              "kind": "fraction",
+              "numerator": {
+                "kind": "integer",
+                "digits": "15"
+              },
+              "denominator": {
+                "kind": "integer",
+                "digits": "7"
+              }
+            }
+          }
+        }
+      },
+      "answer": {
+        "variable": "x",
+        "coefficient": [
+          31,
+          70
+        ],
+        "constant": [
+          31,
+          70
+        ]
+      },
+      "attrs": {}
+    },
+    "mode": "practice",
+    "phase": 5,
+    "variable": "x",
+    "list": [
+      {
+        "type": "char",
+        "value": "-"
+      },
+      {
+        "type": "char",
+        "value": "("
+      },
+      {
+        "type": "frac",
+        "num": [
+          {
+            "type": "char",
+            "value": "-"
+          },
+          {
+            "type": "char",
+            "value": "1"
+          },
+          {
+            "type": "char",
+            "value": "5"
+          },
+          {
+            "type": "char",
+            "value": "0"
+          }
+        ],
+        "den": [
+          {
+            "type": "char",
+            "value": "7"
+          },
+          {
+            "type": "char",
+            "value": "0"
+          }
+        ]
+      },
+      {
+        "type": "char",
+        "value": "-"
+      },
+      {
+        "type": "frac",
+        "num": [
+          {
+            "type": "char",
+            "value": "-"
+          },
+          {
+            "type": "char",
+            "value": "1"
+          },
+          {
+            "type": "char",
+            "value": "1"
+          },
+          {
+            "type": "char",
+            "value": "9"
+          }
+        ],
+        "den": [
+          {
+            "type": "char",
+            "value": "7"
+          },
+          {
+            "type": "char",
+            "value": "0"
+          }
+        ]
+      },
+      {
+        "type": "char",
+        "value": ")"
+      },
+      {
+        "type": "char",
+        "value": "x"
+      },
+      {
+        "type": "char",
+        "value": "-"
+      },
+      {
+        "type": "char",
+        "value": "("
+      },
+      {
+        "type": "frac",
+        "num": [
+          {
+            "type": "char",
+            "value": "-"
+          },
+          {
+            "type": "char",
+            "value": "1"
+          },
+          {
+            "type": "char",
+            "value": "5"
+          },
+          {
+            "type": "char",
+            "value": "0"
+          }
+        ],
+        "den": [
+          {
+            "type": "char",
+            "value": "7"
+          },
+          {
+            "type": "char",
+            "value": "0"
+          }
+        ]
+      },
+      {
+        "type": "char",
+        "value": "-"
+      },
+      {
+        "type": "frac",
+        "num": [
+          {
+            "type": "char",
+            "value": "-"
+          },
+          {
+            "type": "char",
+            "value": "1"
+          },
+          {
+            "type": "char",
+            "value": "1"
+          },
+          {
+            "type": "char",
+            "value": "9"
+          }
+        ],
+        "den": [
+          {
+            "type": "char",
+            "value": "7"
+          },
+          {
+            "type": "char",
+            "value": "0"
+          }
+        ]
+      },
+      {
+        "type": "char",
+        "value": ")"
+      }
+    ],
+    "raw": "-((-150)/(70)-(-119)/(70))x-((-150)/(70)-(-119)/(70))",
+    "nodeCount": 37,
+    "verdict": {
+      "result": "intermediate",
+      "stage": 3
+    },
+    "ctx": {
+      "question": {
+        "type": "linear",
+        "number": 450,
+        "id": "12",
+        "variable": "x",
+        "expression": {
+          "kind": "binary",
+          "op": "-",
+          "left": {
+            "kind": "binary",
+            "op": "-",
+            "left": {
+              "kind": "binary",
+              "op": "+",
+              "left": {
+                "kind": "group",
+                "child": {
+                  "kind": "binary",
+                  "op": "*",
+                  "left": {
+                    "kind": "unary",
+                    "op": "-",
+                    "child": {
+                      "kind": "fraction",
+                      "numerator": {
+                        "kind": "integer",
+                        "digits": "17"
+                      },
+                      "denominator": {
+                        "kind": "integer",
+                        "digits": "10"
+                      }
+                    }
+                  },
+                  "right": {
+                    "kind": "variable",
+                    "name": "x"
+                  },
+                  "multiplicationStyle": "implicit"
+                }
+              },
+              "right": {
+                "kind": "group",
+                "child": {
+                  "kind": "unary",
+                  "op": "-",
+                  "child": {
+                    "kind": "fraction",
+                    "numerator": {
+                      "kind": "integer",
+                      "digits": "17"
+                    },
+                    "denominator": {
+                      "kind": "integer",
+                      "digits": "10"
+                    }
+                  }
+                }
+              }
+            },
+            "right": {
+              "kind": "group",
+              "child": {
+                "kind": "binary",
+                "op": "*",
+                "left": {
+                  "kind": "unary",
+                  "op": "-",
+                  "child": {
+                    "kind": "fraction",
+                    "numerator": {
+                      "kind": "integer",
+                      "digits": "15"
+                    },
+                    "denominator": {
+                      "kind": "integer",
+                      "digits": "7"
+                    }
+                  }
+                },
+                "right": {
+                  "kind": "variable",
+                  "name": "x"
+                },
+                "multiplicationStyle": "implicit"
+              }
+            }
+          },
+          "right": {
+            "kind": "group",
+            "child": {
+              "kind": "unary",
+              "op": "-",
+              "child": {
+                "kind": "fraction",
+                "numerator": {
+                  "kind": "integer",
+                  "digits": "15"
+                },
+                "denominator": {
+                  "kind": "integer",
+                  "digits": "7"
+                }
+              }
+            }
+          }
+        },
+        "answer": {
+          "variable": "x",
+          "coefficient": [
+            31,
+            70
+          ],
+          "constant": [
+            31,
+            70
+          ]
+        },
+        "attrs": {}
+      },
+      "input": "-((-150)/(70)-(-119)/(70))x-((-150)/(70)-(-119)/(70))",
+      "mode": "practice",
+      "roundNumber": 5,
+      "reachedStage": 0,
+      "currentStage": 1,
+      "forceTarget": null,
+      "acceptedSteps": [],
+      "acceptedStageSteps": [],
+      "answerHistory": [],
+      "phase": null,
+      "materialIncorrectCount": 0,
+      "stageIncorrectCount": 0
+    },
+    "currentInputLimit": 35,
+    "trialCaps": [
+      37,
+      39
+    ],
+    "examProbe": true
+  }
+]
