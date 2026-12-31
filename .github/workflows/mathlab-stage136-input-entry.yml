@@ -1,0 +1,30 @@
+name: MathLAB Stage136 isolated necessary expression actual entry
+on:
+  push:
+    branches: [verify/mathlab-stage136-input-entry]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  width:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+        device: [pc, ipad-landscape, ipad-portrait]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save --no-package-lock playwright mathjax@3.2.2
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Native product rendering and old-record read-only width study
+        run: |
+          hand=right
+          if [ '${{ matrix.device }}' = 'ipad-landscape' ]; then hand=left; fi
+          node tests/mathlab-stage136-input-entry/native-stage136-entry.cjs --fixture tests/mathlab-stage136-input-entry/fixture.json --repo "$GITHUB_WORKSPACE" --browser ${{ matrix.browser }} --viewport ${{ matrix.device }} --handedness "$hand" --out evidence-width
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'stage136-entry-${{ matrix.browser }}-${{ matrix.device }}', path: evidence-width}
