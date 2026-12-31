@@ -199,7 +199,7 @@ const DATA = [
         "formalName": "加法・減法",
         "buttonName": "加法・減法",
         "order": 3,
-        "status": "pending"
+        "status": "open"
        },
        {
         "id": "122102",
