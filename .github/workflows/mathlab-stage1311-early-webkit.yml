@@ -1,0 +1,33 @@
+name: MathLAB Stage1311 early WebKit cause
+on:
+  push:
+    branches: [verify/mathlab-stage1311-early-webkit]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  early-webkit-cause:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save --no-package-lock playwright mathjax@3.2.2
+      - run: npx playwright install --with-deps webkit
+      - name: Fast 122202 WebKit root cause and candidate
+        run: |
+          set +e
+          cp tests/mathlab-stage1310-rework-browser/native-isolation/122202_mathlab.js mathlab/122202_mathlab.js
+          cp tests/mathlab-stage1310-rework-browser/native-isolation/mathlab_engine.js mathlab/mathlab_engine.js
+          cp tests/mathlab-stage1310-rework-browser/native-isolation/mathlab.html mathlab/mathlab.html
+          node tests/mathlab-stage1311-browser/native-stage1311.cjs --fixture tests/mathlab-stage1311-browser/fixture.json --repo "$GITHUB_WORKSPACE" --browser webkit --viewport pc --material 122202 --variant baseline --out evidence/baseline
+          baseline_code=$?
+          cp tests/mathlab-stage1311-browser/isolated/122202_mathlab.js mathlab/122202_mathlab.js
+          cp tests/mathlab-stage1311-browser/isolated-v2/mathlab.html mathlab/mathlab.html
+          node tests/mathlab-stage1311-browser/native-stage1311.cjs --fixture tests/mathlab-stage1311-browser/fixture.json --repo "$GITHUB_WORKSPACE" --browser webkit --viewport pc --material 122202 --variant candidate --out evidence/candidate
+          candidate_code=$?
+          test "$baseline_code" -eq 0 && test "$candidate_code" -eq 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: stage1311-early-webkit-cause, path: evidence}
