@@ -27,16 +27,16 @@ function worker(){
  let closed=0;const messages=[],imports=[];
  const ctx=vm.createContext({
   postMessage:m=>messages.push(JSON.parse(JSON.stringify(m))),close:()=>closed++,
-  importScripts(f){imports.push(f);if(f==='mathlab_linear.js?v=6.65'||f==='mathlab_engine.js?v=6.65')vm.runInContext(code(f.split('?')[0]),ctx);
-    else if(f===id+'_mathlab.js?v=6.65')vm.runInContext(fixtureSource,ctx);else throw Error('unexpected import');}
+  importScripts(f){imports.push(f);if(f==='mathlab_linear.js?v=6.65'||f==='mathlab_engine.js?v=6.69')vm.runInContext(code(f.split('?')[0]),ctx);
+    else if(f===id+'_mathlab.js?v=6.69')vm.runInContext(fixtureSource,ctx);else throw Error('unexpected import');}
  });
  vm.runInContext(code('mathlab_generation_worker.js'),ctx);const on=ctx.onmessage;
  return {messages,imports,closed:()=>closed,async post(r){ctx.p=JSON.stringify({type:'generate',token:9,request:r});await on(vm.runInContext('({data:JSON.parse(p)})',ctx));return messages[0]?.result;}};
 }
-const imports=['mathlab_linear.js?v=6.65','mathlab_engine.js?v=6.65'];
+const imports=['mathlab_linear.js?v=6.65','mathlab_engine.js?v=6.69'];
 test('linear Worker receives raw prior expressions and accepts correct late count; cache order exact',async()=>{
  const h=worker(),r=await h.post(request({previous:Array.from({length:5},(_,i)=>linear(i+1))}));
- A.equal(r.ok,true,JSON.stringify(r));A.equal(r.set.questions.length,5);A.deepEqual(r.set.questions[0],linear(1));A.deepEqual(h.imports,[...imports,id+'_mathlab.js?v=6.65']);A.equal(h.closed(),1);
+ A.equal(r.ok,true,JSON.stringify(r));A.equal(r.set.questions.length,5);A.deepEqual(r.set.questions[0],linear(1));A.deepEqual(h.imports,[...imports,id+'_mathlab.js?v=6.69']);A.equal(h.closed(),1);
 });
 test('linear Worker early count differs from late and absent middle safely rejected',async()=>{
  const early=await worker().post(request({phase:'early',count:6}));A.equal(early.ok,true);A.equal(early.set.questions.length,6);
@@ -51,7 +51,7 @@ test('Worker forbids personal/history field and mathematical wrong answer before
 });
 test('Worker rejects numeric previous under a linear contract, no mixed-type adoption',async()=>{
  const h=worker(),r=await h.post(request({previous:[1,2,3,4,5].map(numeric)}));
- A.equal(r.ok,false);A.deepEqual(h.imports,[...imports,id+'_mathlab.js?v=6.65']);
+ A.equal(r.ok,false);A.deepEqual(h.imports,[...imports,id+'_mathlab.js?v=6.69']);
 });
 test('same Worker can return only one correlated outcome',async()=>{
  const h=worker();await h.post(request());await h.post(request({phase:'early',count:6}));A.equal(h.messages.length,1);A.equal(h.messages[0].token,9);A.equal(h.closed(),1);
@@ -82,7 +82,7 @@ test('control preserves typed history token, literal decimals and grouping, stri
  const h=control();
  h.eval("previous[0].label='display';start();");
  const sent=JSON.parse(h.eval('JSON.stringify(instances[0].sent.request)'));
- A.equal(sent.count,5);A.deepEqual(sent.previous,[1,2,3,4,5].map(linear));A.equal(h.eval('instances[0].url'),'mathlab_generation_worker.js?v=6.65');
+ A.equal(sent.count,5);A.deepEqual(sent.previous,[1,2,3,4,5].map(linear));A.equal(h.eval('instances[0].url'),'mathlab_generation_worker.js?v=6.69');
  h.eval('respond()');A.equal((await h.out()).ok,true);
 });
 test('control resolves each phase from metadata, absent phase refused',()=>{

@@ -58,8 +58,8 @@ const boot=String.raw`
  const {parentPort,workerData}=require('node:worker_threads'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
  const sandbox={setTimeout,clearTimeout,postMessage:x=>parentPort.postMessage(x),close:()=>parentPort.close()};
  const box=vm.createContext(sandbox);sandbox.importScripts=(name)=>{
-  if(['mathlab_engine.js?v=6.65','mathlab_linear.js?v=6.65'].includes(name))vm.runInContext(fs.readFileSync(path.join(workerData.dir,name.split('?')[0]),'utf8'),box);
-  else if(name===workerData.metadata.materialId+'_mathlab.js?v=6.65'){
+  if(['mathlab_engine.js?v=6.69','mathlab_linear.js?v=6.65'].includes(name))vm.runInContext(fs.readFileSync(path.join(workerData.dir,name.split('?')[0]),'utf8'),box);
+  else if(name===workerData.metadata.materialId+'_mathlab.js?v=6.69'){
    const script='const metadata='+JSON.stringify(workerData.metadata)+';const scenario='+JSON.stringify(workerData.scenario)+';'+
    'globalThis.MathLabMaterial={metadata,generate:async r=>{if(scenario==="delayGenerate")await new Promise(ok=>setTimeout(ok,3200));if(scenario==="hang")while(true){};if(["EXHAUSTED_PROVEN","SEARCH_LIMIT_UNPROVEN"].includes(scenario))return {ok:false,code:scenario};return {material:r.material,mode:r.mode,phase:r.phase,seed:r.seed,generationVersion:metadata.generationVersion,problemSetId:metadata.problemSetId,plan:{},questions:Array.from({length:r.count},(_,i)=>({number:i+1,id:"0",terms:[[i+1,1],[1,1]],ops:["+"],attrs:{},answer:[i+2,1]}))}},validate:async (r,s)=>{if(scenario==="delayValidate")await new Promise(ok=>setTimeout(ok,3200));return {ok:s.questions.every((q,i)=>q.answer[0]===i+2&&q.id==="0"),errors:[]}}};';
    vm.runInContext(script,box);
@@ -72,7 +72,7 @@ async function withWorker(scenario,fn){
  const savedW=globalThis.Worker,savedE=globalThis.MathLABEngine;const threads=[],terminated=[],metadata=fixture('112104').metadata;
  globalThis.MathLABEngine=E;
  globalThis.Worker=class {
-  constructor(url){assert.equal(url,'mathlab_generation_worker.js?v=6.65');this.thread=new Thread(boot,{eval:true,workerData:{dir:path.resolve(__dirname,'../mathlab'),metadata,scenario}});threads.push(this.thread);this.thread.on('message',data=>this.onmessage?.({data}));this.thread.on('error',e=>this.onerror?.(e));}
+  constructor(url){assert.equal(url,'mathlab_generation_worker.js?v=6.69');this.thread=new Thread(boot,{eval:true,workerData:{dir:path.resolve(__dirname,'../mathlab'),metadata,scenario}});threads.push(this.thread);this.thread.on('message',data=>this.onmessage?.({data}));this.thread.on('error',e=>this.onerror?.(e));}
   postMessage(m){this.thread.postMessage(m);}
   terminate(){terminated.push(this.thread);return this.thread.terminate();}
  };

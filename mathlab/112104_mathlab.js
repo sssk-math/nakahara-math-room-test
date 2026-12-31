@@ -5,7 +5,8 @@ const MATERIAL_ID='112104', GENERATION_VERSION=5, PROBLEM_SET_ID='112104-main';
 const metadata={
  materialId:MATERIAL_ID,materialName:'分数の加法・減法',generationVersion:GENERATION_VERSION,problemSetId:PROBLEM_SET_ID,
  learningStageEnd:2,learningClearRate:0.8,prerequisiteMaterials:['112103'],
- allowedInputKeys:[...'0123456789+-()','frac','left','right'],supportsExam:true,supportsStageNavigation:true,
+ allowedInputKeys:[...'0123456789+-()','frac','left','right'],supportsExam:true,supportsStageNavigation:true,maxInputNodes:24,
+ pendingSupport:{reason:'nonLeastCommonDenominator',firstMessage:'通分の分母を見直そう。',modelMessage:'次の通分式を入力しよう。'},
  examConfig:{phases:['early','late'],questionCount:6,rowTimeSeconds:45,totalTimeSeconds:300,lpLimit:5,tpLimit:3,rowTimeoutMode:'cumulative',transitions:[{phase:'late',completedStage:2,cumulativeStars:200}]}
 };
 const freezeMetadata=x=>{if(x&&typeof x==='object'){Object.values(x).forEach(freezeMetadata);Object.freeze(x)}return x};
@@ -689,24 +690,32 @@ const judgmentAPI=(()=>{
  const mult=(a,b)=>eq(a.slice().sort(),b.slice().sort());
  const sum=a=>a.reduce((x,y)=>x+y,0n);
  const positiveFirst=a=>a.length>0&&a[0]>0n;
- function unwrap(s){let wrapped=false;while(s[0]==='('&&s.at(-1)===')'){let depth=0,whole=true;for(let i=0;i<s.length;i++){if(s[i]==='(')depth++;if(s[i]===')')depth--;if(depth===0&&i<s.length-1){whole=false;break}}if(!whole||depth!==0)break;s=s.slice(1,-1);wrapped=true}return {s,wrapped}}
+ function unwrap(s){let wrapped=false,depthCount=0;while(s[0]==='('&&s.at(-1)===')'){let depth=0,whole=true;for(let i=0;i<s.length;i++){if(s[i]==='(')depth++;if(s[i]===')')depth--;if(depth===0&&i<s.length-1){whole=false;break}}if(!whole||depth!==0)break;s=s.slice(1,-1);wrapped=true;depthCount++}return {s,wrapped,depthCount}}
  function split(s,separator){let depth=0,start=0,out=[];for(let i=0;i<s.length;i++){const c=s[i];if(c==='(')depth++;else if(c===')')depth--;else if(depth===0&&(separator==='/'?c==='/':i>start&&(c==='+'||c==='-'))){out.push(s.slice(start,i));start=separator==='/'?i+1:i}if(depth<0)return null}if(depth)return null;out.push(s.slice(start));return out}
  function atom(text){
-  const initial=unwrap(text);let s=initial.s,sign=1n,outerSign='',wrapped=initial.wrapped,negativeWrapped=false;
-  if(/^[+-]/.test(s)){outerSign=s[0];if(outerSign==='-')sign=-1n;s=s.slice(1);const u=unwrap(s);s=u.s;wrapped||=u.wrapped;
+  const initial=unwrap(text);let s=initial.s,sign=1n,outerSign='',wrapped=initial.wrapped,outerDepth=initial.depthCount,negativeWrapped=false;
+  if(/^[+-]/.test(s)){outerSign=s[0];if(outerSign==='-')sign=-1n;s=s.slice(1);const u=unwrap(s);s=u.s;wrapped||=u.wrapped;outerDepth+=u.depthCount;
    if(/^[+-]/.test(s)){if(!u.wrapped||outerSign!=='+'||s[0]!=='-')return null;sign=-1n;negativeWrapped=true;s=s.slice(1)}}
   if(!s)return null;
   const p=split(s,'/');if(!p||p.length>2)return null;
-  const numerator=unwrap(p[0]).s,denominator=p.length===2?unwrap(p[1]).s:'1';
+  const numShape=unwrap(p[0]),denShape=p.length===2?unwrap(p[1]):{s:'1',depthCount:0},numerator=numShape.s,denominator=denShape.s;
   if(!unsigned.test(denominator)||denominator==='0')return null;
   const parts=split(numerator,'terms');if(!parts||!parts.length||parts.some((v,i)=>!(i===0?/^[+-]?(?:0|[1-9][0-9]*)$/:/^[+-](?:0|[1-9][0-9]*)$/).test(v)))return null;
   if(parts.length===1&&/^[+-]/.test(numerator)||p.length===1&&parts.length!==1)return null;
   if(parts.some(v=>v==='-0'||v==='+0'))return null;
   const vals=parts.map(v=>sign*BigInt(v));
   if(vals.some(v=>v===0n)&&parts.length>1||vals.length===1&&vals[0]===0n&&sign===-1n)return null;
-  return {values:vals,d:BigInt(denominator),fraction:p.length===2,wrapped,negativeWrapped:negativeWrapped||wrapped&&vals.length===1&&vals[0]<0n};
+  return {values:vals,d:BigInt(denominator),fraction:p.length===2,wrapped,negativeWrapped:negativeWrapped||wrapped&&vals.length===1&&vals[0]<0n,
+          outerDepth,outerSign,numDepth:numShape.depthCount,denDepth:denShape.depthCount,numeratorPlus:numerator.startsWith('+')};
  }
  function parse(text){const chunks=split(text,'terms');if(!chunks)return null;const atoms=chunks.map(atom);return atoms.every(Boolean)?atoms:null}
+ // Serialized fraction fields have one structural pair, not a visible outer
+ // parenthesis. Retain an optional single visible pair around a multi-term
+ // numerator, but reject redundant repeated wrappers and single-atom wraps.
+ const fieldsClean=t=>t.fraction?t.numDepth<=(t.values.length>1?2:1)&&t.denDepth<=1:t.numDepth===0&&t.denDepth===0;
+ const preSignClean=atoms=>atoms.every((t,i)=>fieldsClean(t)&&t.outerDepth<=1&&(!t.wrapped||i>0&&t.negativeWrapped&&t.outerSign==='+'))&&
+   !(atoms[0].outerSign==='+'&&atoms[0].values[0]<0n);
+ const afterSignClean=(atoms,text)=>!text.startsWith('+')&&atoms.every(t=>fieldsClean(t)&&t.outerDepth===0&&!t.numeratorPlus);
  function data(ctx){
   const q=ctx.question;
   if(!q||!Array.isArray(q.terms)||q.terms.length<2||q.terms.length>3||!q.terms.every(t=>Array.isArray(t)&&t.length===2&&Number.isSafeInteger(t[0])&&Number.isSafeInteger(t[1])&&t[0]!==0&&t[1]>0)||
@@ -752,7 +761,7 @@ const judgmentAPI=(()=>{
    if(!allowGrouping||actual.length>=base.length)return false;
    return groupedVariants(base).some(v=>mult(v,actual)&&(!d.exam||eq(v,actual)||positiveFirst(actual)));
  }
- function evaluate(d,text,s){
+ function evaluate(d,text,s,{legacyReplay=false,requireCommon=false}={}){
    if(!text)return {result:'ignored',stage:null,reason:'empty'};
    const atoms=parse(text);if(!atoms)return wrong();
    if(d.exam&&atoms.some(t=>t.fraction&&t.d===1n||t.values.length===1&&t.values[0]===0n&&t.fraction||t.negativeWrapped))return wrong();
@@ -761,7 +770,7 @@ const judgmentAPI=(()=>{
    // The canonical final is the only shape allowed to complete. Pending
    // common is returned only AFTER exact value and final representation.
    if(simpleFinal(text,d)){
-      if(d.must&&!s.commonDone)return pending('requiredStep');
+      if((d.must||requireCommon)&&!s.commonDone)return pending('requiredStep');
       return correct();
    }
    const same=mult(rationalKeys(flat),rationalKeys(d.terms));
@@ -778,6 +787,7 @@ const judgmentAPI=(()=>{
       const meaningfulSign=!s.signDone&&d.raw.some(([n],i)=>i>0&&n<0n)&&!atoms.some(t=>t.negativeWrapped);
       const integerProgress=!d.exam&&nOne>s.integerOne;
       if(exact&&priorOnes&&!(s.signDone&&atoms.some(t=>t.negativeWrapped))&&(meaningfulSign||integerProgress)&&permissibleOrder(d,flat,d.terms,s.order)&&text!==originalText(d)){
+         if(!legacyReplay&&!(s.signDone?afterSignClean(atoms,text):preSignClean(atoms)))return wrong();
          const nums=s.D===null?null:flat.map(([n,h])=>n*(s.D/h));
          return step(1,{...s,stage:1,kind:'sign',signDone:s.signDone||meaningfulSign,integerOne:nOne,oneKeys,order:flat,nums,last:sig});
       }
@@ -787,14 +797,28 @@ const judgmentAPI=(()=>{
       if(s.kind==='reduction'||s.kind==='partial'||s.kind==='numerator'&&allSimple)return wrong();
       if(s.D!==null&&D!==s.D&&(D>=s.D||s.kind==='numerator'))return wrong();
       if(!permissibleOrder(d,flat,d.terms,s.order,!allSimple))return wrong();
-      if(D>d.max)return pending('range');
       const combined=atoms.length===1&&atoms[0].values.length===d.terms.length;
+      // Check the whole structure and actual educational progression before
+      // reporting a non-LCM hold. A partial/compound-invalid expression is
+      // still an incorrect answer even when its denominator is a multiple.
+      if(combined?s.kind==='numerator':!allSimple||atoms.length!==d.terms.length||s.commonDone&&D===s.D)return wrong();
+      if(!legacyReplay){
+         if(!afterSignClean(atoms,text))return wrong();
+         // A previously accepted old-version D may be replayed and its
+         // recorded same-denominator calculation completed, never selected
+         // anew. The current rule only admits the least common denominator.
+         if(D!==d.L&&!(s.commonDone&&s.D===D)){
+            if(!d.need||s.commonDone)return wrong();
+            return pending('nonLeastCommonDenominator');
+         }
+      }else if(D>d.max)return pending('range');
+      const explicitLCM=!s.commonDone&&D===d.L;
       if(combined){
-         if(s.kind==='numerator')return wrong();
-         return step(3,{...s,stage:3,kind:'numerator',commonDone:true,D,nums:flat.map(t=>t[0]),order:flat,last:sig},s.commonDone?{}:{answerStage:2});
+         return step(3,{...s,stage:3,kind:'numerator',commonDone:true,D,nums:flat.map(t=>t[0]),order:flat,last:sig},
+            {...(s.commonDone?{}:{answerStage:2}),...(requireCommon&&explicitLCM&&!d.exam?{pendingSupportAccepted:true}:{})});
       }
-      if(!allSimple||atoms.length!==d.terms.length||s.commonDone&&D===s.D)return wrong();
-      return step(2,{...s,stage:2,kind:'common',commonDone:true,D,nums:flat.map(t=>t[0]),order:flat,last:sig});
+      return step(2,{...s,stage:2,kind:'common',commonDone:true,D,nums:flat.map(t=>t[0]),order:flat,last:sig},
+         requireCommon&&explicitLCM&&!d.exam?{pendingSupportAccepted:true}:{});
    }
    // Full, same-sign partial calculations at the current common denominator.
    // For a required common denominator a grouped subset cannot substitute
@@ -802,6 +826,7 @@ const judgmentAPI=(()=>{
    // explicitly permitted. No reverse, splitting or changing denominator.
    if(allFraction&&(atoms.length===1||allSimple)&&D>1n&&D%d.L===0n&&atoms.length+flat.length>2&&flat.length>1&&
       s.commonDone&&s.D===D&&['common','original','sign','numerator','partial'].includes(s.kind)){
+      if(!legacyReplay&&!afterSignClean(atoms,text))return wrong();
       const actual=flat.map(t=>t[0]),base=s.nums??d.terms.map(([n,h])=>n*(D/h));
       if(compareNumerators(d,actual,base,d.exam)&&actual.length<base.length&&d.exam){
          if(D>d.max)return pending('range');
@@ -818,21 +843,47 @@ const judgmentAPI=(()=>{
    if(!allSimple||atoms.length!==1)return wrong();
    const t=atoms[0],n=t.values[0],h=t.d,[an,ad]=d.answer;
    if(!t.fraction||h===1n||t.wrapped||n*ad!==an*h||h===ad)return wrong();
-   if(d.must&&!s.commonDone)return wrong();
+   if(!legacyReplay&&!afterSignClean(atoms,text))return wrong();
    const previous=s.reduction??s.D??d.L;
    if(h>previous||previous%h!==0n||s.reduction!==null&&h>=previous)return wrong();
    if(n===0n&&(d.exam||h>=previous))return wrong();
+   if(requireCommon&&!s.commonDone)return pending('requiredStep');
+   if(d.must&&!s.commonDone)return wrong();
    return step(4,{...s,stage:4,kind:'reduction',reduction:h,last:sig});
  }
  function replay(d,ctx){let s=initial(d);const accepted=Array.isArray(ctx.acceptedStageSteps)&&ctx.acceptedStageSteps.length?ctx.acceptedStageSteps.map(v=>v.input):ctx.acceptedSteps??[];
-   for(const v of accepted){const r=evaluate(d,norm(v),s);if(r.result!=='intermediate')return null;s=r.state}return s}
+   for(const v of accepted){
+      // Accepted historical steps are not new attempts. Try the current
+      // mathematics first, then the old accepted-step contract only for
+      // replay. Do not retroactively reject previously accepted display
+      // syntax or common denominator. New input never uses this fallback.
+      const text=norm(v);let r=evaluate(d,text,s);
+      if(r.result!=='intermediate')r=evaluate(d,text,s,{legacyReplay:true});
+      if(r.result!=='intermediate')return null;s=r.state;
+   }return s}
  function judgeInput(ctx){
    const d=data(ctx);if(!d)return wrong();const s=replay(d,ctx);if(!s)return wrong();
-   const r=evaluate(d,norm(ctx.input),s);
+   const requireCommon=ctx.mode==='practice'&&ctx.pendingSupportRequired===true;
+   const r=evaluate(d,norm(ctx.input),s,{requireCommon});
    if(ctx.mode==='practice'&&ctx.forceTarget!==null&&ctx.forceTarget!==undefined&&ctx.forceTarget!=='final'){
       if(r.result==='correct'||r.result==='intermediate'&&r.stage>ctx.forceTarget&&r.answerStage!==ctx.forceTarget)return pending('requiredStep');
+      if(r.result==='pending'&&r.reason==='nonLeastCommonDenominator'&&ctx.forceTarget<2)return pending('requiredStep');
    }
    const {state,...result}=r;return result;
+ }
+ function getPendingSupport(ctx){
+   // This provider is eligible only for an actual, mathematically correct
+   // non-LCM attempt in practice. It never exposes a model in an exam or
+   // overrides a different pre-existing forced stage.
+   if(ctx.mode!=='practice'||ctx.forceTarget!=null&&ctx.forceTarget!==2)return null;
+   if(ctx.pendingSupportReason!=='nonLeastCommonDenominator')return null;
+   const d=data(ctx),s=d&&replay(d,ctx);if(!d||!s||d.exam||s.commonDone||!d.need)return null;
+   const model=commonText(d.terms.map(([n,h])=>n*(d.L/h)),d.L);
+   const check=evaluate(d,model,s);if(check.result!=='intermediate'||check.stage!==2)return null;
+   const shown=[...new Set(d.terms.filter(([,h])=>h>1n).map(([,h])=>h.toString()))];
+   const hint=shown.length>1?shown.join('と')+'の倍数を小さい順に調べ、最初の共通する数を探そう。':
+      '整数を分母1の分数と考え、分母の倍数を小さい順に調べよう。';
+   return {reason:'nonLeastCommonDenominator',hint,model,stage:2};
  }
  function getInitialStage(){return 0}
  function modelAt(d,s,target){
@@ -891,7 +942,7 @@ const judgmentAPI=(()=>{
    if(d.answer[1]===1n)return '分子を分母で割って整数になおそう。';
    return '分子と分母の公約数で約分しよう。';
  }
- return {judgeInput,getInitialStage,getForcedStage,getIncorrectStage,getNormalHint:help,getForcedHint:help,getOperationHint:help,getForcedModel};
+ return {judgeInput,getInitialStage,getForcedStage,getIncorrectStage,getNormalHint:help,getForcedHint:help,getOperationHint:help,getForcedModel,getPendingSupport};
 })();
 
 // ---- 7. 共通エンジンとのAPI接続 ----

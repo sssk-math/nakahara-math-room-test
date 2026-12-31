@@ -28,16 +28,21 @@ test('required common in learning and early; optional in drill and late',()=>{
  const s2=raw([[1,2],[1,3],[1,6]],['+','+'],181);eq(s2,'1','pending',null,{roundNumber:2},'requiredStep');
  const s3=raw([[1,2],[1,3]],['+'],201);eq(s3,'5/6','correct',5,{roundNumber:3});
 });
-test('over-limit only mathematically correct common; incorrect and partial precedence',()=>{
+test('LCM only accepted; correct non-LCM pending, incorrect/partial/backtracking precedence',()=>{
  const q=raw([[1,4],[1,6]],['+']);
  for(const mode of [{},ex('early'),ex('late')]){
-  eq(q,'(6)/(24)+(4)/(24)','intermediate',2,mode);
-  eq(q,'(12)/(48)+(8)/(48)','pending',null,mode,'range');
-  eq(q,'(12+8)/(48)','pending',null,mode,'range');
+  eq(q,'(3)/(12)+(2)/(12)','intermediate',2,mode);
+  // 24 used to be within the old product envelope (4*6); 48 exceeded it.
+  // Both are mathematically equivalent, but only LCM=12 now progresses.
+  for(const D of [24,36,48]){
+   const n=D/4,m=D/6;
+   eq(q,`(${n})/(${D})+(${m})/(${D})`,'pending',null,mode,'nonLeastCommonDenominator');
+   eq(q,`(${n}+${m})/(${D})`,'pending',null,mode,'nonLeastCommonDenominator');
+  }
   eq(q,'(13)/(48)+(8)/(48)','incorrect',null,mode);
   eq(q,'(2)/(8)+(1)/(6)','incorrect',null,mode);
   eq(q,'(6)/(24)+(1)/(6)','incorrect',null,mode);
-  eq(q,'(12)/(48)+(8)/(48)','incorrect',null,{...mode,...hist('(6)/(24)+(4)/(24)')});
+  eq(q,'(12)/(48)+(8)/(48)','incorrect',null,{...mode,...hist('(3)/(12)+(2)/(12)')});
  }
 });
 test('signed normalization, original/reorder and backwards rejection',()=>{

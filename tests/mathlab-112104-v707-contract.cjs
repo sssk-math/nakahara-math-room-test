@@ -6,7 +6,9 @@ const oldSource=cp.execFileSync('git',['show',base+':mathlab/112104_mathlab.js']
 const hash=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),den=q=>q.terms.map(t=>t[1]).sort((a,b)=>a-b).join(':');
 const req=(phase,previous,m)=>({material:'112104',mode:'practice',phase,seed:E.practiceSeed(m.metadata,phase),count:100,previous});
 const expected=[[[7,9],[1,9],'+',[8,9]],[[4,7],[6,7],'+',[10,7]],[[3,5],[2,5],'-',[1,5]],[[9,4],[5,4],'+',[7,2]],[[7,6],[5,6],'-',[1,3]],[[3,8],[1,8],'-',[1,4]],[[1,3],[8,3],'+',[3,1]],[[9,7],[2,7],'-',[1,1]],[[2,5],[4,5],'+',[6,5]]];
-(async()=>{A.equal(O.metadata.generationVersion,4);A.equal(M.metadata.generationVersion,5);A.deepEqual({...O.metadata,generationVersion:5},M.metadata);
+(async()=>{A.equal(O.metadata.generationVersion,4);A.equal(M.metadata.generationVersion,5);// 11-7 approval adds only this input/support metadata. Keep the historic
+// generation contract strict instead of ignoring all metadata differences.
+A.deepEqual({...O.metadata,generationVersion:5,maxInputNodes:24,pendingSupport:{reason:'nonLeastCommonDenominator',firstMessage:'通分の分母を見直そう。',modelMessage:'次の通分式を入力しよう。'}},M.metadata);
 const mode=process.argv[2]||'practice',out=process.argv[3]||'v707.json';
 if(mode==='practice'){
  let old=[],now=[],sets=[],times=[];

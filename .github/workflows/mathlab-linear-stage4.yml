@@ -1,7 +1,7 @@
 name: MathLAB stage 4-3 or 4-4 isolated full verification
 on:
   push:
-    branches: [feature/mathlab-linear-stage4, verify/mathlab-stage7-2-full-regression-14]
+    branches: [feature/mathlab-linear-stage4, verify/mathlab-stage7-2-full-regression-14, verify/mathlab-stage117-native]
   workflow_dispatch:
 permissions:
   contents: read

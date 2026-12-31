@@ -63,11 +63,12 @@ tc('allowed keys gate new input and preserve legacy key permission',()=>{
  ctx.materialConfig={allowedInputKeys:['1','2','+','-','frac','left','right']};for(const k of ['y','.','÷'])assert(!ctx.isMathInputKeyAllowed(k));
 });
 tc('cache dependency order and single release candidate version',()=>{
- assert.match(html,/<meta name="mathlab-version" content="6\.68">/);
+ assert.match(html,/<meta name="mathlab-version" content="6\.69">/);
  const tags=[...html.matchAll(/<script src="\.\/(mathlab_\w+\.js)(?:\?v=([^"]+))?"/g)].map(m=>[m[1],m[2]]);
  const ids=tags.map(x=>x[0]);assert(ids.indexOf('mathlab_linear.js')<ids.indexOf('mathlab_engine.js'));assert(ids.indexOf('mathlab_engine.js')<ids.indexOf('mathlab_exam_policy.js'));
- for(const n of ['linear','engine','storage_schema','generation_control','exam_runtime','exam_policy','records'])assert.deepEqual(tags.find(t=>t[0]==='mathlab_'+n+'.js'),['mathlab_'+n+'.js','6.65']);
- assert.deepEqual(tags.find(t=>t[0]==='mathlab_judgment.js'),['mathlab_judgment.js','6.68']);
+ for(const n of ['linear','storage_schema','exam_runtime','exam_policy','records'])assert.deepEqual(tags.find(t=>t[0]==='mathlab_'+n+'.js'),['mathlab_'+n+'.js','6.65']);
+ for(const n of ['engine','generation_control'])assert.deepEqual(tags.find(t=>t[0]==='mathlab_'+n+'.js'),['mathlab_'+n+'.js','6.69']);
+ assert.deepEqual(tags.find(t=>t[0]==='mathlab_judgment.js'),['mathlab_judgment.js','6.69']);
 });
 tc('exam hint branch precedes all adapter calls; no force path in exam judgment',()=>{
  const hints=extract('function renderMaterialHints','function resetMaterialJudgment');

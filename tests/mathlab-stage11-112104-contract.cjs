@@ -301,7 +301,12 @@ async function runJudgment(M){
  await t('§7 required conversion, equivalent syntax, bounds, optional, sign and format',()=>{
   const q=mk([[1,2],[1,3]],['-']),bad=['+1/6','(1/6)','01/6','1/6.0','0.166666','-1/6','2/12=1/6','1/0','1/6+0'];
   A.equal(judge(M,q,'1/6','practice',1).result,'pending');A.equal(judge(M,q,'1/6','exam','early').result,'pending');A.equal(judge(M,q,'1/6','exam','late').result,'correct');
-  A.equal(judge(M,q,'(6)/(12)-(4)/(12)','practice',1).result,'pending');
+  // New LCM-only approval: exact non-minimal common multiples are pending, not admitted.
+  for(const [mode,phase] of [['practice',1],['exam','early'],['exam','late']]){
+    const nonLCM=judge(M,q,'(6)/(12)-(4)/(12)',mode,phase);
+    A.equal(nonLCM.result,'pending');A.equal(nonLCM.reason,'nonLeastCommonDenominator');
+    const valid=judge(M,q,'(3)/(6)-(2)/(6)',mode,phase);A.equal(valid.result,'intermediate');A.equal(valid.stage,2);
+  }
   for(const input of bad)A.equal(judge(M,q,input,'practice',1).result,'incorrect',input);
   const mid='(3)/(6)-(2)/(6)',j=judge(M,q,mid,'practice',1);A.equal(j.result,'intermediate');A.equal(j.stage,2);const c={acceptedSteps:[mid],acceptedStageSteps:[{input:mid,stage:2}],reachedStage:2,currentStage:3};
   A.equal(judge(M,q,'1/6','practice',1,c).result,'correct');A.equal(judge(M,q,mid,'practice',1,c).result,'incorrect');A.equal(judge(M,q,'-(2)/(6)+(3)/(6)','practice',1,c).result,'incorrect');

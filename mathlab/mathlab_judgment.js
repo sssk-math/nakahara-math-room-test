@@ -41,8 +41,15 @@
   const q=clone(question),base={question:q,mode,phase,roundNumber};
   let state={acceptedSteps:[],acceptedStageSteps:[],answerHistory:[],reachedStage:0,currentStage:1,
    stageIncorrectCount:0,materialIncorrectCount:0,forceTarget:null,wrongStageCounts:{},modelShown:{},forcedModel:null,locked:false};
+  const optedIn=!legacy&&mode==='practice'&&plain(adapter.metadata)&&Object.hasOwn(adapter.metadata,'pendingSupport');
+  if(optedIn&&(!E.metadataValid(adapter.metadata)||typeof adapter.getPendingSupport!=='function'))throw TypeError('PendingSupportRegistration');
+  const supportCfg=optedIn?clone(adapter.metadata.pendingSupport):null;
+  if(supportCfg){
+   state.ordinaryIncorrectCount=0;
+   state.pendingSupport={count:0,penalized:false,required:false,message:null,model:null,lastDisplayKey:null};
+  }
   let active=null,cancelled=false;
-  function context(input='',s=state){return {...clone(base),input,acceptedSteps:clone(s.acceptedSteps),acceptedStageSteps:clone(s.acceptedStageSteps),answerHistory:clone(s.answerHistory),reachedStage:s.reachedStage,currentStage:s.currentStage,stageIncorrectCount:s.stageIncorrectCount,materialIncorrectCount:s.materialIncorrectCount,forceTarget:s.forceTarget};}
+  function context(input='',s=state){return {...clone(base),input,acceptedSteps:clone(s.acceptedSteps),acceptedStageSteps:clone(s.acceptedStageSteps),answerHistory:clone(s.answerHistory),reachedStage:s.reachedStage,currentStage:s.currentStage,stageIncorrectCount:s.stageIncorrectCount,materialIncorrectCount:s.ordinaryIncorrectCount??s.materialIncorrectCount,forceTarget:s.forceTarget,...(supportCfg?{pendingSupportRequired:s.pendingSupport.required}:{})};}
   function callStage(name,ctx,{optional=false}={}){
    if(typeof adapter[name]!=='function'){if(optional)return null;throw TypeError(name);}
    const v=legacy?adapter[name](clone(ctx)):E[name](adapter,clone(ctx));
@@ -54,12 +61,42 @@
   if(uint(initial)){state.reachedStage=initial;state.currentStage=initial+1;}
   else if(initial==='final')state.currentStage='final';
   if(!legacy&&!E.judgeContextValid(context(),adapter))throw TypeError('JudgeContext');
-  function begin(input,requestToken){
+  function begin(input,requestToken,{displayKey}={}){
    if(cancelled||requestToken!==token||state.locked)return fail('STALE_RESPONSE');
    if(active)return fail('PENDING_JUDGMENT');
    try{
     const ctx=context(input),duplicate=isRepeatedIncorrect(input,state.answerHistory),judged=duplicate?{result:'ignored',stage:null,reason:'repeatedIncorrect'}:classify(adapter,ctx,{legacy}),result=judged.result,next=clone(state);
-    let wrongTarget=null,wrongCount=0;
+    let wrongTarget=null,wrongCount=0,pendingSupportPenalty=false;
+    if(supportCfg){
+     const p=next.pendingSupport;
+     if(result==='pending'&&judged.reason===supportCfg.reason){
+      const data=E.getPendingSupport(adapter,{...ctx,pendingSupportReason:judged.reason});
+      // A previous mandatory educational destination takes precedence. The
+      // provider can also mark the step ineligible for this support policy.
+      const earlierForce=uint(ctx.forceTarget)&&data&&ctx.forceTarget<data.stage;
+      if(data&&!earlierForce){
+       const key=typeof displayKey==='string'&&displayKey.trim()?displayKey:input.trim().replace(/\s+/g,'');
+       if(p.lastDisplayKey!==key){
+        p.lastDisplayKey=key;p.count=Math.min(3,p.count+1);
+        if(!p.penalized&&p.count>=3){
+         if(!uint(next.materialIncorrectCount+1))throw Error('counter overflow');
+         next.materialIncorrectCount++;pendingSupportPenalty=true;
+         p.penalized=true;p.required=true;p.model={input:data.model,stage:data.stage,model:true};
+        }
+       }
+       p.message=p.required?supportCfg.modelMessage:p.count===1?supportCfg.firstMessage:p.count===2?data.hint:null;
+      }else{p.count=0;p.lastDisplayKey=null;p.message=p.required?supportCfg.modelMessage:null;}
+     }else if(result!=='ignored'){
+      p.count=0;p.lastDisplayKey=null;p.message=p.required?supportCfg.modelMessage:null;
+      if(result==='intermediate'&&judged.pendingSupportAccepted===true){
+       p.required=false;p.model=null;p.message=null;
+      }else if(result==='correct'&&p.required){
+       // An adapter opted into a mandatory manual support step cannot
+       // report final success while the stage is still outstanding.
+       throw Error('PendingSupportRequired');
+      }
+     }
+    }
     // A real exam judge invocation is recorded even when ignored/pending.
     if(!duplicate&&(mode==='exam'||!['ignored','pending'].includes(result)))next.answerHistory.push({input,result,stage:judged.stage});
     if(result==='intermediate'){
@@ -86,6 +123,7 @@
     }else if(result==='incorrect'){
      if(!uint(next.materialIncorrectCount+1)||!uint(next.stageIncorrectCount+1))throw Error('counter overflow');
      next.materialIncorrectCount++;
+     if(supportCfg){if(!uint(next.ordinaryIncorrectCount+1))throw Error('counter overflow');next.ordinaryIncorrectCount++;}
      if(mode==='exam'){next.stageIncorrectCount++;}else{
       // The current mandatory forced target takes precedence. Otherwise ask
       // the material to classify the *actual* wrong expression.
@@ -97,7 +135,7 @@
      }
     }
     const plan=deepFreeze({ok:true,result,judged:clone(judged),candidate:next,
-     requiresSave:mode==='practice'&&['correct','incorrect'].includes(result),model:null,forceChanged:false});
+     requiresSave:mode==='practice'&&(['correct','incorrect'].includes(result)||pendingSupportPenalty),...(supportCfg?{pendingSupportPenalty}:{}),model:null,forceChanged:false});
     active={plan,wrongTarget,wrongCount};return plan;
    }catch(error){return {ok:false,code:'JUDGMENT_FAILED',reason:String(error?.message||error)};}
   }
@@ -113,7 +151,7 @@
     // input's save succeeded. The committed wrong answer can never be
     // rolled back by a failed optional display/model provider.
     try{
-     if(state.forceTarget===null&&(legacy?count>=2:state.materialIncorrectCount>=2)){
+     if(state.forceTarget===null&&(legacy?count>=2:(state.ordinaryIncorrectCount??state.materialIncorrectCount)>=2)){
       const lastInput=state.answerHistory.at(-1)?.input??'';
       const force=callStage('getForcedStage',context(lastInput),{optional:legacy});
       if(force!==null&&!(force==='final'&&state.currentStage==='final')){

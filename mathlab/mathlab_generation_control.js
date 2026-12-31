@@ -88,7 +88,7 @@ function create({onPreparing=()=>{},onSettled=()=>{}}={}){
    try{
     job.prepareTimer=root.setTimeout(prepare,300);
     if(job.deadline!==null)job.deadlineTimer=root.setTimeout(timeout,3000);
-    const worker=new root.Worker("mathlab_generation_worker.js?v=6.65");
+    const worker=new root.Worker("mathlab_generation_worker.js?v=6.69");
     job.worker=worker;
     if(expired()){finish(job,fail("TIMEOUT"));return}
     worker.onmessage=event=>{

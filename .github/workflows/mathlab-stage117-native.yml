@@ -1,0 +1,85 @@
+name: MathLAB stage117 native LCM support
+on:
+  push:
+    branches: [verify/mathlab-stage117-native]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+        viewport: [pc, ipad-landscape, ipad-portrait]
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: npm install --no-save --no-package-lock playwright mathjax@3.2.2
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Native real UI operation
+        run: |
+          hand=right
+          if [ '${{ matrix.viewport }}' = 'ipad-landscape' ]; then hand=left; fi
+          node tests/mathlab-stage117-native/stage117-native.cjs --repo "$GITHUB_WORKSPACE" --browser ${{ matrix.browser }} --viewport ${{ matrix.viewport }} --handedness "$hand" --out stage117-native-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage117-native-${{ matrix.browser }}-${{ matrix.viewport }}
+          path: stage117-native-evidence
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: Independent LCM, support and transaction contract
+        run: |
+          set -o pipefail
+          ln -s . stage117-candidate
+          mkdir -p stage117-evidence/{material,state,ui}
+          node tests/mathlab-stage117-lcm/lcm-material-tests.cjs | tee stage117-evidence/material/run.log
+          node --test tests/mathlab-stage117-lcm/pending-support-state.test.cjs tests/mathlab-stage117-lcm/pending-support-actual.test.cjs | tee stage117-evidence/state/run.log
+          node tests/mathlab-stage117-lcm/ui-transaction.cjs | tee stage117-evidence/ui/run.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: stage117-unit, path: stage117-evidence}
+  review-independent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: |
+          mkdir -p evidence-review
+          node tests/mathlab-review-reasons/mathlab-review-reasons.test.cjs mathlab/mathlab_review_reasons.js evidence-review/self.json
+          node tests/mathlab-review-reasons/validate-reasons.cjs mathlab/mathlab_review_reasons.js evidence-review/reasons.json
+          node tests/mathlab-review-reasons/validate-projection.cjs mathlab/mathlab.html mathlab/mathlab_review_reasons.js evidence-review/projection.json
+          node tests/mathlab-review-reasons/validate-selection.cjs mathlab/mathlab.html mathlab/mathlab_review_reasons.js evidence-review/selection.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: stage117-review-independent, path: evidence-review}
+  review-focused:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: npm install --no-save --no-package-lock playwright mathjax@3.2.2
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: |
+          mkdir -p evidence-review
+          node tests/mathlab-review-ui-focused.cjs --repo "$GITHUB_WORKSPACE" --browser ${{ matrix.browser }} --json evidence-review/focused.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'stage117-review-focused-${{ matrix.browser }}', path: evidence-review}

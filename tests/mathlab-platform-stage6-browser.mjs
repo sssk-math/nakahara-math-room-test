@@ -92,7 +92,7 @@ await run('P07 synthetic grade2 release still denies grade1 direct before JS', '
 for(const id of expected.filter(r=>r.status==='開放済み').map(r=>r.id))await run('P06/P07 direct entry and exit '+id,'9999',async p=>{
  // Do not seed the deliberately malformed 112104 value for exercise startup.
  await start(p);await p.evaluate(()=>localStorage.removeItem('mathlab_test_112104'));
- await p.goto(direct(id));await vis(p,'#appTitle');assert.equal(await p.locator('#startMaterialNumber').textContent(),id);await p.waitForFunction(()=>document.querySelector('#versionLabel')?.textContent==='ver.7.17');assert.equal(await p.locator('#appVersion').textContent(),'ver.7.17（6.68／1.49）');
+ await p.goto(direct(id));await vis(p,'#appTitle');assert.equal(await p.locator('#startMaterialNumber').textContent(),id);await p.waitForFunction(()=>document.querySelector('#versionLabel')?.textContent==='ver.7.18');assert.equal(await p.locator('#appVersion').textContent(),'ver.7.18（6.69／1.49）');
  await p.locator('#exitRoom').click();await vis(p,'#materialView');assert.equal(await p.locator('[data-series="112"]').isVisible(),true);
 });
 await browser.close();const passed=results.filter(r=>r.pass).length;console.log(JSON.stringify({passed,total:results.length,results}));if(passed!==results.length)process.exitCode=1;

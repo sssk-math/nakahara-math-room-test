@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja">
 <head>
-<meta name="mathlab-version" content="6.68">
+<meta name="mathlab-version" content="6.69">
 <script>
 if(!/^(?:[1-3][1-5](?:0[1-9]|[12][0-9]|3[0-5])|6113|1013|0201|9999)$/.test(localStorage.getItem('mathlab_number')||'')){document.documentElement.style.visibility='hidden';location.replace('./index.html');}
 </script>
@@ -1607,11 +1607,11 @@ img,a{-webkit-user-drag:none}
 <script src="./mathlab_storage_gate.js"></script>
 <script src="./mathlab_storage_schema.js?v=6.65"></script>
 <script src="./mathlab_linear.js?v=6.65"></script>
-<script src="./mathlab_engine.js?v=6.65"></script>
-<script src="./mathlab_generation_control.js?v=6.65"></script>
+<script src="./mathlab_engine.js?v=6.69"></script>
+<script src="./mathlab_generation_control.js?v=6.69"></script>
 <script src="./mathlab_exam_runtime.js?v=6.65"></script>
 <script src="./mathlab_exam_policy.js?v=6.65"></script>
-<script src="./mathlab_judgment.js?v=6.68"></script>
+<script src="./mathlab_judgment.js?v=6.69"></script>
 <script src="./mathlab_review_reasons.js?v=1"></script>
 <script src="./mathlab_records.js?v=6.65"></script>
 <script>
@@ -3573,11 +3573,18 @@ function renderMaterialHints(operation='',pending=false,preferOperation=false){
    if(forceTarget!==null)forcedHintState=safeHint('getForcedHint');
    else if(usesGenerationContract||(practiceJudgmentRound??selectionRound)<=adapter?.learningStageEnd)normalHintState=safeHint('getNormalHint');
  }
- const model=!examIsActive()&&forceTarget!==null&&forceTarget!=='final'?practiceJudgment?.snapshot()?.forcedModel:null;
+ const snapshot=!examIsActive()?practiceJudgment?.snapshot():null,support=snapshot?.pendingSupport;
+ const ordinaryModel=forceTarget!==null&&forceTarget!=='final'?snapshot?.forcedModel:null;
+ // An opted-in support model is presentation-only. An earlier ordinary
+ // mandatory stage keeps precedence; the same target shares one display.
+ const supportModel=support?.required===true?support.model:null;
+ const useSupportModel=!!supportModel&&!(Number.isInteger(forceTarget)&&forceTarget<supportModel.stage);
+ const model=useSupportModel?supportModel:ordinaryModel;
  const body=$('derivationHintBody'),formula=$('derivationHintFormula');
- if(model?.stage===forceTarget&&typeof model.input==='string'){
-   $('derivationHintHeading').textContent='途中式を使って考えよう';
-   body.textContent='次の途中式を入力しよう。';
+ if((useSupportModel||model?.stage===forceTarget)&&typeof model?.input==='string'){
+   if(!useSupportModel)$('derivationHintHeading').textContent='途中式を使って考えよう';
+   else if(pending)$('derivationHintHeading').textContent='判定保留：途中式から考えよう';
+   body.textContent=useSupportModel?(supportModel.message||support.message||'次の途中式を入力しよう。'):'次の途中式を入力しよう。';
    // Keep the math and the instruction in the existing formula field.
    // A detached child prevents an older queued MathJax pass from writing
    // into a newer question after a rapid transition.
@@ -3589,8 +3596,13 @@ function renderMaterialHints(operation='',pending=false,preferOperation=false){
    typesetMathIn([body,modelMath]);
    return;
  }else{
+   // No math model, penalty, or stage change is created here. Only show
+   // the committed support message after a real pending submission.
+   if(pending&&support?.count>0&&typeof support.message==='string'&&support.message){
+     body.textContent=support.message;formula.textContent='';return;
+   }
    if(!examIsActive()&&forceTarget!==null&&forceTarget!=='final')$('derivationHintHeading').textContent='途中式を使って考えよう';
-   if(!examIsActive()&&materialIncorrectCount>=2&&(forceTarget==='final'||currentStage==='final'||!model&&forceTarget===null)){
+   if(!examIsActive()&&(snapshot?.ordinaryIncorrectCount??materialIncorrectCount)>=2&&(forceTarget==='final'||currentStage==='final'||!model&&forceTarget===null)){
      const calculationHint=safeHint('getForcedHint')||safeHint('getOperationHint')||safeHint('getNormalHint');
      forcedHintState=calculationHint;
      operationHintState='式の符号や計算の順序を確認して、もう一度答えを求めよう。';
@@ -4669,9 +4681,13 @@ async function judgeNewPracticeAnswer(){
  const rollback=()=>{if(practiceJudgment===state&&practiceJudgmentSequence===token){projectPracticeJudgment(before);derivationStageIndex=oldStage;derivationCompleted=oldCompleted;derivationReviewVisible=oldReview;derivationNotebookEntries=notebookBefore;pendingBadgeAward=null;}};
  materialJudging=true;let progressSaved=false;
  try{
-  const plan=state.begin(input,token);
+  const plan=state.begin(input,token,{displayKey:mathListToTex(mathInputSides.right.root)});
   if(!plan?.ok)throw Error('判定契約が不正です。');
-  const result=plan.result;
+  const result=plan.result,pendingPenalty=result==='pending'&&plan.pendingSupportPenalty===true;
+  if(pendingPenalty&&!plan.requiresSave||result==='pending'&&plan.requiresSave&&!pendingPenalty)throw Error('保留支援の保存契約が不正です。');
+  // Project the pending penalty before the *same* guarded progress save
+  // as a real miss. Unlike a mathematical error it never creates a row.
+  if(pendingPenalty)projectPracticeJudgment(plan.candidate);
   if(['correct','intermediate','incorrect'].includes(result)){
    projectPracticeJudgment(plan.candidate);
    mergeNotebookEntry(derivationNotebookEntries,{leftTex:'',rightTex:mathListToTex(mathInputSides.right.root),hasEquals:false,hasFraction:notebookHasFraction(mathInputSides.right.root),correct:result!=='incorrect',stageIndex:plan.judged.stage??before.currentStage,mode:'calculation'});
@@ -4693,7 +4709,10 @@ async function judgeNewPracticeAnswer(){
   $('derivationHintHeading').dataset.verdict=result;
   if(result==='pending'){
    $('derivationHintHeading').textContent='判定保留：途中式から考えよう';
-   renderMaterialHints('',true);if(forceTarget!==null&&forceTarget!=='final')return result;if(plan.judged.reason==='range')$('derivationHintBody').textContent='もう少し小さい数で計算しよう。';else if(plan.judged.pendingReason==='range'&&typeof plan.judged.message==='string')$('derivationHintBody').textContent=plan.judged.message;return result;
+   renderMaterialHints('',true);
+   const support=state.snapshot().pendingSupport;
+   if(support?.required||support?.count>0&&support.message||forceTarget!==null&&forceTarget!=='final')return result;
+   if(plan.judged.reason==='range')$('derivationHintBody').textContent='もう少し小さい数で計算しよう。';else if(plan.judged.pendingReason==='range'&&typeof plan.judged.message==='string')$('derivationHintBody').textContent=plan.judged.message;return result;
   }
   if(result==='intermediate'){
    materialInputStarted=true;materialStepModeUsed=true;
@@ -4754,7 +4773,7 @@ judgeMaterialAnswer=async function(){
    $('derivationHintHeading').textContent=verdict.feedback?.kind==='notation'?'式の書き方を確認しよう。':'違うみたいだよ。よく考えて。';$('derivationHintBody').textContent='もう一度入力して判定しよう。';
    if(out.state.lp===1)$('derivationHintBody').textContent='あと1回のミスで検定終了だよ。';
   }else if(out.event==='pending'){
-   $('derivationHintHeading').textContent='判定保留';$('derivationHintBody').textContent=linearMaterial?'もう一度入力して判定しよう。':verdict.reason==='range'?'もう少し小さい数で計算しよう。':'途中式も検定内容になってるよ';
+   $('derivationHintHeading').textContent='判定保留';$('derivationHintBody').textContent=linearMaterial?'もう一度入力して判定しよう。':['range','nonLeastCommonDenominator'].includes(verdict.reason)?'もう少し小さい数で計算しよう。':'途中式も検定内容になってるよ';
   }
   // ignored never replaces the existing comment, color or input.
   examSetTimerText(out.state);

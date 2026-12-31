@@ -82,8 +82,13 @@ function resolveMaxInputNodes(m){
  if(!Object.hasOwn(m,"maxInputNodes"))return 35;
  return positive(m.maxInputNodes)&&m.maxInputNodes<=1024?m.maxInputNodes:null;
 }
+function pendingSupportConfig(m){
+ if(!plain(m)||!Object.hasOwn(m,"pendingSupport"))return null;
+ const cfg=m.pendingSupport,keys=["reason","firstMessage","modelMessage"];
+ return plain(cfg)&&Object.keys(cfg).length===keys.length&&keys.every(k=>Object.hasOwn(cfg,k)&&typeof cfg[k]==="string"&&cfg[k].trim()&&cfg[k].length<=200)?cfg:null;
+}
 function metadataValid(m){
- if(!plain(m)||resolveMaxInputNodes(m)===null||!materialId(m.materialId)||
+ if(!plain(m)||resolveMaxInputNodes(m)===null||!materialId(m.materialId)||(Object.hasOwn(m,"pendingSupport")&&!pendingSupportConfig(m))||
     (Object.hasOwn(m,"judgmentSourceMaterials")&&(!dense(m.judgmentSourceMaterials)||m.judgmentSourceMaterials.length<1||
       m.judgmentSourceMaterials.some(id=>!materialId(id)||id===m.materialId)||
       new Set(m.judgmentSourceMaterials).size!==m.judgmentSourceMaterials.length))||typeof m.materialName!=="string"||!m.materialName.trim()||
@@ -204,7 +209,9 @@ function judgeContextValid(ctx,adapter){
     !dense(ctx.answerHistory)||!json(ctx.answerHistory)||
     !stageValue(ctx.reachedStage)||!stageValue(ctx.currentStage)||
     !nonnegative(ctx.stageIncorrectCount)||!nonnegative(ctx.materialIncorrectCount)||
-    !(ctx.forceTarget===null||stageValue(ctx.forceTarget)))return false;
+    !(ctx.forceTarget===null||stageValue(ctx.forceTarget))||
+    (Object.hasOwn(ctx,"pendingSupportRequired")&&(ctx.mode!=="practice"||!pendingSupportConfig(adapter?.metadata)||typeof ctx.pendingSupportRequired!=="boolean"))||
+    (Object.hasOwn(ctx,"pendingSupportReason")&&(ctx.mode!=="practice"||!pendingSupportConfig(adapter?.metadata)||ctx.pendingSupportReason!==pendingSupportConfig(adapter?.metadata).reason)))return false;
  if(ctx.mode==="practice")return ctx.phase===null&&positive(ctx.roundNumber)&&ctx.roundNumber<=5;
  return ctx.roundNumber===null&&phases.includes(ctx.phase)&&metadataValid(adapter?.metadata)&&
     adapter.metadata.supportsExam&&adapter.metadata.examConfig.phases.includes(ctx.phase);
@@ -217,6 +224,7 @@ function judgeInput(ctx,adapter){
     !(r.stage===null||nonnegative(r.stage))||
     (Object.hasOwn(r,"reason")&&typeof r.reason!=="string")||
     (Object.hasOwn(r,"answerStage")&&!stageValue(r.answerStage)))throw new TypeError("JudgeResult");
+ if(Object.hasOwn(r,"pendingSupportAccepted")&&(ctx.mode!=="practice"||!pendingSupportConfig(adapter?.metadata)||r.result!=="intermediate"||r.pendingSupportAccepted!==true))throw new TypeError("PendingSupportAcceptance");
  if(Object.hasOwn(r,"feedback")){
   const f=r.feedback,keys=ctx.mode==="practice"?["kind","practiceMessage"]:["kind"];
   if(r.result!=="incorrect"||!plain(f)||Object.keys(f).length!==keys.length||!keys.every(k=>Object.hasOwn(f,k))||f.kind!=="notation"||
@@ -227,6 +235,21 @@ function judgeInput(ctx,adapter){
  // The adapter alone determines mathematical eligibility; the common engine
  // must not reject or reinterpret a correctly structured verdict by mode.
  return r;
+}
+// Read-only display provider. The material has already judged the actual
+// entry; this interface cannot perform a new judgment or advance a stage.
+function getPendingSupport(adapter,ctx){
+ if(!judgeContextValid(ctx,adapter)||ctx.mode!=="practice")return null;
+ const cfg=pendingSupportConfig(adapter?.metadata);
+ if(!cfg||ctx.pendingSupportReason!==cfg.reason)return null;
+ if(typeof adapter.getPendingSupport!=="function")throw new TypeError("PendingSupportProvider");
+ const value=adapter.getPendingSupport(copy(ctx));
+ if(value===null)return null;
+ const keys=["reason","hint","model","stage"];
+ if(!plain(value)||Object.keys(value).length!==keys.length||!keys.every(k=>Object.hasOwn(value,k))||value.reason!==cfg.reason||
+    typeof value.hint!=="string"||!value.hint.trim()||value.hint.length>512||typeof value.model!=="string"||!value.model.trim()||value.model.length>4096||!positive(value.stage))
+    throw new TypeError("PendingSupportResult");
+ return copy(value);
 }
 function stageCall(adapter,name,ctx){
  if(!judgeContextValid(ctx,adapter))throw new TypeError("JudgeContext");
@@ -273,6 +296,6 @@ function labelCall(adapter,name,q,ctx){
  if(name==="getQuestionIdentity"&&!identityContextValid(ctx,adapter))throw new TypeError("IdentityContext");
  const x=adapter[name](q,ctx);if(typeof x!=="string"||!x.length||(name==="getQuestionIdentity"&&!x.trim()))throw new TypeError(name);return x;
 }
-const api=Object.freeze({getInitialStage:(a,c)=>stageCall(a,"getInitialStage",c),getForcedStage:(a,c)=>stageCall(a,"getForcedStage",c),getIncorrectStage:(a,c)=>stageCall(a,"getIncorrectStage",c),getNormalHint:(a,c)=>hintCall(a,"getNormalHint",c),getForcedHint:(a,c)=>hintCall(a,"getForcedHint",c),getOperationHint:(a,c)=>hintCall(a,"getOperationHint",c),getForcedModel:modelCall,forcedModelPresentation,getQuestionLabel:(a,q,c)=>labelCall(a,"getQuestionLabel",q,c),getQuestionIdentity:(a,q,c)=>labelCall(a,"getQuestionIdentity",q,c),rngFor,practiceSeed,examSeed,question,exact,requestError,structural,verify,execute,resolveExamConfig,resolveMaxInputNodes,metadataValid,metadataMatchesExpected,generateRound,isCompatibleRound,judgeContextValid,judgeInput});
+const api=Object.freeze({getInitialStage:(a,c)=>stageCall(a,"getInitialStage",c),getForcedStage:(a,c)=>stageCall(a,"getForcedStage",c),getIncorrectStage:(a,c)=>stageCall(a,"getIncorrectStage",c),getNormalHint:(a,c)=>hintCall(a,"getNormalHint",c),getForcedHint:(a,c)=>hintCall(a,"getForcedHint",c),getOperationHint:(a,c)=>hintCall(a,"getOperationHint",c),getForcedModel:modelCall,forcedModelPresentation,getPendingSupport,getQuestionLabel:(a,q,c)=>labelCall(a,"getQuestionLabel",q,c),getQuestionIdentity:(a,q,c)=>labelCall(a,"getQuestionIdentity",q,c),rngFor,practiceSeed,examSeed,question,exact,requestError,structural,verify,execute,resolveExamConfig,resolveMaxInputNodes,metadataValid,metadataMatchesExpected,generateRound,isCompatibleRound,judgeContextValid,judgeInput});
 if(typeof module==="object"&&module.exports)module.exports=api;else root.MathLABEngine=api;
 })(globalThis);

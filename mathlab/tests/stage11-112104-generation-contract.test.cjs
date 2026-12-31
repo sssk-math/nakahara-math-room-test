@@ -1,12 +1,13 @@
 'use strict';
 const test=require('node:test'),A=require('node:assert/strict'),E=require('../mathlab_engine.js'),a=require('../112104_mathlab.js'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
-const expected={materialId:'112104',materialName:'分数の加法・減法',learningStageEnd:2,learningClearRate:0.8,prerequisiteMaterials:['112103'],supportsExam:true,supportsStageNavigation:true,examConfig:{phases:['early','late'],questionCount:6,rowTimeSeconds:45,totalTimeSeconds:300,lpLimit:5,tpLimit:3,rowTimeoutMode:'cumulative',transitions:[{phase:'late',completedStage:2,cumulativeStars:200}]}};
+const expected={materialId:'112104',materialName:'分数の加法・減法',learningStageEnd:2,learningClearRate:0.8,prerequisiteMaterials:['112103'],supportsExam:true,supportsStageNavigation:true,maxInputNodes:24,examConfig:{phases:['early','late'],questionCount:6,rowTimeSeconds:45,totalTimeSeconds:300,lpLimit:5,tpLimit:3,rowTimeoutMode:'cumulative',transitions:[{phase:'late',completedStage:2,cumulativeStars:200}]}};
 const practice=(phase,previous)=>({material:'112104',mode:'practice',phase,count:100,seed:E.practiceSeed(a.metadata,phase),previous});
 const exam=(phase,seed='1'.repeat(32),previous=[])=>({material:'112104',mode:'exam',phase,seed,count:6,previous});
 test('formal metadata, new version and all 12 API functions',()=>{
- A.equal(E.metadataMatchesExpected(a.metadata,expected),true);A.equal(a.metadata.materialName,expected.materialName);A.equal(a.metadata.supportsStageNavigation,true);A.equal(a.metadata.generationVersion,5);A.equal(a.metadata.problemSetId,'112104-main');
+ A.equal(E.metadataMatchesExpected(a.metadata,expected),true);A.equal(a.metadata.materialName,expected.materialName);A.equal(a.metadata.supportsStageNavigation,true);A.equal(a.metadata.generationVersion,5);A.equal(a.metadata.problemSetId,'112104-main');A.equal(E.resolveMaxInputNodes(a.metadata),24);
+ A.deepEqual(a.metadata.pendingSupport,{reason:'nonLeastCommonDenominator',firstMessage:'通分の分母を見直そう。',modelMessage:'次の通分式を入力しよう。'});A.ok(Object.isFrozen(a.metadata.pendingSupport));A.equal(typeof a.getPendingSupport,'function');
  for(const k of ['generate','validate','getQuestionIdentity','getQuestionLabel','judgeInput','getInitialStage','getIncorrectStage','getForcedStage','getNormalHint','getForcedHint','getOperationHint','getForcedModel'])A.equal(typeof a[k],'function',k);
- for(const change of [m=>m.prerequisiteMaterials=[],m=>m.learningStageEnd=1,m=>m.examConfig.questionCount=8,m=>m.examConfig.rowTimeSeconds=30,m=>m.examConfig.tpLimit=2,m=>m.examConfig.transitions[0].completedStage=3]){const m=structuredClone(a.metadata);change(m);A.equal(E.metadataMatchesExpected(m,expected),false);}
+ for(const change of [m=>m.maxInputNodes=35,m=>m.prerequisiteMaterials=[],m=>m.learningStageEnd=1,m=>m.examConfig.questionCount=8,m=>m.examConfig.rowTimeSeconds=30,m=>m.examConfig.tpLimit=2,m=>m.examConfig.transitions[0].completedStage=3]){const m=structuredClone(a.metadata);change(m);A.equal(E.metadataMatchesExpected(m,expected),false);}
 });
 test('actual S1..5 canonical deterministic generation and prior legitimate history; no repeated key unless proof',async()=>{
  let previous=[],used=new Set();
