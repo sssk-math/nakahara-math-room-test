@@ -15,8 +15,15 @@
  function configurationValid(metadata,expected){
   if(!E?.metadataValid(metadata)||!metadata.supportsExam||!own(S.MATERIALS,metadata.materialId))return false;
   const shape=S.MATERIALS[metadata.materialId],actual=metadata.examConfig;
-  return actual.questionCount===shape.questionCount&&actual.phases.length===shape.phases.length&&actual.phases.every((p,i)=>p===shape.phases[i])&&
-   (expected===undefined||E.metadataMatchesExpected(metadata,expected));
+  if((metadata.questionType??"numeric")!==(shape.questionType??"numeric")||
+     metadata.questionType==="linear"&&metadata.idCount!==shape.idCount||
+     actual.phases.length!==shape.phases.length||!actual.phases.every((p,i)=>p===shape.phases[i]))return false;
+  return actual.phases.every(phase=>{
+   const cfg=E.resolveExamConfig(metadata,phase);
+   const stored=S.settingsFor(metadata.materialId,phase);
+   return cfg&&cfg.questionCount===S.questionCountFor(metadata.materialId,phase)&&
+    (stored?.rowTimeSeconds===undefined||cfg.rowTimeSeconds===stored.rowTimeSeconds);
+  })&&(expected===undefined||E.metadataMatchesExpected(metadata,expected));
  }
  const zeroCounts=()=>({stage:1,starCount:0,clearCount:0,missClearCount:0,total:100,requiredStarCount:80,remainingStarCount:80,remainingClearCount:100});
  const reportCounts=c=>({...c,requiredStarCount:80,remainingStarCount:Math.max(0,80-c.starCount),remainingClearCount:100-c.clearCount});
