@@ -103,7 +103,7 @@ async function repeatSequence(p,id,mode){
   await p.locator('#examResultDialog').waitFor({state:'visible'});let saved=await raw(p,id),h=JSON.parse(saved).exam.history;
   A.equal(h.result,'mistakeLimit');A.equal(h.incorrectCount,5);A.deepEqual(h.questions[0].answers.filter(x=>x.result==='incorrect').map(x=>x.value),['999','998','999','997','996']);
   await p.locator('#examResultDialog').getByRole('button',{name:'結果を見る'}).click();await p.waitForFunction(()=>document.querySelector('#practiceScreen').dataset.reviewMode==='true');
-  A.equal(await p.locator('#derivationNotebook .review-answer-item').count(),4,'four distinct expressions in review; five real wrong submissions in history');A.equal(await raw(p,id),saved);
+  A.equal(await p.locator('#derivationNotebook .review-answer-item').count(),4,'four distinct expressions in review; five real wrong submissions in history');const errorRows=p.locator('#derivationNotebook .review-error-row');A.equal(await errorRows.count(),4);A.equal(await p.locator('#derivationNotebook .review-answer-item.is-correct').count(),0);A.equal(await p.locator('#derivationNotebook .review-answer-number').count(),0);A.equal(await p.locator('#answerInput').getAttribute('aria-hidden'),'true');A.equal(await p.locator('#answerEditor').textContent(),'');A.equal(await errorRows.first().getAttribute('aria-pressed'),'true');await errorRows.nth(1).click();A.equal(await errorRows.nth(1).getAttribute('aria-pressed'),'true');A.equal(await errorRows.first().getAttribute('aria-pressed'),'false');A.equal(await raw(p,id),saved);
   return {states,terminal:h.result,attempts:5,reviewRows:4};
  }
  return {states};

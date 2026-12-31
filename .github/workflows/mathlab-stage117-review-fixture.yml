@@ -1,0 +1,57 @@
+name: MathLAB stage117 approved review fixture reconciliation
+on:
+  push:
+    branches: [verify/mathlab-stage117-review-fixture]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review-unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: |
+          set -o pipefail
+          mkdir -p evidence
+          node tests/mathlab-bug5-notebook-contract.cjs | tee evidence/unit.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: stage117-approved-review-unit, path: evidence}
+  result-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: npm install --no-save playwright mathjax@3.2.2
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          set -o pipefail
+          mkdir -p evidence
+          node tests/mathlab-stage10-result-browser.cjs --json evidence/results.json | tee evidence/results.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: stage117-approved-result-browser, path: evidence}
+  repeat-browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: npm install --no-save playwright mathjax@3.2.2
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: |
+          set -o pipefail
+          mkdir -p evidence
+          node tests/mathlab-stage7-2-repeated-incorrect-browser.cjs --scope base14 --browser ${{ matrix.engine }} --json evidence/results.json | tee evidence/results.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'stage117-approved-repeat-${{ matrix.engine }}', path: evidence}
