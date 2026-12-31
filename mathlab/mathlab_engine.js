@@ -11,14 +11,6 @@ function gcd(a,b){a=a<0n?-a:a;b=b<0n?-b:b;while(b){[a,b]=[b,a%b]}return a}
 function rational(x){return dense(x)&&x.length===2&&x.every(Number.isSafeInteger)&&x[1]>0&&gcd(BigInt(x[0]),BigInt(x[1]))===1n}
 function json(x,seen=new Set()){if(x===null||typeof x==="string"||typeof x==="boolean")return true;if(typeof x==="number")return Number.isFinite(x);if(!dense(x)&&!plain(x)||seen.has(x))return false;seen.add(x);const ok=Object.values(x).every(v=>json(v,seen));seen.delete(x);return ok}
 const linear=()=>typeof module==="object"&&module.exports?require("./mathlab_linear.js"):root.MathLABLinear;
-const errors=new Set("INVALID_REQUEST INVALID_MATERIAL INVALID_MODE INVALID_PHASE INVALID_COUNT INVALID_SETTINGS GENERATOR_FAILURE EXHAUSTED_PROVEN SEARCH_LIMIT_UNPROVEN VALIDATION_FAILURE TIMEOUT WORKER_UNAVAILABLE WORKER_FAILED STALE_RESPONSE INTERNAL".split(" "));
-const fail=code=>({ok:false,code});
-const plain=x=>x!==null&&typeof x==="object"&&(Object.getPrototypeOf(x)===Object.prototype||Object.getPrototypeOf(x)===null);
-const positive=x=>Number.isSafeInteger(x)&&x>0;
-const dense=x=>Array.isArray(x)&&Array.from({length:x.length},(_,i)=>Object.hasOwn(x,i)).every(Boolean);
-function gcd(a,b){a=a<0n?-a:a;b=b<0n?-b:b;while(b){[a,b]=[b,a%b]}return a}
-function rational(x){return dense(x)&&x.length===2&&x.every(Number.isSafeInteger)&&x[1]>0&&gcd(BigInt(x[0]),BigInt(x[1]))===1n}
-function json(x,seen=new Set()){if(x===null||typeof x==="string"||typeof x==="boolean")return true;if(typeof x==="number")return Number.isFinite(x);if(!dense(x)&&!plain(x)||seen.has(x))return false;seen.add(x);const ok=Object.values(x).every(v=>json(v,seen));seen.delete(x);return ok}
 function question(q){
 if(q?.type==="linear")return !!linear()?.validateStructure(q);
 if(!plain(q)||(Object.hasOwn(q,"type")&&q.type!=="numeric")||Object.hasOwn(q,"expression")||Object.hasOwn(q,"variable"))return false;
