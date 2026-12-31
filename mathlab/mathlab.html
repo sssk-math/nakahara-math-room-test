@@ -1592,17 +1592,18 @@ img,a{-webkit-user-drag:none}
 </main></div>
 <div id="directAccess" class="shade" style="position:fixed;display:none;z-index:10000"><section class="panel" style="box-sizing:border-box;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);overflow:hidden;padding:22px 30px;display:flex;flex-direction:column" role="dialog" aria-modal="true" aria-labelledby="directAccessTitle"><h1 id="directAccessTitle" style="flex:none">入室条件</h1><p id="directAccessMessage" style="flex:none"></p><div id="directAccessDetails" style="min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;flex:0 1 auto"></div><button class="primary" id="directAccessClose" style="flex:none" type="button">閉じる</button></section></div>
 <script src="./mathlab_materials.js?v=1"></script>
-<script src="./mathlab_access.js?v=1.02"></script>
+<script src="./mathlab_access.js?v=1.03"></script>
 <script src="./mathlab_badges.js"></script>
 <script src="./mathlab_exam_badges.js"></script>
 <script src="./mathlab_storage_gate.js"></script>
-<script src="./mathlab_storage_schema.js"></script>
-<script src="./mathlab_engine.js"></script>
-<script src="./mathlab_generation_control.js?v=6.66"></script>
-<script src="./mathlab_exam_runtime.js"></script>
-<script src="./mathlab_exam_policy.js"></script>
+<script src="./mathlab_storage_schema.js?v=6.68-122101-rebuild"></script>
+<script src="./mathlab_linear.js?v=6.68-122101-rebuild"></script>
+<script src="./mathlab_engine.js?v=6.68-122101-rebuild"></script>
+<script src="./mathlab_generation_control.js?v=6.68-122101-rebuild"></script>
+<script src="./mathlab_exam_runtime.js?v=6.68-122101-rebuild"></script>
+<script src="./mathlab_exam_policy.js?v=6.68-122101-rebuild"></script>
 <script src="./mathlab_judgment.js?v=6.68"></script>
-<script src="./mathlab_records.js"></script>
+<script src="./mathlab_records.js?v=6.68-122101-rebuild"></script>
 <script>
 (async()=>{
 if(!/^(?:[1-3][1-5](?:0[1-9]|[12][0-9]|3[0-5])|6113|1013|0201|9999)$/.test(localStorage.getItem('mathlab_number')||''))return;
@@ -1655,7 +1656,7 @@ if(materialId!=='000000'){
   if((usesGenerationContract?!hasNewGenerationContract(materialDefinition):!hasStrictMaterialContract(materialConfig))||materialConfig.materialId!==materialId||!['calculation','equation'].includes(materialConfig.materialType)){
     throw new Error('教材JSの設定が不正です。materialIdとmaterialTypeを確認してください。');
   }
-  if(usesGenerationContract)loadedGenerationMetadata=JSON.stringify(materialDefinition.metadata);
+  if(usesGenerationContract){loadedGenerationMetadata=JSON.stringify(materialDefinition.metadata);if(materialDefinition.metadata.questionType==='linear'&&!window.MathLabStorageSchema?.registerMaterial(materialDefinition.metadata))throw Error('教材保存形式が不適合です。');}
 }
 if(!await verifyDirectAccess())return;
 if(materialId!=='000000')document.getElementById('exitRoom').href='index.html?unit='+window.MathLabMaterials.find(materialId).unitId+'2';
@@ -2288,7 +2289,11 @@ function renderMathInput(){
   }).catch(error=>console.warn('入力欄の数式描画に失敗しました。',error));
 }
 function setMathCursor(list,index,path){mathInputState.path=path.concat(index);renderMathInput();}
-const MAX_ANSWER_LENGTH=35;
+function maxAnswerLength(){
+  if(!usesGenerationContract)return 35;
+  const adapter=getMaterialAdapter();
+  return adapter?window.MathLABEngine.resolveMaxInputNodes(adapter.metadata)??0:0;
+}
 function countMathNodes(list){
   return list.reduce((total,node)=>total+1+(node.type==='frac'?countMathNodes(node.num)+countMathNodes(node.den):node.type==='sqrt'?countMathNodes(node.body):0),0);
 }
@@ -2317,7 +2322,7 @@ function insertMathCharacter(value){
     renderMathInput();
     return;
   }
-  if(countMathNodes(mathInputState.root)>=MAX_ANSWER_LENGTH)return;
+  if(countMathNodes(mathInputState.root)>=maxAnswerLength())return;
   if(normalized==='²'&&(list[i-1]?.type==='char'&&list[i-1].value==='²'||list[i]?.type==='char'&&list[i].value==='²'))return;
   list.splice(i,0,{type:'char',value:normalized});mathInputState.path[mathInputState.path.length-1]=i+1;renderMathInput();
 }
@@ -2382,7 +2387,7 @@ function insertMathFractionFromPrevious(){
   const range=fractionDenominatorRange(list,end);
   if(!range)return false;
   const {start,wrapped}=range;
-  if(countMathNodes(mathInputState.root)+1-(wrapped?2:0)>MAX_ANSWER_LENGTH)return false;
+  if(countMathNodes(mathInputState.root)+1-(wrapped?2:0)>maxAnswerLength())return false;
   const denominator=list.splice(start,end-start);
   const node={type:'frac',num:[],den:wrapped?denominator.slice(1,-1):denominator};
   if(wrapped)Object.defineProperty(node,'restoreParens',{value:true});
@@ -2408,7 +2413,7 @@ function insertMathStructure(type){
     return;
   }
   if(type==='sqrt'&&isInsideMathSqrt())return;
-  if(countMathNodes(mathInputState.root)>=MAX_ANSWER_LENGTH)return;
+  if(countMathNodes(mathInputState.root)>=maxAnswerLength())return;
   markMaterialInputStarted();
   const list=currentMathList(),i=mathInputState.path[mathInputState.path.length-1]||0;
   const node={type:'sqrt',body:[]};
@@ -2484,7 +2489,7 @@ function deleteMathAtCursor(backward){
     const frac=outer[idx];
     if(frac?.type==='frac'){
       const restored=frac.restoreParens?[{type:'char',value:'('},...frac.den,{type:'char',value:')'}]:frac.den;
-      if(countMathNodes(mathInputState.root)-1+(frac.restoreParens?2:0)>MAX_ANSWER_LENGTH)return;
+      if(countMathNodes(mathInputState.root)-1+(frac.restoreParens?2:0)>maxAnswerLength())return;
       outer.splice(idx,1,...restored);
       mathInputState.path=outerPath.concat(idx+restored.length);
       renderMathInput();return;
