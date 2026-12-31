@@ -865,7 +865,8 @@ function make122103Judgment(linear){
    if(!groups.includes(k)){out.push(...other[k]);continue;}
    if(a.length<2||!distinct(a))return null;
    const d=lcm(a);
-   for(const r of a)out.push((r[0]<0n?'-':'')+'('+abs(r[0]*(d/r[1]))+')/('+d+')'+letter);
+   const numerator=combine(a.map(r=>String(r[0]*(d/r[1]))));
+   out.push('('+numerator+')/('+d+')'+letter);
   }
   return combine(out)||null;
  }
