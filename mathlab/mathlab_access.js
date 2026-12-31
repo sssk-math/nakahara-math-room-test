@@ -1,7 +1,7 @@
-/* MathLAB common classroom access ver.1.02 */
+/* MathLAB common classroom access ver.1.03 */
 (function install(root){
 "use strict";
-const VERSION="1.02", N=100, MAX=5, validId=id=>typeof id==="string"&&/^\d{6}$/.test(id), validMember=id=>typeof id==="string"&&/^(?:[1-3][1-5](?:0[1-9]|[12][0-9]|3[0-5])|6113|1013|0201|9999)$/.test(id);
+const VERSION="1.03", N=100, MAX=5, validId=id=>typeof id==="string"&&/^\d{6}$/.test(id), validMember=id=>typeof id==="string"&&/^(?:[1-3][1-5](?:0[1-9]|[12][0-9]|3[0-5])|6113|1013|0201|9999)$/.test(id);
 const object=v=>!!v&&typeof v==="object"&&!Array.isArray(v);
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 // V2 advancement is not itself evidence of a completed prior stage. Keep the
@@ -30,9 +30,20 @@ function metadata(id,c){
  // The new contract has exactly one metadata authority. A malformed nested
  // value must never fall back to the old top-level compatibility fields.
  const nested=own(c,"metadata"),m=nested?c.metadata:c;
- if(nested&&(!root.MathLABEngine?.metadataValid(m)||m.materialId!==id))throw Error("教材設定が不正です: "+id);
+ if((nested||m?.questionType==="linear")&&(!root.MathLABEngine?.metadataValid(m)||m.materialId!==id))throw Error("教材設定が不正です: "+id);
  if(!object(m)||m.materialId!==id||!Number.isInteger(m.learningStageEnd)||m.learningStageEnd<(nested?0:1)||m.learningStageEnd>MAX||typeof m.learningClearRate!=="number"||!Number.isFinite(m.learningClearRate)||m.learningClearRate<0||m.learningClearRate>1||!Array.isArray(m.prerequisiteMaterials)||!m.prerequisiteMaterials.every(p=>validId(p)&&p!==id)||new Set(m.prerequisiteMaterials).size!==m.prerequisiteMaterials.length)throw Error("教材設定が不正です: "+id);
- const projection=Object.freeze({materialId:id,materialName:String(m.materialName||id),learningStageEnd:m.learningStageEnd,learningClearRate:m.learningClearRate,prerequisiteMaterials:Object.freeze([...m.prerequisiteMaterials])});
+ // Explicit prerequisite stages belong to the target, not the prerequisite
+ // material's learning-stage end. Legacy numeric metadata keeps its projection.
+ let prerequisiteStages;
+ if(own(m,"prerequisiteStages")){
+   const map=m.prerequisiteStages;
+   if(!object(map)||Object.keys(map).length!==m.prerequisiteMaterials.length||
+      !m.prerequisiteMaterials.every(p=>own(map,p)&&Array.isArray(map[p])&&map[p].length>0&&
+        Array.from({length:map[p].length},(_,i)=>own(map[p],i)&&Number.isInteger(map[p][i])&&map[p][i]>=1&&map[p][i]<=MAX).every(Boolean)&&
+        new Set(map[p]).size===map[p].length))throw Error("前提ステージ設定が不正です: "+id);
+   prerequisiteStages=Object.freeze(Object.fromEntries(m.prerequisiteMaterials.map(p=>[p,Object.freeze([...map[p]])])));
+ }else if(m.questionType==="linear")throw Error("前提ステージ設定が不正です: "+id);
+ const projection=Object.freeze({materialId:id,materialName:String(m.materialName||id),learningStageEnd:m.learningStageEnd,learningClearRate:m.learningClearRate,prerequisiteMaterials:Object.freeze([...m.prerequisiteMaterials]),...(prerequisiteStages===undefined?{}:{prerequisiteStages})});
  validatedProjections.add(projection);return projection;
 }
 function loadMaterial(id){
@@ -87,8 +98,10 @@ async function evaluate(id,{storage=root.localStorage,loader=loadMaterial}={}){
   const target=metadata(id,await loader(id));
   if(member==="9999")return {...response,allowed:true,reason:"teacher"};
   for(const p of target.prerequisiteMaterials){
-   const config=metadata(p,await loader(p)),data=config.learningStageEnd===0?null:readData(p,storage),required=Math.ceil(N*config.learningClearRate);
-   const stages=Array.from({length:config.learningStageEnd},(_,i)=>{const counts=stageCounts(data,i+1);return {...counts,requiredStarCount:required,remainingStarCount:Math.max(0,required-counts.starCount),remainingClearCount:N-counts.clearCount,complete:counts.clearCount===N&&counts.starCount>=required};});
+   const config=metadata(p,await loader(p));
+   const requiredStages=target.prerequisiteStages?.[p]??Array.from({length:config.learningStageEnd},(_,i)=>i+1);
+   const data=requiredStages.length?readData(p,storage):null,required=target.prerequisiteStages===undefined?Math.ceil(N*config.learningClearRate):80;
+   const stages=requiredStages.map(stage=>{const counts=stageCounts(data,stage);return {...counts,requiredStarCount:required,remainingStarCount:Math.max(0,required-counts.starCount),remainingClearCount:N-counts.clearCount,complete:counts.clearCount===N&&counts.starCount>=required};});
    response.prerequisites.push({materialId:p,materialName:config.materialName,stages,complete:stages.every(s=>s.complete)});
   }
   response.allowed=response.prerequisites.every(p=>p.complete);response.reason=response.allowed?"allowed":"locked";return response;
