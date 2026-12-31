@@ -1829,9 +1829,15 @@ function gratuitousUnitProduct(ctx,n){
  const neutral=t=>{
   // A displayed sum/difference producing 1 can be actual collection of
   // like terms, not an inserted literal unit. Leave it to validIntermediate.
-  if(any(t,x=>isAdd(x)))return false;
+  t=unwrap(t);const I=integer(t);if(I!==null)return I===1n;
+  if(t.kind==='variable'||any(t,x=>isAdd(x)||x.kind==='variable'))return false;
   const a=evalPair(t);return eq(a[0],zero)&&eq(a[1],[1n,1n]);
  };
+ const unitNode=x=>bin(x,'*')&&(neutral(x.left)||neutral(x.right));
+ // Multiplicative chains with two or more neutral factors are never
+ // a genuine operation in the two-additive-fraction source IDs.
+ const strip=t=>t.kind==='group'||t.kind==='unary'?strip(t.child):t;
+ const unitChain=t=>{t=strip(t);return bin(t,'*')?(unitNode(t)?1:0)+unitChain(t.left)+unitChain(t.right):0};
  function atoms(root){
   const out=[];
   function visit(t,D=1n,s=1n){
@@ -1848,21 +1854,23 @@ function gratuitousUnitProduct(ctx,n){
    // The outer atomic term, not a digit encountered elsewhere, supplies
    // provenance. A standalone x is not a written source literal 1.
    const value=evalPair(t),scaled=value.map(r=>rat(r[0]*s,r[1]*D));
-   let units=0;
-   walk(t,x=>{if(bin(x,'*')&&(neutral(x.left)||neutral(x.right)))units++});
+   let units=0,literalUnit=false;
+   walk(t,x=>{if(unitNode(x)){units++;literalUnit=literalUnit||integer(unwrap(x.left))===1n||integer(unwrap(x.right))===1n}});
    const raw=unwrap(t),explicitOne=integer(raw)===1n;
-   const reducedOne=D>1n&&eq(value[1],zero)&&eq(value[0],[D,1n])||
-                    D>1n&&eq(value[1],zero)&&eq(value[0],[-D,1n]);
+   const reducedOne=D>1n&&eq(value[1],zero)&&
+     (eq(value[0],[D,1n])||eq(value[0],[-D,1n]));
    // Multiplying a whole group by a newly inserted 1 is never a
    // per-term numerator scaling or a coefficient reduction.
    const mixed=value[0][0]!==0n&&value[1][0]!==0n;
    const variableUnit=units===1&&eq(value[1],zero)&&
-     eq(value[0],[1n,1n])||units===1&&eq(value[1],zero)&&eq(value[0],[-1n,1n]);
-   out.push({D,value:scaled,units,explicitOne,reducedOne,mixed,variableUnit});
+     (eq(value[0],[1n,1n])||eq(value[0],[-1n,1n]));
+   out.push({D,value:scaled,units,literalUnit,explicitOne,reducedOne,mixed,variableUnit});
   }
   visit(root);return out;
  }
  try{
+  if(!any(n,unitNode))return false;
+  if(any(n,x=>bin(x,'*')&&unitChain(x)>1))return true;
   const dst=atoms(n).filter(a=>a.units);
   if(!dst.length)return false;
   let previous=q.expression;
@@ -1878,7 +1886,7 @@ function gratuitousUnitProduct(ctx,n){
     // Show a literal constant 1 times the actual new LCM multiplier,
     // or spell the 1 coefficient created by a real reduction. Never
     // insert an additional unit into an already-calculated term.
-    const actualScaling=a.explicitOne&&d.D>a.D&&d.D%a.D===0n;
+    const actualScaling=a.explicitOne&&d.literalUnit&&d.D>a.D&&d.D%a.D===0n;
     const actualReduction=a.reducedOne&&d.D===1n&&d.variableUnit;
     if(!actualScaling&&!actualReduction)continue;
     used.add(j);if(match(i+1))return true;used.delete(j);

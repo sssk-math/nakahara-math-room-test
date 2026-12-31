@@ -1,7 +1,7 @@
-name: MathLAB Stage13-12 add1 integrated browser and Worker
+name: MathLAB Stage13-12 add1 integrated V2 browser, Worker and domain
 on:
   push:
-    branches: [verify/mathlab-stage1312-add1-integrated]
+    branches: [verify/mathlab-stage1312-add1-integrated-v2]
   workflow_dispatch:
 permissions:
   contents: read
@@ -33,17 +33,17 @@ jobs:
         run: |
           hand=right
           if [ '${{ matrix.device }}' = 'ipad-landscape' ]; then hand=left; fi
-          node tests/mathlab-stage1312-add1-caps/native-approved-caps.cjs --fixture tests/mathlab-stage1311-triple-browser/fixture.json --models tests/mathlab-stage1311-triple-browser/actual-models-fixture.json --repo "$GITHUB_WORKSPACE" --browser ${{ matrix.browser }} --viewport ${{ matrix.device }} --handedness "$hand" --variant V6-add1-integrated --caps tests/mathlab-stage1312-add1-caps/caps.json --extra tests/mathlab-stage1312-add1-caps/extra.json --out caps
+          node tests/mathlab-stage1312-add1-caps/native-approved-caps.cjs --fixture tests/mathlab-stage1311-triple-browser/fixture.json --models tests/mathlab-stage1311-triple-browser/actual-models-fixture.json --repo "$GITHUB_WORKSPACE" --browser ${{ matrix.browser }} --viewport ${{ matrix.device }} --handedness "$hand" --variant V6-add1-integrated-v2 --caps tests/mathlab-stage1312-add1-caps/caps.json --extra tests/mathlab-stage1312-add1-caps/extra.json --out caps
       - name: T2 genuine corrected product in practice and exam
         if: always() && steps.candidate.outcome == 'success'
         run: |
           hand=right
           if [ '${{ matrix.device }}' = 'ipad-landscape' ]; then hand=left; fi
-          node tests/mathlab-stage1312-add1-integrated/native-t2-fixed.cjs --fixture tests/mathlab-stage1311-triple-browser/fixture.json --models tests/mathlab-stage1311-triple-browser/actual-models-fixture.json --repo "$GITHUB_WORKSPACE" --browser ${{ matrix.browser }} --viewport ${{ matrix.device }} --handedness "$hand" --variant V6-add1-integrated --probe tests/mathlab-stage1312-add1-integrated/probe-t2.json --out t2
+          node tests/mathlab-stage1312-add1-integrated/native-t2-fixed.cjs --fixture tests/mathlab-stage1311-triple-browser/fixture.json --models tests/mathlab-stage1311-triple-browser/actual-models-fixture.json --repo "$GITHUB_WORKSPACE" --browser ${{ matrix.browser }} --viewport ${{ matrix.device }} --handedness "$hand" --variant V6-add1-integrated-v2 --probe tests/mathlab-stage1312-add1-integrated/probe-t2.json --out t2
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: 'add1-integrated-native-${{ matrix.browser }}-${{ matrix.device }}'
+          name: 'add1-integrated-v2-native-${{ matrix.browser }}-${{ matrix.device }}'
           path: |
             caps
             t2
@@ -73,4 +73,33 @@ jobs:
         run: node tests/mathlab-stage1312-add1-integrated/native-301-worker.cjs "$GITHUB_WORKSPACE" ${{ matrix.browser }} ${{ matrix.phase }} evidence
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: 'add1-integrated-worker-${{ matrix.browser }}-${{ matrix.phase }}', path: evidence}
+        with: {name: 'add1-integrated-v2-worker-${{ matrix.browser }}-${{ matrix.phase }}', path: evidence}
+  domain:
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: Copy precisely hashed integrated candidate
+        run: |
+          cp tests/mathlab-stage1310-rework-browser/native-isolation/mathlab_engine.js mathlab/mathlab_engine.js
+          cp tests/mathlab-stage1311-browser/isolated/122202_mathlab.js mathlab/122202_mathlab.js
+          cp tests/mathlab-stage1311-add3-browser/candidate/mathlab.html mathlab/mathlab.html
+          cp tests/mathlab-stage1312-add1-caps/candidate/*.js mathlab/
+          cp tests/mathlab-stage1312-add1-integrated/candidate/* mathlab/
+          sha256sum -c tests/mathlab-stage1312-add1-integrated/SHA256SUMS
+      - name: ID8 and 9 localized exhaustive domain
+        env:
+          SHARD_COUNT: 8
+          SHARD_INDEX: ${{ matrix.shard }}
+        run: |
+          mkdir -p evidence
+          node tests/mathlab-stage1312-add1-integrated/domain-301-combined.cjs "$GITHUB_WORKSPACE/mathlab" > evidence/domain-${{ matrix.shard }}.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'add1-integrated-v2-domain-${{ matrix.shard }}', path: evidence}
