@@ -39,7 +39,11 @@ function practicePlan(rng,s){
  const marked=[];
  for(let n=3;n<=6;n++){const p=shuffle(rng,a.filter(o=>o.n===n)).slice(0,FRACTION_N[s][n-3]);for(const o of p){o.fraction=true;marked.push(o)}}
  const fa=shuffle(rng,repeat([0,1,2],[marked.length/5,2*marked.length/5,2*marked.length/5]));
- marked.forEach((o,i)=>o.fracAnswer=fa[i]);
+ // Integer results require two fractional operands; reserve those slots outside three-bracket questions.
+ const integerSlots=shuffle(rng,marked.filter(o=>bcount(o.id)<3)).slice(0,marked.length/5);
+ if(integerSlots.length!==marked.length/5)return null;
+ const integerSet=new Set(integerSlots),nonInteger=fa.filter(x=>x!==0);
+ let fi=0;marked.forEach(o=>o.fracAnswer=integerSet.has(o)?0:nonInteger[fi++]);
  // Construct a valid disjoint allocation: the fractional problems have
  // ordinary nonzero M+N answers; rare cancellation answers use integer slots.
  // This is a design choice, not an added validation rule.
@@ -117,7 +121,7 @@ function candidate(rng,caps,slot,templ){
  let fpos=[];
  if(slot.fraction){
   const hosts=Object.values(idx).filter(x=>x.length>=2);if(!hosts.length)return null;
-  fpos=shuffle(rng,choose(rng,hosts)).slice(0,slot.fracAnswer===0||randomInt(rng,2)?2:1);
+  fpos=shuffle(rng,choose(rng,hosts)).slice(0,bcount(slot.id)===3?1:(slot.fracAnswer===0||randomInt(rng,2)?2:1));
  }
  const vals=flat.map(()=>[1+randomInt(rng,icap),1]);
  if(fpos.length){
@@ -439,7 +443,7 @@ function readQ(q,number,mode,p){
    isolated+=Number(count(extent,x=>x.kind===t.kind)<2);
   }
  }
- require_(fractionOperands<=2,'FRACTION-COUNT','at most two fractional originals');
+ require_(fractionOperands<=(pg===3?1:2),'FRACTION-COUNT','at most one fractional original in three brackets, otherwise two');
  require_(!fractionOperands||isolated<fractionOperands,'FRACTION-REQUIRED','fraction-containing same-kind calculation is required');
  const answers=[];
  for(const k of ['M','N']){
