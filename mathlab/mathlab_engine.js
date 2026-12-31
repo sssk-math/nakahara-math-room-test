@@ -10,9 +10,22 @@ const dense=x=>Array.isArray(x)&&Array.from({length:x.length},(_,i)=>Object.hasO
 function gcd(a,b){a=a<0n?-a:a;b=b<0n?-b:b;while(b){[a,b]=[b,a%b]}return a}
 function rational(x){return dense(x)&&x.length===2&&x.every(Number.isSafeInteger)&&x[1]>0&&gcd(BigInt(x[0]),BigInt(x[1]))===1n}
 function json(x,seen=new Set()){if(x===null||typeof x==="string"||typeof x==="boolean")return true;if(typeof x==="number")return Number.isFinite(x);if(!dense(x)&&!plain(x)||seen.has(x))return false;seen.add(x);const ok=Object.values(x).every(v=>json(v,seen));seen.delete(x);return ok}
-function question(q){if(!plain(q)||!positive(q.number)||typeof q.id!=="string"||!/^(0|[1-9][0-9]*)$/.test(q.id)||!dense(q.terms)||!q.terms.length||!q.terms.every(rational)||!dense(q.ops)||!rational(q.answer)||!plain(q.attrs)||!json(q.attrs))return false;
+const linear=()=>typeof module==="object"&&module.exports?require("./mathlab_linear.js"):root.MathLABLinear;
+const errors=new Set("INVALID_REQUEST INVALID_MATERIAL INVALID_MODE INVALID_PHASE INVALID_COUNT INVALID_SETTINGS GENERATOR_FAILURE EXHAUSTED_PROVEN SEARCH_LIMIT_UNPROVEN VALIDATION_FAILURE TIMEOUT WORKER_UNAVAILABLE WORKER_FAILED STALE_RESPONSE INTERNAL".split(" "));
+const fail=code=>({ok:false,code});
+const plain=x=>x!==null&&typeof x==="object"&&(Object.getPrototypeOf(x)===Object.prototype||Object.getPrototypeOf(x)===null);
+const positive=x=>Number.isSafeInteger(x)&&x>0;
+const dense=x=>Array.isArray(x)&&Array.from({length:x.length},(_,i)=>Object.hasOwn(x,i)).every(Boolean);
+function gcd(a,b){a=a<0n?-a:a;b=b<0n?-b:b;while(b){[a,b]=[b,a%b]}return a}
+function rational(x){return dense(x)&&x.length===2&&x.every(Number.isSafeInteger)&&x[1]>0&&gcd(BigInt(x[0]),BigInt(x[1]))===1n}
+function json(x,seen=new Set()){if(x===null||typeof x==="string"||typeof x==="boolean")return true;if(typeof x==="number")return Number.isFinite(x);if(!dense(x)&&!plain(x)||seen.has(x))return false;seen.add(x);const ok=Object.values(x).every(v=>json(v,seen));seen.delete(x);return ok}
+function question(q){
+if(q?.type==="linear")return !!linear()?.validateStructure(q);
+if(!plain(q)||(Object.hasOwn(q,"type")&&q.type!=="numeric")||Object.hasOwn(q,"expression")||Object.hasOwn(q,"variable"))return false;
+return numericQuestion(q);}
+function numericQuestion(q){if(!plain(q)||!positive(q.number)||typeof q.id!=="string"||!/^(0|[1-9][0-9]*)$/.test(q.id)||!dense(q.terms)||!q.terms.length||!q.terms.every(rational)||!dense(q.ops)||!rational(q.answer)||!plain(q.attrs)||!json(q.attrs))return false;
 return q.terms.length===1?q.ops.length===1&&q.ops[0]==="recip":q.ops.length===q.terms.length-1&&(q.ops.every(o=>o==="+"||o==="-")||q.ops.every(o=>o==="*"||o==="/"))}
-function exact(q){if(!question(q))return false;let [n,d]=q.terms[0].map(BigInt);if(q.ops[0]==="recip"){[n,d]=[d,n]}else for(let i=0;i<q.ops.length;i++){const [a,b]=q.terms[i+1].map(BigInt);switch(q.ops[i]){case "+":n=n*b+a*d;d*=b;break;case "-":n=n*b-a*d;d*=b;break;case "*":n*=a;d*=b;break;case "/":n*=b;d*=a;break;}if(d===0n)return false;const g=gcd(n,d);n/=g;d/=g;}return d!==0n&&n*BigInt(q.answer[1])===d*BigInt(q.answer[0])}
+function exact(q){if(q?.type==="linear")return !!linear()?.validateQuestion(q);if(!question(q))return false;let [n,d]=q.terms[0].map(BigInt);if(q.ops[0]==="recip"){[n,d]=[d,n]}else for(let i=0;i<q.ops.length;i++){const [a,b]=q.terms[i+1].map(BigInt);switch(q.ops[i]){case "+":n=n*b+a*d;d*=b;break;case "-":n=n*b-a*d;d*=b;break;case "*":n*=a;d*=b;break;case "/":n*=b;d*=a;break;}if(d===0n)return false;const g=gcd(n,d);n/=g;d/=g;}return d!==0n&&n*BigInt(q.answer[1])===d*BigInt(q.answer[0])}
 function rngFor(seed){if(typeof seed!=="string"||!seed.length||seed.length>1024)throw new TypeError("seed");let h=2166136261;for(let i=0;i<seed.length;i++)h=Math.imul(h^seed.charCodeAt(i),16777619);return ()=>{h=(h+0x6D2B79F5)|0;let t=Math.imul(h^(h>>>15),1|h);t^=t+Math.imul(t^(t>>>7),61|t);return ((t^(t>>>14))>>>0)/4294967296}}
 function practiceSeed(m,stage){return ["mathlab",m.materialId,m.generationVersion,stage,"practice"].join(":")}
 function examSeed(){const b=new Uint8Array(16);root.crypto.getRandomValues(b);return Array.from(b,x=>x.toString(16).padStart(2,"0")).join("")}
@@ -20,21 +33,37 @@ function examSeed(){const b=new Uint8Array(16);root.crypto.getRandomValues(b);re
 const nonnegative=x=>Number.isSafeInteger(x)&&x>=0;
 const materialId=x=>typeof x==="string"&&/^\d{6}$/.test(x);
 const copy=x=>JSON.parse(JSON.stringify(x));
-function metadataValid(m){
- if(!plain(m)||!materialId(m.materialId)||typeof m.materialName!=="string"||!m.materialName.trim()||
-    !positive(m.generationVersion)||typeof m.problemSetId!=="string"||!m.problemSetId||
-    !nonnegative(m.learningStageEnd)||m.learningStageEnd>5||m.learningClearRate!==0.8||
-    !dense(m.prerequisiteMaterials)||!m.prerequisiteMaterials.every(p=>materialId(p)&&p!==m.materialId)||
-    new Set(m.prerequisiteMaterials).size!==m.prerequisiteMaterials.length||
-    !dense(m.allowedInputKeys)||!m.allowedInputKeys.every(k=>typeof k==="string")||
-    typeof m.supportsExam!=="boolean"||typeof m.supportsStageNavigation!=="boolean")return false;
- if(!m.supportsExam)return true;
- const e=m.examConfig;
+const typeOfMetadata=m=>m?.questionType??"numeric";
+const typeOfQuestion=q=>q?.type??"numeric";
+function questionFor(q,m){
+ if(!question(q)||typeOfQuestion(q)!==typeOfMetadata(m))return false;
+ if(typeOfQuestion(q)==="linear")return !!m&&positive(m.idCount)&&Number(q.id)<m.idCount;
+ return true;
+}
+function immutable(x){if(x&&typeof x==="object"){Object.values(x).forEach(immutable);Object.freeze(x)}return x}
+function validPrerequisiteStages(m){
+ if(!Object.hasOwn(m,"prerequisiteStages"))return typeOfMetadata(m)!=="linear";
+ const p=m.prerequisiteStages;
+ return plain(p)&&Object.keys(p).length===m.prerequisiteMaterials.length&&
+ m.prerequisiteMaterials.every(id=>Object.hasOwn(p,id)&&dense(p[id])&&p[id].length>0&&
+ p[id].every((stage,i)=>positive(stage)&&stage<=5&&(i===0||stage>p[id][i-1])));
+}
+function validExamConfig(e){
  if(!plain(e)||!dense(e.phases)||!e.phases.length||e.phases[0]!=="early"||
     !e.phases.every((p,i)=>phases.includes(p)&&(i===0||phases.indexOf(e.phases[i-1])<phases.indexOf(p)))||
-    !positive(e.questionCount)||!positive(e.rowTimeSeconds)||e.totalTimeSeconds!==300||
-    e.lpLimit!==5||e.tpLimit!==3||e.rowTimeoutMode!=="cumulative"||!dense(e.transitions)||
-    e.transitions.length!==e.phases.length-1)return false;
+    e.totalTimeSeconds!==300||e.lpLimit!==5||e.tpLimit!==3||e.rowTimeoutMode!=="cumulative"||
+    !dense(e.transitions)||e.transitions.length!==e.phases.length-1)return false;
+ const pair=(v)=>plain(v)&&positive(v.questionCount)&&positive(v.rowTimeSeconds);
+ if(Object.hasOwn(e,"phaseSettings")){
+  const map=e.phaseSettings;
+  if(!plain(map)||Object.keys(map).length!==e.phases.length||
+     !e.phases.every(p=>Object.hasOwn(map,p)&&pair(map[p])))return false;
+  // Compatible duplicated single values are accepted only when the pair is
+  // complete and agrees with every phase; partial or conflicting values fail.
+  if(Object.hasOwn(e,"questionCount")||Object.hasOwn(e,"rowTimeSeconds")){
+   if(!pair(e)||!e.phases.every(p=>map[p].questionCount===e.questionCount&&map[p].rowTimeSeconds===e.rowTimeSeconds))return false;
+  }
+ }else if(!pair(e))return false;
  return e.transitions.every((tr,i)=>{
    if(!plain(tr)||tr.phase!==e.phases[i+1]||!nonnegative(tr.completedStage)||tr.completedStage>5||
       !nonnegative(tr.cumulativeStars)||tr.cumulativeStars>500)return false;
@@ -43,19 +72,57 @@ function metadataValid(m){
       (tr.completedStage>prior.completedStage||tr.cumulativeStars>prior.cumulativeStars));
  });
 }
+// Return the selected immutable configuration with the legacy count/time
+// interface. The map is not included in this memory projection: a selected
+// phase can never be misinterpreted as simultaneous legacy settings.
+function resolveExamConfig(metadataOrConfig,phase){
+ try{
+  const e=metadataOrConfig?.examConfig??metadataOrConfig;
+  if(!validExamConfig(e)||!e.phases.includes(phase)||!json(e))return null;
+  const c=copy(e),selected=e.phaseSettings?.[phase]??e;
+  delete c.phaseSettings;
+  c.questionCount=selected.questionCount;c.rowTimeSeconds=selected.rowTimeSeconds;
+  return immutable(c);
+ }catch{return null}
+}
+function resolveMaxInputNodes(m){
+ if(!plain(m))return null;
+ if(!Object.hasOwn(m,"maxInputNodes"))return 35;
+ return positive(m.maxInputNodes)&&m.maxInputNodes<=1024?m.maxInputNodes:null;
+}
+function metadataValid(m){
+ if(!plain(m)||!materialId(m.materialId)||typeof m.materialName!=="string"||!m.materialName.trim()||
+    !positive(m.generationVersion)||typeof m.problemSetId!=="string"||!m.problemSetId||
+    !nonnegative(m.learningStageEnd)||m.learningStageEnd>5||m.learningClearRate!==0.8||
+    !dense(m.prerequisiteMaterials)||!m.prerequisiteMaterials.every(p=>materialId(p)&&p!==m.materialId)||
+    new Set(m.prerequisiteMaterials).size!==m.prerequisiteMaterials.length||
+    !dense(m.allowedInputKeys)||!m.allowedInputKeys.every(k=>typeof k==="string")||
+    typeof m.supportsExam!=="boolean"||typeof m.supportsStageNavigation!=="boolean")return false;
+ if(!["numeric","linear"].includes(typeOfMetadata(m))||!validPrerequisiteStages(m)||((typeOfMetadata(m)==="linear"||Object.hasOwn(m,"idCount"))&&!positive(m.idCount))||resolveMaxInputNodes(m)===null)return false;
+ if(!m.supportsExam)return true;
+ return validExamConfig(m.examConfig)&&(typeOfMetadata(m)!=="linear"||Object.hasOwn(m.examConfig,"phaseSettings"));
+}
 // Expected configuration is supplied from the approved material registration, not hardcoded here.
 // Comparing the key subset avoids conflating display metadata and generation-version values.
 function metadataMatchesExpected(m,expected){
  if(!metadataValid(m)||!plain(expected)||!materialId(expected.materialId)||
     !dense(expected.prerequisiteMaterials)||!expected.prerequisiteMaterials.every(materialId)||
     m.materialId!==expected.materialId||m.learningStageEnd!==expected.learningStageEnd||
+    (Object.hasOwn(expected,"maxInputNodes")&&resolveMaxInputNodes(m)!==resolveMaxInputNodes(expected))||
     m.learningClearRate!==expected.learningClearRate||m.supportsExam!==expected.supportsExam||
+    typeOfMetadata(m)!==typeOfMetadata(expected)||
+    (typeOfMetadata(m)==="linear"&&m.idCount!==expected.idCount)||
+    !validPrerequisiteStages(expected)||
+    m.prerequisiteMaterials.some(p=>JSON.stringify(m.prerequisiteStages?.[p]??null)!==JSON.stringify(expected.prerequisiteStages?.[p]??null))||
     JSON.stringify([...m.prerequisiteMaterials].sort())!==JSON.stringify([...expected.prerequisiteMaterials].sort()))return false;
  if(!m.supportsExam)return true;
  const a=m.examConfig,b=expected.examConfig;
- return plain(b)&&dense(b.phases)&&dense(b.transitions)&&
+ return validExamConfig(b)&&
    JSON.stringify(a.phases)===JSON.stringify(b.phases)&&
-   a.questionCount===b.questionCount&&a.rowTimeSeconds===b.rowTimeSeconds&&
+   a.phases.every(p=>{
+    const x=resolveExamConfig(a,p),y=resolveExamConfig(b,p);
+    return !!x&&!!y&&x.questionCount===y.questionCount&&x.rowTimeSeconds===y.rowTimeSeconds;
+   })&&
    a.totalTimeSeconds===b.totalTimeSeconds&&a.lpLimit===b.lpLimit&&a.tpLimit===b.tpLimit&&
    a.rowTimeoutMode===b.rowTimeoutMode&&a.transitions.length===b.transitions.length&&
    a.transitions.every((x,i)=>plain(b.transitions[i])&&x.phase===b.transitions[i].phase&&
@@ -63,7 +130,7 @@ function metadataMatchesExpected(m,expected){
 }
 function requestError(r,m){
  if(!plain(r)||typeof r.seed!=="string"||!r.seed.length||r.seed.length>1024||
-    !dense(r.previous)||!r.previous.every(q=>question(q)&&exact(q)))return "INVALID_REQUEST";
+    !dense(r.previous)||!r.previous.every(q=>questionFor(q,m)&&exact(q)))return "INVALID_REQUEST";
  if(!m||r.material!==m.materialId)return "INVALID_MATERIAL";
  if(!["practice","exam"].includes(r.mode))return "INVALID_MODE";
  if(r.mode==="practice"){
@@ -72,14 +139,16 @@ function requestError(r,m){
    if(r.previous.length!==(r.phase-1)*100)return "INVALID_REQUEST";
  }else{
    if(!phases.includes(r.phase)||!m.supportsExam||!m.examConfig?.phases?.includes(r.phase))return "INVALID_PHASE";
-   if(!positive(r.count)||r.count!==m.examConfig.questionCount)return "INVALID_COUNT";
+   const e=resolveExamConfig(m,r.phase);
+   if(!e)return "INVALID_SETTINGS";
+   if(!positive(r.count)||r.count!==e.questionCount)return "INVALID_COUNT";
    // Caller binds this complete previous set to a same-phase, last official exam.
    if(r.previous.length!==0&&r.previous.length!==r.count)return "INVALID_REQUEST";
  }
  if(!r.previous.every((q,i)=>q.number===i+1))return "INVALID_REQUEST";
  return null;
 }
-function structural(r,m,s){return plain(s)&&s.material===r.material&&s.mode===r.mode&&s.phase===r.phase&&s.seed===r.seed&&s.generationVersion===m.generationVersion&&s.problemSetId===m.problemSetId&&plain(s.plan)&&json(s.plan)&&dense(s.questions)&&s.questions.length===r.count&&s.questions.every((q,i)=>question(q)&&q.number===i+1+(r.mode==="practice"?(r.phase-1)*100:0))}
+function structural(r,m,s){return plain(s)&&s.material===r.material&&s.mode===r.mode&&s.phase===r.phase&&s.seed===r.seed&&s.generationVersion===m.generationVersion&&s.problemSetId===m.problemSetId&&plain(s.plan)&&json(s.plan)&&dense(s.questions)&&s.questions.length===r.count&&s.questions.every((q,i)=>questionFor(q,m)&&q.number===i+1+(r.mode==="practice"?(r.phase-1)*100:0))}
 function metadataSnapshot(adapter){
  const m=adapter?.metadata;
  if(!metadataValid(m)||!json(m))return null;
@@ -129,7 +198,7 @@ return structural(r,m,round)&&round.questions.every(exact);
 function stageValue(x){return x==="final"||nonnegative(x)}
 // answerHistory carries serializable history; educational stage validity is checked by the material.
 function judgeContextValid(ctx,adapter){
- if(!plain(ctx)||!question(ctx.question)||typeof ctx.input!=="string"||!["practice","exam"].includes(ctx.mode)||
+ if(!plain(ctx)||!questionFor(ctx.question,adapter?.metadata)||typeof ctx.input!=="string"||!["practice","exam"].includes(ctx.mode)||
     !dense(ctx.acceptedSteps)||!ctx.acceptedSteps.every(x=>typeof x==="string")||
     !dense(ctx.acceptedStageSteps)||!ctx.acceptedStageSteps.every(x=>plain(x)&&typeof x.input==="string"&&stageValue(x.stage))||
     !dense(ctx.answerHistory)||!json(ctx.answerHistory)||
@@ -181,12 +250,12 @@ function identityContextValid(c,adapter){
  return phases.includes(c.phase)&&metadataValid(adapter?.metadata)&&adapter.metadata.supportsExam&&adapter.metadata.examConfig.phases.includes(c.phase);
 }
 function labelCall(adapter,name,q,ctx){
- if(!question(q))throw new TypeError("Question");
+ if(!questionFor(q,adapter?.metadata))throw new TypeError("Question");
  // Mathematical identity is mode/phase-sensitive; always supply that context.
  // UI labels remain independent of the identity context.
  if(name==="getQuestionIdentity"&&!identityContextValid(ctx,adapter))throw new TypeError("IdentityContext");
  const x=adapter[name](q,ctx);if(typeof x!=="string"||!x.length||(name==="getQuestionIdentity"&&!x.trim()))throw new TypeError(name);return x;
 }
-const api=Object.freeze({getInitialStage:(a,c)=>stageCall(a,"getInitialStage",c),getForcedStage:(a,c)=>stageCall(a,"getForcedStage",c),getIncorrectStage:(a,c)=>stageCall(a,"getIncorrectStage",c),getNormalHint:(a,c)=>hintCall(a,"getNormalHint",c),getForcedHint:(a,c)=>hintCall(a,"getForcedHint",c),getOperationHint:(a,c)=>hintCall(a,"getOperationHint",c),getForcedModel:modelCall,getQuestionLabel:(a,q,c)=>labelCall(a,"getQuestionLabel",q,c),getQuestionIdentity:(a,q,c)=>labelCall(a,"getQuestionIdentity",q,c),rngFor,practiceSeed,examSeed,question,exact,requestError,structural,execute,metadataValid,metadataMatchesExpected,generateRound,isCompatibleRound,judgeContextValid,judgeInput});
+const api=Object.freeze({getInitialStage:(a,c)=>stageCall(a,"getInitialStage",c),getForcedStage:(a,c)=>stageCall(a,"getForcedStage",c),getIncorrectStage:(a,c)=>stageCall(a,"getIncorrectStage",c),getNormalHint:(a,c)=>hintCall(a,"getNormalHint",c),getForcedHint:(a,c)=>hintCall(a,"getForcedHint",c),getOperationHint:(a,c)=>hintCall(a,"getOperationHint",c),getForcedModel:modelCall,getQuestionLabel:(a,q,c)=>labelCall(a,"getQuestionLabel",q,c),getQuestionIdentity:(a,q,c)=>labelCall(a,"getQuestionIdentity",q,c),resolveExamConfig,resolveMaxInputNodes,rngFor,practiceSeed,examSeed,question,exact,requestError,structural,execute,metadataValid,metadataMatchesExpected,generateRound,isCompatibleRound,judgeContextValid,judgeInput});
 if(typeof module==="object"&&module.exports)module.exports=api;else root.MathLABEngine=api;
 })(globalThis);
