@@ -1,0 +1,39 @@
+name: MathLAB Stage13-12 add2 fraction cap supplemental geometry
+on:
+  push:
+    branches: [verify/mathlab-stage1312-add2-supplement-122102, verify/mathlab-stage1312-add2-model-122103]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+        device: [pc, ipad-landscape, ipad-portrait]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save --no-package-lock playwright mathjax@3.2.2
+      - name: Native browser engine installation
+        run: timeout 300s npx playwright install --with-deps ${{ matrix.browser }} || timeout 300s npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Read-only candidate and isolated trial-cap browser study
+        run: |
+          hand=right
+          if [ '${{ matrix.device }}' = 'ipad-landscape' ]; then hand=left; fi
+          id="${GITHUB_REF_NAME##*-}"
+          test "$id" = "122102" || test "$id" = "122103"
+          cp tests/mathlab-stage1310-rework-browser/native-isolation/mathlab_engine.js mathlab/mathlab_engine.js
+          cp tests/mathlab-stage1311-browser/isolated/122202_mathlab.js mathlab/122202_mathlab.js
+          cp tests/mathlab-stage1311-add3-browser/candidate/mathlab.html mathlab/mathlab.html
+          cp tests/mathlab-stage1312-add1-caps/candidate/*.js mathlab/
+          cp tests/mathlab-stage1312-add1-integrated/candidate/*.js mathlab/
+          sha256sum -c tests/mathlab-stage1312-add1-integrated/SHA256SUMS
+          node tests/mathlab-stage1312-add2/native-122-fraction-study.cjs --fixture tests/mathlab-stage1311-triple-browser/fixture.json --models tests/mathlab-stage1311-triple-browser/actual-models-fixture.json --repo "$GITHUB_WORKSPACE" --material "$id" --browser ${{ matrix.browser }} --viewport ${{ matrix.device }} --handedness "$hand" --variant V3-fraction-add2 --extra tests/mathlab-stage1312-add2/extras.json --out evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'stage1312-add2-${{ matrix.browser }}-${{ matrix.device }}', path: evidence}

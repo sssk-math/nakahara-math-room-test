@@ -1,0 +1,1793 @@
+[
+  {
+    "materialId": "122103",
+    "label": "new-122103-api-pending-model-37",
+    "scope": "genuine pending support model output from V3 product API on local mathematical question and exact accepted history; rendered via a synthetic display presentation, not yet official generated UI emission",
+    "classification": "actual-api-model",
+    "q": {
+      "type": "linear",
+      "number": 450,
+      "id": "12",
+      "variable": "x",
+      "expression": {
+        "kind": "binary",
+        "op": "-",
+        "left": {
+          "kind": "binary",
+          "op": "+",
+          "left": {
+            "kind": "group",
+            "child": {
+              "kind": "binary",
+              "op": "-",
+              "left": {
+                "kind": "binary",
+                "op": "*",
+                "left": {
+                  "kind": "unary",
+                  "op": "-",
+                  "child": {
+                    "kind": "integer",
+                    "digits": "9"
+                  }
+                },
+                "right": {
+                  "kind": "variable",
+                  "name": "x"
+                },
+                "multiplicationStyle": "implicit"
+              },
+              "right": {
+                "kind": "integer",
+                "digits": "9"
+              }
+            }
+          },
+          "right": {
+            "kind": "group",
+            "child": {
+              "kind": "binary",
+              "op": "+",
+              "left": {
+                "kind": "binary",
+                "op": "*",
+                "left": {
+                  "kind": "integer",
+                  "digits": "5"
+                },
+                "right": {
+                  "kind": "variable",
+                  "name": "x"
+                },
+                "multiplicationStyle": "implicit"
+              },
+              "right": {
+                "kind": "integer",
+                "digits": "5"
+              }
+            }
+          }
+        },
+        "right": {
+          "kind": "group",
+          "child": {
+            "kind": "binary",
+            "op": "+",
+            "left": {
+              "kind": "binary",
+              "op": "*",
+              "left": {
+                "kind": "fraction",
+                "numerator": {
+                  "kind": "integer",
+                  "digits": "9"
+                },
+                "denominator": {
+                  "kind": "integer",
+                  "digits": "2"
+                }
+              },
+              "right": {
+                "kind": "variable",
+                "name": "x"
+              },
+              "multiplicationStyle": "implicit"
+            },
+            "right": {
+              "kind": "fraction",
+              "numerator": {
+                "kind": "integer",
+                "digits": "9"
+              },
+              "denominator": {
+                "kind": "integer",
+                "digits": "2"
+              }
+            }
+          }
+        }
+      },
+      "answer": {
+        "variable": "x",
+        "coefficient": [
+          -17,
+          2
+        ],
+        "constant": [
+          -17,
+          2
+        ]
+      },
+      "attrs": {}
+    },
+    "mode": "practice",
+    "phase": 5,
+    "variable": "x",
+    "list": [
+      {
+        "type": "char",
+        "value": "-"
+      },
+      {
+        "type": "frac",
+        "num": [
+          {
+            "type": "char",
+            "value": "1"
+          },
+          {
+            "type": "char",
+            "value": "8"
+          }
+        ],
+        "den": [
+          {
+            "type": "char",
+            "value": "2"
+          }
+        ]
+      },
+      {
+        "type": "char",
+        "value": "x"
+      },
+      {
+        "type": "char",
+        "value": "+"
+      },
+      {
+        "type": "frac",
+        "num": [
+          {
+            "type": "char",
+            "value": "1"
+          },
+          {
+            "type": "char",
+            "value": "0"
+          }
+        ],
+        "den": [
+          {
+            "type": "char",
+            "value": "2"
+          }
+        ]
+      },
+      {
+        "type": "char",
+        "value": "x"
+      },
+      {
+        "type": "char",
+        "value": "-"
+      },
+      {
+        "type": "frac",
+        "num": [
+          {
+            "type": "char",
+            "value": "9"
+          }
+        ],
+        "den": [
+          {
+            "type": "char",
+            "value": "2"
+          }
+        ]
+      },
+      {
+        "type": "char",
+        "value": "x"
+      },
+      {
+        "type": "char",
+        "value": "-"
+      },
+      {
+        "type": "char",
+        "value": "("
+      },
+      {
+        "type": "char",
+        "value": "-"
+      },
+      {
+        "type": "frac",
+        "num": [
+          {
+            "type": "char",
+            "value": "-"
+          },
+          {
+            "type": "char",
+            "value": "1"
+          },
+          {
+            "type": "char",
+            "value": "8"
+          }
+        ],
+        "den": [
+          {
+            "type": "char",
+            "value": "2"
+          }
+        ]
+      },
+      {
+        "type": "char",
+        "value": "+"
+      },
+      {
+        "type": "frac",
+        "num": [
+          {
+            "type": "char",
+            "value": "-"
+          },
+          {
+            "type": "char",
+            "value": "1"
+          },
+          {
+            "type": "char",
+            "value": "0"
+          }
+        ],
+        "den": [
+          {
+            "type": "char",
+            "value": "2"
+          }
+        ]
+      },
+      {
+        "type": "char",
+        "value": "-"
+      },
+      {
+        "type": "frac",
+        "num": [
+          {
+            "type": "char",
+            "value": "-"
+          },
+          {
+            "type": "char",
+            "value": "9"
+          }
+        ],
+        "den": [
+          {
+            "type": "char",
+            "value": "2"
+          }
+        ]
+      },
+      {
+        "type": "char",
+        "value": ")"
+      }
+    ],
+    "raw": "-(18)/(2)x+(10)/(2)x-(9)/(2)x-(-(-18)/(2)+(-10)/(2)-(-9)/(2))",
+    "nodeCount": 37,
+    "verdict": {
+      "result": "intermediate",
+      "stage": 4,
+      "pendingSupportAccepted": true
+    },
+    "currentInputLimit": 35,
+    "trialCaps": [
+      37,
+      39
+    ],
+    "examProbe": false,
+    "prior": "-(-(-18)/(2)+(-10)/(2)-(-9)/(2))-9x+5x-(9)/(2)x",
+    "pending": "(-36+20-18)/(4)x-(-(-18)/(2)+(-10)/(2)-(-9)/(2))",
+    "support": {
+      "reason": "nonLeastCommonDenominator",
+      "target": "M",
+      "stage": 4,
+      "model": "-(18)/(2)x+(10)/(2)x-(9)/(2)x-(-(-18)/(2)+(-10)/(2)-(-9)/(2))",
+      "hint": "文字項の分母1・2の最小公倍数をそれぞれ考えよう。"
+    },
+    "first": {
+      "result": "intermediate",
+      "stage": 4
+    },
+    "second": {
+      "result": "pending",
+      "stage": null,
+      "reason": "nonLeastCommonDenominator"
+    },
+    "ctx": {
+      "question": {
+        "type": "linear",
+        "number": 450,
+        "id": "12",
+        "variable": "x",
+        "expression": {
+          "kind": "binary",
+          "op": "-",
+          "left": {
+            "kind": "binary",
+            "op": "+",
+            "left": {
+              "kind": "group",
+              "child": {
+                "kind": "binary",
+                "op": "-",
+                "left": {
+                  "kind": "binary",
+                  "op": "*",
+                  "left": {
+                    "kind": "unary",
+                    "op": "-",
+                    "child": {
+                      "kind": "integer",
+                      "digits": "9"
+                    }
+                  },
+                  "right": {
+                    "kind": "variable",
+                    "name": "x"
+                  },
+                  "multiplicationStyle": "implicit"
+                },
+                "right": {
+                  "kind": "integer",
+                  "digits": "9"
+                }
+              }
+            },
+            "right": {
+              "kind": "group",
+              "child": {
+                "kind": "binary",
+                "op": "+",
+                "left": {
+                  "kind": "binary",
+                  "op": "*",
+                  "left": {
+                    "kind": "integer",
+                    "digits": "5"
+                  },
+                  "right": {
+                    "kind": "variable",
+                    "name": "x"
+                  },
+                  "multiplicationStyle": "implicit"
+                },
+                "right": {
+                  "kind": "integer",
+                  "digits": "5"
+                }
+              }
+            }
+          },
+          "right": {
+            "kind": "group",
+            "child": {
+              "kind": "binary",
+              "op": "+",
+              "left": {
+                "kind": "binary",
+                "op": "*",
+                "left": {
+                  "kind": "fraction",
+                  "numerator": {
+                    "kind": "integer",
+                    "digits": "9"
+                  },
+                  "denominator": {
+                    "kind": "integer",
+                    "digits": "2"
+                  }
+                },
+                "right": {
+                  "kind": "variable",
+                  "name": "x"
+                },
+                "multiplicationStyle": "implicit"
+              },
+              "right": {
+                "kind": "fraction",
+                "numerator": {
+                  "kind": "integer",
+                  "digits": "9"
+                },
+                "denominator": {
+                  "kind": "integer",
+                  "digits": "2"
+                }
+              }
+            }
+          }
+        },
+        "answer": {
+          "variable": "x",
+          "coefficient": [
+            -17,
+            2
+          ],
+          "constant": [
+            -17,
+            2
+          ]
+        },
+        "attrs": {}
+      },
+      "input": "(-36+20-18)/(4)x-(-(-18)/(2)+(-10)/(2)-(-9)/(2))",
+      "mode": "practice",
+      "roundNumber": 5,
+      "reachedStage": 4,
+      "currentStage": 1,
+      "forceTarget": null,
+      "acceptedSteps": [
+        "-(-(-18)/(2)+(-10)/(2)-(-9)/(2))-9x+5x-(9)/(2)x"
+      ],
+      "acceptedStageSteps": [
+        {
+          "input": "-(-(-18)/(2)+(-10)/(2)-(-9)/(2))-9x+5x-(9)/(2)x",
+          "stage": 4
+        }
+      ],
+      "answerHistory": [],
+      "phase": null,
+      "materialIncorrectCount": 0,
+      "stageIncorrectCount": 0
+    },
+    "actualPendingPath": [
+      {
+        "raw": "-(-(-18)/(2)+(-10)/(2)-(-9)/(2))-9x+5x-(9)/(2)x",
+        "list": [
+          {
+            "type": "char",
+            "value": "-"
+          },
+          {
+            "type": "char",
+            "value": "("
+          },
+          {
+            "type": "char",
+            "value": "-"
+          },
+          {
+            "type": "frac",
+            "num": [
+              {
+                "type": "char",
+                "value": "-"
+              },
+              {
+                "type": "char",
+                "value": "1"
+              },
+              {
+                "type": "char",
+                "value": "8"
+              }
+            ],
+            "den": [
+              {
+                "type": "char",
+                "value": "2"
+              }
+            ]
+          },
+          {
+            "type": "char",
+            "value": "+"
+          },
+          {
+            "type": "frac",
+            "num": [
+              {
+                "type": "char",
+                "value": "-"
+              },
+              {
+                "type": "char",
+                "value": "1"
+              },
+              {
+                "type": "char",
+                "value": "0"
+              }
+            ],
+            "den": [
+              {
+                "type": "char",
+                "value": "2"
+              }
+            ]
+          },
+          {
+            "type": "char",
+            "value": "-"
+          },
+          {
+            "type": "frac",
+            "num": [
+              {
+                "type": "char",
+                "value": "-"
+              },
+              {
+                "type": "char",
+                "value": "9"
+              }
+            ],
+            "den": [
+              {
+                "type": "char",
+                "value": "2"
+              }
+            ]
+          },
+          {
+            "type": "char",
+            "value": ")"
+          },
+          {
+            "type": "char",
+            "value": "-"
+          },
+          {
+            "type": "char",
+            "value": "9"
+          },
+          {
+            "type": "char",
+            "value": "x"
+          },
+          {
+            "type": "char",
+            "value": "+"
+          },
+          {
+            "type": "char",
+            "value": "5"
+          },
+          {
+            "type": "char",
+            "value": "x"
+          },
+          {
+            "type": "char",
+            "value": "-"
+          },
+          {
+            "type": "frac",
+            "num": [
+              {
+                "type": "char",
+                "value": "9"
+              }
+            ],
+            "den": [
+              {
+                "type": "char",
+                "value": "2"
+              }
+            ]
+          },
+          {
+            "type": "char",
+            "value": "x"
+          }
+        ],
+        "nodeCount": 31
+      },
+      {
+        "raw": "(-36+20-18)/(4)x-(-(-18)/(2)+(-10)/(2)-(-9)/(2))",
+        "list": [
+          {
+            "type": "frac",
+            "num": [
+              {
+                "type": "char",
+                "value": "-"
+              },
+              {
+                "type": "char",
+                "value": "3"
+              },
+              {
+                "type": "char",
+                "value": "6"
+              },
+              {
+                "type": "char",
+                "value": "+"
+              },
+              {
+                "type": "char",
+                "value": "2"
+              },
+              {
+                "type": "char",
+                "value": "0"
+              },
+              {
+                "type": "char",
+                "value": "-"
+              },
+              {
+                "type": "char",
+                "value": "1"
+              },
+              {
+                "type": "char",
+                "value": "8"
+              }
+            ],
+            "den": [
+              {
+                "type": "char",
+                "value": "4"
+              }
+            ]
+          },
+          {
+            "type": "char",
+            "value": "x"
+          },
+          {
+            "type": "char",
+            "value": "-"
+          },
+          {
+            "type": "char",
+            "value": "("
+          },
+          {
+            "type": "char",
+            "value": "-"
+          },
+          {
+            "type": "frac",
+            "num": [
+              {
+                "type": "char",
+                "value": "-"
+              },
+              {
+                "type": "char",
+                "value": "1"
+              },
+              {
+                "type": "char",
+                "value": "8"
+              }
+            ],
+            "den": [
+              {
+                "type": "char",
+                "value": "2"
+              }
+            ]
+          },
+          {
+            "type": "char",
+            "value": "+"
+          },
+          {
+            "type": "frac",
+            "num": [
+              {
+                "type": "char",
+                "value": "-"
+              },
+              {
+                "type": "char",
+                "value": "1"
+              },
+              {
+                "type": "char",
+                "value": "0"
+              }
+            ],
+            "den": [
+              {
+                "type": "char",
+                "value": "2"
+              }
+            ]
+          },
+          {
+            "type": "char",
+            "value": "-"
+          },
+          {
+            "type": "frac",
+            "num": [
+              {
+                "type": "char",
+                "value": "-"
+              },
+              {
+                "type": "char",
+                "value": "9"
+              }
+            ],
+            "den": [
+              {
+                "type": "char",
+                "value": "2"
+              }
+            ]
+          },
+          {
+            "type": "char",
+            "value": ")"
+          }
+        ],
+        "nodeCount": 32
+      },
+      {
+        "raw": "(-54+30-27)/(6)x-(-(-18)/(2)+(-10)/(2)-(-9)/(2))",
+        "list": [
+          {
+            "type": "frac",
+            "num": [
+              {
+                "type": "char",
+                "value": "-"
+              },
+              {
+                "type": "char",
+                "value": "5"
+              },
+              {
+                "type": "char",
+                "value": "4"
+              },
+              {
+                "type": "char",
+                "value": "+"
+              },
+              {
+                "type": "char",
+                "value": "3"
+              },
+              {
+                "type": "char",
+                "value": "0"
+              },
+              {
+                "type": "char",
+                "value": "-"
+              },
+              {
+                "type": "char",
+                "value": "2"
+              },
+              {
+                "type": "char",
+                "value": "7"
+              }
+            ],
+            "den": [
+              {
+                "type": "char",
+                "value": "6"
+              }
+            ]
+          },
+          {
+            "type": "char",
+            "value": "x"
+          },
+          {
+            "type": "char",
+            "value": "-"
+          },
+          {
+            "type": "char",
+            "value": "("
+          },
+          {
+            "type": "char",
+            "value": "-"
+          },
+          {
+            "type": "frac",
+            "num": [
+              {
+                "type": "char",
+                "value": "-"
+              },
+              {
+                "type": "char",
+                "value": "1"
+              },
+              {
+                "type": "char",
+                "value": "8"
+              }
+            ],
+            "den": [
+              {
+                "type": "char",
+                "value": "2"
+              }
+            ]
+          },
+          {
+            "type": "char",
+            "value": "+"
+          },
+          {
+            "type": "frac",
+            "num": [
+              {
+                "type": "char",
+                "value": "-"
+              },
+              {
+                "type": "char",
+                "value": "1"
+              },
+              {
+                "type": "char",
+                "value": "0"
+              }
+            ],
+            "den": [
+              {
+                "type": "char",
+                "value": "2"
+              }
+            ]
+          },
+          {
+            "type": "char",
+            "value": "-"
+          },
+          {
+            "type": "frac",
+            "num": [
+              {
+                "type": "char",
+                "value": "-"
+              },
+              {
+                "type": "char",
+                "value": "9"
+              }
+            ],
+            "den": [
+              {
+                "type": "char",
+                "value": "2"
+              }
+            ]
+          },
+          {
+            "type": "char",
+            "value": ")"
+          }
+        ],
+        "nodeCount": 32
+      },
+      {
+        "raw": "(-72+40-36)/(8)x-(-(-18)/(2)+(-10)/(2)-(-9)/(2))",
+        "list": [
+          {
+            "type": "frac",
+            "num": [
+              {
+                "type": "char",
+                "value": "-"
+              },
+              {
+                "type": "char",
+                "value": "7"
+              },
+              {
+                "type": "char",
+                "value": "2"
+              },
+              {
+                "type": "char",
+                "value": "+"
+              },
+              {
+                "type": "char",
+                "value": "4"
+              },
+              {
+                "type": "char",
+                "value": "0"
+              },
+              {
+                "type": "char",
+                "value": "-"
+              },
+              {
+                "type": "char",
+                "value": "3"
+              },
+              {
+                "type": "char",
+                "value": "6"
+              }
+            ],
+            "den": [
+              {
+                "type": "char",
+                "value": "8"
+              }
+            ]
+          },
+          {
+            "type": "char",
+            "value": "x"
+          },
+          {
+            "type": "char",
+            "value": "-"
+          },
+          {
+            "type": "char",
+            "value": "("
+          },
+          {
+            "type": "char",
+            "value": "-"
+          },
+          {
+            "type": "frac",
+            "num": [
+              {
+                "type": "char",
+                "value": "-"
+              },
+              {
+                "type": "char",
+                "value": "1"
+              },
+              {
+                "type": "char",
+                "value": "8"
+              }
+            ],
+            "den": [
+              {
+                "type": "char",
+                "value": "2"
+              }
+            ]
+          },
+          {
+            "type": "char",
+            "value": "+"
+          },
+          {
+            "type": "frac",
+            "num": [
+              {
+                "type": "char",
+                "value": "-"
+              },
+              {
+                "type": "char",
+                "value": "1"
+              },
+              {
+                "type": "char",
+                "value": "0"
+              }
+            ],
+            "den": [
+              {
+                "type": "char",
+                "value": "2"
+              }
+            ]
+          },
+          {
+            "type": "char",
+            "value": "-"
+          },
+          {
+            "type": "frac",
+            "num": [
+              {
+                "type": "char",
+                "value": "-"
+              },
+              {
+                "type": "char",
+                "value": "9"
+              }
+            ],
+            "den": [
+              {
+                "type": "char",
+                "value": "2"
+              }
+            ]
+          },
+          {
+            "type": "char",
+            "value": ")"
+          }
+        ],
+        "nodeCount": 32
+      },
+      {
+        "raw": "-(18)/(2)x+(10)/(2)x-(9)/(2)x-(-(-18)/(2)+(-10)/(2)-(-9)/(2))",
+        "list": [
+          {
+            "type": "char",
+            "value": "-"
+          },
+          {
+            "type": "frac",
+            "num": [
+              {
+                "type": "char",
+                "value": "1"
+              },
+              {
+                "type": "char",
+                "value": "8"
+              }
+            ],
+            "den": [
+              {
+                "type": "char",
+                "value": "2"
+              }
+            ]
+          },
+          {
+            "type": "char",
+            "value": "x"
+          },
+          {
+            "type": "char",
+            "value": "+"
+          },
+          {
+            "type": "frac",
+            "num": [
+              {
+                "type": "char",
+                "value": "1"
+              },
+              {
+                "type": "char",
+                "value": "0"
+              }
+            ],
+            "den": [
+              {
+                "type": "char",
+                "value": "2"
+              }
+            ]
+          },
+          {
+            "type": "char",
+            "value": "x"
+          },
+          {
+            "type": "char",
+            "value": "-"
+          },
+          {
+            "type": "frac",
+            "num": [
+              {
+                "type": "char",
+                "value": "9"
+              }
+            ],
+            "den": [
+              {
+                "type": "char",
+                "value": "2"
+              }
+            ]
+          },
+          {
+            "type": "char",
+            "value": "x"
+          },
+          {
+            "type": "char",
+            "value": "-"
+          },
+          {
+            "type": "char",
+            "value": "("
+          },
+          {
+            "type": "char",
+            "value": "-"
+          },
+          {
+            "type": "frac",
+            "num": [
+              {
+                "type": "char",
+                "value": "-"
+              },
+              {
+                "type": "char",
+                "value": "1"
+              },
+              {
+                "type": "char",
+                "value": "8"
+              }
+            ],
+            "den": [
+              {
+                "type": "char",
+                "value": "2"
+              }
+            ]
+          },
+          {
+            "type": "char",
+            "value": "+"
+          },
+          {
+            "type": "frac",
+            "num": [
+              {
+                "type": "char",
+                "value": "-"
+              },
+              {
+                "type": "char",
+                "value": "1"
+              },
+              {
+                "type": "char",
+                "value": "0"
+              }
+            ],
+            "den": [
+              {
+                "type": "char",
+                "value": "2"
+              }
+            ]
+          },
+          {
+            "type": "char",
+            "value": "-"
+          },
+          {
+            "type": "frac",
+            "num": [
+              {
+                "type": "char",
+                "value": "-"
+              },
+              {
+                "type": "char",
+                "value": "9"
+              }
+            ],
+            "den": [
+              {
+                "type": "char",
+                "value": "2"
+              }
+            ]
+          },
+          {
+            "type": "char",
+            "value": ")"
+          }
+        ],
+        "nodeCount": 37
+      },
+      {
+        "raw": "-(18)/(2)x+(10)/(2)x-(9)/(2)x+(-18+10-9)/(2)",
+        "list": [
+          {
+            "type": "char",
+            "value": "-"
+          },
+          {
+            "type": "frac",
+            "num": [
+              {
+                "type": "char",
+                "value": "1"
+              },
+              {
+                "type": "char",
+                "value": "8"
+              }
+            ],
+            "den": [
+              {
+                "type": "char",
+                "value": "2"
+              }
+            ]
+          },
+          {
+            "type": "char",
+            "value": "x"
+          },
+          {
+            "type": "char",
+            "value": "+"
+          },
+          {
+            "type": "frac",
+            "num": [
+              {
+                "type": "char",
+                "value": "1"
+              },
+              {
+                "type": "char",
+                "value": "0"
+              }
+            ],
+            "den": [
+              {
+                "type": "char",
+                "value": "2"
+              }
+            ]
+          },
+          {
+            "type": "char",
+            "value": "x"
+          },
+          {
+            "type": "char",
+            "value": "-"
+          },
+          {
+            "type": "frac",
+            "num": [
+              {
+                "type": "char",
+                "value": "9"
+              }
+            ],
+            "den": [
+              {
+                "type": "char",
+                "value": "2"
+              }
+            ]
+          },
+          {
+            "type": "char",
+            "value": "x"
+          },
+          {
+            "type": "char",
+            "value": "+"
+          },
+          {
+            "type": "frac",
+            "num": [
+              {
+                "type": "char",
+                "value": "-"
+              },
+              {
+                "type": "char",
+                "value": "1"
+              },
+              {
+                "type": "char",
+                "value": "8"
+              },
+              {
+                "type": "char",
+                "value": "+"
+              },
+              {
+                "type": "char",
+                "value": "1"
+              },
+              {
+                "type": "char",
+                "value": "0"
+              },
+              {
+                "type": "char",
+                "value": "-"
+              },
+              {
+                "type": "char",
+                "value": "9"
+              }
+            ],
+            "den": [
+              {
+                "type": "char",
+                "value": "2"
+              }
+            ]
+          }
+        ],
+        "nodeCount": 28
+      }
+    ],
+    "shortVerdict": {
+      "result": "intermediate",
+      "stage": 4,
+      "pendingSupportAccepted": true
+    }
+  },
+  {
+    "materialId": "122103",
+    "label": "new-122103-api-natural-pending-model-33",
+    "scope": "genuine pending support API model on localized natural sign history; synthetic projection",
+    "classification": "actual-api-model",
+    "q": {
+      "type": "linear",
+      "number": 450,
+      "id": "12",
+      "variable": "x",
+      "expression": {
+        "kind": "binary",
+        "op": "-",
+        "left": {
+          "kind": "binary",
+          "op": "+",
+          "left": {
+            "kind": "group",
+            "child": {
+              "kind": "binary",
+              "op": "-",
+              "left": {
+                "kind": "binary",
+                "op": "*",
+                "left": {
+                  "kind": "unary",
+                  "op": "-",
+                  "child": {
+                    "kind": "integer",
+                    "digits": "2"
+                  }
+                },
+                "right": {
+                  "kind": "variable",
+                  "name": "x"
+                },
+                "multiplicationStyle": "implicit"
+              },
+              "right": {
+                "kind": "integer",
+                "digits": "2"
+              }
+            }
+          },
+          "right": {
+            "kind": "group",
+            "child": {
+              "kind": "binary",
+              "op": "-",
+              "left": {
+                "kind": "binary",
+                "op": "*",
+                "left": {
+                  "kind": "unary",
+                  "op": "-",
+                  "child": {
+                    "kind": "integer",
+                    "digits": "2"
+                  }
+                },
+                "right": {
+                  "kind": "variable",
+                  "name": "x"
+                },
+                "multiplicationStyle": "implicit"
+              },
+              "right": {
+                "kind": "integer",
+                "digits": "2"
+              }
+            }
+          }
+        },
+        "right": {
+          "kind": "group",
+          "child": {
+            "kind": "binary",
+            "op": "+",
+            "left": {
+              "kind": "binary",
+              "op": "*",
+              "left": {
+                "kind": "fraction",
+                "numerator": {
+                  "kind": "integer",
+                  "digits": "1"
+                },
+                "denominator": {
+                  "kind": "integer",
+                  "digits": "6"
+                }
+              },
+              "right": {
+                "kind": "variable",
+                "name": "x"
+              },
+              "multiplicationStyle": "implicit"
+            },
+            "right": {
+              "kind": "fraction",
+              "numerator": {
+                "kind": "integer",
+                "digits": "1"
+              },
+              "denominator": {
+                "kind": "integer",
+                "digits": "6"
+              }
+            }
+          }
+        }
+      },
+      "answer": {
+        "variable": "x",
+        "coefficient": [
+          -25,
+          6
+        ],
+        "constant": [
+          -25,
+          6
+        ]
+      },
+      "attrs": {}
+    },
+    "mode": "practice",
+    "phase": 5,
+    "variable": "x",
+    "list": [
+      {
+        "type": "char",
+        "value": "("
+      },
+      {
+        "type": "frac",
+        "num": [
+          {
+            "type": "char",
+            "value": "-"
+          },
+          {
+            "type": "char",
+            "value": "1"
+          },
+          {
+            "type": "char",
+            "value": "2"
+          }
+        ],
+        "den": [
+          {
+            "type": "char",
+            "value": "6"
+          }
+        ]
+      },
+      {
+        "type": "char",
+        "value": "+"
+      },
+      {
+        "type": "frac",
+        "num": [
+          {
+            "type": "char",
+            "value": "-"
+          },
+          {
+            "type": "char",
+            "value": "1"
+          },
+          {
+            "type": "char",
+            "value": "2"
+          }
+        ],
+        "den": [
+          {
+            "type": "char",
+            "value": "6"
+          }
+        ]
+      },
+      {
+        "type": "char",
+        "value": "+"
+      },
+      {
+        "type": "frac",
+        "num": [
+          {
+            "type": "char",
+            "value": "-"
+          },
+          {
+            "type": "char",
+            "value": "1"
+          }
+        ],
+        "den": [
+          {
+            "type": "char",
+            "value": "6"
+          }
+        ]
+      },
+      {
+        "type": "char",
+        "value": ")"
+      },
+      {
+        "type": "char",
+        "value": "x"
+      },
+      {
+        "type": "char",
+        "value": "-"
+      },
+      {
+        "type": "frac",
+        "num": [
+          {
+            "type": "char",
+            "value": "1"
+          },
+          {
+            "type": "char",
+            "value": "2"
+          }
+        ],
+        "den": [
+          {
+            "type": "char",
+            "value": "6"
+          }
+        ]
+      },
+      {
+        "type": "char",
+        "value": "-"
+      },
+      {
+        "type": "frac",
+        "num": [
+          {
+            "type": "char",
+            "value": "1"
+          },
+          {
+            "type": "char",
+            "value": "2"
+          }
+        ],
+        "den": [
+          {
+            "type": "char",
+            "value": "6"
+          }
+        ]
+      },
+      {
+        "type": "char",
+        "value": "-"
+      },
+      {
+        "type": "frac",
+        "num": [
+          {
+            "type": "char",
+            "value": "1"
+          }
+        ],
+        "den": [
+          {
+            "type": "char",
+            "value": "6"
+          }
+        ]
+      }
+    ],
+    "raw": "((-12)/(6)+(-12)/(6)+(-1)/(6))x-(12)/(6)-(12)/(6)-(1)/(6)",
+    "nodeCount": 33,
+    "verdict": {
+      "result": "intermediate",
+      "stage": 4,
+      "pendingSupportAccepted": true
+    },
+    "support": {
+      "reason": "nonLeastCommonDenominator",
+      "target": "N",
+      "stage": 4,
+      "model": "((-12)/(6)+(-12)/(6)+(-1)/(6))x-(12)/(6)-(12)/(6)-(1)/(6)",
+      "hint": "定数項の分母1・6の最小公倍数をそれぞれ考えよう。"
+    },
+    "currentInputLimit": 35,
+    "trialCaps": [
+      33
+    ],
+    "examProbe": false,
+    "ctx": {
+      "question": {
+        "type": "linear",
+        "number": 450,
+        "id": "12",
+        "variable": "x",
+        "expression": {
+          "kind": "binary",
+          "op": "-",
+          "left": {
+            "kind": "binary",
+            "op": "+",
+            "left": {
+              "kind": "group",
+              "child": {
+                "kind": "binary",
+                "op": "-",
+                "left": {
+                  "kind": "binary",
+                  "op": "*",
+                  "left": {
+                    "kind": "unary",
+                    "op": "-",
+                    "child": {
+                      "kind": "integer",
+                      "digits": "2"
+                    }
+                  },
+                  "right": {
+                    "kind": "variable",
+                    "name": "x"
+                  },
+                  "multiplicationStyle": "implicit"
+                },
+                "right": {
+                  "kind": "integer",
+                  "digits": "2"
+                }
+              }
+            },
+            "right": {
+              "kind": "group",
+              "child": {
+                "kind": "binary",
+                "op": "-",
+                "left": {
+                  "kind": "binary",
+                  "op": "*",
+                  "left": {
+                    "kind": "unary",
+                    "op": "-",
+                    "child": {
+                      "kind": "integer",
+                      "digits": "2"
+                    }
+                  },
+                  "right": {
+                    "kind": "variable",
+                    "name": "x"
+                  },
+                  "multiplicationStyle": "implicit"
+                },
+                "right": {
+                  "kind": "integer",
+                  "digits": "2"
+                }
+              }
+            }
+          },
+          "right": {
+            "kind": "group",
+            "child": {
+              "kind": "binary",
+              "op": "+",
+              "left": {
+                "kind": "binary",
+                "op": "*",
+                "left": {
+                  "kind": "fraction",
+                  "numerator": {
+                    "kind": "integer",
+                    "digits": "1"
+                  },
+                  "denominator": {
+                    "kind": "integer",
+                    "digits": "6"
+                  }
+                },
+                "right": {
+                  "kind": "variable",
+                  "name": "x"
+                },
+                "multiplicationStyle": "implicit"
+              },
+              "right": {
+                "kind": "fraction",
+                "numerator": {
+                  "kind": "integer",
+                  "digits": "1"
+                },
+                "denominator": {
+                  "kind": "integer",
+                  "digits": "6"
+                }
+              }
+            }
+          }
+        },
+        "answer": {
+          "variable": "x",
+          "coefficient": [
+            -25,
+            6
+          ],
+          "constant": [
+            -25,
+            6
+          ]
+        },
+        "attrs": {}
+      },
+      "input": "((-12)/(6)+(-12)/(6)+(-1)/(6))x-((24)/(12)+(24)/(12)+(2)/(12))",
+      "mode": "practice",
+      "roundNumber": 5,
+      "reachedStage": 4,
+      "currentStage": 1,
+      "forceTarget": null,
+      "acceptedSteps": [
+        "((-12)/(6)+(-12)/(6)+(-1)/(6))x-2-2-(1)/(6)"
+      ],
+      "acceptedStageSteps": [
+        {
+          "input": "((-12)/(6)+(-12)/(6)+(-1)/(6))x-2-2-(1)/(6)",
+          "stage": 4
+        }
+      ],
+      "answerHistory": [],
+      "phase": null,
+      "materialIncorrectCount": 0,
+      "stageIncorrectCount": 0
+    }
+  }
+]
