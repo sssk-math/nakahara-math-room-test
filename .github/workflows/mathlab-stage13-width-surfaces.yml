@@ -1,4 +1,4 @@
-name: MathLAB Stage13 isolated native width final witnesses
+name: MathLAB Stage13 isolated native width WebKit portrait readiness retry
 on:
   push:
     branches: [verify/mathlab-stage13-width-surfaces]
@@ -10,8 +10,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, webkit]
-        device: [pc, ipad-landscape, ipad-portrait]
+        browser: [webkit]
+        device: [ipad-portrait]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -24,7 +24,7 @@ jobs:
         run: |
           hand=right
           if [ '${{ matrix.device }}' = 'ipad-landscape' ]; then hand=left; fi
-          node tests/mathlab-stage13-width/native-width-stage13-final-witness.cjs --fixture tests/mathlab-stage13-width/fixtures-final-witness.json --repo "$GITHUB_WORKSPACE" --browser ${{ matrix.browser }} --viewport ${{ matrix.device }} --handedness "$hand" --out evidence-width
+          node tests/mathlab-stage13-width/native-width-stage13-supplement.cjs --fixture tests/mathlab-stage13-width/fixtures-supplement.json --repo "$GITHUB_WORKSPACE" --browser ${{ matrix.browser }} --viewport ${{ matrix.device }} --handedness "$hand" --out evidence-width
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: 'stage13-width-final-witness-${{ matrix.browser }}-${{ matrix.device }}', path: evidence-width}
+        with: {name: 'stage13-width-supplement-${{ matrix.browser }}-${{ matrix.device }}', path: evidence-width}
