@@ -1,7 +1,7 @@
-name: MathLAB Stage13-12 add1 integrated V2 browser, Worker and domain
+name: MathLAB Stage13-12 add1 integrated V3 browser, Worker and domain
 on:
   push:
-    branches: [verify/mathlab-stage1312-add1-integrated-v2]
+    branches: [verify/mathlab-stage1312-add1-integrated-v3]
   workflow_dispatch:
 permissions:
   contents: read
@@ -43,7 +43,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: 'add1-integrated-v2-native-${{ matrix.browser }}-${{ matrix.device }}'
+          name: 'add1-integrated-v3-native-${{ matrix.browser }}-${{ matrix.device }}'
           path: |
             caps
             t2
@@ -73,7 +73,7 @@ jobs:
         run: node tests/mathlab-stage1312-add1-integrated/native-301-worker.cjs "$GITHUB_WORKSPACE" ${{ matrix.browser }} ${{ matrix.phase }} evidence
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: 'add1-integrated-v2-worker-${{ matrix.browser }}-${{ matrix.phase }}', path: evidence}
+        with: {name: 'add1-integrated-v3-worker-${{ matrix.browser }}-${{ matrix.phase }}', path: evidence}
   domain:
     strategy:
       fail-fast: false
@@ -102,4 +102,39 @@ jobs:
           node tests/mathlab-stage1312-add1-integrated/domain-301-combined.cjs "$GITHUB_WORKSPACE/mathlab" > evidence/domain-${{ matrix.shard }}.json
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: 'add1-integrated-v2-domain-${{ matrix.shard }}', path: evidence}
+        with: {name: 'add1-integrated-v3-domain-${{ matrix.shard }}', path: evidence}
+  validator:
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [width, generate]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: Copy V6 baseline and precisely hashed integrated candidate
+        run: |
+          cp tests/mathlab-stage1310-rework-browser/native-isolation/mathlab_engine.js mathlab/mathlab_engine.js
+          cp tests/mathlab-stage1311-browser/isolated/122202_mathlab.js mathlab/122202_mathlab.js
+          cp tests/mathlab-stage1311-add3-browser/candidate/mathlab.html mathlab/mathlab.html
+          cp -a mathlab baseline-mathlab
+          cp tests/mathlab-stage1312-add1-caps/candidate/*.js mathlab/
+          cp tests/mathlab-stage1312-add1-integrated/candidate/* mathlab/
+          sha256sum -c tests/mathlab-stage1312-add1-integrated/SHA256SUMS
+      - name: V3 validator independent negative cases and generation parity
+        run: |
+          mkdir -p evidence
+          case '${{ matrix.test }}' in
+            width)
+              node tests/mathlab-stage1312-add1-integrated/negative-original.cjs "$GITHUB_WORKSPACE/mathlab" > evidence/negative-original.json
+              node tests/mathlab-stage1312-add1-integrated/width-parity.cjs "$GITHUB_WORKSPACE/mathlab" "$GITHUB_WORKSPACE/baseline-mathlab" > evidence/width-parity.json
+              ;;
+            generate)
+              node tests/mathlab-stage1312-add1-integrated/generate-check.cjs "$GITHUB_WORKSPACE/mathlab" "$GITHUB_WORKSPACE/baseline-mathlab" > evidence/generate-check.json
+              ;;
+          esac
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'add1-integrated-v3-validator-${{ matrix.test }}', path: evidence}

@@ -1506,6 +1506,124 @@ function readFive(q,num,st){
  need(st!==1||ans.every(r=>!zero(r)),'source 122203 S1 cancellation');
  return{id}
 }
+// Independent recreation of the *provisional generation* width envelope,
+// in centipixel integer units. This is not a student-answer check, a
+// mathematical acceptance criterion, or proof of full native rendered width.
+function checkCWidth(q,id) {
+ if(![1,2,5,6,7].includes(id))return;
+ const v=q.variable;
+ const digits=n=>String(abs(n)).length, digitWidth=n=>902*digits(n);
+ const P=a=>a.reduce((x,r)=>x*r,1n), L=a=>a.reduce(lcm,1n), addUp=a=>a.reduce((x,y)=>x+y,0);
+ const item=n=>{const [m,c]=evalAst(n,v);need(zero(m)||zero(c),'C width expected single atom');return zero(m)?{k:'N',r:c}:{k:'M',r:m}};
+ const base=n=>{while(n.kind==='group'||n.kind==='unary')n=n.child;return n};
+ const flattenWithSigns=n=>flatten(n).map(t=>({node:t.node,sg:t.op==='-'?-1n:1n}));
+ const grouped=n=>n?.kind==='group'&&isadd(n.child)||n?.kind==='fraction'&&isadd(n.numerator);
+ const fractionWidth=r=>Math.max(digitWidth(r[0]),digitWidth(r[1]))+820;
+ const wrap=r=>r[1]===1n?2860:4090;
+ const magnitude=(r,k)=>((r[1]===1n?(k==='M'&&abs(r[0])===1n?0:digitWidth(r[0])):fractionWidth(r))+(k==='M'?1044:0));
+ // For IDs1,2, all arithmetic values in the envelope are source atom
+ // magnitudes. Only ID1 counts original signed-operand wrapping.
+ if(id===1||id===2){
+  let atoms=[];
+  const collect=n=>{const z=base(n);if(isadd(z))for(const t of flattenWithSigns(z))collect(t.node);else atoms.push(item(n));};
+  if(id===1)atoms=flatten(q.expression).map(t=>item(t.node));else collect(q.expression);
+  let rv=[],md=[];
+  for(const k of ['M','N']){
+   const vals=atoms.filter(a=>a.k===k).map(a=>a.r);if(!vals.length)continue;
+   const dprod=P((id===2?atoms.map(a=>a.r):vals).map(r=>r[1])),dleast=L(vals.map(r=>r[1])),letter=k==='M'?1044:0;
+   const f=vals.some(r=>r[1]>1n),n=vals.length,gap=2220*(n-1),canConvert=f&&n>1,paras=f?2680:1440;
+   const widened=vals.map(r=>abs(r[0])*(dprod/r[1]));
+   const unwrapped=vals.map(r=>r[1]===1n?digitWidth(r[0]):fractionWidth(r));
+   const signed=vals.map(r=>r[1]===1n?digitWidth(r[0])+1410:Math.max(digitWidth(r[0])+1410,digitWidth(r[1]))+820);
+   const upper=addUp(signed.map((w,i)=>canConvert?Math.max(w,Math.max(digitWidth(widened[i])+1410,digitWidth(dprod))+820):w));
+   const raw=addUp(unwrapped),total=widened.reduce((a,b)=>a+b,0n),fold=digitWidth(total)+1410;
+   let rw=[upper+letter*n+gap+1410],mw=[raw+letter*n+gap+1410];
+   if(n>1){
+    rw.push(upper+gap+letter+paras+1410);mw.push(raw+gap+letter+paras+1410);
+    if(f){
+     const sc=addUp(widened.map(x=>digitWidth(x)+1410));
+     const lc=addUp(vals.map(r=>digitWidth(abs(r[0])*dleast/r[1])));
+     const folded=Math.max(fold,digitWidth(dprod))+820;
+     rw.push(Math.max(sc+gap,digitWidth(dprod))+820+letter+1410,folded+letter+1410);
+     mw.push(Math.max(lc+gap+1410,digitWidth(dleast))+820+letter+1410,folded+letter);
+    }else{rw.push(fold+letter);mw.push(fold+letter);}
+   }
+   rv.push(Math.max(...rw));md.push(Math.max(...mw));
+  }
+  need(addUp(rv)+2220*(rv.length-1)<=31900&&addUp(md)+2220*(md.length-1)<=27000,'C width review/model envelope');
+  if(id===1){
+   const negatives=atoms.filter(a=>a.r[0]<0n).length;
+   const orderWidth=2220*(atoms.length-1)+1410+addUp(atoms.map(a=>magnitude(a.r,a.k)))+addUp(atoms.map(a=>wrap(a.r)).sort((a,b)=>b-a).slice(0,negatives));
+   need(orderWidth<=31900,'C width retained-sign reorder envelope');
+  }
+  return;
+ }
+ // Independent AST reconstruction of original direct terms, inner raw
+ // operands and scalar/inverse factors. Only accepted mathematical
+ // structures have reached this point (source/composite check above).
+ function piece(t){
+  let x=t.node,sg=t.sg;
+  // A leading additive minus is represented as unary around a grouped term.
+  // Absolute widths ignore that sign; retaining it keeps evaluation exact.
+  if(x.kind==='unary'&&grouped(x.child)){sg=-sg;x=x.child;}
+  if(id===5){
+   let body=x,scalar=null,op=null;
+   if(x.kind==='binary'&&(x.op==='/'||x.op==='*')&&(grouped(x.left)||grouped(x.right))){
+    body=grouped(x.left)?x.left:x.right;
+    scalar=item(body===x.left?x.right:x.left).r;op=x.op;
+   }
+   if(grouped(body)){
+    let den=1n,inside=body.child;if(body.kind==='fraction'){den=integer(body.denominator);inside=body.numerator;}
+    const atoms=flattenWithSigns(inside).map(y=>{const a=item(y.node);return{k:a.k,r:mul(a.r,[y.sg,1n])}});
+    let factor=scalar?(op==='/'?rat(scalar[1],scalar[0]):scalar):[1n,1n];
+    factor=mul(factor,[1n,den]);
+    return{atoms,scalar,op,factor,sg};
+   }
+   return{atoms:[item(x)],scalar:null,factor:[1n,1n],sg};
+  }
+  if(x.kind==='binary'&&(x.op==='/'||x.op==='*')&&x.multiplicationStyle!=='implicit'){
+   let a=item(x.left),b=item(x.right);
+   if(x.op==='*'&&a.k==='N'&&b.k==='M')[a,b]=[b,a];
+   const scalar=b.r,op=x.op,factor=op==='/'?rat(scalar[1],scalar[0]):scalar;
+   return{atoms:[a],scalar,op,factor,sg};
+  }
+  return{atoms:[item(x)],scalar:null,factor:[1n,1n],sg};
+ }
+ const terms=flattenWithSigns(q.expression).map(piece);
+ if(id===5){
+  // Some old delegated source shapes contain no scalar; only actual
+  // distribution operations enter the raw-distributed width alternative.
+  const src=Number(q.attrs.sourceId),rawDistributed=src<6||src>=11||terms.filter(t=>t.scalar).every(t=>t.scalar[1]>1n);
+  let widths=[];
+  for(const t of terms)for(const a of t.atoms){
+   const val=mul(mul(a.r,t.factor),[t.sg,1n]);
+   const evaluated=magnitude(val,a.k)+wrap(val);
+   const rawAtom=magnitude(a.r,a.k)+(a.r[0]<0n?wrap(a.r):0);
+   const factorWidth=t.factor[1]===1n?digitWidth(t.factor[0]):fractionWidth(t.factor);
+   const raw=t.scalar&&rawDistributed?rawAtom+2220+factorWidth+(t.factor[0]<0n?wrap(t.factor):0):rawAtom;
+   widths.push(Math.max(evaluated,raw));
+  }
+  need(2220*(widths.length-1)+450+addUp(widths)<=31900,'C width raw/evaluated distribution envelope');return;
+ }
+ const evals=[],gains=[],rawWidths=[];
+ const signed=(r,k)=>magnitude(r,k)+(r[0]<0n?2860:0);
+ for(const t of terms){
+  const a=t.atoms[0],r=mul(mul(a.r,t.factor),[t.sg,1n]),val={k:a.k,r};
+  evals.push(val);
+  const raw=signed(a.r,a.k)+(t.scalar?signed(t.scalar,'N')+2220:0);
+  const w=Math.max(raw,magnitude(r,a.k)+2860);
+  rawWidths.push(w);
+  if(a.k==='M')gains.push(digitWidth(r[0])+2860-w);
+ }
+ const sorted=gains.sort((a,b)=>b-a),groups=[];
+ for(let g=1;2*g<=sorted.length;g++)for(let k=2*g;k<=sorted.length;k++)groups.push(g*(1440+1044+1410)+addUp(sorted.slice(0,k)));
+ const gaps=2220*(terms.length-1),review=gaps+addUp(rawWidths)+Math.max(0,...groups);
+ const model=gaps+1410+addUp(evals.map(a=>magnitude(a.r,a.k)));
+ const m=evals.filter(a=>a.k==='M'),n=evals.filter(a=>a.k==='N');
+ const groupedModel=m.length>1?addUp(m.map(a=>digitWidth(a.r[0])))+addUp(n.map(a=>magnitude(a.r,'N')))+gaps+1440+1044+1410:0;
+ need(review<=31900&&Math.max(model,groupedModel)<=27000,'C width retained/evaluated operation envelope');
+}
+
 function row(q,num,st,phase=null){
  need(shape(q,['type','number','id','variable','expression','answer','attrs'])&&q.type==='linear'&&q.number===num&&typeof q.id==='string'&&/^[0-9]$/.test(q.id)&&letters.includes(q.variable),'question envelope');
  const id=Number(q.id),a=evalAst(q.expression,q.variable),exact=(x,r)=>arr(x)&&x.length===2&&x.every(Number.isSafeInteger)&&BigInt(x[0])===r[0]&&BigInt(x[1])===r[1];
@@ -1526,6 +1644,7 @@ function row(q,num,st,phase=null){
   need(shape(q.attrs,['rangeStage'])&&validRanges.includes(q.attrs.rangeStage),'compound range stage');
   r=checkComposite(q,id,q.attrs.rangeStage,st);
  }
+ checkCWidth(q,id);
  return {id,sourceStage:q.attrs.sourceStage,rangeStage:q.attrs.rangeStage,n:s.terms,adds:r.adds,negative:s.hasNegative||id===4&&r.id>=24&&r.id<=27,category:zero(a[0])?zero(a[1])?'Z':'N':zero(a[1])?'M':'B',key:JSON.stringify(identity(q.expression)),values:s.values,denominators:s.denominators,letter:q.variable,answer:q.answer}
 }
 function unique(rows){need(new Set(rows.map(q=>q.key)).size===rows.length,'forbidden duplicate')}
