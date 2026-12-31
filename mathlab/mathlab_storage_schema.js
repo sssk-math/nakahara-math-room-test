@@ -9,7 +9,7 @@
  'use strict';
  const SCHEMA_VERSION=2;
  // Approved common phase/question/ID data (17 phases); no material-specific branches.
- const MATERIALS=Object.freeze(Object.fromEntries([
+ const LEGACY_MATERIALS=Object.freeze(Object.fromEntries([
  ['112101',10,4,['early','late']],['112102',10,4,['early','late']],['112103',8,9,['early','late']],['112104',6,34,['early','late']],
  ['112201',10,19,['early','late']],['112202',8,10,['early','middle','late']],['112203',6,10,['early','late']],['112204',6,79,['early','late']]
  ].map(([id,questionCount,idCount,phases])=>[id,Object.freeze({questionCount,idCount,phases:Object.freeze(phases)})])));
@@ -17,9 +17,35 @@
  const plain=v=>!!v&&typeof v==='object'&&!Array.isArray(v)&&Object.getPrototypeOf(v)===Object.prototype;
  const uint=v=>Number.isSafeInteger(v)&&v>=0;
  const epochOK=v=>typeof v==='string'&&/^[0-9a-f]{32}$/.test(v);
- const idOK=v=>typeof v==='string'&&own(MATERIALS,v);
+ const registered=Object.create(null);
+ const materials=()=>Object.freeze({...LEGACY_MATERIALS,...registered});
+ const shapeFor=id=>own(LEGACY_MATERIALS,id)?LEGACY_MATERIALS[id]:registered[id];
+ const idOK=v=>typeof v==='string'&&!!shapeFor(v);
+ const engine=()=>root.MathLABEngine??(typeof require==='function'?require('./mathlab_engine.js'):null);
+ const settingsKeys=['phase','questionCount','rowTimeSeconds','totalTimeSeconds','lpLimit','tpLimit','rowTimeoutMode'];
+ const snapshotSettings=(e,phase)=>Object.freeze({phase,questionCount:e.questionCount,rowTimeSeconds:e.rowTimeSeconds,totalTimeSeconds:e.totalTimeSeconds,lpLimit:e.lpLimit,tpLimit:e.tpLimit,rowTimeoutMode:e.rowTimeoutMode});
+ function registerMaterial(m){
+   try{
+     if(!plain(m)||m.questionType!=='linear'||own(LEGACY_MATERIALS,m.materialId)||!/^\d{6}$/.test(m.materialId)||!uint(m.idCount)||!m.idCount||!engine()?.metadataValid(m)||!m.supportsExam)return false;
+     const phases=Object.freeze([...m.examConfig.phases]);
+     const phaseSettings=Object.freeze(Object.fromEntries(phases.map(p=>{
+       const e=engine().resolveExamConfig(m,p);
+       if(!e)throw Error('INVALID_PHASE');
+       return [p,snapshotSettings(e,p)];
+     })));
+     const entry=Object.freeze({questionType:'linear',idCount:m.idCount,phases,phaseSettings});
+     if(registered[m.materialId])return JSON.stringify(registered[m.materialId])===JSON.stringify(entry);
+     registered[m.materialId]=entry;return true;
+   }catch{return false;}
+ }
+ function settingsFor(id,phase){
+   const m=shapeFor(id);
+   if(!m?.phases.includes(phase))return null;
+   return m.questionType==='linear'?m.phaseSettings[phase]:Object.freeze({questionCount:m.questionCount});
+ }
+ const questionCountFor=(id,phase)=>settingsFor(id,phase)?.questionCount??null;
  const clone=v=>JSON.parse(JSON.stringify(v));
- const phasesFor=id=>{if(!idOK(id))throw TypeError('invalid materialId');return [...MATERIALS[id].phases]};
+ const phasesFor=id=>{if(!idOK(id))throw TypeError('invalid materialId');return [...shapeFor(id).phases]};
  function keyFor(materialId,test=false){if(!idOK(materialId)||typeof test!=='boolean')throw TypeError('invalid material key');return (test?'mathlab_test_':'mathlab_')+materialId;}
  function hexEpoch(randomBytes){
    let bytes;
@@ -63,6 +89,10 @@
  function gcd(a,b){a=a<0n?-a:a;b=b<0n?-b:b;while(b){const r=a%b;a=b;b=r;}return a;}
  function validPair(v){return Array.isArray(v)&&v.length===2&&Number.isSafeInteger(v[0])&&Number.isSafeInteger(v[1])&&v[1]>0&&gcd(BigInt(v[0]),BigInt(v[1]))===1n;}
  function validQuestion(q,number,id){
+   if(shapeFor(id)?.questionType==='linear'){
+     return plain(q)&&q.type==='linear'&&q.number===number&&uint(Number(q.id))&&Number(q.id)<shapeFor(id).idCount&&engine()?.question(q)===true&&engine()?.exact(q)===true;
+   }
+   if(q?.type!==undefined)return false;
    if(!plain(q)||q.number!==number||typeof q.id!=='string'||!/^(0|[1-9]\d*)$/.test(q.id)||!uint(Number(q.id))||!Array.isArray(q.terms)||q.terms.length<1||!q.terms.every(validPair)||!Array.isArray(q.ops)||!plain(q.attrs)||!validPair(q.answer))return false;
    const recip=q.terms.length===1&&q.ops.length===1&&q.ops[0]==='recip';
    if(!recip&&(q.terms.length<2||q.ops.length!==q.terms.length-1||!(q.ops.every(x=>['+','-'].includes(x))||q.ops.every(x=>['*','/'].includes(x)))))return false;
@@ -89,6 +119,8 @@
    if(opts.requireCompatibility&&(!uint(opts.generationVersion)||typeof opts.problemSetId!=='string'||!opts.problemSetId))return 'GENERATION_EXPECTATION_MISSING';
    if(opts.generationVersion!==undefined&&q.generationVersion!==opts.generationVersion||opts.problemSetId!==undefined&&q.problemSetId!==opts.problemSetId)return 'GENERATION_INCOMPATIBLE';
    if(!Array.isArray(q.questionOrder)||q.questionOrder.length!==100||new Set(q.questionOrder).size!==100||!plain(q.questions)||Object.keys(q.questions).length!==100||q.questionOrder.some(id=>typeof id!=='string'||!id||!own(q.questions,id)||!plain(q.questions[id]))||!plain(q.progress)||!uint(q.currentQuestionIndex)||q.currentQuestionIndex>=100||!uint(q.noMissClearCount)||!uint(q.clearCount)||q.noMissClearCount+q.clearCount>100)return 'ROUND_STRUCTURE';
+   const typed=shapeFor(opts.materialId)?.questionType==='linear';
+   if(q.questionOrder.some((k,i)=>typed?!validQuestion(q.questions[k],(q.roundNumber-1)*100+i+1,opts.materialId):own(q.questions[k],'type')))return 'QUESTION_TYPE_OR_STRUCTURE';
    for(const [id,p] of Object.entries(q.progress)){
      if(!own(q.questions,id)||!plain(p)||typeof p.hasFirstAttemptMistake!=='boolean'||typeof p.isCleared!=='boolean'||own(p,'latestClearNoMiss')&&(typeof p.latestClearNoMiss!=='boolean'||p.latestClearNoMiss===true&&!p.isCleared))return 'ROUND_PROGRESS';
    }
@@ -151,13 +183,13 @@
          const v=e.phases[p],path=['exam','phases',p];
          const zeroExam=v.examCount===0||(!uint(v.examCount)&&v.lastExamAt===null&&['clearCount','noMistakeClearCount','totalCorrect','currentConsecutiveCorrectCount','consecutiveCorrectRecord'].every(k=>v[k]===0));
          counter(v,'examCount',path,zeroExam);
-         counter(v,'clearCount',path,zeroExam||uint(v.totalCorrect)&&v.totalCorrect<MATERIALS[id].questionCount);
+         counter(v,'clearCount',path,zeroExam||uint(v.totalCorrect)&&v.totalCorrect<questionCountFor(id,p));
          counter(v,'noMistakeClearCount',path,zeroExam||v.clearCount===0);
          counter(v,'totalCorrect',path,zeroExam);
          counter(v,'consecutiveCorrectRecord',path,zeroExam||v.totalCorrect===0);
          counter(v,'currentConsecutiveCorrectCount',path,zeroExam||v.totalCorrect===0||v.consecutiveCorrectRecord===0);
          if(reason)break;
-         if(v.noMistakeClearCount>v.clearCount||v.clearCount>v.examCount||BigInt(v.totalCorrect)>BigInt(v.examCount)*BigInt(MATERIALS[id].questionCount)||BigInt(v.totalCorrect)<BigInt(v.clearCount)*BigInt(MATERIALS[id].questionCount)||v.currentConsecutiveCorrectCount>v.consecutiveCorrectRecord||v.consecutiveCorrectRecord>v.totalCorrect){reason='COUNTER_INCONSISTENT';break;}
+         if(v.noMistakeClearCount>v.clearCount||v.clearCount>v.examCount||BigInt(v.totalCorrect)>BigInt(v.examCount)*BigInt(questionCountFor(id,p))||BigInt(v.totalCorrect)<BigInt(v.clearCount)*BigInt(questionCountFor(id,p))||v.currentConsecutiveCorrectCount>v.consecutiveCorrectRecord||v.consecutiveCorrectRecord>v.totalCorrect){reason='COUNTER_INCONSISTENT';break;}
          if(v.noMistakeClearCount===0){if(v.bestTime!==null)fix(v,'bestTime',path,null,'INVALID_BEST_TIME');}
          else if(!uint(v.bestTime)||v.bestTime>300000){reason='BEST_TIME_UNRECOVERABLE';break;}
          if(v.examCount===0){if(!own(v,'lastExamAt'))fix(v,'lastExamAt',path,null,'MISSING_LAST_EXAM_DATE');else if(v.lastExamAt!==null){reason='DATE_WITHOUT_EXAM';break;}}
@@ -203,8 +235,13 @@
    return {state:global,practice:pr,exam:ex,data,view,raw,issues,corrections:allowedCorrections};
  }
  function validHistory(h,id,ps=phasesFor(id)){
-   const count=MATERIALS[id].questionCount,events=new Set(['judge','rowTimeout','unsubmittedAtTimeUp']),results=new Set(['correct','intermediate','incorrect','pending','ignored','rowTimeout','unsubmitted']);
+   const count=questionCountFor(id,h?.phase),events=new Set(['judge','rowTimeout','unsubmittedAtTimeUp']),results=new Set(['correct','intermediate','incorrect','pending','ignored','rowTimeout','unsubmitted']);
    if(!plain(h)||typeof h.examId!=='string'||!/^[0-9a-f]+$/.test(h.examId)||!validTime(h.examDate)||!ps.includes(h.phase)||!uint(h.elapsedMs)||h.elapsedMs>300000||!['clear','timeUp','mistakeLimit','rowTimeoutLimit'].includes(h.result)||!uint(h.correctCount)||h.correctCount>count||!uint(h.incorrectCount)||h.incorrectCount>5||!uint(h.rowTimeoutCount)||h.rowTimeoutCount>3||!uint(h.noMistakeQuestionCount)||h.noMistakeQuestionCount>h.correctCount||typeof h.configVersion!=='string'||!h.configVersion||!uint(h.generationVersion)||typeof h.seed!=='string'||!h.seed||h.seed.length>1024||!Array.isArray(h.questions)||h.questions.length!==count||!Array.isArray(h.questionIdentities)||h.questionIdentities.length!==count||new Set(h.questionIdentities).size!==count||!h.questionIdentities.every(x=>typeof x==='string'&&x.length)||!uint(h.consecutiveCorrectCount)||typeof h.newBestTime!=='boolean'||typeof h.newStreak!=='boolean')return false;
+   if(count===null)return false;
+   if(shapeFor(id)?.questionType==='linear'){
+     const expected=settingsFor(id,h.phase);
+     if(typeof h.problemSetId!=='string'||!h.problemSetId.trim()||!plain(h.examSettings)||Object.keys(h.examSettings).length!==settingsKeys.length||!settingsKeys.every(k=>own(h.examSettings,k)&&h.examSettings[k]===expected[k]))return false;
+   }
    let correct=0,noMistake=0,wrong=0,timeout=0,unsubmitted=0,closed=false,last=null;
    for(let i=0;i<count;i++){
      const q=h.questions[i];if(!plain(q)||!validQuestion(q.question,i+1,id)||!Array.isArray(q.answers)||typeof q.started!=='boolean'||typeof q.finalCorrect!=='boolean'||q.started!==(q.answers.length>0))return false;
@@ -255,7 +292,7 @@
      // Low-level UI projection compatibility (old synthetic fixtures). The
      // product uses prepareResetCommit, which requires the verified set and
      // independently checks canonical structure/seed/math before projection.
-     if(!plain(verifiedRound)||verifiedRound.roundNumber!==1||validateRound({...round(),currentRound:verifiedRound},{generationVersion,problemSetId})!==null)throw Error('verified S1 round required');
+     if(!plain(verifiedRound)||verifiedRound.roundNumber!==1||validateRound({...round(),currentRound:verifiedRound},{materialId,generationVersion,problemSetId})!==null)throw Error('verified S1 round required');
      if(Object.keys(verifiedRound.progress).length||verifiedRound.currentQuestionIndex!==0||verifiedRound.clearCount||verifiedRound.noMissClearCount||verifiedRound.completedAt!=null||verifiedRound.completedDate!=null)throw Error('S1 reset round must have no progress');
      data.schemaVersion=2;data.practice=practice(epoch);data.round={...round(),currentRound:clone(verifiedRound)};data.badges=badges();
    }else{
@@ -286,9 +323,9 @@
      if(!E?.metadataValid(metadata)||metadata.materialId!==materialId||!plain(verifiedSet)||Object.keys(verifiedSet).length!==8||!['material','mode','phase','seed','generationVersion','problemSetId','questions','plan'].every(k=>own(verifiedSet,k)))throw Error('RESET_S1_REQUIRED');
      generationVersion=metadata.generationVersion;problemSetId=metadata.problemSetId;
      const req={material:materialId,mode:'practice',phase:1,seed:E.practiceSeed(metadata,1),count:100,previous:[]};
-     if(!E.structural(req,metadata,verifiedSet)||!verifiedSet.questions.every(q=>E.exact(q)&&uint(Number(q.id))&&Number(q.id)<MATERIALS[materialId].idCount))throw Error('RESET_S1_INVALID');
+     if(!E.structural(req,metadata,verifiedSet)||!verifiedSet.questions.every(q=>E.exact(q)&&uint(Number(q.id))&&Number(q.id)<shapeFor(materialId).idCount))throw Error('RESET_S1_INVALID');
      const questionOrder=verifiedSet.questions.map(q=>'q'+String(q.number).padStart(3,'0'));
-     verifiedRound={roundNumber:1,questions:Object.fromEntries(verifiedSet.questions.map((q,i)=>[questionOrder[i],{number:q.number,id:q.id,terms:clone(q.terms),ops:clone(q.ops),attrs:clone(q.attrs),answer:clone(q.answer)}])),questionOrder,
+     verifiedRound={roundNumber:1,questions:Object.fromEntries(verifiedSet.questions.map((q,i)=>[questionOrder[i],q.type==='linear'?clone(q):{number:q.number,id:q.id,terms:clone(q.terms),ops:clone(q.ops),attrs:clone(q.attrs),answer:clone(q.answer)}])),questionOrder,
       progress:{},currentQuestionIndex:0,noMissClearCount:0,clearCount:0,generationVersion,problemSetId,seed:verifiedSet.seed,plan:clone(verifiedSet.plan)};
    }else if(verifiedSet!==undefined&&verifiedSet!==null)throw Error('RESET_EXAM_NO_S1');
    const next=resetActivity(latestRaw,activity,{materialId,epoch,randomBytes,verifiedRound,generationVersion,problemSetId});
@@ -317,7 +354,7 @@
    if(isSavedExam(latestRaw,{materialId,examId,resetEpoch}))return {raw:latestRaw,skip:true,alreadySaved:true};
    const ps=phasesFor(materialId),phaseFields=Object.keys(summary()),streakFields=Object.keys(streak()),series=['attempt','clear','perfect'];
    if(!plain(nextExam)||nextExam.schemaVersion!==2||nextExam.resetEpoch!==resetEpoch||!plain(nextExam.phases)||!plain(nextExam.summary)||!plain(nextBadges)||!validTime(nextExam.lastUpdated)||!validHistory(nextExam.history,materialId,ps)||nextExam.history.examId!==examId)throw Error('EXAM_COMMIT_CANDIDATE');
-   const h=nextExam.history,original=old.view.exam,phase=original.phases[h.phase],next=nextExam.phases[h.phase],complete=h.result==='clear',perfect=complete&&h.noMistakeQuestionCount===MATERIALS[materialId].questionCount;
+   const h=nextExam.history,original=old.view.exam,phase=original.phases[h.phase],next=nextExam.phases[h.phase],complete=h.result==='clear',perfect=complete&&h.noMistakeQuestionCount===questionCountFor(materialId,h.phase);
    // Validate the supplied aggregate increment against the frozen detail,
    // rather than calculate or mutate an aggregate here.
    if(!plain(next)||next.examCount!==phase.examCount+1||next.clearCount!==phase.clearCount+Number(complete)||next.noMistakeClearCount!==phase.noMistakeClearCount+Number(perfect)||next.totalCorrect!==phase.totalCorrect+h.correctCount||next.lastExamAt!==h.examDate||next.consecutiveCorrectRecord<phase.consecutiveCorrectRecord||nextExam.summary.consecutiveCorrectRecord<original.summary.consecutiveCorrectRecord||nextExam.summary.currentConsecutiveCorrectCount!==h.consecutiveCorrectCount)throw Error('EXAM_COMMIT_AGGREGATE');
@@ -345,5 +382,5 @@
    if(!check.exam.writable||!check.exam.historyValid||check.corrections.some(c=>c.path[0]!=='examPhaseNotice')||!isSavedExam(raw,{materialId,examId,resetEpoch}))throw Error('EXAM_COMMIT_VALIDATION');
    return {raw,alreadySaved:false};
  }
- return Object.freeze({SCHEMA_VERSION,MATERIALS,keyFor,phasesFor,inspect,newRecord,resetActivity,prepareResetCommit,prepareNewRecordCommit,validDay,validTime,validHistory,isSavedExam,prepareExamCommit});
+ return Object.freeze({SCHEMA_VERSION,get MATERIALS(){return materials();},registerMaterial,settingsFor,questionCountFor,keyFor,phasesFor,inspect,newRecord,resetActivity,prepareResetCommit,prepareNewRecordCommit,validDay,validTime,validHistory,isSavedExam,prepareExamCommit});
 });
