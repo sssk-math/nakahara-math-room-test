@@ -769,7 +769,14 @@ function make122102Judgment(linear){
   if(last)try{
    const pieces=top(linear.parseInput(last,v));
    for(let i=0;i<pieces.length;i++){
-    const {raw,op}=pieces[i],t=part(raw,v,i===0);if(!t)return null;
+    const {raw,op}=pieces[i];
+    let t=part(raw,v,i===0);
+    // An accepted retained negative monomial is a valid source for the untouched group.
+    if(!t){
+     const retained=rawOriginAtom(raw,v);
+     if(!retained)return null;
+     t={kind:retained.kind};
+    }
     // linear.label preserves raw operators and structure. For binary minus
     // use the sign separately rather than double-negating it.
     let txt=linear.label(raw);
