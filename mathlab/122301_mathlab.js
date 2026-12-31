@@ -1441,7 +1441,7 @@ function checkComposite(q,id,range,st){
   need(scales>0&&lettersSeen>0,'missing scale or variable');
   return{n,adds:top.every(x=>x.op==='+')}
  }
- need(n<=((st<=3)?2:3),'fraction count exceeds stage range');
+ need(n===2,'fraction count must be two for ID8/9 under approved A/A projection');
  let ds=[];
  for(const {node:x}of top){
   need(x.kind==='fraction'&&isadd(x.numerator),'each term is a two-term fraction');
@@ -1537,6 +1537,10 @@ function expectedDraw(seed,phase){
  function perm(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
  const reviewIds=[...perm([0,1,2]).slice(0,2),...perm([3,4,5]).slice(0,2)].sort((a,b)=>a-b),z=r()<.25;
  const termCounts=perm(phase==='early'?[2,3]:[3,4]),fractionCounts=perm(phase==='early'?[2,2]:[2,3]),addOnly=perm(phase==='early'?[true,false]:[r()<.5,false]);
+ // Approved 2026-12-31 06:05/06:08 A/A: consume the historical
+ // draw before projecting each ID8/9 fraction-count slot to two. Keep all
+ // later RNG draws, ID counts, operation choices and old draw probabilities.
+ fractionCounts[0]=fractionCounts[1]=2;
  return {zero:z,reviewIds,termCounts,fractionCounts,addOnly}
 }
 function exam(rows,p,plan,seed){
@@ -1578,7 +1582,7 @@ function validate(r,set) {
    const ids=prior.map(x=>x.id),rev=ids.slice(0,4),ct=['B','M','N','Z'].map(z=>prior.filter(x=>x.category===z).length);
    need(rev.filter(x=>x<3).length===2&&rev.filter(x=>x>=3&&x<6).length===2&&new Set(rev).size===4&&eq(ids.slice(4,6).sort(),[6,7])&&eq(ids.slice(6).sort(),[8,9]),'previous exam block structure');
    const nn=prior.slice(4,6).map(x=>x.n).sort(),ff=prior.slice(6).map(x=>x.n).sort(),add=prior.slice(6).filter(x=>x.adds).length;
-   need(eq(nn,p==='early'?[2,3]:[3,4])&&eq(ff,p==='early'?[2,2]:[2,3])&&(p==='early'?add===1:add<=1),'previous exam fixed structures');
+   need(eq(nn,p==='early'?[2,3]:[3,4])&&eq(ff,[2,2])&&(p==='early'?add===1:add<=1),'previous exam fixed structures');
    need(ct[0]===5&&ct[1]===2&&ct[2]+ct[3]===1&&prior.filter(x=>x.negative).length>=(p==='early'?6:7),'previous exam category/signed conditions');
    need(prior.every(x=>!keys.has(x.key)),'previous exam has forbidden canonical practice overlap');
   }
