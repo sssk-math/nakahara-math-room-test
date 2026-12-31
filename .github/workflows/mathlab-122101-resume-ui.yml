@@ -1,0 +1,38 @@
+name: MathLAB 122101 residual actual UI
+on:
+  push:
+    branches: [verify/mathlab-122101-resume-ui-20270101]
+    paths: ['.github/workflows/mathlab-122101-resume-ui.yml','tests/122101-resume-ui.cjs','mathlab/**']
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+        device: [pc, ipad-landscape, ipad-portrait]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: npm install --no-save --no-package-lock playwright mathjax@3.2.2
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Actual material UI and local synthetic records
+        env:
+          ENGINE: ${{ matrix.browser }}
+          DEVICE: ${{ matrix.device }}
+        run: |
+          mkdir -p evidence
+          sha256sum mathlab/*.js mathlab/*.html > evidence/product-sha256.txt
+          node tests/122101-resume-ui.cjs 2>&1 | tee evidence/browser.log
+          result=${PIPESTATUS[0]}
+          find evidence -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > evidence/SHA256SUMS
+          exit "$result"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: 122101-browser-${{ matrix.browser }}-${{ matrix.device }}
+          path: evidence
