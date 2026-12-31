@@ -1,7 +1,7 @@
 name: MathLAB stage117 native LCM support
 on:
   push:
-    branches: [verify/mathlab-stage117-native]
+    branches: [verify/mathlab-stage117-native-fix]
   workflow_dispatch:
 permissions:
   contents: read

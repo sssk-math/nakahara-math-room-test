@@ -35,7 +35,7 @@ async function setup(stored){const c=await browser.newContext({viewport,hasTouch
  await p.goto(base+'/mathlab.html?material=112104',{waitUntil:'domcontentloaded'});await ready(p);A.equal(await p.evaluate(()=>MathLabMaterial.metadata.materialId),'112104');return{c,p,errors};}
 async function key(p,k){if(touch&&!['Backspace','Delete','Enter','ArrowUp','ArrowDown'].includes(k)){let a=k==='ArrowRight'?'right':k==='ArrowLeft'?'left':k==='/'?'frac':k;let el=p.locator('#practiceScreen [data-math-key='+JSON.stringify(a)+']:visible').first();if(await el.count()){await el.tap();return;}}await L(p,'answerEditor').focus();await p.keyboard.press(k);}
 async function chars(p,s){for(const x of String(s))await key(p,x);}
-async function clear(p){const x=await snap(p);if(x.input&&await text(p,'backControlButton')==='全消去')await L(p,'backControlButton').click();await done(p);A.equal((await snap(p)).input,'');}
+async function clear(p){const x=await snap(p);if(x.input&&(x.exam||await text(p,'backControlButton')==='全消去'))await L(p,'backControlButton').click();await done(p);A.equal((await snap(p)).input,'');}
 async function pairs(p,v,{force=true}={}){await clear(p);for(let i=0;i<v.length;i++){let[n,d]=v[i];if(n<0)await key(p,'-');else if(i)await key(p,'+');if(d===1&&!force){await chars(p,Math.abs(n));continue;}await chars(p,d);await key(p,'/');await chars(p,Math.abs(n));await key(p,'ArrowRight');}A.equal((await snap(p)).input,spell(v,force));}
 async function hit(p,enter=false){if(enter){await L(p,'answerEditor').focus();await p.keyboard.press('Enter');}else await L(p,'judgeDerivationButton').click();await done(p);await settle(p);return snap(p);}
 async function submit(p,v,force=true,enter=false){await pairs(p,v,{force});return hit(p,enter);}
