@@ -14,7 +14,7 @@ function make122101Generator(engine,linear){
 "use strict";
 const MATERIAL='122101', VERSION=1, SET='122101-main';
 const freeze=x=>{if(x&&typeof x==='object'){Object.values(x).forEach(freeze);Object.freeze(x)}return x};
-const metadata=freeze({materialId:MATERIAL,materialName:'加法・減法',questionType:'linear',idCount:13,generationVersion:VERSION,problemSetId:SET,
+const metadata=freeze({materialId:MATERIAL,materialName:'加法・減法',questionType:'linear',idCount:13,maxInputNodes:22,generationVersion:VERSION,problemSetId:SET,
  learningStageEnd:2,learningClearRate:0.8,prerequisiteMaterials:['112103'],prerequisiteStages:{'112103':[1]},
  allowedInputKeys:['0','1','2','3','4','5','6','7','8','9','+','-','(',')','x','a','y','b','left','right'],
  supportsExam:true,supportsStageNavigation:true,examConfig:{phases:['early','middle','late'],
