@@ -1883,7 +1883,8 @@ function typesetMathIn(elements,onComplete){
   if(onComplete)onComplete();
  }).catch(error=>console.warn('MathJaxの描画に失敗しました。',error));
 }
-document.addEventListener('DOMContentLoaded',()=>typesetMathIn([$('keypadAPage'),$('keypadBPage'),$('selectionGrid'),$('derivationHintBody'),$('derivationHintFormula')]));
+// The async application bootstrap can finish after DOMContentLoaded.
+// Initial symbol rendering is done explicitly in initMathInput instead.
 applyAppConfig();
 
 function isValidStudentNo(no){return /^(?:[1-3][1-5](?:0[1-9]|[12][0-9]|3[0-5])|6113|1013|0201|9999)$/.test(no)}
@@ -3653,6 +3654,9 @@ function initMathInput(){
     e.preventDefault();e.stopImmediatePropagation();judgeCurrentDerivationStage();
     if(!materialQuestionLocked)activateMathInput();
   },true);
+  // Includes the material-specific linear keys initialized above; no
+  // retired startup generation may typeset the live document implicitly.
+  typesetMathIn([$('keypadAPage'),$('keypadBPage'),$('selectionGrid'),$('derivationHintBody'),$('derivationHintFormula')]);
   renderMathInput();
   renderDerivationNotebook();
   updateDerivationStageUI();
