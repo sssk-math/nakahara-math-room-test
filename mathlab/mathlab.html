@@ -1212,6 +1212,10 @@ color: #b7791f; font-size: 13px; font-weight: 700; margin-bottom: 8px;
 #practiceScreen .hint-heading {
 font-size: 16px; font-weight: 700; margin-bottom: 7px;
 }
+/* Input-cap feedback stays in the existing hint pane, separate from verdict
+   headings, learning support, and the displayed model formula. */
+#practiceScreen #inputLimitMessage { color:#315D83; font-size:16px; font-weight:700; line-height:1.4; margin:0 0 7px; }
+#practiceScreen #inputLimitMessage[hidden] { display:none !important; }
 #practiceScreen .hint-heading[data-verdict='correct'],#practiceScreen .hint-heading[data-verdict='intermediate']{color:#15803d}
 #practiceScreen .hint-heading[data-verdict='incorrect']{color:#dc2626}
 #practiceScreen .hint-heading[data-verdict='pending']{color:#a16207}
@@ -1508,6 +1512,7 @@ img,a{-webkit-user-drag:none}
       </section>
       <section class="hint">
         <div class="hint-title">💡 ステップアップノート</div>
+        <div id="inputLimitMessage" role="status" aria-live="polite" aria-atomic="true" hidden></div>
         <div class="hint-heading" id="derivationHintHeading">教材のヒント</div>
         <div class="hint-body" id="derivationHintBody" style="white-space:pre-line;">教材のヒントはここに表示されます。</div>
         <div class="hint-formula" id="derivationHintFormula"></div>
@@ -2325,6 +2330,33 @@ function maxAnswerLength(){
 function countMathNodes(list){
   return list.reduce((total,node)=>total+1+(node.type==='frac'?countMathNodes(node.num)+countMathNodes(node.den):node.type==='sqrt'?countMathNodes(node.body):0),0);
 }
+// This is an editor-only notice. Rejected operations never call the judge,
+// mark an attempt, alter a verdict, or enter the notebook/save history.
+const INPUT_LIMIT_MESSAGE='これ以上入力できません。式を整理しましょう。';
+function showInputLimitMessage(){
+  const el=$('inputLimitMessage');
+  el.hidden=false;
+  el.textContent=INPUT_LIMIT_MESSAGE;
+  // A preceding model may have scrolled the existing hint pane.
+  // Keep the notice visible without moving editor focus.
+  const pane=el.closest('.hint');if(pane)pane.scrollTop=0;
+}
+function clearInputLimitMessage(){
+  const el=$('inputLimitMessage');el.hidden=true;el.textContent='';
+}
+function allowInputNodeDelta(delta){
+  // No-pruning operations may only add nodes within the cap. A deletion or
+  // count-neutral repair still works for pre-existing over-limit edit states.
+  if(delta<=0||countMathNodes(mathInputState.root)+delta<=maxAnswerLength())return true;
+  showInputLimitMessage();return false;
+}
+function inputAllowedForJudgment(){
+  if(countMathNodes(mathInputState.root)>maxAnswerLength()||
+     (INPUT_MODE==='equation'&&[mathInputSides.left,mathInputSides.right].some(side=>countMathNodes(side.root)>maxAnswerLength()))){
+    showInputLimitMessage();return false;
+  }
+  clearInputLimitMessage();return true;
+}
 function markMaterialInputStarted(){
   if(!HAS_MATERIAL_PRACTICE||materialInputStarted)return;
   materialInputStarted=true;
@@ -2333,9 +2365,9 @@ function markMaterialInputStarted(){
 }
 function insertMathCharacter(value){
   if(HAS_MATERIAL_PRACTICE&&(materialQuestionLocked||materialJudging))return;
-  markMaterialInputStarted();
   if(value==='='&&INPUT_MODE==='equation'){
     if(mathInputState.activeSide!=='left'||mathInputSides.left.root.length===0)return;
+    clearInputLimitMessage();markMaterialInputStarted();
     mathInputState.activeSide='right';mathInputState.pendingSuperscript=false;
     $('practiceScreen').classList.add('has-equals');renderMathInput();
     if(mathInputState.active)getActiveMathEditor().focus({preventScroll:true});
@@ -2345,13 +2377,15 @@ function insertMathCharacter(value){
   const list=currentMathList(),i=mathInputState.path[mathInputState.path.length-1]||0;
   const normalized=value==='<= '?'≤':value==='<='?'≤':value==='>='?'≥':value==='*'?'×':value;
   if(!linearMaterial&&(normalized==='+'||normalized==='-')&&list[i-1]?.type==='char'&&((normalized==='+'&&list[i-1].value==='-')||(normalized==='-'&&list[i-1].value==='+'))){
+    clearInputLimitMessage();markMaterialInputStarted();
     list.splice(i-1,1,{type:'char',value:'±'});
     mathInputState.path[mathInputState.path.length-1]=i;
     renderMathInput();
     return;
   }
-  if(countMathNodes(mathInputState.root)>=maxAnswerLength())return;
   if(normalized==='²'&&(list[i-1]?.type==='char'&&list[i-1].value==='²'||list[i]?.type==='char'&&list[i].value==='²'))return;
+  if(!allowInputNodeDelta(1))return;
+  clearInputLimitMessage();markMaterialInputStarted();
   list.splice(i,0,{type:'char',value:normalized});mathInputState.path[mathInputState.path.length-1]=i+1;renderMathInput();
 }
 function isMathOperator(value){
@@ -2423,7 +2457,8 @@ function insertMathFractionFromPrevious(){
   const range=fractionDenominatorRange(list,end);
   if(!range)return false;
   const {start,wrapped}=range;
-  if(countMathNodes(mathInputState.root)+1-(wrapped?2:0)>maxAnswerLength())return false;
+  if(!allowInputNodeDelta(1-(wrapped?2:0)))return false;
+  clearInputLimitMessage();
   const denominator=list.splice(start,end-start);
   const node={type:'frac',num:[],den:wrapped?denominator.slice(1,-1):denominator};
   if(wrapped)Object.defineProperty(node,'restoreParens',{value:true});
@@ -2449,8 +2484,8 @@ function insertMathStructure(type){
     return;
   }
   if(type==='sqrt'&&isInsideMathSqrt())return;
-  if(countMathNodes(mathInputState.root)>=maxAnswerLength())return;
-  markMaterialInputStarted();
+  if(!allowInputNodeDelta(1))return;
+  clearInputLimitMessage();markMaterialInputStarted();
   const list=currentMathList(),i=mathInputState.path[mathInputState.path.length-1]||0;
   const node={type:'sqrt',body:[]};
   list.splice(i,0,node);
@@ -2525,7 +2560,8 @@ function deleteMathAtCursor(backward){
     const frac=outer[idx];
     if(frac?.type==='frac'){
       const restored=frac.restoreParens?[{type:'char',value:'('},...frac.den,{type:'char',value:')'}]:frac.den;
-      if(countMathNodes(mathInputState.root)-1+(frac.restoreParens?2:0)>maxAnswerLength())return;
+      if(!allowInputNodeDelta(-1+(frac.restoreParens?2:0)))return;
+      clearInputLimitMessage();
       outer.splice(idx,1,...restored);
       mathInputState.path=outerPath.concat(idx+restored.length);
       renderMathInput();return;
@@ -2533,12 +2569,13 @@ function deleteMathAtCursor(backward){
   }
   const target=backward?i-1:i;
   if(target<0||target>=list.length)return;
-  list.splice(target,1);
+  clearInputLimitMessage();list.splice(target,1);
   mathInputState.path[mathInputState.path.length-1]=target;
   renderMathInput();
 }
 function clearMathInput(force=false){
   if(HAS_MATERIAL_PRACTICE&&materialQuestionLocked&&!force)return;
+  clearInputLimitMessage();
   if(INPUT_MODE==='legacy'){mathInputSides.right.root=[];mathInputSides.right.path=[0];}
   else{mathInputSides.left.root=[];mathInputSides.left.path=[0];mathInputSides.right.root=[];mathInputSides.right.path=[0];mathInputState.activeSide=INPUT_MODE==='equation'?'left':'right';$('practiceScreen').classList.remove('has-equals');}
   mathInputState.pendingSuperscript=false;renderMathInput();
@@ -2933,7 +2970,7 @@ function matchesExpectedDerivation(input,stage){
 }
 function judgeCurrentDerivationStage(){
   if(HAS_MATERIAL_PRACTICE){judgeMaterialAnswer();return;}
-  if(derivationCompleted)return;
+  if(derivationCompleted||!inputAllowedForJudgment())return;
   const stage=getCurrentDerivationStage();
   if(!stage)return;
   if(!Array.isArray(mathInputState.root)||mathInputState.root.length===0){
@@ -3166,6 +3203,7 @@ function showView(view, mode='practice'){
   if(resetOperation||hasUnsavedExam())return;
   if(examIsActive()&&view!=='practice'){examShowAbortConfirmation();return;}
   if(pendingExamPreparation&&(view!=='practice'||mode!=='exam'))cancelExamPreparation(false);
+  if(currentView!==view||$('practiceScreen').dataset.mode!==mode)clearInputLimitMessage();
   if(currentView==='practice'&&view!=='practice'){if(practiceJudgment){practiceJudgment.cancel();practiceJudgment=null;practiceJudgmentBasis=null;practiceJudgmentIdentity=null;++practiceJudgmentSequence;}answerEditor.blur();leftAnswerEditor.blur();}
   if(view!=='practice')delete $('practiceScreen').dataset.examEntry;
   if(view==='practice'){
@@ -4604,6 +4642,7 @@ async function attemptSavePendingExam(manual=false){
 }
 function finishRuntimeExam(state){
  if(!examRuntime.active||examRuntime.finished||!state?.terminal?.formal)return;
+ clearInputLimitMessage();
  examRuntime.active=false;examRuntime.finished=true;examStopTimer();dismissAbortDialog();
  try{
   const outcome=window.MathLabExamRuntime.freezeFormalOutcome({terminal:state.terminal,verifiedSet:examRuntime.verifiedSet,examId:examRuntime.examId,examDate:new Date().toISOString(),configVersion:examRuntime.basis.configVersion,questionIdentities:examRuntime.questionIdentities});
@@ -4623,6 +4662,7 @@ function applyExamClockResult(result,prior){
  const state=result.state;examSetTimerText(state);
  if(result.event==='finished'){finishRuntimeExam(state);return;}
  if(state.rowTimeoutCount>prior.rowTimeoutCount){
+  clearInputLimitMessage();
   $('derivationHintHeading').dataset.verdict='timeout';
   $('derivationHintHeading').textContent='時間切れ！';
   $('derivationHintBody').textContent='決断も必要だよ！\nあと'+state.tp+'回の時間切れで検定終了だよ。';
@@ -4676,6 +4716,7 @@ async function judgeNewPracticeAnswer(){
  if(!allowActivityWrite('practice')||!practiceAttemptStillCurrent())return null;
  if(!practiceJudgmentCurrent()){showLearningSaveFailure('問題開始後に設定または学習記録が変更されたため、記録を保護しました。再読込してください。');return null;}
  const state=practiceJudgment,token=practiceJudgmentSequence,basis=practiceJudgmentBasis,input=getMaterialAnswerText();
+ if(!inputAllowedForJudgment())return 'ignored';
  if(linearMaterial&&linearInputIncomplete(mathInputSides.right.root))return 'ignored';
  const before=state.snapshot(),notebookBefore=derivationNotebookEntries.slice(),oldStage=derivationStageIndex,oldCompleted=derivationCompleted,oldReview=derivationReviewVisible;
  const rollback=()=>{if(practiceJudgment===state&&practiceJudgmentSequence===token){projectPracticeJudgment(before);derivationStageIndex=oldStage;derivationCompleted=oldCompleted;derivationReviewVisible=oldReview;derivationNotebookEntries=notebookBefore;pendingBadgeAward=null;}};
@@ -4746,6 +4787,7 @@ judgeMaterialAnswer=async function(){
  const expiry=phaseRuntime.tick({token:prior.token,rowEpoch:prior.rowEpoch,at,pendingInput:input,inputRevision:examInputRevision});
  applyExamClockResult(expiry,prior);
  if(!expiry.ok||expiry.event!=='none')return;
+ if(!inputAllowedForJudgment())return;
  if(linearMaterial&&linearInputIncomplete(mathInputSides.right.root))return;
  materialJudging=true;
  try{
@@ -4865,6 +4907,7 @@ function renderExamReviewQuestion(){
  }
 }
 function examShowReview(result,returnInfo={type:'start'}){
+ clearInputLimitMessage();
  if(hasUnsavedExam()||!result||!Array.isArray(result.questions)||!result.questions.length)return;
  let reviewQuestions;try{reviewQuestions=usesGenerationContract?window.MathLabExamRuntime.reviewQuestions(result):result.questions.filter(q=>q.started!==false);}catch(error){console.warn(error);showLearningSaveFailure('この形式の検定詳細記録は表示できません。元の記録は変更しません。');return;}const labels=new Map();if(usesGenerationContract){try{
  if(!phaseNames[result.phase]||reviewQuestions.some(q=>!q.question||typeof q.question.id!=='string'))throw Error('検定履歴形式が不適合です。');
