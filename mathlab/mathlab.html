@@ -4276,7 +4276,7 @@ function examLoadQuestion(index,firstFormula=null){
 function discardExamUi(){
  if(hasUnsavedExam())return false;
  examStopTimer();
- Object.assign(examRuntime,{active:false,finished:false,examPhase:null,verifiedSet:null,basis:null,token:null,examId:null,pendingSave:null,lastResult:null});
+ Object.assign(examRuntime,{active:false,finished:false,examPhase:null,settings:null,verifiedSet:null,basis:null,token:null,examId:null,pendingSave:null,lastResult:null});
  materialQuestion=null;materialQuestionId=null;materialQuestionIndex=-1;materialQuestionLocked=false;materialJudging=false;
  materialIncorrectCount=0;resetMaterialJudgment();materialInputStarted=false;materialStepControlsActive=false;
  resetDerivation();clearMathInput(true);
@@ -4336,7 +4336,7 @@ function beginPhaseAwareExamRuntime(prepared){
  visible.replaceChildren(...Array.from(prepared.firstFormula.childNodes));visible.style.visibility='';
  const activated=phaseRuntime.firstRendered(token);
  if(!activated.ok)return false;
- Object.assign(examRuntime,{active:true,finished:false,examPhase:prepared.basis.phase,verifiedSet:prepared.set,basis:prepared.basis,token,examId:pendingExamPreparation.examId,questionIdentities,pendingSave:null,lastResult:null});
+ Object.assign(examRuntime,{active:true,finished:false,examPhase:prepared.basis.phase,settings:window.MathLABEngine.resolveExamConfig(materialConfig,prepared.basis.phase),verifiedSet:prepared.set,basis:prepared.basis,token,examId:pendingExamPreparation.examId,questionIdentities,pendingSave:null,lastResult:null});
  const first=document.createElement('div');first.append(...Array.from(visible.childNodes));
  examLoadQuestion(0,first);examSetTimerText(activated.state);
  examRuntime.timerId=setInterval(()=>advanceExamClock(),100);
@@ -4670,6 +4670,7 @@ judgeMaterialAnswer=async function(){
  const expiry=phaseRuntime.tick({token:prior.token,rowEpoch:prior.rowEpoch,at,pendingInput:input,inputRevision:examInputRevision});
  applyExamClockResult(expiry,prior);
  if(!expiry.ok||expiry.event!=='none')return;
+ if(!inputAllowedForJudgment()||linearMaterial&&linearInputIncomplete(mathInputSides.right.root))return;
  materialJudging=true;
  try{
   if(window.MathLabJudgment.isRepeatedIncorrect(input,answerHistory))return;
@@ -4712,7 +4713,8 @@ function examShowResult(result,saved,stats={}){
  const elapsed=nonNegativeNumber(stats.elapsedTime);
  const elapsedTenths=Math.floor(elapsed/100);
  const elapsedText=stats.elapsedText??(String(Math.floor(elapsedTenths/600))+':'+String(Math.floor((elapsedTenths%600)/10)).padStart(2,'0')+'.'+String(elapsedTenths%10));
- const questionCount=stats.count??examSettings().questionCount;
+ const settings=examSettings(result.phase,result.examSettings);
+ const questionCount=stats.count??settings.questionCount;
  const averageText=stats.averageText??((elapsed/1000/questionCount).toFixed(2)+'秒');
  const rows=[
   ['正解数',nonNegativeNumber(stats.correctCount)+' / '+questionCount+'問'],
@@ -4733,7 +4735,7 @@ function examShowResult(result,saved,stats={}){
  const review=document.createElement('button');review.textContent='結果を見る';review.disabled=!result.questions.some(q=>q.started===true);review.style.cssText='width:100%;height:52px;border:0;border-radius:12px;background:linear-gradient(135deg,#278fd0,#1767a8);color:#fff;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 4px 0 #124e7d;';review.addEventListener('click',()=>{dialog.close();dialog.remove();examShowReview(result,{type:'result',saved,stats});});
  const retryExam=document.createElement('button');retryExam.textContent='再挑戦する';retryExam.style.cssText='width:100%;height:52px;border:0;border-radius:12px;background:linear-gradient(135deg,#f5b84e,#e58c27);color:#fff;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 4px 0 #b66b20;';retryExam.addEventListener('click',()=>{dialog.close();dialog.remove();rerunExamEntry();$('judgeDerivationButton').focus();});
  const finish=document.createElement('button');finish.id='examResultFinish';finish.textContent='終了する';finish.style.cssText='width:100%;height:52px;border:2px solid #a9cbe2;border-radius:12px;background:#eaf3fa;color:#214c70;font-size:16px;font-weight:800;cursor:pointer;';finish.addEventListener('click',()=>{dialog.close();dialog.remove();const st=phaseRuntime.snapshot();phaseRuntime.returnBefore(st.token);discardExamUi();showView('start');});
- actions.append(review,retryExam,finish);dialog.append(title);if(isClear){const comment=document.createElement('p');comment.textContent=stats.noMistakeQuestionCount===questionCount?'ノーミスクリア！':'ミスありクリア！';dialog.append(comment);}if(['rowTimeoutLimit','mistakeLimit'].includes(result.result)){const message=document.createElement('p');message.style.whiteSpace='pre-line';message.textContent=(result.result==='rowTimeoutLimit'?examSettings().rowTimeSeconds+'秒の時間切れが'+(examSettings().rowTimeoutMode==='consecutive'?'連続':'')+examSettings().rowTimeoutLimit+'回になったよ。':'ミスが5回になったよ。')+'\nさらに力をつけて、また挑戦しよう！';dialog.append(message);}dialog.append(summary);
+ actions.append(review,retryExam,finish);dialog.append(title);if(isClear){const comment=document.createElement('p');comment.textContent=stats.noMistakeQuestionCount===questionCount?'ノーミスクリア！':'ミスありクリア！';dialog.append(comment);}if(['rowTimeoutLimit','mistakeLimit'].includes(result.result)){const message=document.createElement('p');message.style.whiteSpace='pre-line';message.textContent=(result.result==='rowTimeoutLimit'?settings.rowTimeSeconds+'秒の時間切れが'+(examSettings().rowTimeoutMode==='consecutive'?'連続':'')+examSettings().rowTimeoutLimit+'回になったよ。':'ミスが5回になったよ。')+'\nさらに力をつけて、また挑戦しよう！';dialog.append(message);}dialog.append(summary);
 
  dialog.append(actions);document.body.append(dialog);dialog.addEventListener('cancel',e=>e.preventDefault());dialog.showModal();(review.disabled?retryExam:review).focus();
 }
@@ -4765,7 +4767,7 @@ function renderExamReviewQuestion(){
  $('judgeDerivationButton').textContent='前へ';
  $('stepControlButton').textContent='次へ';
  $('backControlButton').textContent='戻る';
- const configuredCount=Array.isArray(examReviewState.result.questionIdentities)&&examReviewState.result.questionIdentities.length>=total?examReviewState.result.questionIdentities.length:total;
+ const configuredCount=examReviewState.result.examSettings?.questionCount??(Array.isArray(examReviewState.result.questionIdentities)&&examReviewState.result.questionIdentities.length>=total?examReviewState.result.questionIdentities.length:total);
  screen.querySelector('.question-label').textContent=(examReviewState.result.phase?phaseNames[examReviewState.result.phase]+'検定　':'')+'第 '+(item.question.number??index+1)+' 問／全 '+configuredCount+' 問';
  const qf=screen.querySelector('.question-formula');
  const label=examReviewState.labels?.get(item.question.number);
