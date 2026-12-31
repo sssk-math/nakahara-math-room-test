@@ -52,47 +52,47 @@ t('J2 empty and correct-required-step pending do not consume exercise counters/h
  A.equal(commit(u,'pending').result,'pending');A.deepEqual(u.snapshot(),before);A.equal(calls().modelCalls,0);
 });
 t('J2 failed save restores entire state including force flags and histories',()=>{
- const {a,calls}=scripted(),u=makeAttempt({adapter:a});A.equal(commit(u,'wrong').ok,true);
- const before=u.snapshot(),candidate=u.begin('wrong','attempt-1');A.equal(candidate.ok,true);A.equal(candidate.requiresSave,true);A.equal(candidate.forceChanged,false);A.equal(calls().forcedCalls,0);
+ const {a,calls}=scripted(),u=makeAttempt({adapter:a});A.equal(commit(u,'wrong-1').ok,true);
+ const before=u.snapshot(),candidate=u.begin('wrong-2','attempt-1');A.equal(candidate.ok,true);A.equal(candidate.requiresSave,true);A.equal(candidate.forceChanged,false);A.equal(calls().forcedCalls,0);
  A.deepEqual(u.snapshot(),before);A.equal(u.finish(candidate,{saved:false,token:'attempt-1'}).code,'SAVE_FAILED');A.deepEqual(u.snapshot(),before);A.equal(calls().forcedCalls,0);A.equal(calls().modelCalls,0);
 });
 t('J2 distinct erroneous stages, force arrival zero, second overall error immediate model once / no acceptance',()=>{
  const {a,calls}=scripted(),u=makeAttempt({adapter:a});
- const one=commit(u,'wrong'); A.equal(one.state.materialIncorrectCount,1);A.equal(one.state.wrongStageCounts['1'],1);A.equal(one.model,null);
+ const one=commit(u,'wrong-1'); A.equal(one.state.materialIncorrectCount,1);A.equal(one.state.wrongStageCounts['1'],1);A.equal(one.model,null);
  const two=commit(u,'wrong-stage-2');A.equal(two.state.materialIncorrectCount,2);A.equal(two.state.forceTarget,2);A.equal(two.state.stageIncorrectCount,0);A.deepEqual(two.state.wrongStageCounts,{});A.deepEqual(two.model,{input:'2+3',stage:2,model:true});A.deepEqual(two.state.forcedModel,two.model);A.equal(two.state.modelShown['2'],true);
- const three=commit(u,'wrong');A.equal(three.state.stageIncorrectCount,1);A.equal(three.model,null);A.deepEqual(three.state.forcedModel,two.model);
- const four=commit(u,'wrong');A.equal(four.state.stageIncorrectCount,2);A.equal(four.model,null);A.deepEqual(four.state.forcedModel,two.model);
+ const three=commit(u,'wrong-2');A.equal(three.state.stageIncorrectCount,1);A.equal(three.model,null);A.deepEqual(three.state.forcedModel,two.model);
+ const four=commit(u,'wrong-3');A.equal(four.state.stageIncorrectCount,2);A.equal(four.model,null);A.deepEqual(four.state.forcedModel,two.model);
  A.equal(calls().modelCalls,1);A.equal(calls().forcedCalls,1);A.equal(calls().judgeCalls,4);
  A.deepEqual(four.state.acceptedSteps,[]);A.equal(four.state.answerHistory.length,4);A.equal(four.state.materialIncorrectCount,4);A.equal(four.state.locked,false);
- const five=commit(u,'wrong');A.equal(five.model,null);A.equal(calls().modelCalls,1);A.equal(five.state.stageIncorrectCount,3);A.deepEqual(five.state.forcedModel,two.model);
+ const five=commit(u,'wrong-4');A.equal(five.model,null);A.equal(calls().modelCalls,1);A.equal(five.state.stageIncorrectCount,3);A.deepEqual(five.state.forcedModel,two.model);
  const step=commit(u,'2+3');A.equal(step.state.forceTarget,null);A.deepEqual(step.state.modelShown,{});A.equal(step.state.forcedModel,null);A.equal(step.state.stageIncorrectCount,0);A.equal(step.state.materialIncorrectCount,5);
  const final=commit(u,'5');A.equal(final.state.locked,true);A.equal(final.state.materialIncorrectCount,5);A.equal(u.begin('5','attempt-1').ok,false);
 });
 t('J2 no forced move path, no model provider invocation (legacy explicit absence)',()=>{
  const {a,calls}=scripted();a.getForcedStage=()=>null;const u=makeAttempt({adapter:a,legacy:true});
- A.equal(commit(u,'wrong').model,null);const two=commit(u,'wrong');A.equal(two.model,null);A.equal(two.state.forceTarget,null);A.equal(two.state.forcedModel,null);
- A.equal(commit(u,'wrong').model,null);A.equal(calls().modelCalls,0);A.equal(u.snapshot().materialIncorrectCount,3);
+ A.equal(commit(u,'wrong-1').model,null);const two=commit(u,'wrong-2');A.equal(two.model,null);A.equal(two.state.forceTarget,null);A.equal(two.state.forcedModel,null);
+ A.equal(commit(u,'wrong-3').model,null);A.equal(calls().modelCalls,0);A.equal(u.snapshot().materialIncorrectCount,3);
 });
 t('J2 direct-final stage with no new intermediate destination never displays final answer',()=>{
  const {a,calls}=scripted();a.getInitialStage=()=> 'final';a.getIncorrectStage=()=> 'final';a.getForcedStage=()=> 'final';const u=makeAttempt({adapter:a});
- const first=commit(u,'wrong');A.equal(first.state.currentStage,'final');A.equal(first.model,null);
- const second=commit(u,'wrong');A.equal(second.forceChanged,false);A.equal(second.model,null);A.equal(second.state.forcedModel,null);A.equal(second.state.materialIncorrectCount,2);
- A.equal(commit(u,'wrong').model,null);A.equal(calls().modelCalls,0);
+ const first=commit(u,'wrong-1');A.equal(first.state.currentStage,'final');A.equal(first.model,null);
+ const second=commit(u,'wrong-2');A.equal(second.forceChanged,false);A.equal(second.model,null);A.equal(second.state.forcedModel,null);A.equal(second.state.materialIncorrectCount,2);
+ A.equal(commit(u,'wrong-3').model,null);A.equal(calls().modelCalls,0);
 });
 t('J2 unavailable model after save preserves actual mistake and avoids false acceptance',()=>{
  const {a}=scripted();a.getForcedStage=()=>2;a.getForcedModel=()=>null;
- const u=makeAttempt({adapter:a});A.equal(commit(u,'wrong').ok,true);
- const second=commit(u,'wrong');A.equal(second.ok,true);A.equal(typeof second.supportError,'string');A.equal(second.model,null);
+ const u=makeAttempt({adapter:a});A.equal(commit(u,'wrong-1').ok,true);
+ const second=commit(u,'wrong-2');A.equal(second.ok,true);A.equal(typeof second.supportError,'string');A.equal(second.model,null);
  A.equal(second.state.materialIncorrectCount,2);A.equal(second.state.forceTarget,2);A.equal(second.state.forcedModel,null);A.equal(second.state.answerHistory.length,2);A.deepEqual(second.state.acceptedSteps,[]);A.equal(second.state.locked,false);
 });
 t('J2 permitted earlier intermediate does not reset continuing forced destination count/model marker',()=>{
  const {a,calls}=scripted();a.getForcedStage=()=>3;a.getForcedModel=()=>{return 'target-model'};
  a.judgeInput=c=>c.input==='earlier'?{result:'intermediate',stage:1}:c.input==='middle'?{result:'intermediate',stage:2}:c.input==='target'?{result:'intermediate',stage:3}:{result:'incorrect',stage:null};
- const u=makeAttempt({adapter:a});commit(u,'wrong');const moved=commit(u,'wrong');A.equal(moved.state.forceTarget,3);A.deepEqual(moved.model,{input:'target-model',stage:3,model:true});A.deepEqual(moved.state.forcedModel,moved.model);
- commit(u,'wrong');const early=commit(u,'earlier');A.equal(early.state.forceTarget,3);A.equal(early.state.wrongStageCounts['3'],1);A.deepEqual(early.state.forcedModel,moved.model);
- const second=commit(u,'wrong');A.equal(second.model,null);A.deepEqual(second.state.forcedModel,moved.model);
+ const u=makeAttempt({adapter:a});commit(u,'wrong-1');const moved=commit(u,'wrong-2');A.equal(moved.state.forceTarget,3);A.deepEqual(moved.model,{input:'target-model',stage:3,model:true});A.deepEqual(moved.state.forcedModel,moved.model);
+ commit(u,'wrong-3');const early=commit(u,'earlier');A.equal(early.state.forceTarget,3);A.equal(early.state.wrongStageCounts['3'],1);A.deepEqual(early.state.forcedModel,moved.model);
+ const second=commit(u,'wrong-4');A.equal(second.model,null);A.deepEqual(second.state.forcedModel,moved.model);
  const middle=commit(u,'middle');A.equal(middle.state.forceTarget,3);A.equal(middle.state.modelShown['3'],true);A.deepEqual(middle.state.forcedModel,moved.model);
- A.equal(commit(u,'wrong').model,null);const target=commit(u,'target');A.equal(target.state.forceTarget,null);A.deepEqual(target.state.modelShown,{});A.equal(target.state.forcedModel,null);A.deepEqual(target.state.wrongStageCounts,{});A.equal(target.state.materialIncorrectCount,5);
+ A.equal(commit(u,'wrong-5').model,null);const target=commit(u,'target');A.equal(target.state.forceTarget,null);A.deepEqual(target.state.modelShown,{});A.equal(target.state.forcedModel,null);A.deepEqual(target.state.wrongStageCounts,{});A.equal(target.state.materialIncorrectCount,5);
 });
 t('J2 old plan stale token, duplicated begin/finish blocked; cancel does not commit',()=>{
  const {a}=scripted(),u=makeAttempt({adapter:a});
@@ -102,7 +102,7 @@ t('J2 old plan stale token, duplicated begin/finish blocked; cancel does not com
 });
 t('J2 exam ignored/pending marked history, no exercise save/model/forced',()=>{
  const {a,calls}=scripted(),u=makeAttempt({adapter:a,mode:'exam'});
- for(const input of ['', 'pending','wrong','wrong','wrong']){const p=u.begin(input,'attempt-1');A.equal(p.ok,true,p.reason||p.code);A.equal(p.requiresSave,false);A.equal(p.model,null);A.equal(u.finish(p,{saved:true,token:'attempt-1'}).ok,true);}
+ for(const input of ['', 'pending','wrong-1','wrong-2','wrong-3']){const p=u.begin(input,'attempt-1');A.equal(p.ok,true,p.reason||p.code);A.equal(p.requiresSave,false);A.equal(p.model,null);A.equal(u.finish(p,{saved:true,token:'attempt-1'}).ok,true);}
  const state=u.snapshot();A.equal(state.answerHistory.length,5);A.equal(state.materialIncorrectCount,3);A.equal(state.forceTarget,null);A.equal(state.forcedModel,null);A.deepEqual(state.modelShown,{});A.equal(calls().modelCalls,0);A.equal(calls().forcedCalls,0);
 });
 const result={scope:'synthetic engine and judgment state contract; mathematics remains material responsibility',hashes:Object.fromEntries(['mathlab_engine','mathlab_judgment'].map(name=>[name,crypto.createHash('sha256').update(fs.readFileSync(require.resolve('../mathlab/'+name+'.js'))).digest('hex')])),total:results.length,passed:results.filter(r=>r.pass).length,results};

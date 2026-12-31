@@ -1428,7 +1428,7 @@ img,a{-webkit-user-drag:none}
 #examResultDialog button:focus-visible{outline:3px solid #247fc4;outline-offset:3px}
 #practiceScreen #inputLimitMessage{color:#315D83;font-size:16px;font-weight:700;line-height:1.4;margin:0 0 7px;} #practiceScreen #inputLimitMessage[hidden]{display:none!important;}
 </style></head><body>
-<script>window.MathJax={loader:{load:['[tex]/color']},tex:{packages:{'[+]':['color']}}};</script>
+<script>window.MathJax={loader:{load:['[tex]/color']},tex:{packages:{'[+]':['color']}},startup:{typeset:false}};</script>
 <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" onerror="this.dataset.loadFailed='true'"></script><div class="stage-wrap"><main class="stage" id="stage" aria-label="数学LAB開始画面" inert style="visibility:hidden">
 <a class="exit-room" id="exitRoom" href="index.html">退室</a><div class="version" id="versionDisplay"><span class="version-date" id="startDateDisplay"></span><span class="version-label" id="versionLabel"></span></div><div class="student" id="studentDisplay"></div><div class="app-title" id="appTitle"><span class="material-number" id="startMaterialNumber"></span><span id="startMaterialName"></span></div>
 <section class="menu" aria-label="メインメニュー">
@@ -1593,19 +1593,19 @@ img,a{-webkit-user-drag:none}
 
 </main></div>
 <div id="directAccess" class="shade" style="position:fixed;display:none;z-index:10000"><section class="panel" style="box-sizing:border-box;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);overflow:hidden;padding:22px 30px;display:flex;flex-direction:column" role="dialog" aria-modal="true" aria-labelledby="directAccessTitle"><h1 id="directAccessTitle" style="flex:none">入室条件</h1><p id="directAccessMessage" style="flex:none"></p><div id="directAccessDetails" style="min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;flex:0 1 auto"></div><button class="primary" id="directAccessClose" style="flex:none" type="button">閉じる</button></section></div>
-<script src="./mathlab_materials.js?v=1"></script>
-<script src="./mathlab_access.js?v=1.03"></script>
+<script src="./mathlab_materials.js?v=6.68-122101-rebuild-v6"></script>
+<script src="./mathlab_access.js?v=6.68-122101-rebuild-v6"></script>
 <script src="./mathlab_badges.js"></script>
 <script src="./mathlab_exam_badges.js"></script>
 <script src="./mathlab_storage_gate.js"></script>
-<script src="./mathlab_storage_schema.js?v=6.68-122101-rebuild"></script>
-<script src="./mathlab_linear.js?v=6.68-122101-rebuild"></script>
-<script src="./mathlab_engine.js?v=6.68-122101-rebuild"></script>
-<script src="./mathlab_generation_control.js?v=6.68-122101-rebuild"></script>
-<script src="./mathlab_exam_runtime.js?v=6.68-122101-rebuild"></script>
-<script src="./mathlab_exam_policy.js?v=6.68-122101-rebuild"></script>
+<script src="./mathlab_storage_schema.js?v=6.68-122101-rebuild-v6"></script>
+<script src="./mathlab_linear.js?v=6.68-122101-rebuild-v6"></script>
+<script src="./mathlab_engine.js?v=6.68-122101-rebuild-v6"></script>
+<script src="./mathlab_generation_control.js?v=6.68-122101-rebuild-v6"></script>
+<script src="./mathlab_exam_runtime.js?v=6.68-122101-rebuild-v6"></script>
+<script src="./mathlab_exam_policy.js?v=6.68-122101-rebuild-v6"></script>
 <script src="./mathlab_judgment.js?v=6.68"></script>
-<script src="./mathlab_records.js?v=6.68-122101-rebuild"></script>
+<script src="./mathlab_records.js?v=6.68-122101-rebuild-v6"></script>
 <script>
 (async()=>{
 if(!/^(?:[1-3][1-5](?:0[1-9]|[12][0-9]|3[0-5])|6113|1013|0201|9999)$/.test(localStorage.getItem('mathlab_number')||''))return;
@@ -1646,7 +1646,7 @@ if(materialId!=='000000'){
   if(!window.MathLabMaterials?.canEnterMaterial(materialId,localStorage.getItem('mathlab_number'))){showDirectAccess({reason:'error'});return;}
   await new Promise((resolve,reject)=>{
     const script=document.createElement('script');
-    script.src='./'+materialId+'_mathlab.js?v='+document.querySelector('meta[name="mathlab-version"]').content;
+    script.src='./'+materialId+'_mathlab.js?v=6.68-122101-rebuild-v6';
     script.onload=resolve;
     script.onerror=()=>reject(new Error('教材JSを読み込めません: '+script.src));
     document.head.appendChild(script);
@@ -1695,14 +1695,164 @@ const KEY_NO='mathlab_number',KEY_NAME='mathlab_nickname';const $=id=>document.g
 // MathJax v3の拡張読込・初期描画完了後、すべての描画を同じ列で実行。
 // 判定・入力状態・タイマーはこのPromiseを待たない。
 let mathJaxWorkQueue=Promise.resolve();
+// A generation fence owns every renderer task. A failed generation may still
+// resolve asynchronously; only detached probes/staged markup are reachable.
+let mathJaxGeneration={id:0,frame:null,ready:null},mathJaxRecoveryStyle=null;
+const mathJaxDiagnostic={events:[],recoveries:0,failures:0};
+function mathJaxTrace(event,fields={}){
+ const events=mathJaxDiagnostic.events;events.push({event,at:performance.now(),...fields});
+ if(events.length>20000)events.splice(0,1000);
+}
+function mathJaxBound(promise,ms,label){
+ let timer;
+ return Promise.race([Promise.resolve(promise),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label)),ms);})]).finally(()=>clearTimeout(timer));
+}
+function mathJaxGenerationCurrent(g){return g===mathJaxGeneration;}
+function mathJaxCheck(g){if(!mathJaxGenerationCurrent(g))throw Error('retired-renderer');}
+async function mathJaxRecoveryRuntime(g){
+ if(g.ready)return g.ready;
+ g.ready=(async()=>{
+  const frame=document.createElement('iframe');frame.hidden=true;frame.setAttribute('aria-hidden','true');frame.tabIndex=-1;
+  const original=document.querySelector('script[src$="/tex-chtml.js"]');
+  if(!original?.src)throw Error('recovery-script-unavailable');
+  const config=JSON.stringify({loader:{load:['[tex]/color']},tex:{packages:{'[+]':['color']}},chtml:{adaptiveCSS:false},startup:{typeset:false}});
+  const src=original.src.replace(/&/g,'&amp;').replace(/"/g,'&quot;');
+  // Commit a real srcdoc navigation before loading the renderer. Writing
+  // scripts into a just-created about:blank document can race its initial
+  // navigation and load extensions in a realm whose config has disappeared.
+  frame.srcdoc='<!doctype html><meta charset="utf-8"><script>window.MathJax='+config+';<\/script><script src="'+src+'"><\/script>';
+  g.frame=frame;
+  await new Promise((resolve,reject)=>{frame.addEventListener('load',resolve,{once:true});frame.addEventListener('error',()=>reject(Error('recovery-frame-load')),{once:true});document.body.append(frame);});
+  mathJaxCheck(g);
+  const w=frame.contentWindow;
+  if(!w?.MathJax?.startup?.promise)throw Error('recovery-startup-unavailable');
+  await w.MathJax.startup.promise;
+  mathJaxCheck(g);
+  if(typeof w.MathJax?.typesetPromise!=='function')throw Error('recovery-api-unavailable');
+  mathJaxTrace('recovery-ready',{generation:g.id});
+  return w.MathJax;
+ })();
+ return g.ready;
+}
+function retireMathJax(g,error){
+ if(!mathJaxGenerationCurrent(g))return;
+ const next={id:g.id+1,frame:null,ready:null,blocked:false};mathJaxGeneration=next;
+ for(const cleanup of g.cleanups||[])try{cleanup();}catch{}g.cleanups?.clear();
+ mathJaxDiagnostic.recoveries++;mathJaxTrace('retire',{generation:g.id,reason:String(error?.message||error)});
+ if(g.frame)g.frame.remove();
+ // Lazy start is kept separate from the retired realm. Repainting is
+ // scheduled after the queue's rejection, not awaited inside that queue.
+ if(typeof renderMathInput==='function'&&g.id===0)queueMicrotask(()=>{
+  // One automatic recovery paint per original-runtime retirement; further
+  // failures wait for a fresh user operation (no unbounded retry loop).
+  if(mathJaxGenerationCurrent(next)&&tripleInputEnabled()&&materialCanEdit())renderMathInput();
+ });
+}
+function syncRecoveryStyles(g){
+ mathJaxCheck(g);
+ if(!g.frame)return;
+ const css=g.frame.contentDocument?.getElementById('MJX-CHTML-styles');
+ if(!css)return;
+ const content=css.textContent||Array.from(css.sheet?.cssRules||[],r=>r.cssText).join('\n');
+ if(!content)return;
+ if(!mathJaxRecoveryStyle){mathJaxRecoveryStyle=document.createElement('style');mathJaxRecoveryStyle.id='mathlab-recovered-chtml';document.head.append(mathJaxRecoveryStyle);}
+ if(mathJaxRecoveryStyle.textContent!==content)mathJaxRecoveryStyle.textContent=content;
+}
+// All visible targets are rendered through a private, connected staging
+// node. Retired MathJax may complete only into this detached stage; existing
+// controls/event handlers and newly rendered DOM are never overwritten.
+function guardedMathJax(g,raw){
+ const w=g.frame?.contentWindow;
+ const array=xs=>w?w.Array.from(xs):xs;
+ const options=o=>w?w.JSON.parse(JSON.stringify(o)):o;
+ const check=()=>mathJaxCheck(g);
+ return {
+   assertCurrent:check,
+   onRetire(cleanup){check();if(!g.cleanups)g.cleanups=new Set();g.cleanups.add(cleanup);return ()=>g.cleanups.delete(cleanup);},
+   typesetClear(elements){check();if(raw.typesetClear)raw.typesetClear(array(elements));},
+   async typesetPromise(elements){
+     check();
+     const targets=Array.from(elements||[]).filter(e=>e?.isConnected);
+     if(!targets.length)return;
+     // A measurement probe is already private, with its own detachment
+     // and request fence. Retain native target metrics and testability.
+     if(targets.every(e=>e.dataset.tripleInputMeasure==='true')){
+       await raw.typesetPromise(array(targets));check();syncRecoveryStyles(g);return;
+     }
+     const stage=document.createElement('div');stage.setAttribute('aria-hidden','true');
+     Object.assign(stage.style,{position:'absolute',left:'0',top:'0',width:'0',height:'0',visibility:'hidden',pointerEvents:'none',overflow:'hidden'});
+     const pairs=[],seen=new Set();
+     for(const target of targets){
+       const walk=document.createTreeWalker(target,NodeFilter.SHOW_TEXT);
+       for(let n=walk.nextNode();n;n=walk.nextNode()){
+         if(seen.has(n)||!/(?:\\\(|\\\[)/.test(n.nodeValue||'')||n.parentElement?.closest('mjx-container,script,style'))continue;
+         seen.add(n);
+         const clone=document.createElement('span'),parent=n.parentElement,cs=getComputedStyle(parent);
+         Object.assign(clone.style,{display:'block',fontSize:cs.fontSize,lineHeight:cs.lineHeight,fontFamily:cs.fontFamily,direction:cs.direction,width:Math.max(1,parent.clientWidth||parent.getBoundingClientRect().width||600)+'px'});
+         clone.textContent=n.nodeValue;stage.append(clone);pairs.push({n,clone,parent,text:n.nodeValue});
+       }
+     }
+     if(!pairs.length)return;
+     document.body.append(stage);
+     const detach=()=>stage.remove();
+     g.detach=detach;
+     try{
+       await raw.typesetPromise(array([stage]));check();syncRecoveryStyles(g);
+       if(raw.typesetClear)raw.typesetClear(array([stage]));
+       for(const {n,clone,parent,text} of pairs){
+         check();if(n.parentNode===parent&&n.isConnected&&n.nodeValue===text)n.replaceWith(...Array.from(clone.childNodes));
+       }
+     }finally{if(g.detach===detach)g.detach=null;stage.remove();}
+   },
+   async tex2chtmlPromise(tex,opts){
+     check();if(typeof raw.tex2chtmlPromise!=='function')throw Error('conversion-unavailable');
+     const result=await raw.tex2chtmlPromise(tex,options(opts));check();syncRecoveryStyles(g);return result;
+   }
+ };
+}
+
 function waitForMathJaxReady(){
  const prepared=()=>{const mj=window.MathJax;return mj?.startup?.promise?mj.startup.promise.then(()=>window.MathJax):Promise.resolve(typeof mj?.typesetPromise==='function'?mj:null);};
  const mj=window.MathJax;if(mj?.startup?.promise||typeof mj?.typesetPromise==='function')return prepared();
- const script=document.querySelector('script[src*="mathjax"]');if(!script||script.dataset.loadFailed==='true'||document.readyState==='complete')return Promise.resolve(null);
+ const script=document.querySelector('script[src$="/tex-chtml.js"]');if(!script||script.dataset.loadFailed==='true'||document.readyState==='complete')return Promise.resolve(null);
  return new Promise(resolve=>{let timer;const done=()=>{clearTimeout(timer);script.removeEventListener('load',done);script.removeEventListener('error',done);resolve();};script.addEventListener('load',done,{once:true});script.addEventListener('error',done,{once:true});timer=setTimeout(done,10000);}).then(prepared);
 }
-function queueMathJax(work){
- const task=mathJaxWorkQueue.then(async()=>work(await waitForMathJaxReady()));
+function queueMathJax(work,config={}){
+ const queuedAt=performance.now(),kind=config.kind||'shared',workLimit=config.timeoutMs||5000;
+ const task=mathJaxWorkQueue.then(async()=>{
+   async function execute(attempt){
+   const g=mathJaxGeneration,start=performance.now();
+   if(g.blocked&&kind!=='input-probe'&&!config.retryRecovery)throw Error('renderer-recovery-blocked');
+   g.blocked=false;
+   let readyAt=start,jobAt=start,readySucceeded=false;
+   try{
+     mathJaxTrace('job-start',{kind,generation:g.id,queueMs:start-queuedAt});
+     const raw=await mathJaxBound(g.id===0?waitForMathJaxReady():mathJaxRecoveryRuntime(g),6000,'renderer-ready-timeout');
+     mathJaxCheck(g);readyAt=performance.now();
+     if(!raw?.typesetPromise)throw Error('renderer-unavailable');
+     readySucceeded=true;
+     const facade=guardedMathJax(g,raw);
+     jobAt=performance.now();
+     const result=await mathJaxBound(Promise.resolve().then(()=>work(facade)),workLimit,'renderer-work-timeout');
+     mathJaxCheck(g);
+     mathJaxTrace('job-done',{kind,generation:g.id,queueMs:start-queuedAt,readyMs:readyAt-start,workMs:performance.now()-jobAt});
+     return result;
+   }catch(error){
+     mathJaxDiagnostic.failures++;mathJaxTrace('job-failed',{kind,generation:g.id,queueMs:start-queuedAt,readyMs:readyAt-start,workMs:performance.now()-jobAt,reason:String(error?.message||error)});
+     g.detach?.();g.detach=null;retireMathJax(g,error);
+     if(g.id>0&&!readySucceeded)mathJaxGeneration.blocked=true;
+     // The failed input operation is never tried a second time. Pure
+     // display work can retry once in the independent current generation;
+     // otherwise an interrupted first keypad/notebook paint stays raw.
+     if(kind!=='input-probe'&&attempt===0&&!mathJaxGeneration.blocked){
+       mathJaxTrace('retry-display',{kind,generation:mathJaxGeneration.id});
+       return execute(1);
+     }
+     throw error;
+   }
+   }
+   return execute(0);
+ });
  mathJaxWorkQueue=task.catch(()=>{});return task;
 }
 function typesetMathIn(elements,onComplete){
@@ -1716,7 +1866,8 @@ function typesetMathIn(elements,onComplete){
   if(onComplete)onComplete();
  }).catch(error=>console.warn('MathJaxの描画に失敗しました。',error));
 }
-document.addEventListener('DOMContentLoaded',()=>typesetMathIn([$('keypadAPage'),$('keypadBPage'),$('selectionGrid'),$('derivationHintBody'),$('derivationHintFormula')]));
+// The async application bootstrap can finish after DOMContentLoaded.
+// Initial symbol rendering is done explicitly in initMathInput instead.
 applyAppConfig();
 
 function isValidStudentNo(no){return /^(?:[1-3][1-5](?:0[1-9]|[12][0-9]|3[0-5])|6113|1013|0201|9999)$/.test(no)}
@@ -2165,7 +2316,7 @@ function mathListToTex(list){
     if(n.type==='char'){
       if(n.value==='('&&matchingParens.has(index))return '\\left(';
       if(n.value===')'&&matchingParens.has(index))return '\\right)';
-      return n.value==='≤'?'\\leqq':n.value==='≥'?'\\geqq':n.value==='×'?'\\times':n.value==='±'?'\\pm':n.value==='²'?'^{2}':/[a-zA-Z]/.test(n.value)?n.value:escapeMathText(n.value);
+      return n.value==='≤'?'\\leqq':n.value==='≥'?'\\geqq':n.value==='×'?(linearMaterial?'\\times ':'\\times'):n.value==='÷'?'\\div ':n.value==='±'?'\\pm':n.value==='²'?'^{2}':/[a-zA-Z]/.test(n.value)?n.value:escapeMathText(n.value);
     }
     if(n.type==='frac')return '\\dfrac{'+mathListToTex(n.num)+'}{'+mathListToTex(n.den)+'}';
     if(n.type==='sqrt')return '\\sqrt{'+mathListToTex(n.body)+'}';
@@ -2231,7 +2382,38 @@ function mathListWithCursorTexList(list,path,depth){
 const ANSWER_FONT_BASE=24;
 const ANSWER_FONT_MIN=18;
 let mathRenderSequence=0;
-function fitAnswerMath(editor){
+// Measure connected visible CHTML, not native assistive MathML boxes. The
+// latter retain their accessibility semantics and are handled independently.
+function formulaRenderedExtent(output){
+  const rects=[output,...output.querySelectorAll('*')].filter(e=>!notebookClippedAssistive(e)).map(e=>e.getBoundingClientRect()).filter(r=>r.width>0&&r.height>0);
+  if(!rects.length)return null;
+  const top=Math.min(...rects.map(r=>r.top)),bottom=Math.max(...rects.map(r=>r.bottom));
+  const left=Math.min(...rects.map(r=>r.left)),right=Math.max(...rects.map(r=>r.right));
+  return {top,bottom,left,right,width:right-left,height:bottom-top};
+}
+function formulaContentWidth(element){
+  const box=element.getBoundingClientRect(),scale=box.width/element.offsetWidth;
+  if(!(scale>0))return 0;
+  const css=getComputedStyle(element);
+  return Math.max(0,element.clientWidth-(parseFloat(css.paddingLeft)||0)-(parseFloat(css.paddingRight)||0))*scale;
+}
+// Whole-formula fitting only. Never truncate, wrap, alter mathematical
+// notation, reduce the base font below 18px, or report an unfittable floor as
+// a fit. The existing per-fraction vertical layout adjustment stays separate.
+function fitWholeMath(output,base,availableWidth,availableHeight=Infinity,onSize=null){
+  if(!(availableWidth>0&&availableHeight>0))return null;
+  containReviewClippedAssistive(output);
+  let extent=null,size=base,fits=false;
+  for(size=base;size>=ANSWER_FONT_MIN;size--){
+    output.style.fontSize=size+'px';
+    if(onSize)onSize(size);
+    extent=formulaRenderedExtent(output);
+    fits=!!extent&&extent.width<=availableWidth+.5&&extent.height<=availableHeight+.5;
+    if(fits||size===ANSWER_FONT_MIN)break;
+  }
+  return {size,extent,fits};
+}
+function fitPublishedAnswerMath(editor){
   const output=editor.querySelector('mjx-container');
   editor.style.fontSize=ANSWER_FONT_BASE+'px';
   if(!output)return;
@@ -2261,10 +2443,282 @@ function fitAnswerMath(editor){
   }
   fits(low);
 }
+function fitAnswerMath(editor){
+  if(!linearMaterial)return fitPublishedAnswerMath(editor);
+  const output=editor.querySelector('mjx-container');
+  editor.style.fontSize=ANSWER_FONT_BASE+'px';delete editor.dataset.formulaOverflow;
+  if(!output)return;
+  const side=editor.closest('.input-side');
+  if(!side||!side.clientWidth||!side.clientHeight)return;
+  const bounds=side.getBoundingClientRect(),scaleY=bounds.height/side.offsetHeight;
+  if(!(scaleY>0))return;
+  const fit=fitWholeMath(output,ANSWER_FONT_BASE,formulaContentWidth(editor),side.clientHeight*scaleY);
+  if(!fit)return;
+  editor.style.fontSize=fit.size+'px';
+  if(!fit.fits)editor.dataset.formulaOverflow='true';
+}
+function fitHintMath(modelMath){
+  const output=modelMath.querySelector('mjx-container'),formula=modelMath.closest('.hint-formula');
+  if(!output||!formula||!modelMath.isConnected)return;
+  const result=fitWholeMath(output,22,formulaContentWidth(formula));
+  if(!result)return;
+  if(!result.fits)modelMath.dataset.formulaOverflow='true';else delete modelMath.dataset.formulaOverflow;
+}
+
+// Stage 13-11追加② (isolated candidate). Input-only transaction; no judge,
+// generation, storage, question, LP/TP or timer policy is changed here.
+let mathTripleInputQueue=Promise.resolve(), mathTripleInputEpoch=0, mathTripleTrial=null;
+let mathTripleQueuedSerial=0, mathTripleLastRejectSerial=0,mathTripleProtection=null,mathTripleLastAcknowledgedSerial=0;
+function tripleProtected(){
+  return !!mathTripleProtection&&mathTripleProtection.epoch===mathTripleInputEpoch&&mathTripleProtection.question===materialQuestion;
+}
+function protectTripleJudgment(basis,serial,unknown=false){
+  mathTripleLastRejectSerial=serial;
+  mathTripleProtection={epoch:basis.epoch,question:basis.question,serial};
+  if(unknown)showTripleUnknownMessage();else showInputLimitMessage();
+  const field=$('inputLimitMessage'),button=document.createElement('button');
+  button.type='button';button.id='tripleJudgeAcknowledge';button.textContent='この式の判定を許可する';
+  button.style.cssText='font:inherit;color:inherit;border:0;background:transparent;text-decoration:underline;cursor:pointer;padding:0 0 0 4px;';
+  const protection=mathTripleProtection;
+  button.addEventListener('click',event=>{
+    event.stopPropagation();if(mathTripleProtection!==protection||!tripleProtected())return;
+    enqueueTripleInput(async({basis,serial})=>{
+      if(mathTripleProtection!==protection||!tripleProtected()||!tripleCheckClock(basis))return {status:'stale'};
+      // Acknowledgement is a separate operation, never a judgment.
+      if(!await ensureTripleVisibleInput(basis)){
+        protectTripleJudgment(basis,serial,true);return {status:'unverified-display'};
+      }
+      mathTripleProtection=null;mathTripleLastAcknowledgedSerial=serial;clearInputLimitMessage();activateMathInput();
+      return {status:'acknowledged'};
+    });
+  });
+  field.append(document.createTextNode(' '),button);
+}
+
+function tripleInputEnabled(){
+  return HAS_MATERIAL_PRACTICE&&linearMaterial&&INPUT_MODE==='calculation';
+}
+function tripleInputBasis(){
+  const exam=examIsActive(), row=exam?phaseRuntime.snapshot():null;
+  return {epoch:mathTripleInputEpoch,question:materialQuestion,exam,
+    practiceToken:practiceJudgmentSequence,examToken:row?.token,rowEpoch:row?.rowEpoch,
+    material:materialId,mode:$('practiceScreen').dataset.mode};
+}
+function tripleInputBasisCurrent(basis){
+  if(!basis||basis.epoch!==mathTripleInputEpoch||basis.question!==materialQuestion||
+     basis.material!==materialId||basis.mode!==$('practiceScreen').dataset.mode||
+     basis.exam!==examIsActive()||!materialCanEdit())return false;
+  if(basis.exam){
+    const row=phaseRuntime.snapshot();
+    return row.state==='active'&&row.token===basis.examToken&&row.rowEpoch===basis.rowEpoch;
+  }
+  return practiceJudgmentSequence===basis.practiceToken;
+}
+function tripleCheckClock(basis){
+  if(basis.exam&&examIsActive())advanceExamClock();
+  return tripleInputBasisCurrent(basis);
+}
+// Non-enumerable restoreParens is a real editor contract: do not replace
+// this with JSON serialization or structuredClone.
+function tripleCloneNodes(list){
+  return list.map(node=>{
+    const copy={...node};
+    if(node.type==='frac'){copy.num=tripleCloneNodes(node.num);copy.den=tripleCloneNodes(node.den);}
+    else if(node.type==='sqrt')copy.body=tripleCloneNodes(node.body);
+    if(Object.prototype.hasOwnProperty.call(node,'restoreParens')){
+      Object.defineProperty(copy,'restoreParens',Object.getOwnPropertyDescriptor(node,'restoreParens'));
+    }
+    return copy;
+  });
+}
+function tripleCaptureEditor(copy=false){
+  return {left:{root:copy?tripleCloneNodes(mathInputSides.left.root):mathInputSides.left.root,
+                 path:copy?mathInputSides.left.path.slice():mathInputSides.left.path},
+          right:{root:copy?tripleCloneNodes(mathInputSides.right.root):mathInputSides.right.root,
+                  path:copy?mathInputSides.right.path.slice():mathInputSides.right.path},
+          side:mathInputState.activeSide,pending:mathInputState.pendingSuperscript};
+}
+function tripleRestoreEditor(snapshot){
+  for(const side of ['left','right']){
+    mathInputSides[side].root=snapshot[side].root;
+    mathInputSides[side].path=snapshot[side].path;
+  }
+  mathInputState.activeSide=snapshot.side;mathInputState.pendingSuperscript=snapshot.pending;
+}
+function tripleOriginalStillCurrent(snapshot){
+  return ['left','right'].every(side=>mathInputSides[side].root===snapshot[side].root&&
+    mathInputSides[side].path===snapshot[side].path)&&
+    mathInputState.activeSide===snapshot.side&&mathInputState.pendingSuperscript===snapshot.pending;
+}
+function tripleStructureInsertionAllowed(list,i,value){
+  const v=j=>list[j]?.type==='char'?list[j].value:null;
+  if((value==='×'||value==='÷')&&i===list.length&&['+','-','×','÷'].includes(v(i-1)))return false;
+  if(value==='+'||value==='-'){
+    let before=0,after=0;
+    for(let j=i-1;j>=0&&v(j)===value;j--)before++;
+    for(let j=i;j<list.length&&v(j)===value;j++)after++;
+    if(before+after+1>=3)return false;
+  }
+  return true;
+}
+function enqueueTripleInput(work){
+  const basis=tripleInputBasis(),serial=++mathTripleQueuedSerial;
+  const rejectedBeforeQueue=mathTripleLastRejectSerial,acknowledgedBeforeQueue=mathTripleLastAcknowledgedSerial;
+  const task=mathTripleInputQueue.then(async()=>{
+    if(!tripleCheckClock(basis))return {status:'stale'};
+    try{return await work({basis,serial,rejectedBeforeQueue,acknowledgedBeforeQueue});}
+    catch(error){
+      console.warn('入力制限の確認に失敗しました。',error);
+      if(tripleCheckClock(basis))protectTripleJudgment(basis,serial,true);
+      return {status:'unknown'};
+    }
+  });
+  mathTripleInputQueue=task.catch(()=>{});
+  return task;
+}
+// Draw the exact mathematical cursor expression, at the approved 18px floor,
+// in a connected non-interactive clone of the input width. The visible
+// accepted editor remains untouched while awaiting MathJax/font readiness.
+function measureTripleInput(tex,editor,current){
+  let probe=null,expired=false;
+  const queuedAt=performance.now();
+  const measuring=queueMathJax(async mj=>{
+    const start=performance.now();
+    if(expired||!current())return {status:'stale'};
+    const side=editor.closest('.input-side');
+    if(!side||!editor.clientWidth||!side.clientHeight)return {status:'unknown'};
+    const css=getComputedStyle(editor),content=editor.clientWidth-(parseFloat(css.paddingLeft)||0)-(parseFloat(css.paddingRight)||0);
+    if(!(content>0))return {status:'unknown'};
+    probe=document.createElement('div');
+    probe.setAttribute('aria-hidden','true');probe.dataset.tripleInputMeasure='true';
+    Object.assign(probe.style,{position:'absolute',left:'0',top:'0',boxSizing:'content-box',width:content+'px',
+      margin:'0',padding:'0',border:'0',overflow:'hidden',visibility:'hidden',pointerEvents:'none',
+      whiteSpace:'nowrap',textAlign:'center',fontSize:ANSWER_FONT_MIN+'px',lineHeight:css.lineHeight});
+    probe.textContent='\\('+tex+'\\)';side.append(probe);
+    const unregister=mj.onRetire(()=>probe?.remove());
+    try{
+      const typesetAt=performance.now();await mj.typesetPromise([probe]);
+      const fontsAt=performance.now();if(document.fonts?.ready)await document.fonts.ready;
+      const geomAt=performance.now();mj.assertCurrent();
+      if(expired||!current())return {status:'stale'};
+      const output=probe.querySelector('mjx-container');
+      if(!output||output.querySelector('mjx-merror'))return {status:'unknown'};
+      containReviewClippedAssistive(output);
+      output.style.fontSize=ANSWER_FONT_MIN+'px';
+      const extent=formulaRenderedExtent(output),rect=probe.getBoundingClientRect(),sideRect=side.getBoundingClientRect();
+      const scaleX=rect.width/content,scaleY=sideRect.height/side.offsetHeight;
+      if(!extent||!(scaleX>0&&scaleY>0))return {status:'unknown'};
+      const available=side.clientHeight*scaleY;
+      const inkFits=extent.width<=rect.width+.5&&extent.left>=rect.left-.5&&extent.right<=rect.right+.5;
+      const widthFits=inkFits&&probe.scrollWidth<=probe.clientWidth;
+      const fits=widthFits&&extent.height<=available+.5;
+      mathJaxTrace('probe',{queueMs:start-queuedAt,typesetMs:fontsAt-typesetAt,fontsMs:geomAt-fontsAt,geometryMs:performance.now()-geomAt});
+      const result={status:fits?'ok':'width',inkWidth:extent.width/scaleX,availableWidth:content,
+        inkHeight:extent.height/scaleY,availableHeight:side.clientHeight,
+        scrollWidth:probe.scrollWidth,clientWidth:probe.clientWidth,inkFits,widthFits};
+      // Reuse the exact measured CHTML, not a second renderer pass with
+      // potentially different glyph metrics. Not exposed in telemetry.
+      if(fits)Object.defineProperty(result,'rendered',{value:output.cloneNode(true)});
+      return result;
+    }finally{unregister();try{if(probe&&mj.typesetClear)mj.typesetClear([probe]);}finally{probe?.remove();}}
+  },{kind:'input-probe',timeoutMs:1500});
+  return measuring.catch(error=>{expired=true;probe?.remove();return {status:'unknown',reason:String(error?.message||error)};});
+}
+function showTripleUnknownMessage(){
+  const el=$('inputLimitMessage');el.hidden=false;
+  el.textContent='数式の表示を確認できません。もう一度入力してください。';
+  const pane=el.closest('.hint');if(pane)pane.scrollTop=0;
+}
+function runTripleEditorOperation(operation,measure){
+  if(!tripleInputEnabled())return operation();
+  return enqueueTripleInput(async({basis,serial})=>{
+    const original=tripleCaptureEditor(),trial={render:false,mark:false,notice:null};
+    let candidate,tex;
+    try{
+      tripleRestoreEditor(tripleCaptureEditor(true));mathTripleTrial=trial;
+      operation();
+      candidate=tripleCaptureEditor();
+      tex=mathListWithCursorTex(candidate.right.root,candidate.right.path);
+    }finally{mathTripleTrial=null;tripleRestoreEditor(original);}
+    const current=()=>tripleInputBasisCurrent(basis)&&tripleOriginalStillCurrent(original);
+    if(!current())return {status:'stale'};
+    if(trial.notice==='limit'){
+      protectTripleJudgment(basis,serial);return {status:'limit'};
+    }
+    if(!trial.render)return {status:'unchanged'};
+    let metric=null;
+    if(measure){
+      metric=await measureTripleInput(tex,answerEditor,current);
+      if(!tripleCheckClock(basis)||!current())return {status:'stale'};
+      if(metric.status!=='ok'){
+        if(metric.status==='stale')return metric;
+        protectTripleJudgment(basis,serial,metric.status==='unknown');
+        return metric;
+      }
+    }
+    if(!tripleCheckClock(basis)||!current())return {status:'stale'};
+    // No awaited calls above this line ever expose the candidate to judge,
+    // clock, notebook or storage. Commit is synchronous and generation-pinned.
+    const changed=mathStructureSignature(original.right.root)!==mathStructureSignature(candidate.right.root);
+    const previousRevision=examInputRevision,previousValue=examInputRevisionValue;
+    tripleRestoreEditor(candidate);
+    renderMathInput(metric?.rendered||null);
+    // Exact probe reuse is synchronous. If actual visible ink differs
+    // (e.g. resize/fitting), roll back before marking an attempt.
+    if(metric?.rendered&&!tripleVisibleEditorVerified()){
+      tripleRestoreEditor(original);examInputRevision=previousRevision;examInputRevisionValue=previousValue;
+      renderMathInput();protectTripleJudgment(basis,serial,true);
+      return {status:'unknown',reason:'visible-probe-mismatch'};
+    }
+    if(changed){mathTripleProtection=null;clearInputLimitMessage();}
+    else if(trial.notice==='clear'&&!tripleProtected())clearInputLimitMessage();
+    if(trial.mark)markMaterialInputStarted();
+    return {status:'accepted',metric};
+  });
+}
+function enqueueTripleJudgment(work){
+  if(!tripleInputEnabled())return work();
+  return enqueueTripleInput(async({basis,serial,rejectedBeforeQueue,acknowledgedBeforeQueue})=>{
+    if(tripleProtected()||mathTripleLastRejectSerial>rejectedBeforeQueue||mathTripleLastAcknowledgedSerial>acknowledgedBeforeQueue)return {status:'judgment-protected'};
+    if(!await ensureTripleVisibleInput(basis)){
+      if(tripleCheckClock(basis))protectTripleJudgment(basis,serial,true);
+      return {status:'unverified-display'};
+    }
+    if(!tripleCheckClock(basis))return {status:'stale'};
+    return work();
+  });
+}
+
 let mathInputTypesetTargets=[],examInputRevision=0,examInputRevisionValue='';
-function renderMathInput(){
+let mathInputRenderPromise=Promise.resolve(false),mathInputVerifiedSequence=-1,mathInputVerifiedGeneration=-1;
+function tripleVisibleEditorVerified(){
+ if(mathInputVerifiedSequence!==mathRenderSequence||mathInputVerifiedGeneration!==mathJaxGeneration.id)return false;
+ const output=answerEditor.querySelector('mjx-container'),side=answerEditor.closest('.input-side');
+ if(!output||output.querySelector('mjx-merror')||!side||!answerEditor.isConnected||answerEditor.dataset.formulaOverflow==='true')return false;
+ const ink=formulaRenderedExtent(output),rect=answerEditor.getBoundingClientRect(),b=side.getBoundingClientRect();
+ return !!ink&&parseFloat(getComputedStyle(output).fontSize)>=ANSWER_FONT_MIN&&ink.left>=rect.left-.5&&ink.right<=rect.right+.5&&ink.top>=b.top-.5&&ink.bottom<=b.bottom+.5&&side.scrollWidth<=side.clientWidth&&answerEditor.scrollWidth<=answerEditor.clientWidth;
+}
+async function ensureTripleVisibleInput(basis){
+ if(!tripleCheckClock(basis))return false;
+ // Await a pending paint once; if failed, attempt a new generation paint.
+ if(!tripleVisibleEditorVerified()){
+   await mathInputRenderPromise;
+   if(!tripleCheckClock(basis))return false;
+   if(!tripleVisibleEditorVerified()){renderMathInput(null,true);await mathInputRenderPromise;}
+ }
+ if(!tripleCheckClock(basis)||!tripleVisibleEditorVerified())return false;
+ const question=$('practiceScreen').querySelector('.question-formula');
+ const questionVisible=()=>question&&question.style.visibility!=='hidden'&&question.dataset.formulaOverflow!=='true'&&question.querySelector('mjx-container')&&!question.querySelector('mjx-merror');
+ if(!questionVisible()&&materialQuestion){
+   // Repaint the exact currently pinned question, never an old label.
+   await renderQuestionFormula(question,typedQuestionLabel(getMaterialAdapter(),materialQuestion,{mode:basis.exam?'exam':'practice',phase:basis.exam?examRuntime.examPhase:practiceJudgmentRound??selectionRound}));
+ }
+ return tripleCheckClock(basis)&&tripleVisibleEditorVerified()&&!!questionVisible();
+}
+function renderMathInput(preparedOutput=null,retryRecovery=false){
+  if(mathTripleTrial){mathTripleTrial.render=true;return;}
   if($('practiceScreen').dataset.mode==='exam'&&examIsActive()){const value=mathListToMaterialText(mathInputSides.right.root).trim();if(value!==examInputRevisionValue){examInputRevision++;examInputRevisionValue=value;}}
-  const sequence=++mathRenderSequence;
+  const sequence=++mathRenderSequence;mathInputVerifiedSequence=-1;mathInputVerifiedGeneration=-1;
   const renderSide=(side,editor)=>{
     const state=mathInputSides[side];
     const active=INPUT_MODE==='legacy'?side==='right':mathInputState.activeSide===side;
@@ -2280,18 +2734,39 @@ function renderMathInput(){
   };
   const sides=[renderSide('left',leftAnswerEditor),renderSide('right',answerEditor)];
   const current=()=>sequence===mathRenderSequence&&sides.every(({editor,target})=>target.parentNode===editor);
-  queueMathJax(async mj=>{
-    if(!mj?.typesetPromise||!current())return;
+  if(preparedOutput&&tripleInputEnabled()){
+    const started=performance.now();
+    sides[0].target.replaceChildren(); // calculation-only hidden left side
+    sides[1].target.replaceChildren(preparedOutput);
+    fitAnswerMath(answerEditor);
+    // The exact approved measurement is transferred. Re-check actual
+    // geometry after insertion, not just the hidden probe.
+    mathInputVerifiedSequence=sequence;mathInputVerifiedGeneration=mathJaxGeneration.id;
+    if(!tripleVisibleEditorVerified())mathInputVerifiedSequence=-1;
+    mathInputRenderPromise=Promise.resolve(mathInputVerifiedSequence===sequence);
+    mathJaxTrace('probe-reused',{visibleFitMs:performance.now()-started,verified:mathInputVerifiedSequence===sequence});
+    return;
+  }
+  mathInputRenderPromise=queueMathJax(async mj=>{
+    if(!mj?.typesetPromise||!current())return false;
     const targets=sides.map(({target})=>target);
     if(mj.typesetClear)mj.typesetClear([...mathInputTypesetTargets,...targets]);
     mathInputTypesetTargets=targets;
     // startupの自動描画対象になった場合にも、元のTeXを復元して確実に描画。
     sides.forEach(({target,raw})=>target.textContent=raw);
     await mj.typesetPromise(targets);
-    if(current()){fitAnswerMath(leftAnswerEditor);fitAnswerMath(answerEditor);}
-  }).catch(error=>console.warn('入力欄の数式描画に失敗しました。',error));
+    if(current()){
+      fitAnswerMath(leftAnswerEditor);fitAnswerMath(answerEditor);
+      mathInputVerifiedSequence=sequence;mathInputVerifiedGeneration=mathJaxGeneration.id;
+      if(tripleInputEnabled()&&!tripleVisibleEditorVerified())mathInputVerifiedSequence=-1;
+      return mathInputVerifiedSequence===sequence;
+    }
+    return false;
+  },{kind:'editor-paint',retryRecovery}).catch(error=>{console.warn('入力欄の数式描画に失敗しました。',error);return false;});
 }
 function setMathCursor(list,index,path){mathInputState.path=path.concat(index);renderMathInput();}
+// Resolve the current formal adapter's node capacity, never a material-ID branch.
+// Invalid new-generation metadata cannot enter and cannot silently increase capacity.
 function maxAnswerLength(){
   if(!usesGenerationContract)return 35;
   const adapter=getMaterialAdapter();
@@ -2300,8 +2775,11 @@ function maxAnswerLength(){
 function countMathNodes(list){
   return list.reduce((total,node)=>total+1+(node.type==='frac'?countMathNodes(node.num)+countMathNodes(node.den):node.type==='sqrt'?countMathNodes(node.body):0),0);
 }
+// This is an editor-only notice. Rejected operations never call the judge,
+// mark an attempt, alter a verdict, or enter the notebook/save history.
 const INPUT_LIMIT_MESSAGE='これ以上入力できません。式を整理しましょう。';
 function showInputLimitMessage(){
+  if(mathTripleTrial){mathTripleTrial.notice='limit';return;}
   const el=$('inputLimitMessage');
   el.hidden=false;
   el.textContent=INPUT_LIMIT_MESSAGE;
@@ -2310,6 +2788,7 @@ function showInputLimitMessage(){
   const pane=el.closest('.hint');if(pane)pane.scrollTop=0;
 }
 function clearInputLimitMessage(){
+  if(mathTripleTrial){mathTripleTrial.notice='clear';return;}
   const el=$('inputLimitMessage');el.hidden=true;el.textContent='';
 }
 function allowInputNodeDelta(delta){
@@ -2326,16 +2805,18 @@ function inputAllowedForJudgment(){
   clearInputLimitMessage();return true;
 }
 function markMaterialInputStarted(){
+  if(mathTripleTrial){mathTripleTrial.mark=true;return;}
   if(!HAS_MATERIAL_PRACTICE||materialInputStarted)return;
   materialInputStarted=true;
   materialStepControlsActive=true;
   updateMaterialControls(false);
 }
-function insertMathCharacter(value){
+function insertMathCharacter(value){return runTripleEditorOperation(()=>insertMathCharacterNow(value),true);}
+function insertMathCharacterNow(value){
   if(HAS_MATERIAL_PRACTICE&&(materialQuestionLocked||materialJudging))return;
-  markMaterialInputStarted();
   if(value==='='&&INPUT_MODE==='equation'){
     if(mathInputState.activeSide!=='left'||mathInputSides.left.root.length===0)return;
+    clearInputLimitMessage();markMaterialInputStarted();
     mathInputState.activeSide='right';mathInputState.pendingSuperscript=false;
     $('practiceScreen').classList.add('has-equals');renderMathInput();
     if(mathInputState.active)getActiveMathEditor().focus({preventScroll:true});
@@ -2345,18 +2826,20 @@ function insertMathCharacter(value){
   const list=currentMathList(),i=mathInputState.path[mathInputState.path.length-1]||0;
   const normalized=value==='<= '?'≤':value==='<='?'≤':value==='>='?'≥':value==='*'?'×':value;
   if(!linearMaterial&&(normalized==='+'||normalized==='-')&&list[i-1]?.type==='char'&&((normalized==='+'&&list[i-1].value==='-')||(normalized==='-'&&list[i-1].value==='+'))){
+    clearInputLimitMessage();markMaterialInputStarted();
     list.splice(i-1,1,{type:'char',value:'±'});
     mathInputState.path[mathInputState.path.length-1]=i;
     renderMathInput();
     return;
   }
-  if(!allowInputNodeDelta(1))return;
-  clearInputLimitMessage();
   if(normalized==='²'&&(list[i-1]?.type==='char'&&list[i-1].value==='²'||list[i]?.type==='char'&&list[i].value==='²'))return;
+  if(tripleInputEnabled()&&!tripleStructureInsertionAllowed(list,i,normalized)){showInputLimitMessage();return;}
+  if(!allowInputNodeDelta(1))return;
+  clearInputLimitMessage();markMaterialInputStarted();
   list.splice(i,0,{type:'char',value:normalized});mathInputState.path[mathInputState.path.length-1]=i+1;renderMathInput();
 }
 function isMathOperator(value){
-  return ['+','-','×','=','≤','≥'].includes(value);
+  return ['+','-','×','÷','=','≤','≥'].includes(value);
 }
 function isInsideMathFraction(){
   let list=mathInputState.root;
@@ -2370,7 +2853,7 @@ function isInsideMathFraction(){
 }
 function fractionDenominatorRange(list,end){
   const v=i=>list[i]?.type==='char'?list[i].value:null;
-  const atom=x=>typeof x==='string'&&/^[0-9a-zA-Z²]$/.test(x);
+  const atom=x=>typeof x==='string'&&(/^[0-9a-zA-Z²]$/.test(x)||(linearMaterial&&x==='.'));
   function groupStart(e){
     let depth=0;
     for(let i=e-1;i>=0;i--){
@@ -2383,7 +2866,15 @@ function fractionDenominatorRange(list,end){
     let need=true,depth=0,sign=false;
     for(let i=a;i<b;i++){
       const x=v(i);
-      if(atom(x)){if(x==='²'&&need)return false;need=false;sign=false;}
+      if(atom(x)){
+        if(x==='²'&&need)return false;
+        if(x==='.'){
+          if(!/^\d$/.test(v(i-1)||'')||!/^\d$/.test(v(i+1)||''))return false;
+          let j=i-1;while(j>=a&&/^\d$/.test(v(j)||''))j--;
+          if(v(j)==='.')return false;
+        }
+        need=false;sign=false;
+      }
       else if(x==='('){depth++;need=true;sign=false;}
       else if(x===')'){if(need||depth===0)return false;depth--;need=false;sign=false;}
       else if(x==='+'||x==='-'){if(need){if(sign)return false;sign=true;}else{need=true;sign=false;}}
@@ -2436,7 +2927,8 @@ function isInsideMathSqrt(){
   }
   return false;
 }
-function insertMathStructure(type){
+function insertMathStructure(type){return runTripleEditorOperation(()=>insertMathStructureNow(type),true);}
+function insertMathStructureNow(type){
   if(HAS_MATERIAL_PRACTICE&&(materialQuestionLocked||materialJudging))return;
   if(type==='frac'){
     if(insertMathFractionFromPrevious())markMaterialInputStarted();
@@ -2444,15 +2936,15 @@ function insertMathStructure(type){
   }
   if(type==='sqrt'&&isInsideMathSqrt())return;
   if(!allowInputNodeDelta(1))return;
-  clearInputLimitMessage();
-  markMaterialInputStarted();
+  clearInputLimitMessage();markMaterialInputStarted();
   const list=currentMathList(),i=mathInputState.path[mathInputState.path.length-1]||0;
   const node={type:'sqrt',body:[]};
   list.splice(i,0,node);
   mathInputState.path=mathInputState.path.slice(0,-1).concat(i,'body',0);
   renderMathInput();
 }
-function moveMathCursor(direction){
+function moveMathCursor(direction){return runTripleEditorOperation(()=>moveMathCursorNow(direction),false);}
+function moveMathCursorNow(direction){
   const path=mathInputState.path;
   const list=currentMathList(),i=path[path.length-1]||0;
   const moveTo=nextPath=>{mathInputState.path=nextPath;renderMathInput();};
@@ -2509,7 +3001,8 @@ function moveMathFractionVertical(target){
   mathInputState.path=outerPath.concat(idx,target,Math.min(path[path.length-1],frac[target].length));
   renderMathInput();return true;
 }
-function deleteMathAtCursor(backward){
+function deleteMathAtCursor(backward){return runTripleEditorOperation(()=>deleteMathAtCursorNow(backward),false);}
+function deleteMathAtCursorNow(backward){
   if(HAS_MATERIAL_PRACTICE&&(materialQuestionLocked||materialJudging))return;
   const list=currentMathList(),i=mathInputState.path[mathInputState.path.length-1]||0;
   const path=mathInputState.path;
@@ -2529,12 +3022,14 @@ function deleteMathAtCursor(backward){
   }
   const target=backward?i-1:i;
   if(target<0||target>=list.length)return;
-  list.splice(target,1);
+  clearInputLimitMessage();list.splice(target,1);
   mathInputState.path[mathInputState.path.length-1]=target;
   renderMathInput();
 }
 function clearMathInput(force=false){
   if(HAS_MATERIAL_PRACTICE&&materialQuestionLocked&&!force)return;
+  ++mathTripleInputEpoch;mathTripleProtection=null;
+  clearInputLimitMessage();
   if(INPUT_MODE==='legacy'){mathInputSides.right.root=[];mathInputSides.right.path=[0];}
   else{mathInputSides.left.root=[];mathInputSides.left.path=[0];mathInputSides.right.root=[];mathInputSides.right.path=[0];mathInputState.activeSide=INPUT_MODE==='equation'?'left':'right';$('practiceScreen').classList.remove('has-equals');}
   mathInputState.pendingSuperscript=false;renderMathInput();
@@ -2670,6 +3165,15 @@ function notebookClippedAssistive(element){
   const [,top,right,bottom,left]=match.map(Number);
   return right<=left&&bottom<=top;
 }
+const reviewContainedAssistive=new WeakSet();
+function containReviewClippedAssistive(output){
+  for(const element of output.querySelectorAll('mjx-assistive-mml')){
+    if(reviewContainedAssistive.has(element)||!notebookClippedAssistive(element))continue;
+    for(const property of ['width','max-width','height','max-height'])element.style.setProperty(property,'1px','important');
+    element.style.setProperty('contain','layout paint','important');
+    reviewContainedAssistive.add(element);
+  }
+}
 function notebookMathExtent(output){
   const rects=[output,...output.querySelectorAll('*')].filter(e=>!notebookClippedAssistive(e)).map(e=>e.getBoundingClientRect()).filter(r=>r.width>0&&r.height>0);
   if(!rects.length)return null;
@@ -2678,7 +3182,35 @@ function notebookMathExtent(output){
 }
 function notebookFontBase(row){return row.classList.contains('review-answer-item')?18:20;}
 const notebookFitState=new WeakMap();
+const linearNotebookFitState=new WeakMap();
+function fitLinearNotebookMath(row,output,scale,refit){
+  const base=notebookFontBase(row),height=(row.classList.contains('fraction-row')?52:25)*scale;
+  let width=formulaContentWidth(output.parentElement);
+  // The published review layout remains unchanged. Account for its existing
+  // attempt/status labels instead of measuring only the expression wrapper.
+  if(row.classList.contains('review-answer-item')){
+    const box=row.getBoundingClientRect(),sx=box.width/row.offsetWidth,css=getComputedStyle(row);
+    const other=Array.from(row.children).filter(child=>child!==output.parentElement);
+    const occupied=other.reduce((sum,child)=>sum+child.getBoundingClientRect().width,0);
+    width=formulaContentWidth(row)-occupied-(parseFloat(css.columnGap)||0)*other.length*sx;
+  }
+  if(!(width>0&&height>0))return;
+  output.style.display='inline-block';output.style.transform='';
+  let state=linearNotebookFitState.get(output);
+  if(!state||refit||Math.abs(state.width-width)>.5||Math.abs(state.height-height)>.5){
+    const fit=fitWholeMath(output,base,width,height);
+    if(!fit)return;
+    state={width,height,size:fit.size};
+    linearNotebookFitState.set(output,state);
+    if(!fit.fits)output.dataset.formulaOverflow='true';else delete output.dataset.formulaOverflow;
+  }
+  const extent=formulaRenderedExtent(output),box=row.getBoundingClientRect();
+  if(!extent)return;
+  const shift=((box.top+box.bottom)-(extent.top+extent.bottom))/(2*scale);
+  if(Number.isFinite(shift)&&Math.abs(shift)>.01)output.style.transform='translateY('+shift.toFixed(3)+'px)';
+}
 function renderFittedNotebookMath(row,output,scale,refit=false){
+  if(linearMaterial){fitLinearNotebookMath(row,output,scale,refit);return;}
   const base=notebookFontBase(row),available=(row.classList.contains('fraction-row')?52:25)*scale;
   output.style.fontSize=base+'px';output.style.display='inline-block';output.style.transform='';
   let state=notebookFitState.get(output);
@@ -2955,15 +3487,19 @@ function initMathInput(){
       return;
     }
     if(e.key==='ArrowUp'||e.key==='ArrowDown'){
-      if(moveMathFractionVertical(e.key==='ArrowUp'?'num':'den')){e.preventDefault();return;}
-      const list=currentMathList(),i=mathInputState.path[mathInputState.path.length-1]||0,node=list[i]||list[i-1];
-      if(node&&(node.type==='frac'||node.type==='sqrt')){
-        const idx=list[i]===node?i:i-1;
-        const branch=node.type==='frac'?(e.key==='ArrowUp'?'num':'den'):'body';
-        mathInputState.path=mathInputState.path.slice(0,-1).concat(idx,branch,0);
-        renderMathInput();
-      }
-      e.preventDefault();return;
+      const direction=e.key;
+      e.preventDefault();
+      runTripleEditorOperation(()=>{
+        if(moveMathFractionVertical(direction==='ArrowUp'?'num':'den'))return;
+        const list=currentMathList(),i=mathInputState.path[mathInputState.path.length-1]||0,node=list[i]||list[i-1];
+        if(node&&(node.type==='frac'||node.type==='sqrt')){
+          const idx=list[i]===node?i:i-1;
+          const branch=node.type==='frac'?(direction==='ArrowUp'?'num':'den'):'body';
+          mathInputState.path=mathInputState.path.slice(0,-1).concat(idx,branch,0);
+          renderMathInput();
+        }
+      },false);
+      return;
     }
     if(e.key==='/'){
       e.preventDefault();
@@ -3021,7 +3557,7 @@ function initMathInput(){
     if(HAS_MATERIAL_PRACTICE){
       if(materialQuestionLocked){leaveMaterialQuestion();return;}
       if(!materialCanEdit()){if(!storageWritePending&&!materialJudging)leaveMaterialQuestion();return;}
-      if(!materialInputStarted&&!materialStepControlsActive){leaveMaterialQuestion();return;}
+      if(!materialInputStarted&&!materialStepControlsActive){if(tripleInputEnabled())++mathTripleInputEpoch;leaveMaterialQuestion();return;}
       // 全消去後も、全消去前の操作モードに応じた2番目のボタンを維持する。
       const keepStepControls=materialStepModeUsed;
       activateMathInput();
@@ -3034,7 +3570,12 @@ function initMathInput(){
     activateMathInput();clearMathInput();
   });
   document.addEventListener('keydown',e=>{
-    if(e.key!=='Enter'||currentView!=='practice'||e.isComposing)return;
+    if(currentView!=='practice'||e.isComposing)return;
+    if(tripleInputEnabled()&&e.target?.closest?.('#tripleJudgeAcknowledge')&&(e.key==='Enter'||e.key===' ')){
+      e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)e.target.closest('#tripleJudgeAcknowledge').click();return;
+    }
+    if(e.key!=='Enter')return;
+    if(tripleInputEnabled()&&e.repeat){e.preventDefault();e.stopImmediatePropagation();return;}
     if(examReviewState){e.preventDefault();e.stopImmediatePropagation();const action=e.target?.closest?.('#practiceScreen .actions .action')??$('stepControlButton');if(!action.disabled)action.click();return;}
     // 検定開始前の案内画面では、この先の問題ロック処理より先に検定を開始する。
     if(SUPPORTS_MATERIAL_EXAM&&$('practiceScreen').dataset.examEntry==='true'&&!examIsActive()&&!examReviewState){
@@ -3051,6 +3592,7 @@ function initMathInput(){
     e.preventDefault();e.stopImmediatePropagation();judgeCurrentDerivationStage();
     if(!materialQuestionLocked)activateMathInput();
   },true);
+  typesetMathIn([$('keypadAPage'),$('keypadBPage'),$('selectionGrid'),$('derivationHintBody'),$('derivationHintFormula')]);
   renderMathInput();
   renderDerivationNotebook();
   updateDerivationStageUI();
@@ -3061,6 +3603,7 @@ function showView(view, mode='practice'){
   if(resetOperation||hasUnsavedExam())return;
   if(examIsActive()&&view!=='practice'){examShowAbortConfirmation();return;}
   if(pendingExamPreparation&&(view!=='practice'||mode!=='exam'))cancelExamPreparation(false);
+  if(currentView!==view||$('practiceScreen').dataset.mode!==mode){mathTripleProtection=null;clearInputLimitMessage();}
   if(currentView==='practice'&&view!=='practice'){if(practiceJudgment){practiceJudgment.cancel();practiceJudgment=null;practiceJudgmentBasis=null;practiceJudgmentIdentity=null;++practiceJudgmentSequence;}answerEditor.blur();leftAnswerEditor.blur();}
   if(view!=='practice')delete $('practiceScreen').dataset.examEntry;
   if(view==='practice'){
@@ -3356,11 +3899,12 @@ function renderQuestionFormula(element,label){
   const original=formatQuestionFormula(label);
   const current=()=>questionFormulaRequests.get(element)===token&&element.isConnected;
   element.style.visibility='hidden';
+  if(linearMaterial)delete element.dataset.formulaOverflow;
   element.replaceChildren();
   // MathJax不在・読込失敗でも従来どおり問題内容を即座に保持する。
-  const script=document.querySelector('script[src*="mathjax"]');
+  const script=document.querySelector('script[src$="/tex-chtml.js"]');
   if(script?.dataset.loadFailed==='true'||(!window.MathJax?.startup?.promise&&typeof window.MathJax?.tex2chtmlPromise!=='function'))element.textContent=original;
-  if(script?.dataset.loadFailed==='true'){element.style.visibility='';return Promise.resolve();}
+  if(script?.dataset.loadFailed==='true'&&mathJaxGeneration.id===0){element.style.visibility='';return Promise.resolve();}
   async function draw(mj){
     if(!current())return;
     if(!mj?.tex2chtmlPromise){element.textContent=original;element.style.visibility='';return;}
@@ -3368,6 +3912,7 @@ function renderQuestionFormula(element,label){
     const probe=document.createElement('div');
     Object.assign(probe.style,{position:'absolute',visibility:'hidden',pointerEvents:'none',left:'0',top:'0',fontSize:'24px',lineHeight:'1.15',whiteSpace:'nowrap'});
     box.append(probe);
+    const unregister=mj.onRetire(()=>probe.remove());
     try{
       const fractions=/\\dfrac\b/.test(original);
       let chosen=null;
@@ -3394,10 +3939,19 @@ function renderQuestionFormula(element,label){
         chosen=output;
         if(!fractions||height<=(box.clientHeight-12)*scale)break;
       }
-      if(current()&&chosen){element.replaceChildren(chosen);element.style.visibility='';}
-    }finally{probe.remove();}
+      if(current()&&chosen){
+        if(linearMaterial){
+          if(document.fonts?.ready)await document.fonts.ready;
+          mj.assertCurrent();if(!current())return;
+          const scale=box.getBoundingClientRect().height/box.offsetHeight;
+          const fit=fitWholeMath(chosen,24,formulaContentWidth(box),(box.clientHeight-12)*scale);
+          if(!fit?.fits)element.dataset.formulaOverflow='true';
+        }
+        element.replaceChildren(chosen);element.style.visibility='';
+      }
+    }finally{unregister();probe.remove();}
   }
-  return queueMathJax(draw).catch(error=>{console.warn('出題数式の描画に失敗しました。',error);if(current()){element.textContent=original;return typesetMathIn([element],()=>{if(current())element.style.visibility='';});}});
+  return queueMathJax(draw,{kind:'question-paint',retryRecovery:true}).catch(error=>{console.warn('出題数式の描画に失敗しました。',error);if(current()){element.textContent=original;return typesetMathIn([element],()=>{if(current())element.style.visibility='';});}});
 }
 function typedQuestionLabel(adapter,q,context){
   const label=usesGenerationContract?window.MathLABEngine.getQuestionLabel(adapter,q,context):adapter.getQuestionLabel(q);
@@ -3452,6 +4006,7 @@ function materialJudgeContext(input){
  return {question:materialQuestion,input,acceptedSteps:[...acceptedSteps],acceptedStageSteps:acceptedStageSteps.map(x=>({...x})),answerHistory:answerHistory.map(x=>({...x})),roundNumber:examIsActive()?(usesGenerationContract?null:2):(practiceJudgmentRound??selectionRound),mode:examIsActive()?'exam':'practice',...(usesGenerationContract?{phase:examIsActive()?examRuntime.examPhase:null}:{}),reachedStage,currentStage,stageIncorrectCount,materialIncorrectCount,forceTarget};
 }
 function renderMaterialHints(operation='',pending=false,preferOperation=false){
+ if(linearMaterial&&($('practiceScreen').dataset.mode==='exam'||examIsActive())){normalHintState='';forcedHintState='';operationHintState=pending?'':'途中式または答えを入力しよう。';$('derivationHintBody').textContent=operationHintState;$('derivationHintFormula').textContent='';return;}
  const adapter=getMaterialAdapter(),context=materialJudgeContext('');
  if(pending)context.pending=true;
  function safeHint(name){
@@ -3472,11 +4027,12 @@ function renderMaterialHints(operation='',pending=false,preferOperation=false){
    // A detached child prevents an older queued MathJax pass from writing
    // into a newer question after a rapid transition.
    const modelMath=document.createElement('span');
+   if(linearMaterial)modelMath.style.whiteSpace='nowrap';
    modelMath.textContent='\\('+mathListToTex(reviewExpressionMathList(model.input))+'\\)';
    const instruction=document.createElement('span');instruction.className='hint-body';
    instruction.textContent='入力したら判定しよう。';
    formula.replaceChildren(modelMath,document.createElement('br'),instruction);
-   typesetMathIn([body,modelMath]);
+   typesetMathIn([body,modelMath],()=>{if(linearMaterial&&formula.contains(modelMath))fitHintMath(modelMath);});
    return;
  }else{
    if(!examIsActive()&&forceTarget!==null&&forceTarget!=='final')$('derivationHintHeading').textContent='途中式を使って考えよう';
@@ -4554,6 +5110,7 @@ function applyExamClockResult(result,prior){
  const state=result.state;examSetTimerText(state);
  if(result.event==='finished'){finishRuntimeExam(state);return;}
  if(state.rowTimeoutCount>prior.rowTimeoutCount){
+  if(tripleInputEnabled()&&!tripleProtected())clearInputLimitMessage();
   $('derivationHintHeading').dataset.verdict='timeout';
   $('derivationHintHeading').textContent='時間切れ！';
   $('derivationHintBody').textContent='決断も必要だよ！\nあと'+state.tp+'回の時間切れで検定終了だよ。';
@@ -4660,7 +5217,7 @@ async function judgeNewPracticeAnswer(){
 }
 const originalSaveMaterialProgress=saveMaterialProgress;
 saveMaterialProgress=async function(correct,expectedRaw){if(examIsActive())return false;return originalSaveMaterialProgress(correct,expectedRaw);};
-judgeMaterialAnswer=async function(){
+const judgeMaterialAnswerTripleBase=async function(){
  if(!examIsActive()){if(examRuntime.finished||examReviewState||pendingExamPreparation||$('practiceScreen').dataset.mode==='exam')return null;return judgeNewPracticeAnswer();}
  if(materialJudging||materialQuestionLocked||phaseRuntime.snapshot().state!=='active')return;
  if(!activeExamBasisValid()){stopUnsafeExam();return;}
@@ -4697,13 +5254,14 @@ judgeMaterialAnswer=async function(){
    $('derivationHintHeading').textContent='違うみたいだよ。よく考えて。';$('derivationHintBody').textContent='もう一度入力して判定しよう。';
    if(out.state.lp===1)$('derivationHintBody').textContent='あと1回のミスで検定終了だよ。';
   }else if(out.event==='pending'){
-   $('derivationHintHeading').textContent='判定保留';$('derivationHintBody').textContent=verdict.reason==='range'?'もう少し小さい数で計算しよう。':'途中式も検定内容になってるよ';
+   $('derivationHintHeading').textContent='判定保留';$('derivationHintBody').textContent=linearMaterial?'もう一度入力して判定しよう。':verdict.reason==='range'?'もう少し小さい数で計算しよう。':'途中式も検定内容になってるよ';
   }
   // ignored never replaces the existing comment, color or input.
   examSetTimerText(out.state);
  }catch(error){console.error(error);stopUnsafeExam();}
  finally{materialJudging=false;}
 };
+judgeMaterialAnswer=function(){return enqueueTripleJudgment(judgeMaterialAnswerTripleBase);};
 function examShowResult(result,saved,stats={}){
  if(!saved||hasUnsavedExam())return;
  let dialog=$('examResultDialog');if(dialog)dialog.remove();

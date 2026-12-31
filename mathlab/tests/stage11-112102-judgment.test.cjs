@@ -77,15 +77,15 @@ test('material-specific help, exact forced target and exam silence',()=>{
 test('J2 actual saved errors, reset forced count, one model, manual progression',()=>{
  const a=J.create({adapter:A,question:q(3,-4),mode:'practice',roundNumber:1,token:1});
  const run=(s,saved=true)=>{const p=a.begin(s,1);assert.equal(p.ok,true);return a.finish(p,{token:1,saved});};
- let r=run('8',false);assert.equal(r.ok,false);assert.equal(a.snapshot().materialIncorrectCount,0);
- r=run('8');assert.equal(r.model,null);r=run('8');assert.equal(r.forceChanged,true);assert.equal(r.state.forceTarget,1);assert.equal(r.state.stageIncorrectCount,0);assert.equal(r.model.input,'3+4');const shown=r.model;assert.deepEqual(r.state.forcedModel,shown);
+ let r=run('81',false);assert.equal(r.ok,false);assert.equal(a.snapshot().materialIncorrectCount,0);
+ r=run('82');assert.equal(r.model,null);r=run('83');assert.equal(r.forceChanged,true);assert.equal(r.state.forceTarget,1);assert.equal(r.state.stageIncorrectCount,0);assert.equal(r.model.input,'3+4');const shown=r.model;assert.deepEqual(r.state.forcedModel,shown);
  r=run('7');assert.equal(r.result,'pending');assert.equal(r.state.materialIncorrectCount,2);
  r=run('');assert.equal(r.result,'ignored');
- r=run('8');assert.equal(r.model,null);assert.deepEqual(r.state.forcedModel,shown);r=run('8');assert.equal(r.model,null);assert.deepEqual(r.state.forcedModel,shown);assert.equal(r.state.acceptedSteps.length,0);
- r=run('8');assert.equal(r.model,null);assert.deepEqual(r.state.forcedModel,shown);
+ r=run('84');assert.equal(r.model,null);assert.deepEqual(r.state.forcedModel,shown);r=run('85');assert.equal(r.model,null);assert.deepEqual(r.state.forcedModel,shown);assert.equal(r.state.acceptedSteps.length,0);
+ r=run('86');assert.equal(r.model,null);assert.deepEqual(r.state.forcedModel,shown);
  r=run('3+4');assert.equal(r.result,'intermediate');assert.deepEqual(r.state.acceptedSteps,['3+4']);assert.equal(r.state.stageIncorrectCount,0);assert.equal(r.state.forcedModel,null);
- r=run('8');assert.equal(r.state.forceTarget,'final');assert.equal(r.state.stageIncorrectCount,0);
- r=run('8');assert.equal(r.model,null);r=run('8');assert.equal(r.model,null);assert.equal(r.state.forcedModel,null);
+ r=run('87');assert.equal(r.state.forceTarget,'final');assert.equal(r.state.stageIncorrectCount,0);
+ r=run('88');assert.equal(r.model,null);r=run('89');assert.equal(r.model,null);assert.equal(r.state.forcedModel,null);
  r=run('7');assert.equal(r.result,'correct');assert.equal(r.state.locked,true);assert.equal(r.state.materialIncorrectCount,8);
 });
 test('no meaningful intermediate: final answer never auto displayed',()=>{

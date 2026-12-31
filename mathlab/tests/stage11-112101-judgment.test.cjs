@@ -68,15 +68,15 @@ test('mode-specific help, forced target and proper model',()=>{
 test('J2 state: forced stage starts at zero, repeat one model, manual progression',()=>{
  const a=J.create({adapter:A,question:q(7,-3),mode:'practice',roundNumber:1,token:1});
  const run=(s,saved=true)=>{const p=a.begin(s,1);assert.equal(p.ok,true);return a.finish(p,{token:1,saved});};
- let r=run('5',false);assert.equal(r.ok,false);assert.equal(a.snapshot().materialIncorrectCount,0);
- r=run('5');assert.equal(r.model,null);r=run('5');assert.equal(r.forceChanged,true);assert.equal(r.state.forceTarget,1);assert.equal(r.state.stageIncorrectCount,0);assert.equal(r.model.input,'+(7-3)');const shown=r.model;assert.deepEqual(r.state.forcedModel,shown);
+ let r=run('51',false);assert.equal(r.ok,false);assert.equal(a.snapshot().materialIncorrectCount,0);
+ r=run('52');assert.equal(r.model,null);r=run('53');assert.equal(r.forceChanged,true);assert.equal(r.state.forceTarget,1);assert.equal(r.state.stageIncorrectCount,0);assert.equal(r.model.input,'+(7-3)');const shown=r.model;assert.deepEqual(r.state.forcedModel,shown);
  r=run('4');assert.equal(r.result,'pending');assert.equal(r.state.materialIncorrectCount,2);
  r=run('');assert.equal(r.result,'ignored');
- r=run('5');assert.equal(r.model,null);assert.deepEqual(r.state.forcedModel,shown);r=run('5');assert.equal(r.model,null);assert.deepEqual(r.state.forcedModel,shown);assert.equal(r.state.acceptedSteps.length,0);
- r=run('5');assert.equal(r.model,null);assert.deepEqual(r.state.forcedModel,shown);
+ r=run('54');assert.equal(r.model,null);assert.deepEqual(r.state.forcedModel,shown);r=run('55');assert.equal(r.model,null);assert.deepEqual(r.state.forcedModel,shown);assert.equal(r.state.acceptedSteps.length,0);
+ r=run('56');assert.equal(r.model,null);assert.deepEqual(r.state.forcedModel,shown);
  r=run('+(7-3)');assert.equal(r.result,'intermediate');assert.deepEqual(r.state.acceptedSteps,['+(7-3)']);assert.equal(r.state.stageIncorrectCount,0);assert.equal(r.state.forcedModel,null);
- r=run('5');assert.equal(r.state.forceTarget,'final');assert.equal(r.state.stageIncorrectCount,0);
- r=run('5');assert.equal(r.model,null);r=run('5');assert.equal(r.model,null);assert.equal(r.state.forcedModel,null);
+ r=run('57');assert.equal(r.state.forceTarget,'final');assert.equal(r.state.stageIncorrectCount,0);
+ r=run('58');assert.equal(r.model,null);r=run('59');assert.equal(r.model,null);assert.equal(r.state.forcedModel,null);
  r=run('4');assert.equal(r.result,'correct');assert.equal(r.state.locked,true);assert.equal(r.state.materialIncorrectCount,8);
 });
 test('no meaningful intermediate: no model at current final stage',()=>{

@@ -23,6 +23,7 @@ function formalPastStage(data,stage){
 }
 const cache=new Map();let queue=Promise.resolve();
 const base=root.document?.currentScript?.src;
+const scriptCacheVersion=base?new URL(base).searchParams.get('v')||VERSION:VERSION;
 const validatedProjections=new WeakSet();
 function metadata(id,c){
  if(!validId(id)||!object(c))throw Error("教材設定が不正です: "+id);
@@ -55,7 +56,7 @@ function loadMaterial(id){
   const script=root.document.createElement("script");
   try{
    root.MathLabMaterial=undefined;
-   script.src=new URL(id+"_mathlab.js?v=access-"+VERSION,base||root.document.baseURI).href;
+   script.src=new URL(id+"_mathlab.js?v=access-"+encodeURIComponent(scriptCacheVersion),base||root.document.baseURI).href;
    await new Promise((resolve,reject)=>{script.onload=resolve;script.onerror=()=>reject(Error("教材読込失敗: "+id));root.document.head.appendChild(script);});
    return metadata(id,root.MathLabMaterial);
   }finally{script.remove();if(had)root.MathLabMaterial=previous;else delete root.MathLabMaterial;}

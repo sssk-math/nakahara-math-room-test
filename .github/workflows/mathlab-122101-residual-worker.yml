@@ -1,0 +1,71 @@
+name: MathLAB 122101 residual actual Worker checks
+on:
+  push:
+    branches: [feature/mathlab-122101-main-rebuild-20270101]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linear-worker:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+        phase: [practice, early, middle, late]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Actual fresh Worker and deterministic replay
+        run: node tests/122101-resume-worker.cjs "$GITHUB_WORKSPACE" ${{ matrix.browser }} ${{ matrix.phase }} evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: 122101-worker-${{ matrix.browser }}-${{ matrix.phase }}
+          path: evidence
+  numeric-worker:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: |
+          git fetch --depth=1 origin 1f4042e733f2706520b40af0735403197e26c837
+          git worktree add --detach /tmp/mathlab-baseline FETCH_HEAD
+          mkdir -p evidence
+          sha256sum mathlab/*.js > evidence/candidate-sha256.txt
+          WORKER8_BROWSER=${{ matrix.browser }} node tests/122101-worker8.cjs /tmp/mathlab-baseline/mathlab "$PWD/mathlab" evidence/numeric-worker.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: 122101-numeric-worker-${{ matrix.browser }}
+          path: evidence
+  unit-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: |
+          mkdir -p evidence
+          node --test mathlab/tests/*.test.cjs > evidence/full-unit.tap 2>&1
+          node tests/mathlab-stage10-judgment-contract.cjs > evidence/judgment-contract.log 2>&1
+          node tests/mathlab-stage10-records-contract.cjs > evidence/records-contract.log 2>&1
+          node tests/mathlab-stage10-storage-audit.cjs > evidence/storage-audit.log 2>&1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: 122101-full-unit-regression
+          path: evidence

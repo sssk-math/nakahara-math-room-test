@@ -64,12 +64,12 @@ test('mode, S1/Drill hints, exact force target; no exam model',()=>{
 test('J2 saved mistakes, forced-stage zero restart, single model and manual progression',()=>{
  const a=J.create({adapter:A,question:q([3,-4]),mode:'practice',roundNumber:1,token:1});
  const run=(s,saved=true)=>{const p=a.begin(s,1);assert.equal(p.ok,true);return a.finish(p,{token:1,saved});};
- assert.equal(run('11',false).ok,false);assert.equal(a.snapshot().materialIncorrectCount,0);
- assert.equal(run('11').model,null);let r=run('11');assert.equal(r.forceChanged,true);assert.equal(r.state.forceTarget,1);assert.equal(r.state.stageIncorrectCount,0);assert.equal(r.model.input,'-(3×4)');const shown=r.model;assert.deepEqual(r.state.forcedModel,shown);
+ assert.equal(run('111',false).ok,false);assert.equal(a.snapshot().materialIncorrectCount,0);
+ assert.equal(run('112').model,null);let r=run('113');assert.equal(r.forceChanged,true);assert.equal(r.state.forceTarget,1);assert.equal(r.state.stageIncorrectCount,0);assert.equal(r.model.input,'-(3×4)');const shown=r.model;assert.deepEqual(r.state.forcedModel,shown);
  assert.equal(run('-12').result,'pending');assert.equal(run('').result,'ignored');
- assert.equal(run('11').model,null);r=run('11');assert.equal(r.model,null);assert.deepEqual(r.state.forcedModel,shown);assert.equal(r.state.acceptedSteps.length,0);
- assert.equal(run('11').model,null);r=run('-(4×3)');assert.equal(r.result,'intermediate');assert.equal(r.state.forceTarget,null);assert.equal(r.state.stageIncorrectCount,0);
- r=run('11');assert.equal(r.state.forceTarget,'final');assert.equal(r.state.stageIncorrectCount,0);assert.equal(run('11').model,null);const finalWrong=run('11');assert.equal(finalWrong.model,null);assert.equal(finalWrong.state.forcedModel,null);
+ assert.equal(run('114').model,null);r=run('115');assert.equal(r.model,null);assert.deepEqual(r.state.forcedModel,shown);assert.equal(r.state.acceptedSteps.length,0);
+ assert.equal(run('116').model,null);r=run('-(4×3)');assert.equal(r.result,'intermediate');assert.equal(r.state.forceTarget,null);assert.equal(r.state.stageIncorrectCount,0);
+ r=run('117');assert.equal(r.state.forceTarget,'final');assert.equal(r.state.stageIncorrectCount,0);assert.equal(run('118').model,null);const finalWrong=run('119');assert.equal(finalWrong.model,null);assert.equal(finalWrong.state.forcedModel,null);
  r=run('-12');assert.equal(r.result,'correct');assert.equal(r.state.locked,true);assert.equal(r.state.materialIncorrectCount,8);
 });
 test('J2 zero: no final model after saved actual errors; exam never forces',()=>{
