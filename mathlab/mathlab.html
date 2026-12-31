@@ -3544,7 +3544,7 @@ function renderQuestionFormula(element,label){
 }
 function typedQuestionLabel(adapter,q,context){
   const label=usesGenerationContract?window.MathLABEngine.getQuestionLabel(adapter,q,context):adapter.getQuestionLabel(q);
-  return q.type==='linear'?mathListToTex(window.MathLABLinear.toMathList(q.expression)):label;
+  return q.type==='linear'?mathListToTex(typeof adapter.getQuestionMathList==='function'?adapter.getQuestionMathList(q):window.MathLABLinear.toMathList(q.expression)):label;
 }
 function renderMaterialQuestion(firstFormula=null){
   delete $('derivationHintHeading').dataset.verdict;
