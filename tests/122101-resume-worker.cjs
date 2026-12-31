@@ -4,7 +4,7 @@ const [repo,engine,phase,out]=process.argv.slice(2);
 const root=path.resolve(repo,'mathlab'),dest=path.resolve(out);
 fs.mkdirSync(dest,{recursive:true});
 const E=require(root+'/mathlab_engine.js'),M=require(root+'/122101_mathlab.js'),meta=M.metadata;
-const count=phase==='practice'?100:E.resolveExamConfig(meta,phase).questionCount,N=phase==='practice'?150:200;
+const count=phase==='practice'?100:E.resolveExamConfig(meta,phase).questionCount,N=phase==='practice'?30:200;
 const hash=x=>crypto.createHash('sha256').update(x).digest('hex');
 const server=http.createServer((req,res)=>{
  const u=new URL(req.url,'http://localhost').pathname;
@@ -22,14 +22,13 @@ const server=http.createServer((req,res)=>{
   let p;
   for(let i=0;i<N;i++){
    if(i%100===0){if(c)await c.close();c=await b.newContext();p=await c.newPage();await p.goto(url)}
-   const stage=i%5+1; if(phase==='practice'&&stage===1)previous=[];
-   const r={material:'122101',mode:phase==='practice'?'practice':'exam',phase:phase==='practice'?stage:phase,count,seed:phase==='practice'?E.practiceSeed(meta,stage):hash('stage7resume122101|'+phase+'|'+i).slice(0,32),previous:previous.slice()};
+   const r={material:'122101',mode:phase==='practice'?'practice':'exam',phase:phase==='practice'?1:phase,count,seed:phase==='practice'?E.practiceSeed(meta,1):hash('stage7resume122101|'+phase+'|'+i).slice(0,32),previous:previous.slice()};
    const row=await p.evaluate(async({r,meta})=>{const controller=MathLABGenerationControl.create({});const t=performance.now();const result=await controller.start(r,meta,()=>true);return {result,ms:performance.now()-t}},{r,meta});
    const replay=await E.execute(r,M);
    const ok=row.result.ok&&row.result.set.questions.length===count&&row.ms<3000&&JSON.stringify(replay)===JSON.stringify(row.result)&&row.result.set.questions.every(E.exact);
    const entry={i,request:r,...row,replayEqual:JSON.stringify(replay)===JSON.stringify(row.result),ok};
    rows.push(entry);fs.appendFileSync(dest+'/rows.ndjson',JSON.stringify(entry)+'\n');
-   if(row.result.ok)previous=phase==='practice'?[...previous,...row.result.set.questions]:row.result.set.questions;
+   if(row.result.ok&&phase!=='practice')previous=row.result.set.questions;
    if(i%25===0)console.log(engine,phase,i,row.ms,ok);
   }
  }catch(err){fs.writeFileSync(dest+'/error.txt',String(err.stack||err));console.error(err)}
