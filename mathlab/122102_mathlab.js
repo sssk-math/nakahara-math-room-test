@@ -464,7 +464,14 @@ function validate(r,set){
   return {ok:errors.length===0,errors,metrics:curr?metrics(curr,mode,p,old):{}};
  }catch(e){check(false,e.code||'ENVELOPE',e.message);return{ok:false,errors}}
 }
-return {validate};
+return {validate,auditAdditional2Allocation(set){
+ const p=set?.phase;if(set?.mode!=='practice'||!Number.isInteger(p)||p<1||p>5||!Array.isArray(set.questions))return {ok:false,code:'INVALID_REQUEST'};
+ const rows=set.questions.map((q,i)=>readQ(q,(p-1)*100+i+1,'practice',p));
+ const total=sum(rows.map(r=>r.total)),proper=sum(rows.map(r=>r.proper)),improper=total-proper;
+ const targetTotal=[185,233,230,241,250][p-1],targetProper=[130,144,135,132,126][p-1];
+ const overThree=rows.filter(r=>r.total>3).length;
+ return {ok:rows.length===100&&total===targetTotal&&(p>2||proper===targetProper)&&overThree===0,total,proper,improper,targetTotal,targetProper,targetImproper:targetTotal-targetProper,overThree};
+}};
 }
 
 /* 122102 material-local judgment, formal problem generation book §§7.1–7.4,8.
