@@ -1,0 +1,33 @@
+name: 122101 isolated candidate verification
+on:
+  push:
+    branches: [feature/mathlab-122101-main-rebuild-20270101]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify candidate
+        run: node tests/122101-release-isolation.cjs
+      - name: Check unchanged numeric material files
+        run: |
+          git fetch --depth=1 origin 1f4042e733f2706520b40af0735403197e26c837
+          for id in 112101 112102 112103 112104 112201 112202 112203 112204; do
+            git diff --exit-code FETCH_HEAD HEAD -- "mathlab/${id}_mathlab.js"
+          done
+      - name: Compare actual practice and exam generation with published baseline
+        run: |
+          git fetch --depth=1 origin 1f4042e733f2706520b40af0735403197e26c837
+          git worktree add --detach /tmp/mathlab-baseline FETCH_HEAD
+          node tests/122101-numeric-regression.cjs /tmp/mathlab-baseline/mathlab
+      - name: Record candidate SHA-256
+        run: sha256sum mathlab/122101_mathlab.js mathlab/mathlab_materials.js mathlab/mathlab.html mathlab/mathlab_engine.js > candidate-sha256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: candidate-sha256
+          path: candidate-sha256.txt
