@@ -1,0 +1,37 @@
+name: MathLAB Stage13-12 add1 V6 native approved caps
+on:
+  push:
+    branches: [verify/mathlab-stage1312-add1-native-caps]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+        device: [pc, ipad-landscape, ipad-portrait]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save --no-package-lock playwright mathjax@3.2.2
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: V6 native approved caps
+        run: |
+          hand=right
+          if [ '${{ matrix.device }}' = 'ipad-landscape' ]; then hand=left; fi
+          cp tests/mathlab-stage1310-rework-browser/native-isolation/mathlab_engine.js mathlab/mathlab_engine.js
+          cp tests/mathlab-stage1311-browser/isolated/122202_mathlab.js mathlab/122202_mathlab.js
+          cp tests/mathlab-stage1311-add3-browser/candidate/mathlab.html mathlab/mathlab.html
+          sha256sum mathlab/mathlab.html mathlab/mathlab_engine.js mathlab/122202_mathlab.js
+          test "$(sha256sum mathlab/mathlab.html | cut -d' ' -f1)" = e1919744b9e500c58ea39406a8b46bcd1081a2e2b0d964d970a17f90a82a830f
+          cp tests/mathlab-stage1312-add1-caps/candidate/*.js mathlab/
+          sha256sum mathlab/*_mathlab.js
+          node tests/mathlab-stage1312-add1-caps/native-approved-caps.cjs --fixture tests/mathlab-stage1311-triple-browser/fixture.json --models tests/mathlab-stage1311-triple-browser/actual-models-fixture.json --repo "$GITHUB_WORKSPACE" --browser ${{ matrix.browser }} --viewport ${{ matrix.device }} --handedness "$hand" --variant V6 --caps tests/mathlab-stage1312-add1-caps/caps.json --extra tests/mathlab-stage1312-add1-caps/extra.json --out evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'stage1312-add1-native-cap-${{ matrix.browser }}-${{ matrix.device }}', path: evidence}
