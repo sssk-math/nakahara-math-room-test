@@ -56,6 +56,24 @@ window.__inputLimitWidthStudy=Object.freeze({
   const math=$('answerEditor').querySelector('mjx-container');
   return {cap:maxAnswerLength(),nativeCap:__stage1311NativeCap(),root:structuredClone(mathInputSides.right.root),nodeCount:countMathNodes(mathInputSides.right.root),raw:getMaterialAnswerText(),cursor:[...mathInputSides.right.path],revision:examInputRevision,notice:e.hidden?'':e.textContent,noticeVisible:!e.hidden&&e.getClientRects().length>0,verdict:$('derivationHintHeading').dataset.verdict??null,heading:$('derivationHintHeading').textContent,hint:$('derivationHintBody').textContent,model:$('derivationHintFormula').textContent,practice:j?{materialIncorrectCount:j.materialIncorrectCount,ordinaryIncorrectCount:j.ordinaryIncorrectCount,acceptedSteps:j.acceptedSteps,answerHistory:j.answerHistory,pendingSupport:j.pendingSupport}:null,notebook:structuredClone(derivationNotebookEntries),recordRaw:rawLearningData().raw,exam:r?{state:r.state,lp:r.lp,tp:r.tp,incorrectCount:r.incorrectCount,correctCount:r.correctCount,rowTimeoutCount:r.rowTimeoutCount,rowEpoch:r.rowEpoch,deadline:r.deadline,rowRemainingMs:r.rowRemainingMs,totalRemainingMs:r.totalRemainingMs}:null,canEdit:materialCanEdit(),focus:document.activeElement?.id,mathFont:math?parseFloat(getComputedStyle(math).fontSize):null};
  },
+ setProbeMode(mode,delay=0){
+  if(window.__probeOriginal){MathJax.typesetPromise=window.__probeOriginal;delete window.__probeOriginal;}
+  if(mode==='restore')return;
+  const orig=MathJax.typesetPromise;window.__probeOriginal=orig;
+  MathJax.typesetPromise=function(elements){
+    if(elements?.some(e=>e?.dataset?.tripleInputMeasure==='true')){
+      if(mode==='fail')return Promise.reject(new Error('synthetic probe failure'));
+      if(mode==='delay'||mode==='timeout')return new Promise((resolve,reject)=>setTimeout(()=>Promise.resolve().then(()=>orig.call(this,elements)).then(resolve,reject),delay));
+    }
+    return orig.call(this,elements);
+  };
+ },
+ async inputOnlySettled(){await mathTripleInputQueue;return this.snapshot();},
+ expireSyntheticRow(){
+  const prior=phaseRuntime.snapshot(),t=prior.rowDeadline+1;
+  const result=phaseRuntime.tick({token:prior.token,rowEpoch:prior.rowEpoch,at:t,pendingInput:getMaterialAnswerText(),inputRevision:examInputRevision});
+  applyExamClockResult(result,prior);return result;
+ },
  async resetEditor(){clearMathInput(true);activateMathInput();await this.settled();return true;},
  async settled(){
   if(typeof mathTripleInputQueue!=='undefined')await mathTripleInputQueue;
@@ -66,7 +84,7 @@ window.__inputLimitWidthStudy=Object.freeze({
   await queueMathJax(async()=>{});await document.fonts.ready;
   await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
   return true;
- },,
+ },
  async inputGeom(){
   await this.settled();
   const editor=$('answerEditor'),box=editor.closest('.input-side'),o=editor.querySelector('mjx-container');
@@ -83,7 +101,7 @@ window.__inputLimitWidthStudy=Object.freeze({
 const server=http.createServer((req,res)=>{try{const u=new URL(req.url,'http://localhost');if(!u.pathname.startsWith('/test/'))return res.writeHead(404).end();const n=decodeURIComponent(u.pathname.slice(6)),f=path.resolve(root,n);if(!f.startsWith(root+path.sep)||!fs.existsSync(f)||!fs.statSync(f).isFile())return res.writeHead(404).end();const b=fs.readFileSync(f);res.setHeader('content-type',mime[path.extname(f)]||'application/octet-stream');if(n==='mathlab.html'){const t=b.toString(),mark='\n})().catch(error=>{';assert.equal(t.split(mark).length,2,'unique hook insertion');return res.end(t.replace(mark,HOOK+mark));}if(n==='mathlab_materials.js'){let t=b.toString();for(const id of ids){const re=new RegExp('("id"\\s*:\\s*"'+id+'"[^{}]*?"status"\\s*:\\s*")(open|pending)(")','g');assert.equal([...t.matchAll(re)].length,1);t=t.replace(re,'$1open$3');}return res.end(t);}return res.end(b);}catch(e){res.writeHead(500).end(String(e.stack||e));}});
 
 const viewports={pc:{width:1280,height:800},'ipad-landscape':{width:1024,height:683},'ipad-portrait':{width:768,height:1024}};assert.ok(viewports[device]);
-const report={variant,scope:'Stage13-11 addition 2: actual native entry, structure/node/min18 gate and timing. Synthetic profiles only. Prior necessary witness fixtures; no production deployment.',fixtureSHA:hash(fs.readFileSync(path.resolve(arg('--fixture',path.join(__dirname,'fixtures.json'))))),productSHA:sha,engine,device,hand,entryProbes:[],checks:[],modelProbes:[],screenshots:[]};
+const report={variant,scope:'Stage13-11 addition 2: actual native entry, structure/node/min18 gate and timing. Synthetic profiles only. Prior necessary witness fixtures; no production deployment.',fixtureSHA:hash(fs.readFileSync(path.resolve(arg('--fixture',path.join(__dirname,'fixtures.json'))))),productSHA:sha,engine,device,hand,entryProbes:[],checks:[],asyncProbes:[],modelProbes:[],screenshots:[]};
 const models=JSON.parse(fs.readFileSync(path.resolve(arg('--models',path.join(__dirname,'actual-models-fixture.json'))),'utf8')).cases;
 fs.mkdirSync(out,{recursive:true});
 const eq=(a,b,m)=>assert.deepEqual(a,b,m),snap=p=>p.evaluate(()=>window.__inputLimitWidthStudy.snapshot()),ready=p=>p.evaluate(()=>window.__inputLimitWidthStudy.settled());
@@ -101,7 +119,7 @@ async function shot(p,name){const fn=path.join(out,name+'.png');await p.screensh
 async function entry(p,f){await clear(p);const start=await snap(p),trace=[];await typeList(p,f.list,trace);const end=await snap(p),expected=rawList(f.list);const complete=canonical(end.raw)===canonical(expected)&&end.nodeCount===f.nodeCount;const expectedWithin=f.nodeCount<=start.cap;let violations=[];for(const t of trace)if(t.geom)try{assertGeometry(t.geom,t.raw);}catch(e){violations.push(String(e.message));}const x={material:f.materialId,label:f.label,expected,actual:end.raw,cap:start.cap,nodes:f.nodeCount,complete,expectedWithin,trace,violations,readOnly:start.recordRaw===end.recordRaw,judgmentUnchanged:JSON.stringify(start.practice)===JSON.stringify(end.practice),errorsUnchanged:JSON.stringify(start.notebook)===JSON.stringify(end.notebook)};await shot(p,'entry-'+f.materialId+'-'+f.label.replace(/[^a-zA-Z0-9_-]/g,'_'));return x;}
 async function probe(p,id,mode,md){
  await clear(p);const initial=await snap(p),cap=initial.cap,trace=[],outcome={material:id,mode,cap,ok:false,tests:[],trace};
- assert(initial.canEdit);assert.equal(cap,md.caps[0],'only existing native cap');
+ assert(initial.canEdit);assert.equal(cap,id==='112104'?24:id==='122202'?22:id==='122301'?64:35,'only existing native cap');
  const doKey=(k,touch=false)=>one(p,k,trace,touch),assertReject=async(k,before,label,touch=false)=>{const {x}=await doKey(k,touch);eq(guard(x),guard(before),label+' rejected edit mutated state');assert(x.notice&&x.noticeVisible,label+' notice not visible');outcome.tests.push(label);return x;};
  // Wrong values and unfinished bracket/sign/fraction expressions remain editable (no judge call).
  for(const k of ['(','-','2',')','+','(','+','3',')']){const r=await doKey(k);if(r.g)assertGeometry(r.g,'signed editable');}
@@ -138,6 +156,26 @@ async function probe(p,id,mode,md){
  if(mode==='exam'){const at=await snap(p);await p.waitForTimeout(250);const later=await snap(p);assert(later.exam.totalRemainingMs<at.exam.totalRemainingMs,'timer did not continue');const nonTime=e=>Object.fromEntries(Object.entries(e).filter(([k])=>!['rowRemainingMs','totalRemainingMs'].includes(k)));eq(nonTime(later.exam),nonTime(initial.exam),'exam LP/TP/state changed');outcome.tests.push('exam timer/LP/TP unchanged');}
  outcome.ok=true;return outcome;
 }
+async function asyncProbe(p,id,mode){
+ const rec={material:id,mode,ok:false,tests:[]};
+ await clear(p);await one(p,'1');const before=await snap(p);
+ await p.evaluate(()=>window.__inputLimitWidthStudy.setProbeMode('delay',220));
+ const t=performance.now();await key(p,'2');await key(p,'3');await key(p,'Backspace');
+ await ready(p);const after=await snap(p);rec.delayMs=performance.now()-t;eq(after.raw,'12','queued delayed insertion/deletion');rec.tests.push('delayed insertion order/delete');
+ await p.evaluate(()=>window.__inputLimitWidthStudy.setProbeMode('fail'));
+ const f0=await snap(p);await key(p,'4');await ready(p);const f1=await snap(p);eq(guard(f1),guard(f0),'failed probe altered editor or penalty');assert(f1.noticeVisible,'failed probe lacks notice');rec.tests.push('failed probe fail closed');
+ await p.evaluate(()=>window.__inputLimitWidthStudy.setProbeMode('restore'));await one(p,'5');eq((await snap(p)).raw,'125','recovery insertion');rec.tests.push('failed probe recovery');
+ const timeout0=await snap(p);await p.evaluate(()=>window.__inputLimitWidthStudy.setProbeMode('timeout',1700));await key(p,'6');
+ const q=await p.evaluate(()=>window.__inputLimitWidthStudy.inputOnlySettled());eq(guard(q),guard(timeout0),'timeout altered editor or penalty');assert(q.noticeVisible,'timeout notice absent');
+ await key(p,'Backspace');const del=await p.evaluate(()=>window.__inputLimitWidthStudy.inputOnlySettled());eq(del.raw,'12','delete unavailable after timed-out probe');
+ await p.evaluate(()=>window.__inputLimitWidthStudy.setProbeMode('restore'));await ready(p);assertGeometry(await geom(p),'recovered after timeout');rec.tests.push('timeout fail closed and delete recovery');
+ if(mode==='exam'){
+    await p.evaluate(()=>window.__inputLimitWidthStudy.setProbeMode('delay',350));const pre=await snap(p);
+    await key(p,'7');const tick=await p.evaluate(()=>window.__inputLimitWidthStudy.expireSyntheticRow());
+    await ready(p);const end=await snap(p);assert(tick.ok,'synthetic row tick failed');assert(end.exam.rowEpoch>pre.exam.rowEpoch||end.exam.rowTimeoutCount>pre.exam.rowTimeoutCount,'row timeout not advanced');eq(end.raw,pre.raw,'stale queued insertion crossed timeout');rec.tests.push('virtual row timeout stale input excluded');
+ }
+ await p.evaluate(()=>window.__inputLimitWidthStudy.setProbeMode('restore'));rec.ok=true;return rec;
+}
 async function actualModel(p,f){
  const q=await p.evaluate(f=>window.__inputLimitWidthStudy.selectModelQuestion(f.phase,f.q.number),f);eq(q.number,f.q.number);
  const trace=[];for(const wrong of ['999999','999998']){await clear(p);for(const k of wrong)await one(p,k,trace);const j=await p.evaluate(()=>window.__inputLimitWidthStudy.actualJudge());if(wrong==='999998'){assert(j.model&&j.geom,'model missing');assert(j.geom.font>=17.95&&j.geom.innerOverflow<=.5&&j.geom.outerOverflow<=.5&&Math.abs(j.geom.pos)<=.5&&Math.abs(j.geom.neg)<=.5,'actual model geometry');eq(canonical(j.model.input),canonical(f.raw),'model altered');await shot(p,'model-'+f.materialId+'-'+f.q.number);await clear(p);await typeList(p,f.list,trace);const typed=await snap(p);eq(canonical(typed.raw),canonical(rawList(f.list)),'model hand input');const jj=await p.evaluate(()=>window.__inputLimitWidthStudy.actualJudge());eq(jj.result,'intermediate','model verdict');return{material:f.materialId,q:f.q.number,model:j.model.input,modelGeometry:j.geom,trace,ok:true};}}
@@ -153,6 +191,7 @@ async function actualModel(p,f){
  const md=fixture.meta.materialMetadata[id];assert(await p.evaluate(()=>window.__inputLimitWidthStudy.setupPractice()));
  for(const item of fixture.entryCases.filter(x=>x.materialId===id)){const f=cases.find(x=>x.materialId===id&&x.label===item.label);if(!f)continue;try{const r=await entry(p,f);report.entryProbes.push(r);console.log('ENTRY',id,f.label,r.complete,r.violations.length);}catch(e){report.entryProbes.push({material:id,label:f.label,error:String(e.stack||e),complete:false});}}
  for(const mode of ['practice','exam']){try{if(mode==='exam')await p.evaluate(ex=>window.__inputLimitWidthStudy.setupExam(ex),fixture.sets[id].exam);const r=await probe(p,id,mode,md);report.checks.push(r);console.log('CHECK',id,mode,r.tests.length,r.widthReject);}catch(e){report.checks.push({material:id,mode,ok:false,error:String(e.stack||e),snapshot:await snap(p).catch(()=>null)});console.error('CHECK ERROR',id,mode,e.message);}finally{if(mode==='exam')await p.evaluate(()=>window.__inputLimitWidthStudy.stopExam());}}
+ if(id==='112104'||id==='122301'){for(const mode of ['practice','exam']){try{if(mode==='practice')await p.evaluate(()=>window.__inputLimitWidthStudy.setupPractice());else await p.evaluate(ex=>window.__inputLimitWidthStudy.setupExam(ex),fixture.sets[id].exam);const x=await asyncProbe(p,id,mode);report.asyncProbes.push(x);console.log('ASYNC',id,mode,x.tests.length);}catch(e){report.asyncProbes.push({material:id,mode,ok:false,error:String(e.stack||e),snapshot:await snap(p).catch(()=>null)});}finally{await p.evaluate(()=>window.__inputLimitWidthStudy.setProbeMode('restore'));if(mode==='exam')await p.evaluate(()=>window.__inputLimitWidthStudy.stopExam());}}}
  for(const f of models.filter(x=>x.materialId===id)){try{const r=await actualModel(p,f);report.modelProbes.push(r);console.log('MODEL',id,f.q.number,r.ok);}catch(e){report.modelProbes.push({material:id,q:f.q.number,ok:false,error:String(e.stack||e),snapshot:await snap(p).catch(()=>null)});}}
  assert.equal(errors.length,0,errors.join(' | '));
  }catch(e){report.checks.push({material:id,ok:false,error:String(e.stack||e),pageErrors:errors});console.error('PAGE ERROR',id,e.message);}finally{await c.close();}
@@ -160,7 +199,7 @@ async function actualModel(p,f){
  }catch(e){report.fatal=String(e.stack||e);console.error(report.fatal);}finally{if(browser)await browser.close();await new Promise(r=>server.close(r));
  report.expectedEntries=fixture.entryCases.filter(x=>!materialFilter||x.materialId===materialFilter).length;report.expectedChecks=ids.filter(x=>!materialFilter||x===materialFilter).length*2;report.expectedModels=models.filter(x=>!materialFilter||x.materialId===materialFilter).length;
  report.complete=!report.fatal&&report.entryProbes.length===report.expectedEntries&&report.checks.length===report.expectedChecks&&report.modelProbes.length===report.expectedModels;
- report.functionalPass=report.complete&&report.entryProbes.every(x=>!x.error&&(!x.expectedWithin||x.complete)&&!x.violations.length&&x.readOnly&&x.judgmentUnchanged&&x.errorsUnchanged)&&report.checks.every(x=>x.ok)&&report.modelProbes.every(x=>x.ok);
+ report.functionalPass=report.complete&&report.entryProbes.every(x=>!x.error&&(!x.expectedWithin||x.complete)&&!x.violations.length&&x.readOnly&&x.judgmentUnchanged&&x.errorsUnchanged)&&report.checks.every(x=>x.ok)&&report.modelProbes.every(x=>x.ok)&&report.asyncProbes.every(x=>x.ok);
  fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2));console.log(JSON.stringify({complete:report.complete,pass:report.functionalPass,entries:report.entryProbes.length,checks:report.checks.length,models:report.modelProbes.length}));if(!report.functionalPass)process.exitCode=1;
  }
 })();

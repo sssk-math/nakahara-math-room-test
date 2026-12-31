@@ -2399,23 +2399,29 @@ function enqueueTripleInput(work){
 // in a connected non-interactive clone of the input width. The visible
 // accepted editor remains untouched while awaiting MathJax/font readiness.
 function measureTripleInput(tex,editor,current){
-  return queueMathJax(async mj=>{
-    if(!current())return {status:'stale'};
+  // Experimental wait cap, not an adopted educational/performance criterion.
+  // Never bypass the shared MathJax queue: a stalled renderer is unknown.
+  let expired=false,probe=null,timer;
+  const timeout=new Promise(resolve=>{timer=setTimeout(()=>{
+    expired=true;if(probe)probe.remove();resolve({status:'unknown',reason:'measurement-timeout'});
+  },1500);});
+  const measuring=queueMathJax(async mj=>{
+    if(expired||!current())return {status:'stale'};
     if(!mj?.typesetPromise)return {status:'unknown'};
     const side=editor.closest('.input-side');
     if(!side||!editor.clientWidth||!side.clientHeight)return {status:'unknown'};
     const css=getComputedStyle(editor),content=editor.clientWidth-(parseFloat(css.paddingLeft)||0)-(parseFloat(css.paddingRight)||0);
     if(!(content>0))return {status:'unknown'};
-    const probe=document.createElement('div');
+    probe=document.createElement('div');
     probe.setAttribute('aria-hidden','true');probe.dataset.tripleInputMeasure='true';
     Object.assign(probe.style,{position:'absolute',left:'0',top:'0',boxSizing:'content-box',width:content+'px',
       margin:'0',padding:'0',border:'0',overflow:'hidden',visibility:'hidden',pointerEvents:'none',
       whiteSpace:'nowrap',textAlign:'center',fontSize:ANSWER_FONT_MIN+'px',lineHeight:css.lineHeight});
-    probe.textContent='\('+tex+'\)';side.append(probe);
+    probe.textContent='\\('+tex+'\\)';side.append(probe);
     try{
       await mj.typesetPromise([probe]);
       if(document.fonts?.ready)await document.fonts.ready;
-      if(!current())return {status:'stale'};
+      if(expired||!current())return {status:'stale'};
       const output=probe.querySelector('mjx-container');
       if(!output||output.querySelector('mjx-merror'))return {status:'unknown'};
       containReviewClippedAssistive(output);
@@ -2432,8 +2438,9 @@ function measureTripleInput(tex,editor,current){
       return {status:fits?'ok':'width',inkWidth:extent.width/scaleX,availableWidth:content,
         inkHeight:extent.height/scaleY,availableHeight:side.clientHeight,
         scrollWidth:probe.scrollWidth,clientWidth:probe.clientWidth,inkFits,widthFits};
-    }finally{if(mj.typesetClear)mj.typesetClear([probe]);probe.remove();}
+    }finally{try{if(mj.typesetClear)mj.typesetClear([probe]);}finally{probe.remove();}}
   });
+  return Promise.race([measuring,timeout]).finally(()=>clearTimeout(timer));
 }
 function showTripleUnknownMessage(){
   const el=$('inputLimitMessage');el.hidden=false;

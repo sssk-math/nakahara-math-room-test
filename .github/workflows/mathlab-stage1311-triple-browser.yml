@@ -1,7 +1,7 @@
 name: MathLAB Stage1311 triple-input isolation
 on:
   push:
-    branches: [verify/mathlab-stage1311-triple-browser-v1]
+    branches: [verify/mathlab-stage1311-triple-browser-v2]
   workflow_dispatch:
 permissions:
   contents: read
@@ -30,4 +30,4 @@ jobs:
           node tests/mathlab-stage1311-triple-browser/native-triple.cjs --fixture tests/mathlab-stage1311-triple-browser/fixture.json --models tests/mathlab-stage1311-triple-browser/actual-models-fixture.json --repo "$GITHUB_WORKSPACE" --browser ${{ matrix.browser }} --viewport ${{ matrix.device }} --handedness "$hand" --variant candidate --out evidence
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: 'stage1311-triple-v1-${{ matrix.browser }}-${{ matrix.device }}', path: evidence}
+        with: {name: 'stage1311-triple-v2-${{ matrix.browser }}-${{ matrix.device }}', path: evidence}
