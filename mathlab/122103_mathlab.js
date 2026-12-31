@@ -12,7 +12,7 @@ function make122103Generator(engine,linear){
 "use strict";
 const MATERIAL='122103',VERSION=1,SET='122103-main';
 const freeze=x=>{if(x&&typeof x==='object'){Object.values(x).forEach(freeze);Object.freeze(x);}return x;};
-const metadata=freeze({materialId:MATERIAL,materialName:'かっこがある加法・減法',questionType:'linear',idCount:13,generationVersion:VERSION,problemSetId:SET,learningStageEnd:1,learningClearRate:0.8,
+const metadata=freeze({materialId:MATERIAL,materialName:'かっこがある加法・減法',questionType:'linear',idCount:13,maxInputNodes:35,generationVersion:VERSION,problemSetId:SET,learningStageEnd:1,learningClearRate:0.8,
  prerequisiteMaterials:['122102'],prerequisiteStages:{'122102':[1,2]},
  allowedInputKeys:['0','1','2','3','4','5','6','7','8','9','+','-','(',')','x','a','y','b','frac','left','right'],
  pendingSupport:{reason:'nonLeastCommonDenominator',firstMessage:'通分の分母を見直そう。',modelMessage:'次の通分式を入力しよう。',grouped:true},
