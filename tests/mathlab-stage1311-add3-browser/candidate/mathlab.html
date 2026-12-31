@@ -1847,6 +1847,7 @@ function waitForMathJaxReady(){
 function queueMathJax(work,config={}){
  const queuedAt=performance.now(),kind=config.kind||'shared',workLimit=config.timeoutMs||5000;
  const task=mathJaxWorkQueue.then(async()=>{
+   async function execute(attempt){
    const g=mathJaxGeneration,start=performance.now();
    if(g.blocked&&kind!=='input-probe'&&!config.retryRecovery)throw Error('renderer-recovery-blocked');
    g.blocked=false;
@@ -1867,8 +1868,17 @@ function queueMathJax(work,config={}){
      mathJaxDiagnostic.failures++;mathJaxTrace('job-failed',{kind,generation:g.id,queueMs:start-queuedAt,readyMs:readyAt-start,workMs:performance.now()-jobAt,reason:String(error?.message||error)});
      g.detach?.();g.detach=null;retireMathJax(g,error);
      if(g.id>0&&!readySucceeded)mathJaxGeneration.blocked=true;
+     // The failed input operation is never tried a second time. Pure
+     // display work can retry once in the independent current generation;
+     // otherwise an interrupted first keypad/notebook paint stays raw.
+     if(kind!=='input-probe'&&attempt===0&&!mathJaxGeneration.blocked){
+       mathJaxTrace('retry-display',{kind,generation:mathJaxGeneration.id});
+       return execute(1);
+     }
      throw error;
    }
+   }
+   return execute(0);
  });
  mathJaxWorkQueue=task.catch(()=>{});return task;
 }
