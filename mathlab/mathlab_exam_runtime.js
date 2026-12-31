@@ -48,7 +48,13 @@
     let a=BigInt(v[0]),b=BigInt(v[1]);if(a<0n)a=-a;
     while(b){const t=a%b;a=b;b=t;}return a===1n;
   }
+  const engine=()=>root.MathLABEngine??(typeof require==='function'?require('./mathlab_engine.js'):null);
+  function settingsOK(e,phase,count){
+    return plain(e)&&Object.keys(e).length===7&&e.phase===phase&&positive(e.questionCount)&&e.questionCount===count&&positive(e.rowTimeSeconds)&&e.totalTimeSeconds===300&&e.lpLimit===5&&e.tpLimit===3&&e.rowTimeoutMode==='cumulative';
+  }
   function questionOK(q,number){
+    if(q?.type==='linear')return q.number===number&&jsonData(q)&&engine()?.question(q)===true&&engine()?.exact(q)===true;
+    if(q?.type!==undefined)return false;
     if(!plain(q)||q.number!==number||typeof q.id!=='string'||!/^(0|[1-9][0-9]*)$/.test(q.id)||
        !dense(q.terms)||!q.terms.length||!q.terms.every(pair)||!dense(q.ops)||!pair(q.answer)||
        !plain(q.attrs)||!jsonData(q.attrs))return false;
@@ -57,6 +63,7 @@
   }
   function savedQuestion(q,i){
     if(!questionOK(q,i))bad();
+    if(q.type==='linear')return clone(q);
     const attrs=clone(q.attrs);
     // selection_index is generator-only; other named diagnostic fields are not
     // mathematical/display attributes and must not enter the detail.
@@ -107,6 +114,8 @@
        !d.questionIdentities.every(nonemptyString)||new Set(d.questionIdentities).size!==d.questions.length||
        !integer(d.consecutiveCorrectCount))bad();
     d.questions.forEach((q,i)=>{if(!plain(q)||!questionOK(q.question,i+1))bad();});
+    const typed=d.questions[0]?.question?.type==='linear';
+    if(d.questions.some(q=>(q.question.type==='linear')!==typed)||typed&&(!nonemptyString(d.problemSetId)||!settingsOK(d.examSettings,d.phase,d.questions.length)))bad();
     const s=validateRows(d.questions,d.result);
     if(!consistentCounts(d,s)||s.incorrectCount>5||s.rowTimeoutCount>3||
        (d.result==='clear'?s.correctCount!==d.questions.length:s.correctCount===d.questions.length)||
@@ -132,7 +141,7 @@
         const track=t.questions[i];
         if(track.number!==i+1)bad();
         return {question:savedQuestion(question,i+1),answers:track.answers.map(eventCopy),started:track.started,finalCorrect:track.finalCorrect};
-      }),consecutiveCorrectCount:ms.current};
+      }),consecutiveCorrectCount:ms.current,...(set.questions[0]?.type==='linear'?{problemSetId:set.problemSetId,examSettings:clone(t.examSettings)}:{})};
     validCommonDetail(detail);
     return immutable({...detail,streaks:{phase:ps,material:ms},clear,perfect});
   }
@@ -145,7 +154,7 @@
     return immutable({examId,examDate,phase,elapsedMs,result,correctCount,incorrectCount,rowTimeoutCount,noMistakeQuestionCount,
       configVersion,generationVersion,seed,questionIdentities:clone(questionIdentities),
       questions:questions.map((item,i)=>({question:savedQuestion(item.question,i+1),answers:item.answers.map(eventCopy),started:item.started,finalCorrect:item.finalCorrect})),
-      consecutiveCorrectCount,newBestTime,newStreak});
+      consecutiveCorrectCount,newBestTime,newStreak,...(questions[0]?.question?.type==='linear'?{problemSetId:outcome.problemSetId,examSettings:clone(outcome.examSettings)}:{})});
   }
   function reviewQuestions(detail){
     validCommonDetail(detail);
@@ -206,8 +215,9 @@
     function initQuestion(number){return {number,started:false,finalCorrect:false,hadMistake:false,hadTimeout:false,unsubmittedAtTimeUp:false,answers:[]};}
     function begin({phase,examConfig,streaks={}}={}){
       if(st.state!=='before')return stale();
-      const e=examConfig;
-      if(!PHASES.includes(phase)||!plain(e)||!Array.isArray(e.phases)||!e.phases.includes(phase)||
+      const hasPhaseSettings=plain(examConfig?.phaseSettings);
+      const e=hasPhaseSettings?engine()?.resolveExamConfig(examConfig,phase):examConfig;
+      if(!PHASES.includes(phase)||!plain(e)||!Array.isArray(examConfig?.phases)||!examConfig.phases.includes(phase)||
          !positive(e.questionCount)||!positive(e.rowTimeSeconds)||e.totalTimeSeconds!==300||
          e.lpLimit!==5||e.tpLimit!==3||e.rowTimeoutMode!=='cumulative'||!plain(streaks))return invalid();
       const p=streak(streaks.phase),m=streak(streaks.material);
@@ -216,6 +226,7 @@
       serial++;lastAt=null;lastJudge=null;st=blank();
       st.state='generating';st.phase=phase;st.questionCount=e.questionCount;st.rowTimeSeconds=e.rowTimeSeconds;
       st.totalTimeSeconds=e.totalTimeSeconds;st.lp=e.lpLimit;st.tp=e.tpLimit;
+      if(hasPhaseSettings)st.examSettings={phase,questionCount:e.questionCount,rowTimeSeconds:e.rowTimeSeconds,totalTimeSeconds:e.totalTimeSeconds,lpLimit:e.lpLimit,tpLimit:e.tpLimit,rowTimeoutMode:e.rowTimeoutMode};
       st.streaks={phase:p,material:m};originalStreaks=clone(st.streaks);
       return result('begun');
     }
@@ -290,6 +301,7 @@
         currentQuestionIndex:st.index,correctCount:st.correctCount,incorrectCount:st.incorrectCount,
         rowTimeoutCount:st.rowTimeoutCount,noMistakeQuestionCount:st.noMistakeQuestionCount,
         streaks:clone(st.streaks),questions:clone(st.questions)};
+      if(st.examSettings)st.terminal.examSettings=clone(st.examSettings);
       if(pending)st.terminal.unsubmittedInput=pendingInput;
       st.state='ending';return result('finished',{reason});
     }
