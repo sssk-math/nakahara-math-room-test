@@ -1441,7 +1441,7 @@ function checkComposite(q,id,range,st){
   need(scales>0&&lettersSeen>0,'missing scale or variable');
   return{n,adds:top.every(x=>x.op==='+')}
  }
- need(n<=((st<=3)?2:3),'fraction count exceeds stage range');
+ need(n===2,'fraction count must be two for ID8/9 under approved A/A projection');
  let ds=[];
  for(const {node:x}of top){
   need(x.kind==='fraction'&&isadd(x.numerator),'each term is a two-term fraction');
@@ -1537,6 +1537,10 @@ function expectedDraw(seed,phase){
  function perm(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
  const reviewIds=[...perm([0,1,2]).slice(0,2),...perm([3,4,5]).slice(0,2)].sort((a,b)=>a-b),z=r()<.25;
  const termCounts=perm(phase==='early'?[2,3]:[3,4]),fractionCounts=perm(phase==='early'?[2,2]:[2,3]),addOnly=perm(phase==='early'?[true,false]:[r()<.5,false]);
+ // Approved 2026-12-31 06:05/06:08 A/A: consume the historical
+ // draw before projecting each ID8/9 fraction-count slot to two. Keep all
+ // later RNG draws, ID counts, operation choices and old draw probabilities.
+ fractionCounts[0]=fractionCounts[1]=2;
  return {zero:z,reviewIds,termCounts,fractionCounts,addOnly}
 }
 function exam(rows,p,plan,seed){
@@ -1578,7 +1582,7 @@ function validate(r,set) {
    const ids=prior.map(x=>x.id),rev=ids.slice(0,4),ct=['B','M','N','Z'].map(z=>prior.filter(x=>x.category===z).length);
    need(rev.filter(x=>x<3).length===2&&rev.filter(x=>x>=3&&x<6).length===2&&new Set(rev).size===4&&eq(ids.slice(4,6).sort(),[6,7])&&eq(ids.slice(6).sort(),[8,9]),'previous exam block structure');
    const nn=prior.slice(4,6).map(x=>x.n).sort(),ff=prior.slice(6).map(x=>x.n).sort(),add=prior.slice(6).filter(x=>x.adds).length;
-   need(eq(nn,p==='early'?[2,3]:[3,4])&&eq(ff,p==='early'?[2,2]:[2,3])&&(p==='early'?add===1:add<=1),'previous exam fixed structures');
+   need(eq(nn,p==='early'?[2,3]:[3,4])&&eq(ff,[2,2])&&(p==='early'?add===1:add<=1),'previous exam fixed structures');
    need(ct[0]===5&&ct[1]===2&&ct[2]+ct[3]===1&&prior.filter(x=>x.negative).length>=(p==='early'?6:7),'previous exam category/signed conditions');
    need(prior.every(x=>!keys.has(x.key)),'previous exam has forbidden canonical practice overlap');
   }
@@ -1911,6 +1915,167 @@ function relevantGroups(n,parent=null,side=null){
  }
  return ['child','left','right','numerator','denominator'].every(k=>!n[k]||relevantGroups(n[k],n,k));
 }
+// Stage12 A: compare the actual displayed denominator of each additive
+// atom. Exact value equality, source provenance, educational progression
+// and final formats are independent conditions. Never infer "通分" merely
+// because the final polynomial happens to contain a larger denominator.
+const lcm=(a,b)=>a/gcd(a,b)*b;
+const reduceRat=(a,b)=>{const g=gcd(a,b);return[a/g,b/g]};
+function displayedAtoms(n,v){
+ const out=[];
+ function visit(x,sign=1n,scale=1n,d=1n,variable=false){
+  if(x.kind==='group')return visit(x.child,sign,scale,d,variable);
+  if(x.kind==='unary')return visit(x.child,sign*(x.op==='-'?-1n:1n),scale,d,variable);
+  if(isAdd(x)){
+   visit(x.left,sign,scale,d,variable);
+   visit(x.right,sign*(x.op==='-'?-1n:1n),scale,d,variable);return;
+  }
+  if(x.kind==='fraction'){
+   const den=integer(x.denominator);
+   if(den===null||den<=0n)throw Error('not displayed positive integer denominator');
+   return visit(x.numerator,sign,scale,d*den,variable);
+  }
+  if(bin(x,'*')){
+   const a=unwrap(x.left),b=unwrap(x.right);
+   if(b.kind==='variable'&&b.name===v&&!variable)return visit(a,sign,scale,d,true);
+   const ia=integer(a),ib=integer(b);
+   if(ia!==null)return visit(b,sign,scale*ia,d,variable);
+   if(ib!==null)return visit(a,sign,scale*ib,d,variable);
+  }
+  // The remaining expression is an atom, not a new additive operation.
+  // Existing provenance and format checks still run; retain the displayed
+  // denominator even if a factor can mathematically be reduced.
+  const a=linear.evaluateExact(x,v),raw=denominators(x).reduce((a,b)=>a*b,d);
+  if(variable&&a.coefficient[0]!==0n)throw Error('nonlinear coefficient');
+  let made=false;
+  for(const [k,r] of [['M',a.coefficient],[variable?'M':'N',a.constant]]){
+   if(r[0]===0n)continue;
+   // d describes division introduced by parent fraction(s); local r is
+   // already exact and may itself contain a fractional value.
+   out.push({k,r:reduceRat(r[0]*scale*sign,r[1]*d),d:raw});made=true;
+  }
+  // A genuinely calculated zero coefficient is distinct from introducing
+  // a gratuitous zero product. The latter is rejected separately.
+  if(!made)out.push({k:variable||any(x,y=>y.kind==='variable')?'M':'N',r:[0n,1n],d:raw});
+ }
+ try{visit(n);return out;}catch{return null;}
+}
+function correspondingAtoms(src,dst,denomOk){
+ if(src.length>12||dst.length>src.length)return false;
+ // A proven completely cancelled group can be omitted in a later line.
+ if(!dst.length)return src.reduce((r,a)=>plus(r,a.r),[0n,1n])[0]===0n;
+ function dfs(i,remaining){
+  if(i===dst.length)return remaining===0;
+  for(let mask=remaining;mask;mask=(mask-1)&remaining){
+   let r=[0n,1n],L=1n,p=[];
+   for(let j=0;j<src.length;j++)if(mask&(1<<j)){
+    r=plus(r,src[j].r);L=lcm(L,src[j].d);p.push(src[j]);
+   }
+   if(eq(r,dst[i].r)&&denomOk(dst[i],L,p)&&dfs(i+1,remaining^mask))return true;
+  }
+  return false;
+ }
+ return dfs(0,(1<<src.length)-1);
+}
+// A skipped local reduction is reasonable: for each preserved atom the
+// effective denominator may be reduced from its displayed raw denominator
+// to any divisor consistent with that exact value. The chosen common
+// denominator must be an LCM of such effective denominators, not a
+// gratuitous extra common multiple.
+function possibleLeastDenominator(src,D){
+ if(D<1n||src.some(a=>D%a.r[1]!==0n))return false;
+ // gcd(a.d,D) is the largest divisor of a.d also dividing D. If each
+ // exact denominator divides D, using these effective denominators is
+ // a valid reduction, and no smaller choice can yield a larger LCM.
+ return src.reduce((L,a)=>lcm(L,gcd(a.d,D)),1n)===D;
+}
+function directlyAdditiveFractions(n){
+ const d=[];
+ for(const t of terms(n)){
+  let x=unwrap(t.n);
+  while(x?.kind==='unary')x=unwrap(x.child);
+  if(x?.kind!=='fraction'||!isAdd(unwrap(x.numerator)))return null;
+  const den=integer(x.denominator);
+  if(den===null||den<1n)return null;
+  d.push(den);
+ }
+ return d.length>=2?d:null;
+}
+function id9Commonization(q,n,previous){
+ // A stacked quotient is not a written common-denominator conversion.
+ // Do not reclassify prior rejected arbitrary nested denominator products
+ // as newly permitted pending inputs.
+ const nested=any(n,x=>x.kind==='fraction'&&any(x.numerator,y=>y.kind==='fraction'));
+ const src=displayedAtoms(previous,q.variable),dst=displayedAtoms(n,q.variable);
+ if(!src||!dst)return {recognized:false,progress:false,pending:false};
+ if(nested){
+  // Keep an already lawful nested calculation if its raw denominator
+  // is a divisor of the legitimate whole/local LCM. A gratuitous nested
+  // quotient must not circumvent the new alignment rule, but isn't
+  // classified as a simple explicitly written common-denominator choice.
+  const whole=directlyAdditiveFractions(previous);
+  const allowed=k=>whole?whole.reduce(lcm,1n):src.filter(a=>a.k===k).reduce((L,a)=>lcm(L,a.d),1n);
+  if(dst.some(a=>allowed(a.k)%a.d!==0n))return {recognized:true,progress:false,pending:false,invalid:true};
+  return {recognized:false,progress:false,pending:false};
+ }
+ const srcFor=k=>src.filter(x=>x.k===k),dstFor=k=>dst.filter(x=>x.k===k);
+ const kinds=['M','N'];
+ // The whole-polynomial fractions may be converted together before any
+ // separation into M/N groups. Both groups must retain source atoms.
+ const ds=directlyAdditiveFractions(previous);
+ const globalD=dst[0]?.d;
+ if(ds&&new Set(ds.map(String)).size>1&&globalD>1n&&dst.length>=3&&dst.every(x=>x.d===globalD)&&
+    ds.every(d=>globalD%d===0n)&&kinds.every(k=>correspondingAtoms(srcFor(k),dstFor(k),()=>true))){
+  const L=ds.reduce(lcm,1n);
+  return {recognized:true,progress:true,pending:globalD!==L};
+ }
+ // After separation (or a simultaneous separation/reduction), M and N
+ // can advance independently. Do not force both groups onto one denominator.
+ let progress=false,pending=false;
+ for(const k of kinds){
+  const old=srcFor(k),cur=dstFor(k);
+  if(!old.length&&!cur.length)continue;
+  const D=cur[0]?.d;
+  const aligned=old.length>=2&&cur.length>=2&&D>1n&&cur.every(x=>x.d===D)&&
+   new Set(old.map(x=>String(x.d))).size>1&&old.every(x=>D%x.r[1]===0n)&&
+   correspondingAtoms(old,cur,()=>true);
+  if(aligned){
+   progress=true;
+   if(!possibleLeastDenominator(old,D))pending=true;
+   continue;
+  }
+  // No actual alignment in this group: each displayed denominator must
+  // remain compatible with the exact source subset or a reduction of it.
+  // This also forbids a new enlargement of an already-common/single
+  // term and protects the other group when just one group advances.
+  if(!correspondingAtoms(old,cur,(a,L)=>L%a.d===0n))return {recognized:true,progress:false,pending:false,invalid:true};
+ }
+ return {recognized:true,progress,pending};
+}
+// Explicitly reject inserted neutral products, not the ordinary 0x
+// that results from a genuine same-kind cancellation. Source/progression
+// provenance is still checked afterwards. Existing source zero products
+// are preserved; an arbitrary newly created factor times zero is not.
+function gratuitousZeroProduct(ctx,n){
+ const q=ctx.question,evidence=new Set();
+ if(!['6','7'].includes(q.id))return false;
+ const add=x=>walk(x,t=>{if(bin(t,'*'))evidence.add(key(t))});
+ add(q.expression);
+ for(const s of ctx.acceptedSteps||[]){try{add(linear.parseInput(s,q.variable))}catch{}}
+ return any(n,x=>{
+  if(!bin(x,'*')||evidence.has(key(x)))return false;
+  // An additive coefficient such as (3-3)x is actual cancellation,
+  // not a newly introduced zero factor. ID6/7 only calculate original
+  // multiplications/divisions and collect integer like terms: any new
+  // extra product that creates a neutral zero is not that progression.
+  const e=linear.evaluateExact(x,q.variable);
+  if(e.coefficient[0]!==0n||e.constant[0]!==0n)return false;
+  const signedBody=t=>{t=unwrap(t);while(t.kind==='unary')t=unwrap(t.child);return t};
+  const t=signedBody(x.left),r=unwrap(x.right);
+  if(x.multiplicationStyle==='implicit'&&r.kind==='variable'&&(integer(t)===0n||isAdd(t)))return false;
+  return true;
+ });
+}
 function validIntermediate(q,n,previous){
  if(!relevantGroups(n))return false;
  if(forbidden(n,q.variable)||key(n)===key(q.expression)||key(n)===key(previous)||!partition(q,n))return false;
@@ -1919,7 +2084,8 @@ function validIntermediate(q,n,previous){
   const oldOps=new Set();walk(previous,x=>{if(bin(x,'/')||bin(x,'*')&&x.multiplicationStyle==='explicit')oldOps.add(key(x))});
   if(any(n,x=>(bin(x,'/')||bin(x,'*')&&x.multiplicationStyle==='explicit')&&!oldOps.has(key(x))))return false;
  }
- if(['8','9'].includes(q.id)&&!commonDenominatorWithin(q,n))return false;
+ if(q.id==='8'&&!commonDenominatorWithin(q,n))return false;
+ if(q.id==='9'){const a=id9Commonization(q,n,previous);if(a.invalid||(!a.recognized&&!commonDenominatorWithin(q,n)))return false;if(a.progress)return true;}
  // A coefficient expression such as (-6+4)x is meaningful collection even
  // though it introduces a group; require one direct coefficient sum and an
  // original/previous uncombined pair of like terms.
@@ -1992,14 +2158,15 @@ function classify(ctx){
   if(!linear.validateQuestion(q)||!/^([0-9])$/.test(q.id)||!['x','a','y','b'].includes(q.variable)||Number(q.id)<6&&!sourceContext(ctx))return {result:'incorrect',stage:null,reason:'invalidQuestion'};
   const n=linear.parseInput(ctx.input,q.variable),z=linear.evaluateExact(n,q.variable);
   if(!eq(z.coefficient,q.answer.coefficient.map(BigInt))||!eq(z.constant,q.answer.constant.map(BigInt)))return {result:'incorrect',stage:null,reason:'mathMismatch'};
-  if(unnecessaryNotation(n)||gratuitousNestedOne(ctx,n)||gratuitousPositiveFractionSigns(ctx,n))return {result:'incorrect',stage:null,reason:'unnecessaryNotation'};
+  if(unnecessaryNotation(n)||gratuitousNestedOne(ctx,n)||gratuitousPositiveFractionSigns(ctx,n)||gratuitousZeroProduct(ctx,n))return {result:'incorrect',stage:null,reason:'unnecessaryNotation'};
   // 122301 §7.1: additive fraction paths only; source5 reciprocal and
   // distributive calculations retain their approved source contracts.
-  if(['2','8','9'].includes(q.id)&&!commonDenominatorWithin(q,n))return {result:'incorrect',stage:null,reason:'commonDenominatorProduct'};
+  if(q.id==='8'&&!commonDenominatorWithin(q,n))return {result:'incorrect',stage:null,reason:'commonDenominatorProduct'};
   if(standard(n,q.variable))return {result:'correct',stage:Math.max(2,(ctx.reachedStage||0)+1)};
   if(hasAcceptedShape(ctx,n))return {result:'incorrect',stage:null,reason:'returnToAcceptedStep'};
   const source=delegated(ctx);
   if(source&&source.result==='intermediate')return {result:'intermediate',stage:(ctx.reachedStage||0)+1};
+  if(['1','2'].includes(q.id)&&source?.result==='pending'&&source.reason==='nonLeastCommonDenominator')return {result:'pending',stage:null,reason:'nonLeastCommonDenominator'};
   // 122201 may itself use a decimal operand. Its accurately calculated
   // decimal result remains a valid source calculation stage, but 122301
   // final answers require integer/fraction and never use decimal substitutes.
@@ -2013,6 +2180,7 @@ function classify(ctx){
   let prev=q.expression;
   for(const input of ctx.acceptedSteps||[]){try{prev=linear.parseInput(input,q.variable)}catch{}}
   if(!validIntermediate(q,n,prev))return {result:'incorrect',stage:null,reason:'nonProgress',feedback:{kind:'notation',...(ctx.mode==='practice'?{practiceMessage:'次の計算に進もう。'}:{})}};
+  if(q.id==='9'&&id9Commonization(q,n,prev).pending)return {result:'pending',stage:null,reason:'nonLeastCommonDenominator'};
   return {result:'intermediate',stage:(ctx.reachedStage||0)+1};
  }catch{return {result:'incorrect',stage:null,reason:'format'};}
 }

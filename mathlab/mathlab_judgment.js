@@ -46,10 +46,10 @@
   const supportCfg=optedIn?clone(adapter.metadata.pendingSupport):null;
   if(supportCfg){
    state.ordinaryIncorrectCount=0;
-   state.pendingSupport={count:0,penalized:false,required:false,message:null,model:null,lastDisplayKey:null};
+   state.pendingSupport={count:0,penalized:false,required:false,message:null,model:null,lastDisplayKey:null,...(supportCfg.grouped===true?{target:null}:{})};
   }
   let active=null,cancelled=false;
-  function context(input='',s=state){return {...clone(base),input,acceptedSteps:clone(s.acceptedSteps),acceptedStageSteps:clone(s.acceptedStageSteps),answerHistory:clone(s.answerHistory),reachedStage:s.reachedStage,currentStage:s.currentStage,stageIncorrectCount:s.stageIncorrectCount,materialIncorrectCount:s.ordinaryIncorrectCount??s.materialIncorrectCount,forceTarget:s.forceTarget,...(supportCfg?{pendingSupportRequired:s.pendingSupport.required}:{})};}
+  function context(input='',s=state){return {...clone(base),input,acceptedSteps:clone(s.acceptedSteps),acceptedStageSteps:clone(s.acceptedStageSteps),answerHistory:clone(s.answerHistory),reachedStage:s.reachedStage,currentStage:s.currentStage,stageIncorrectCount:s.stageIncorrectCount,materialIncorrectCount:s.ordinaryIncorrectCount??s.materialIncorrectCount,forceTarget:s.forceTarget,...(supportCfg?{pendingSupportRequired:s.pendingSupport.required,...(supportCfg.grouped===true?{pendingSupportTarget:s.pendingSupport.target}:{})}:{})};}
   function callStage(name,ctx,{optional=false}={}){
    if(typeof adapter[name]!=='function'){if(optional)return null;throw TypeError(name);}
    const v=legacy?adapter[name](clone(ctx)):E[name](adapter,clone(ctx));
@@ -82,6 +82,11 @@
          if(!uint(next.materialIncorrectCount+1))throw Error('counter overflow');
          next.materialIncorrectCount++;pendingSupportPenalty=true;
          p.penalized=true;p.required=true;p.model={input:data.model,stage:data.stage,model:true};
+         if(supportCfg.grouped===true)p.target=data.target;
+        }else if(supportCfg.grouped===true&&p.penalized&&!p.required&&p.count>=3){
+         // Later groups can still receive the learning support, without
+         // another miss-equivalent or an automatic answer/stage transition.
+         p.required=true;p.target=data.target;p.model={input:data.model,stage:data.stage,model:true};
         }
        }
        p.message=p.required?supportCfg.modelMessage:p.count===1?supportCfg.firstMessage:p.count===2?data.hint:null;
@@ -90,6 +95,13 @@
       p.count=0;p.lastDisplayKey=null;p.message=p.required?supportCfg.modelMessage:null;
       if(result==='intermediate'&&judged.pendingSupportAccepted===true){
        p.required=false;p.model=null;p.message=null;
+       if(supportCfg.grouped===true)p.target=null;
+      }else if(result==='intermediate'&&supportCfg.grouped===true&&judged.pendingSupportRemaining){
+       // A submitted, accepted real step narrowed the requirement from MN
+       // to M or N. Keep the other group's model until manually completed.
+       p.target=judged.pendingSupportRemaining;
+       p.model={input:judged.pendingSupportRemainingModel,stage:judged.stage,model:true};
+       p.message=supportCfg.modelMessage;
       }else if(result==='correct'&&p.required){
        // An adapter opted into a mandatory manual support step cannot
        // report final success while the stage is still outstanding.

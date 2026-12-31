@@ -85,8 +85,12 @@ function resolveMaxInputNodes(m){
 function pendingSupportConfig(m){
  if(!plain(m)||!Object.hasOwn(m,"pendingSupport"))return null;
  const cfg=m.pendingSupport,keys=["reason","firstMessage","modelMessage"];
- return plain(cfg)&&Object.keys(cfg).length===keys.length&&keys.every(k=>Object.hasOwn(cfg,k)&&typeof cfg[k]==="string"&&cfg[k].trim()&&cfg[k].length<=200)?cfg:null;
+ if(!plain(cfg)||!keys.every(k=>Object.hasOwn(cfg,k)&&typeof cfg[k]==="string"&&cfg[k].trim()&&cfg[k].length<=200))return null;
+ // The original ungrouped numeric policy remains exactly the three-key form.
+ const grouped=Object.hasOwn(cfg,"grouped");
+ return Object.keys(cfg).length===keys.length+(grouped?1:0)&&(!grouped||cfg.grouped===true)?cfg:null;
 }
+function groupTarget(v){return v==="M"||v==="N"||v==="MN";}
 function metadataValid(m){
  if(!plain(m)||resolveMaxInputNodes(m)===null||!materialId(m.materialId)||(Object.hasOwn(m,"pendingSupport")&&!pendingSupportConfig(m))||
     (Object.hasOwn(m,"judgmentSourceMaterials")&&(!dense(m.judgmentSourceMaterials)||m.judgmentSourceMaterials.length<1||
@@ -211,7 +215,10 @@ function judgeContextValid(ctx,adapter){
     !nonnegative(ctx.stageIncorrectCount)||!nonnegative(ctx.materialIncorrectCount)||
     !(ctx.forceTarget===null||stageValue(ctx.forceTarget))||
     (Object.hasOwn(ctx,"pendingSupportRequired")&&(ctx.mode!=="practice"||!pendingSupportConfig(adapter?.metadata)||typeof ctx.pendingSupportRequired!=="boolean"))||
-    (Object.hasOwn(ctx,"pendingSupportReason")&&(ctx.mode!=="practice"||!pendingSupportConfig(adapter?.metadata)||ctx.pendingSupportReason!==pendingSupportConfig(adapter?.metadata).reason)))return false;
+    (Object.hasOwn(ctx,"pendingSupportReason")&&(ctx.mode!=="practice"||!pendingSupportConfig(adapter?.metadata)||ctx.pendingSupportReason!==pendingSupportConfig(adapter?.metadata).reason))||
+    (pendingSupportConfig(adapter?.metadata)?.grouped===true&&ctx.pendingSupportRequired===true&&!groupTarget(ctx.pendingSupportTarget))||
+    (Object.hasOwn(ctx,"pendingSupportTarget")&&(ctx.mode!=="practice"||pendingSupportConfig(adapter?.metadata)?.grouped!==true||
+      (ctx.pendingSupportRequired===true?!groupTarget(ctx.pendingSupportTarget):ctx.pendingSupportTarget!==null))))return false;
  if(ctx.mode==="practice")return ctx.phase===null&&positive(ctx.roundNumber)&&ctx.roundNumber<=5;
  return ctx.roundNumber===null&&phases.includes(ctx.phase)&&metadataValid(adapter?.metadata)&&
     adapter.metadata.supportsExam&&adapter.metadata.examConfig.phases.includes(ctx.phase);
@@ -225,6 +232,16 @@ function judgeInput(ctx,adapter){
     (Object.hasOwn(r,"reason")&&typeof r.reason!=="string")||
     (Object.hasOwn(r,"answerStage")&&!stageValue(r.answerStage)))throw new TypeError("JudgeResult");
  if(Object.hasOwn(r,"pendingSupportAccepted")&&(ctx.mode!=="practice"||!pendingSupportConfig(adapter?.metadata)||r.result!=="intermediate"||r.pendingSupportAccepted!==true))throw new TypeError("PendingSupportAcceptance");
+ if(Object.hasOwn(r,"pendingSupportAccepted")&&pendingSupportConfig(adapter?.metadata)?.grouped===true&&
+    (!groupTarget(ctx.pendingSupportTarget)||ctx.pendingSupportRequired!==true))throw new TypeError("GroupedPendingSupportAcceptance");
+ if(Object.hasOwn(r,"pendingSupportRemaining")||Object.hasOwn(r,"pendingSupportRemainingModel")){
+  const remaining=r.pendingSupportRemaining;
+  if(ctx.mode!=="practice"||pendingSupportConfig(adapter?.metadata)?.grouped!==true||
+     ctx.pendingSupportRequired!==true||ctx.pendingSupportTarget!=="MN"||
+     !["M","N"].includes(remaining)||r.result!=="intermediate"||!positive(r.stage)||Object.hasOwn(r,"pendingSupportAccepted")||
+     typeof r.pendingSupportRemainingModel!=="string"||!r.pendingSupportRemainingModel.trim()||r.pendingSupportRemainingModel.length>4096)
+    throw new TypeError("GroupedPendingSupportRemaining");
+ }
  if(Object.hasOwn(r,"feedback")){
   const f=r.feedback,keys=ctx.mode==="practice"?["kind","practiceMessage"]:["kind"];
   if(r.result!=="incorrect"||!plain(f)||Object.keys(f).length!==keys.length||!keys.every(k=>Object.hasOwn(f,k))||f.kind!=="notation"||
@@ -245,9 +262,9 @@ function getPendingSupport(adapter,ctx){
  if(typeof adapter.getPendingSupport!=="function")throw new TypeError("PendingSupportProvider");
  const value=adapter.getPendingSupport(copy(ctx));
  if(value===null)return null;
- const keys=["reason","hint","model","stage"];
+ const keys=["reason","hint","model","stage",...(cfg.grouped===true?["target"]:[])];
  if(!plain(value)||Object.keys(value).length!==keys.length||!keys.every(k=>Object.hasOwn(value,k))||value.reason!==cfg.reason||
-    typeof value.hint!=="string"||!value.hint.trim()||value.hint.length>512||typeof value.model!=="string"||!value.model.trim()||value.model.length>4096||!positive(value.stage))
+    typeof value.hint!=="string"||!value.hint.trim()||value.hint.length>512||typeof value.model!=="string"||!value.model.trim()||value.model.length>4096||!positive(value.stage)||(cfg.grouped===true&&!groupTarget(value.target)))
     throw new TypeError("PendingSupportResult");
  return copy(value);
 }

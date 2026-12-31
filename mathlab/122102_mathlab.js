@@ -16,6 +16,7 @@ const freeze=x=>{if(x&&typeof x==='object'){Object.values(x).forEach(freeze);Obj
 const metadata=freeze({materialId:MATERIAL,materialName:'分数を含む加法・減法',questionType:'linear',idCount:13,generationVersion:VERSION,problemSetId:SET,learningStageEnd:2,learningClearRate:0.8,
  prerequisiteMaterials:['122101','112104'],prerequisiteStages:{'122101':[1,2],'112104':[1,2]},
  allowedInputKeys:['0','1','2','3','4','5','6','7','8','9','+','-','(',')','x','a','y','b','frac','left','right'],
+ pendingSupport:{reason:'nonLeastCommonDenominator',firstMessage:'通分の分母を見直そう。',modelMessage:'次の通分式を入力しよう。',grouped:true},
  supportsExam:true,supportsStageNavigation:true,examConfig:{phases:['early','middle','late'],
  phaseSettings:{early:{questionCount:8,rowTimeSeconds:30},middle:{questionCount:6,rowTimeSeconds:45},late:{questionCount:6,rowTimeSeconds:60}},totalTimeSeconds:300,lpLimit:5,tpLimit:3,rowTimeoutMode:'cumulative',
  transitions:[{phase:'middle',completedStage:1,cumulativeStars:100},{phase:'late',completedStage:2,cumulativeStars:200}]}});
@@ -488,7 +489,6 @@ function make122102Judgment(linear){
  };
  const distinct=xs=>new Set(xs.map(x=>String(x[1]))).size>1;
  const lcm=xs=>xs.reduce((a,x)=>a*x[1]/gcd(a,x[1]),1n);
- const product=xs=>xs.reduce((a,x)=>a*x[1],1n);
  const vals=(parts,k)=>parts.filter(t=>t.kind===k).map(t=>t.value);
  const separated=parts=>parts.reduce((a,t,i)=>a+(i>0&&parts[i-1].kind!==t.kind?1:0),0)<=1;
  const charRat=(r,v='')=>r[0]===0n?'0':(r[0]<0n?'-':'')+(r[1]===1n?(v&&abs(r[0])===1n?'':String(abs(r[0]))):'('+abs(r[0])+')/('+r[1]+')')+v;
@@ -615,26 +615,39 @@ function make122102Judgment(linear){
   return out;
  }
  const sameRaw=(t,r)=>t.raw[0]===r[0]&&t.raw[1]===r[1]&&t.fraction===(r[1]!==1n);
- function validCommon(d,source){return d>0n&&d<=product(source)&&source.every(r=>d%r[1]===0n);}
+ function validCommon(d,source){return d>0n&&d===lcm(source);}
  function unchangedOperands(atoms,source){
   if(atoms.length!==source.length)return false;
   const raw=atoms.map(x=>x.raw.join('/')+':'+x.fraction).sort();
   return raw.join(',')===source.map(x=>x.join('/')+':'+(x[1]!==1n)).sort().join(',');
  }
- // Full original subgroup is matched to the converted group by exact signed
- // rational values. All spelled denominators must coincide and be bounded by
- // the product of original denominators; no multiplication/division survives.
+ // Full group must represent the exact original signed operands and a
+ // single positive common denominator. Stage12: only LCM constitutes progress.
+ // A genuine conversion with a larger common multiple is pending, not a miss.
+ // Artificial expansion of an already-common or all-integer group is not
+ // a new conversion; the normal format/nonProgress rules still apply.
  function convertedOperands(atoms,source){
   if(atoms.length!==source.length||source.length<2||!source.some(r=>r[1]>1n)||!multiset(atoms.map(x=>x.value),source))return false;
   const d=atoms[0].raw[1];return atoms.every(x=>x.fraction&&x.raw[1]===d)&&validCommon(d,source);
+ }
+ function nonLCMGroup(items,source){
+  if(!distinct(source)||source.length<2||!source.some(r=>r[1]>1n)||!items.length)return false;
+  const complete=items.length===1&&['group','numerator'].includes(items[0].style)||
+   items.length===source.length&&items.every(t=>t.style==='atom');
+  if(!complete)return false;
+  const atoms=items.flatMap(t=>t.atoms),d=atoms[0]?.raw[1];
+  return atoms.length===source.length&&d>lcm(source)&&
+   atoms.every(x=>x.fraction&&x.raw[1]===d)&&
+   multiset(atoms.map(x=>x.value),source)&&source.every(r=>d%r[1]===0n);
  }
  function compatibleComputed(atom,source){
   if(!same(atom.value,sum(source)))return false;
   if(source.length===1)return sameRaw(atom,source[0]);
   if(!atom.fraction)return atom.value[1]===1n;
-  const d=atom.raw[1];if(d<=0n||d>product(source))return false;
-  const least=lcm(source),common=(least*d)/gcd(least,d);
-  return common<=product(source);
+  // Actual numerator calculation and subsequent reduction are preserved:
+  // the denominator is the LCM or a divisor of it, not an arbitrary
+  // expansion of a computed total or an all-integer group.
+  return source.some(r=>r[1]>1n)&&atom.raw[1]>0n&&lcm(source)%atom.raw[1]===0n;
  }
  // Independently map the input to source terms and approved transformations.
  // At most four source terms, so a complete finite partition is inexpensive.
@@ -714,34 +727,150 @@ function make122102Judgment(linear){
   // except a genuine unreduced numerator result, specifically stage4.
   if(finalLike&&p.every(t=>same(t.atoms[0].raw,t.value)))return{status:'format',stage:'final'};
   if(finalLike&&p.some(t=>t.atoms[0].fraction&&t.atoms[0].raw[1]===1n&&!t.value[0]))return{status:'format',stage:'final'};
-  const levels=[];
+  const levels=[],pendingGroups=[],computed=[];
   for(const [k,items] of [['M',m],['N',n]]){
    const source=vals(orig,k);
    let level=groupProof(items,source,priorCommon(orig,k,ctx));
    if(allConverted(items,source))level=Math.max(level??0,3);
+   if(level===null&&nonLCMGroup(items,source)){pendingGroups.push(k);level=3;}
    if(level===null)return{status:'format',stage:guessed};
    levels.push(level);
+   computed.push(level===4?(items.length===0?{omitted:true}:
+    items.length===1&&items[0].style==='atom'?{den:items[0].atoms[0].raw[1],fraction:items[0].atoms[0].fraction,explicitOne:items[0].explicitOne}:null):null);
   }
   const stage=Math.max(...levels);
+  if(pendingGroups.length)return{status:'nonLCM',stage,levels,pendingGroups,computed};
   if(stage===0){
    if(need1(orig)&&separated(p))return{status:'step',stage:1};
    return{status:'format',stage:1};
   }
-  return{status:'step',stage};
+  return{status:'step',stage,levels,computed};
+ }
+ // Track same-stage reduction progress as well as coarse group stages:
+ // a denominator already reduced, an integer already normalized, or a
+ // cancelled group already omitted may not regress just because the other
+ // group advances in the same submission.
+ function sameStageDirection(prev,next){
+  if(!prev||!next)return 0;
+  if(prev.omitted)return next.omitted?0:-1;
+  if(next.omitted)return 1;
+  if(next.den!==prev.den)return prev.den%next.den===0n?1:-1;
+  if(!prev.fraction&&next.fraction||!prev.explicitOne&&next.explicitOne)return -1;
+  if(prev.fraction&&!next.fraction||prev.explicitOne&&!next.explicitOne)return 1;
+  return 0;
+ }
+ // Build a whole-expression model of just the requested group(s); the
+ // other group is copied from the last accepted input with sign intact.
+ // With no prior accepted input, use its exact original signed operands.
+ function pendingModel(ctx,target){
+  const q=ctx.question,v=q.variable,orig=original(q),groups=String(target||'');
+  let other={M:[],N:[]};
+  const last=ctx.acceptedSteps?.at(-1);
+  if(last)try{
+   const pieces=top(linear.parseInput(last,v));
+   for(let i=0;i<pieces.length;i++){
+    const {raw,op}=pieces[i],t=part(raw,v,i===0);if(!t)return null;
+    // linear.label preserves raw operators and structure. For binary minus
+    // use the sign separately rather than double-negating it.
+    let txt=linear.label(raw);
+    if(op==='-')txt='-'+txt;
+    other[t.kind].push(txt);
+   }
+  }catch{return null;}
+  else for(const k of ['M','N'])other[k]=vals(orig,k).map(r=>charRat(r,k==='M'?v:''));
+  const out=[];
+  for(const k of ['M','N']){
+   const a=vals(orig,k),letter=k==='M'?v:'';
+   if(!groups.includes(k)){out.push(...other[k]);continue;}
+   if(a.length<2||!distinct(a))return null;
+   const d=lcm(a);
+   for(const r of a)out.push((r[0]<0n?'-':'')+'('+abs(r[0]*(d/r[1]))+')/('+d+')'+letter);
+  }
+  return combine(out)||null;
  }
  function judgeInput(ctx){
   if(typeof ctx.input!=='string'||!ctx.input.trim())return{result:'ignored',stage:null,reason:'empty'};
   const q=ctx.question;if(q.type!=='linear'||!['x','a','y','b'].includes(q.variable)||!linear.validateQuestion(q))return{result:'incorrect',stage:null,reason:'invalidQuestion'};
-  const f=shape(ctx),reached=ctx.reachedStage||0,force=ctx.mode==='practice'?ctx.forceTarget:null;
-  const wrong=reason=>({result:'incorrect',stage:null,reason}),pending=()=>({result:'pending',stage:null,reason:'requiredStep'});
+  const f=shape(ctx),reached=ctx.reachedStage||0,force=ctx.mode==='practice'?ctx.forceTarget:null,required=false;
+  const wrong=reason=>({result:'incorrect',stage:null,reason}),pending=(reason='requiredStep')=>({result:'pending',stage:null,reason});
   if(f.status==='format')return wrong('format');if(f.status==='math')return wrong('mathMismatch');
-  if(f.status==='step'){
-   if(f.stage<=reached||force==='final')return wrong('nonProgress');
-   if(Number.isInteger(force)&&f.stage>force)return pending();
-   return{result:'intermediate',stage:f.stage};
+  const groups=ctx.mode==='practice'&&ctx.pendingSupportRequired===true?String(ctx.pendingSupportTarget||''):'';
+  if(f.status==='step'||f.status==='nonLCM'){
+   if(required&&f.stage>1)return pending();
+   if(force==='final'||f.stage<reached)return wrong('nonProgress');
+   // The latest accepted whole-expression input is authoritative; a group
+   // can catch up at an equal named stage but never lose prior work.
+   let caughtUp=false,previousLevels=null;
+   const last=ctx.acceptedSteps?.at(-1);
+   if(last&&f.levels){
+    const previous=shape({...ctx,input:last,acceptedSteps:ctx.acceptedSteps.slice(0,-1)});
+    if(previous.levels){
+     previousLevels=previous.levels.map((level,i)=>previous.pendingGroups?.includes(['M','N'][i])?3-1:level);
+     if(f.levels.some((level,i)=>level<previousLevels[i]))return wrong('nonProgress');
+     const sameStage=f.levels.map((level,i)=>level===previousLevels[i]?sameStageDirection(previous.computed?.[i],f.computed?.[i]):0);
+     if(sameStage.includes(-1))return wrong('nonProgress');
+     caughtUp=f.levels.some((level,i)=>level>previousLevels[i])||sameStage.includes(1);
+     if(f.pendingGroups?.some(k=>previousLevels[['M','N'].indexOf(k)]>=3))return wrong('nonProgress');
+    }
+   }
+   if(f.status==='nonLCM'){
+    // Earlier forced/mandatory stage takes precedence over new support.
+    if(Number.isInteger(force)&&force<3)return pending();
+    return pending('nonLeastCommonDenominator');
+   }
+   if(f.stage===reached&&!caughtUp)return wrong('nonProgress');
+   let result={result:'intermediate',stage:f.stage};
+   // An explicit required stage in a newly progressing group remains
+   // acceptable even if the other group already demonstrates a later step.
+   if(Number.isInteger(force)&&f.stage>force){
+    if(!f.levels?.some((level,i)=>level===force&&(!previousLevels||previousLevels[i]<level)))return pending();
+    result.answerStage=force;
+   }
+   if(ctx.mode==='practice'&&ctx.pendingSupportRequired===true){
+    if(!groups)return pending();
+    const indexes=['M','N'],done=[],remaining=[];
+    for(const k of groups){
+     const i=indexes.indexOf(k);if(i<0)return pending();
+     const level=f.levels?.[i]??0;
+     if(level>3)return pending(); // do not skip the requested conversion
+     if(level===3)done.push(k);else remaining.push(k);
+    }
+    if(done.length){
+     if(!remaining.length)result.pendingSupportAccepted=true;
+     else{
+      const target=remaining.join('');
+      const nextModel=pendingModel({...ctx,acceptedSteps:[...(ctx.acceptedSteps||[]),ctx.input]},target);
+      if(!nextModel)return pending();
+      result.pendingSupportRemaining=target;
+      result.pendingSupportRemainingModel=nextModel;
+     }
+    }
+   }
+   return result;
   }
-  if(Number.isInteger(force)&&reached<force)return pending();
+  if(required||Number.isInteger(force)&&reached<force||ctx.mode==='practice'&&ctx.pendingSupportRequired===true)return pending();
   return{result:'correct',stage:5};
+ }
+ function getPendingSupport(ctx){
+  if(ctx.mode!=='practice'||ctx.pendingSupportReason!=='nonLeastCommonDenominator'||ctx.forceTarget==='final'||
+   Number.isInteger(ctx.forceTarget)&&ctx.forceTarget<3)return null;
+  const f=shape(ctx);
+  if(f.status!=='nonLCM'||false)return null;
+  // The shared attempt invokes this provider only after a nonLCM verdict.
+  // Keep it a pure presentation lookup rather than recursively judging.
+  const last=ctx.acceptedSteps?.at(-1);
+  if(last){const prev=shape({...ctx,input:last,acceptedSteps:ctx.acceptedSteps.slice(0,-1)});
+   if(prev.levels&&(f.levels.some((level,i)=>level<prev.levels[i]||
+      level===prev.levels[i]&&sameStageDirection(prev.computed?.[i],f.computed?.[i])<0)||
+      f.pendingGroups.some(k=>prev.levels[['M','N'].indexOf(k)]>=3)))return null;
+  }
+  const target=f.pendingGroups.join(''),q=ctx.question,orig=original(q),model=pendingModel(ctx,target);
+  if(!model)return null;
+  const labels=f.pendingGroups.map(k=>{
+   const ds=[...new Set(vals(orig,k).map(r=>r[1].toString()))];
+   return (k==='M'?'文字項':'定数項')+'の分母'+ds.join('・');
+  });
+  return {reason:'nonLeastCommonDenominator',target,stage:3,model,hint:labels.join('、')+'の最小公倍数をそれぞれ考えよう。'};
  }
  function finalLabel(q){
   const a=q.answer.coefficient.map(BigInt),b=q.answer.constant.map(BigInt);
@@ -772,14 +901,14 @@ function make122102Judgment(linear){
  function hint(stage){
   return ({1:'同類項を集めよう。項の符号も一緒に移動しよう。',2:'文字項の係数と定数項をそれぞれまとめよう。',3:'整数は分数に直し、分母の最小公倍数を考えて通分しよう。',4:'共通の分母はそのままにして、分子を計算しよう。',final:'分子・分母に共通する約数がないか確認し、標準の形に整理しよう。'})[stage]||'式を整理しよう。';
  }
- return Object.freeze({judgeInput,
+ return Object.freeze({judgeInput,getPendingSupport,
   getInitialStage(ctx){return need1(original(ctx.question))?0:1;},
-  getIncorrectStage(ctx){if(ctx.forceTarget!=null)return ctx.forceTarget;const f=shape(ctx);return f.stage==='final'?'final':typeof f.stage==='number'&&f.stage>(ctx.reachedStage||0)?f.stage:nextNeeded(ctx);},
-  getForcedStage(ctx){return ctx.mode==='exam'?'final':nextNeeded(ctx);},
+  getIncorrectStage(ctx){if(ctx.forceTarget!=null)return ctx.forceTarget;if(ctx.mode==='practice'&&ctx.pendingSupportRequired===true)return 3;const f=shape(ctx);return f.stage==='final'?'final':typeof f.stage==='number'&&f.stage>(ctx.reachedStage||0)?f.stage:nextNeeded(ctx);},
+  getForcedStage(ctx){return ctx.mode==='exam'?'final':ctx.pendingSupportRequired===true?3:nextNeeded(ctx);},
   getNormalHint(ctx){return ctx.mode==='exam'||!ctx.materialIncorrectCount?null:hint(nextNeeded(ctx));},
   getForcedHint(ctx){return ctx.mode==='exam'||ctx.forceTarget==null?null:hint(ctx.forceTarget);},
   getOperationHint(ctx){return ctx.mode==='exam'?null:'途中式または答えを入力しよう。';},
-  getForcedModel(ctx){return ctx.mode==='exam'||ctx.forceTarget==null?null:model(ctx,ctx.forceTarget);}
+  getForcedModel(ctx){return ctx.mode==='exam'||ctx.forceTarget==null?null:ctx.pendingSupportRequired===true&&ctx.forceTarget===3?pendingModel(ctx,ctx.pendingSupportTarget):model(ctx,ctx.forceTarget);}
  });
 }
 if(typeof module==='object'&&module.exports)module.exports=make122102Judgment;
