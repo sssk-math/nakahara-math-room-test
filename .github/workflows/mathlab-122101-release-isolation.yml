@@ -1,0 +1,22 @@
+name: 122101 isolated candidate verification
+on:
+  push:
+    branches: [feature/mathlab-122101-release-isolation]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify candidate
+        run: node tests/122101-release-isolation.cjs
+      - name: Check unchanged numeric material files
+        run: |
+          git fetch --depth=1 origin 639dd77dec9c8d3e2776218f09b608d505c9decb
+          for id in 112101 112102 112103 112104 112201 112202 112203 112204; do
+            git diff --exit-code FETCH_HEAD HEAD -- "mathlab/${id}_mathlab.js"
+          done
