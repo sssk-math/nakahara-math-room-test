@@ -1426,6 +1426,7 @@ img,a{-webkit-user-drag:none}
 #examBadgeAwardDialog{max-height:calc(100vh - 32px);overflow:auto}
 
 #examResultDialog button:focus-visible{outline:3px solid #247fc4;outline-offset:3px}
+#practiceScreen #inputLimitMessage{color:#315D83;font-size:16px;font-weight:700;line-height:1.4;margin:0 0 7px;} #practiceScreen #inputLimitMessage[hidden]{display:none!important;}
 </style></head><body>
 <script>window.MathJax={loader:{load:['[tex]/color']},tex:{packages:{'[+]':['color']}}};</script>
 <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" onerror="this.dataset.loadFailed='true'"></script><div class="stage-wrap"><main class="stage" id="stage" aria-label="数学LAB開始画面" inert style="visibility:hidden">
@@ -1499,6 +1500,7 @@ img,a{-webkit-user-drag:none}
       </section>
       <section class="hint">
         <div class="hint-title">💡 ステップアップノート</div>
+        <div id="inputLimitMessage" role="status" aria-live="polite" aria-atomic="true" hidden></div>
         <div class="hint-heading" id="derivationHintHeading">教材のヒント</div>
         <div class="hint-body" id="derivationHintBody" style="white-space:pre-line;">教材のヒントはここに表示されます。</div>
         <div class="hint-formula" id="derivationHintFormula"></div>
@@ -1513,7 +1515,7 @@ img,a{-webkit-user-drag:none}
         </div>
         <div class="keypad-page" id="keypadBPage" hidden>
           <div class="key variable" data-math-key="a">\(a\)</div><div class="key variable" data-math-key="b">\(b\)</div><div class="key variable" data-math-key="c">\(c\)</div>
-          <div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div>
+          <div class="key variable is-unavailable" aria-hidden="true" data-linear-key="y"></div><div class="key variable is-unavailable" aria-hidden="true" data-linear-key="."></div><div class="key variable is-unavailable" aria-hidden="true" data-linear-key="÷"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div><div class="key variable is-unavailable" aria-hidden="true"></div>
           <div class="key switch" data-pad-switch="A">切り替え</div>
         </div>
       </section>
@@ -1658,6 +1660,7 @@ if(materialId!=='000000'){
   }
   if(usesGenerationContract){loadedGenerationMetadata=JSON.stringify(materialDefinition.metadata);if(materialDefinition.metadata.questionType==='linear'&&!window.MathLabStorageSchema?.registerMaterial(materialDefinition.metadata))throw Error('教材保存形式が不適合です。');}
 }
+const linearMaterial=usesGenerationContract&&materialConfig?.questionType==='linear';
 if(!await verifyDirectAccess())return;
 if(materialId!=='000000')document.getElementById('exitRoom').href='index.html?unit='+window.MathLabMaterials.find(materialId).unitId+'2';
 function combinedVersion(common,platform){const c=/^(\d+)\.(\d{2})$/.exec(common||''),p=/^(\d+)\.(\d{2})$/.exec(platform||'');if(!c||!p)return 'ver.--';const n=Number(c[1])*100+Number(c[2])+Number(p[2]);return 'ver.'+Math.floor(n/100)+'.'+String(n%100).padStart(2,'0');}
@@ -2297,6 +2300,31 @@ function maxAnswerLength(){
 function countMathNodes(list){
   return list.reduce((total,node)=>total+1+(node.type==='frac'?countMathNodes(node.num)+countMathNodes(node.den):node.type==='sqrt'?countMathNodes(node.body):0),0);
 }
+const INPUT_LIMIT_MESSAGE='これ以上入力できません。式を整理しましょう。';
+function showInputLimitMessage(){
+  const el=$('inputLimitMessage');
+  el.hidden=false;
+  el.textContent=INPUT_LIMIT_MESSAGE;
+  // A preceding model may have scrolled the existing hint pane.
+  // Keep the notice visible without moving editor focus.
+  const pane=el.closest('.hint');if(pane)pane.scrollTop=0;
+}
+function clearInputLimitMessage(){
+  const el=$('inputLimitMessage');el.hidden=true;el.textContent='';
+}
+function allowInputNodeDelta(delta){
+  // No-pruning operations may only add nodes within the cap. A deletion or
+  // count-neutral repair still works for pre-existing over-limit edit states.
+  if(delta<=0||countMathNodes(mathInputState.root)+delta<=maxAnswerLength())return true;
+  showInputLimitMessage();return false;
+}
+function inputAllowedForJudgment(){
+  if(countMathNodes(mathInputState.root)>maxAnswerLength()||
+     (INPUT_MODE==='equation'&&[mathInputSides.left,mathInputSides.right].some(side=>countMathNodes(side.root)>maxAnswerLength()))){
+    showInputLimitMessage();return false;
+  }
+  clearInputLimitMessage();return true;
+}
 function markMaterialInputStarted(){
   if(!HAS_MATERIAL_PRACTICE||materialInputStarted)return;
   materialInputStarted=true;
@@ -2322,7 +2350,8 @@ function insertMathCharacter(value){
     renderMathInput();
     return;
   }
-  if(countMathNodes(mathInputState.root)>=maxAnswerLength())return;
+  if(!allowInputNodeDelta(1))return;
+  clearInputLimitMessage();
   if(normalized==='²'&&(list[i-1]?.type==='char'&&list[i-1].value==='²'||list[i]?.type==='char'&&list[i].value==='²'))return;
   list.splice(i,0,{type:'char',value:normalized});mathInputState.path[mathInputState.path.length-1]=i+1;renderMathInput();
 }
@@ -2387,7 +2416,8 @@ function insertMathFractionFromPrevious(){
   const range=fractionDenominatorRange(list,end);
   if(!range)return false;
   const {start,wrapped}=range;
-  if(countMathNodes(mathInputState.root)+1-(wrapped?2:0)>maxAnswerLength())return false;
+  if(!allowInputNodeDelta(1-(wrapped?2:0)))return false;
+  clearInputLimitMessage();
   const denominator=list.splice(start,end-start);
   const node={type:'frac',num:[],den:wrapped?denominator.slice(1,-1):denominator};
   if(wrapped)Object.defineProperty(node,'restoreParens',{value:true});
@@ -2413,7 +2443,8 @@ function insertMathStructure(type){
     return;
   }
   if(type==='sqrt'&&isInsideMathSqrt())return;
-  if(countMathNodes(mathInputState.root)>=maxAnswerLength())return;
+  if(!allowInputNodeDelta(1))return;
+  clearInputLimitMessage();
   markMaterialInputStarted();
   const list=currentMathList(),i=mathInputState.path[mathInputState.path.length-1]||0;
   const node={type:'sqrt',body:[]};
@@ -2489,7 +2520,8 @@ function deleteMathAtCursor(backward){
     const frac=outer[idx];
     if(frac?.type==='frac'){
       const restored=frac.restoreParens?[{type:'char',value:'('},...frac.den,{type:'char',value:')'}]:frac.den;
-      if(countMathNodes(mathInputState.root)-1+(frac.restoreParens?2:0)>maxAnswerLength())return;
+      if(!allowInputNodeDelta(-1+(frac.restoreParens?2:0)))return;
+      clearInputLimitMessage();
       outer.splice(idx,1,...restored);
       mathInputState.path=outerPath.concat(idx+restored.length);
       renderMathInput();return;
@@ -2875,6 +2907,14 @@ function activateMathInput(){
   mathInputState.active=true;const editor=getActiveMathEditor();editor.setAttribute('tabindex','0');editor.focus({preventScroll:true});
 }
 function initMathInput(){
+  if(linearMaterial)document.querySelectorAll('[data-linear-key]').forEach(el=>{
+    const key=el.dataset.linearKey;
+    if(!isMathInputKeyAllowed(key))return;
+    el.className='key '+(key==='y'?'variable':key==='.'?'num':'operator');
+    el.removeAttribute('aria-hidden');el.dataset.mathKey=key;
+    el.textContent=key==='÷'?'\\(\\div\\)':'\\('+key+'\\)';
+  });
+
   [leftAnswerEditor,answerEditor].forEach(editor=>{
     editor.addEventListener('pointerdown',event=>{
       if(!materialCanEdit()){event.preventDefault();return;}
@@ -4033,10 +4073,17 @@ function phaseBestTime(summary,phase){
 const phaseRuntime=window.MathLabExamRuntime?.create();
 const examRuntime={active:false,finished:false,examPhase:null,verifiedSet:null,basis:null,token:null,examId:null,timerId:null,pendingSave:null,lastResult:null};
 function examIsActive(){return SUPPORTS_MATERIAL_EXAM&&examRuntime.active&&['active','confirming'].includes(phaseRuntime?.snapshot().state);}
-function examSettings(){const e=materialConfig?.examConfig;return usesGenerationContract?{...e,rowTimeoutLimit:e.tpLimit}:e??{questionCount:10,totalTimeSeconds:300,rowTimeSeconds:30,rowTimeoutLimit:2,rowTimeoutMode:'cumulative'};}
-function examResetTimerDisplays(){
- $('examElapsedDisplay').textContent=examFormatTimerDisplay(examSettings().totalTimeSeconds*1000);
- $('rowTimerDisplay').textContent=examSettings().rowTimeSeconds.toFixed(1);
+function examSettings(phaseOverride=null,saved=null){
+ const e=materialConfig?.examConfig;
+ if(!usesGenerationContract)return e??{questionCount:10,totalTimeSeconds:300,rowTimeSeconds:30,rowTimeoutLimit:2,rowTimeoutMode:'cumulative'};
+ const phase=phaseOverride??examRuntime.examPhase??pendingExamPreparation?.basis?.phase??selectedExamPhase??Object.keys(e?.phaseSettings||{})[0]??e?.phases?.[0];
+ const settings=(saved??(!phaseOverride&&examRuntime.settings))||window.MathLABEngine.resolveExamConfig(materialConfig,phase);
+ if(!settings)throw Error('INVALID_SETTINGS');
+ return {...settings,rowTimeoutLimit:settings.tpLimit};
+}
+function examResetTimerDisplays(settings=examSettings()){
+ $('examElapsedDisplay').textContent=examFormatTimerDisplay(settings.totalTimeSeconds*1000);
+ $('rowTimerDisplay').textContent=settings.rowTimeSeconds.toFixed(1);
 }
 const phaseNames={early:'前期',middle:'中期',late:'後期'};
 let selectedExamPhase=null,phaseNoticeBusy=false;
