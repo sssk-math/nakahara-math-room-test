@@ -1,0 +1,49 @@
+name: MathLAB 122101 supplementary 112104 full regression
+on:
+  push:
+    branches: [verify/mathlab-122101-112104-regression-20270102]
+permissions: {contents: read}
+jobs:
+  fraction-regression:
+    strategy:
+      fail-fast: false
+      matrix:
+        phase: [early, late]
+        family: [full-regression-20270102, priority-fraction-regression-20270102]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Exact product SHA and baseline
+        run: |
+          git fetch --depth=1 origin c90a0cd0f126dc44524af883af403aefce5c3451
+          git diff --exit-code FETCH_HEAD HEAD -- mathlab/
+          git fetch --depth=1 origin 1f4042e733f2706520b40af0735403197e26c837
+          git worktree add --detach /tmp/published FETCH_HEAD
+          mkdir -p evidence
+          sha256sum mathlab/*.js mathlab/*.html > evidence/product-sha256.txt
+      - name: 2000 actual exam sets old and new
+        env:
+          PHASE: ${{ matrix.phase }}
+          FAMILY: ${{ matrix.family }}
+        run: |
+          node <<'JS'
+          const A=require('node:assert/strict'),p=require('node:path'),f=require('node:fs'),C=require('node:crypto');
+          const base='/tmp/published/mathlab',candidate=p.resolve('mathlab'),id='112104',phase=process.env.PHASE,family=process.env.FAMILY;
+          const old=require(base+'/'+id+'_mathlab.js'),now=require(candidate+'/'+id+'_mathlab.js');
+          const e=require(candidate+'/mathlab_engine.js'),o=require(base+'/mathlab_engine.js');
+          const h=C.createHash('sha256');let n=0;
+          (async()=>{for(let i=0;i<2000;i++){
+            const req={material:id,mode:'exam',phase,seed:family+'-'+id+'-'+phase+'-'+i,count:e.resolveExamConfig(now.metadata,phase).questionCount,previous:[]};
+            const a=await e.execute(req,now),b=await o.execute(req,old);A.equal(a.ok,true);A.equal(b.ok,true);A.deepEqual(a.set,b.set);
+            n+=a.set.questions.length;h.update(JSON.stringify(a.set));if(i%500===499)console.log(i+1,n);}
+            f.writeFileSync('evidence/summary.json',JSON.stringify({material:id,phase,family,sets:2000,questions:n,errors:0,digest:h.digest('hex'),candidate:'c90a0cd0f126dc44524af883af403aefce5c3451'}));
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: '112104-${{ matrix.family }}-${{ matrix.phase }}'
+          path: evidence/
