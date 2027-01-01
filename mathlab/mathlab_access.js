@@ -45,6 +45,7 @@ function metadata(id,c){
    prerequisiteStages=Object.freeze(Object.fromEntries(m.prerequisiteMaterials.map(p=>[p,Object.freeze([...map[p]])])));
  }else if(m.questionType==="linear")throw Error("前提ステージ設定が不正です: "+id);
  const projection=Object.freeze({materialId:id,materialName:String(m.materialName||id),learningStageEnd:m.learningStageEnd,learningClearRate:m.learningClearRate,prerequisiteMaterials:Object.freeze([...m.prerequisiteMaterials]),...(prerequisiteStages===undefined?{}:{prerequisiteStages})});
+ if(m.questionType==="linear"&&root.MathLabStorageSchema&&!root.MathLabStorageSchema.registerMaterial(m))throw Error("教材保存形式が不適合です: "+id);
  validatedProjections.add(projection);return projection;
 }
 function loadMaterial(id){

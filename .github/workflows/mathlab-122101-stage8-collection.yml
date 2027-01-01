@@ -1,0 +1,53 @@
+name: MathLAB 122101 stage8 collection supplemental
+on:
+  push:
+    branches: [verify/mathlab-122101-stage8-preflight-20270101]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  collection:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+        device: [pc, ipad-portrait]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Approved baseline
+        run: |
+          git fetch --depth=1 origin df017448a165a00d8cc973609f770d152134d1fd
+          git worktree add --detach /tmp/approved-stage7 FETCH_HEAD
+      - name: Candidate collection with synthetic records and registration failure
+        run: |
+          mkdir -p evidence
+          node tests/122101-collection-browser.cjs "$GITHUB_WORKSPACE" /tmp/approved-stage7 evidence ${{ matrix.browser }} ${{ matrix.device }} 2>&1 | tee evidence/collection.log
+          result=${PIPESTATUS[0]}
+          sha256sum mathlab/*.js mathlab/*.html > evidence/product-sha256.txt
+          find evidence -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > evidence/SHA256SUMS
+          exit "$result"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage8-collection-${{ matrix.browser }}-${{ matrix.device }}
+          path: evidence
+  affected-unit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: |
+          mkdir -p evidence
+          node --test mathlab/tests/platform-materials.test.cjs mathlab/tests/stage10-exam-badges.test.cjs mathlab/tests/stage10-records-access.test.cjs mathlab/tests/stage10-records.test.cjs mathlab/tests/stage10-storage-gate.test.cjs mathlab/tests/stage10-storage-integration.test.cjs mathlab/tests/stage10-storage-schema.test.cjs > evidence/affected-unit.tap 2>&1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage8-affected-unit
+          path: evidence
