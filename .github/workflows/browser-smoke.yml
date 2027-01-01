@@ -2,7 +2,7 @@ name: Browser smoke tests
 
 on:
   push:
-    branches: [main, verify/mathlab-stage15-smoke-reconcile]
+    branches: [verify/mathlab-122101-final-smoke-20270102]
   pull_request:
   workflow_dispatch:
 
