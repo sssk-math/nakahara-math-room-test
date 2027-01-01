@@ -1,0 +1,34 @@
+name: MathLAB 122101 final old8 WebKit Worker dependency recovery
+on:
+  push:
+    branches: [verify/mathlab-122101-final-webkit-worker-r2-20270102]
+permissions: {contents: read}
+jobs:
+  numeric-worker-webkit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: npm install --no-save --no-package-lock playwright
+      - name: Disable only unavailable non-Ubuntu Microsoft apt source (ephemeral runner)
+        run: |
+          for source in /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do
+            test -f "$source" || continue
+            if grep -q packages.microsoft.com "$source"; then
+              if grep -q ubuntu.com "$source"; then echo "Mixed source; leave unchanged"; continue; fi
+              echo "Temporarily disable unrelated Microsoft package source: $source"
+              sudo mv "$source" "$source.mathlab-disabled"
+            fi
+          done
+      - run: npx playwright install --with-deps webkit
+      - run: |
+          git fetch --depth=1 origin 1f4042e733f2706520b40af0735403197e26c837
+          git worktree add --detach /tmp/published FETCH_HEAD
+          mkdir -p evidence
+          WORKER8_BROWSER=webkit node tests/122101-worker8.cjs /tmp/published/mathlab "$PWD/mathlab" evidence/numeric-worker.json
+          sha256sum mathlab/*.js mathlab/*.html > evidence/product-sha256.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: final-numeric-worker-webkit-supplement, path: evidence}
