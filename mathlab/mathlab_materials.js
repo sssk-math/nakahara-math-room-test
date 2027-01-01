@@ -980,7 +980,7 @@ const DATA = [
  }
 ];
 const SHELLS = Object.freeze([
- {id:"14",number:4,name:"比例と反比例",order:4},
+ {id:"14",number:4,name:"変化と対応",order:4},
  {id:"15",number:5,name:"平面図形",order:5},
  {id:"16",number:6,name:"空間図形",order:6},
  {id:"17",number:7,name:"データの活用",order:7}
