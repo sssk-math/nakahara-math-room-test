@@ -1818,6 +1818,14 @@ function waitForMathJaxReady(){
  return new Promise(resolve=>{let timer;const done=()=>{clearTimeout(timer);script.removeEventListener('load',done);script.removeEventListener('error',done);resolve();};script.addEventListener('load',done,{once:true});script.addEventListener('error',done,{once:true});timer=setTimeout(done,10000);}).then(prepared);
 }
 function queueMathJax(work,config={}){
+ // The already published numeric materials keep their original nullable
+ // renderer contract. A missing MathJax must not block raw historical
+ // question/review display. V6 bounded recovery guards the linear editor
+ // only (the path with width validation and verified-input grading).
+ if(!linearMaterial){
+   const task=mathJaxWorkQueue.then(async()=>work(await waitForMathJaxReady()));
+   mathJaxWorkQueue=task.catch(()=>{});return task;
+ }
  const queuedAt=performance.now(),kind=config.kind||'shared',workLimit=config.timeoutMs||5000;
  const task=mathJaxWorkQueue.then(async()=>{
    async function execute(attempt){
@@ -3903,7 +3911,10 @@ function renderQuestionFormula(element,label){
   element.replaceChildren();
   // MathJax不在・読込失敗でも従来どおり問題内容を即座に保持する。
   const script=document.querySelector('script[src$="/tex-chtml.js"]');
-  if(script?.dataset.loadFailed==='true'||(!window.MathJax?.startup?.promise&&typeof window.MathJax?.tex2chtmlPromise!=='function'))element.textContent=original;
+  if(script?.dataset.loadFailed==='true'||(!window.MathJax?.startup?.promise&&typeof window.MathJax?.tex2chtmlPromise!=='function')){
+    element.textContent=original;
+    if(!linearMaterial)element.style.visibility='';
+  }
   if(script?.dataset.loadFailed==='true'&&mathJaxGeneration.id===0){element.style.visibility='';return Promise.resolve();}
   async function draw(mj){
     if(!current())return;
@@ -3912,7 +3923,7 @@ function renderQuestionFormula(element,label){
     const probe=document.createElement('div');
     Object.assign(probe.style,{position:'absolute',visibility:'hidden',pointerEvents:'none',left:'0',top:'0',fontSize:'24px',lineHeight:'1.15',whiteSpace:'nowrap'});
     box.append(probe);
-    const unregister=mj.onRetire(()=>probe.remove());
+    const unregister=linearMaterial?mj.onRetire(()=>probe.remove()):()=>{};
     try{
       const fractions=/\\dfrac\b/.test(original);
       let chosen=null;
@@ -3951,7 +3962,7 @@ function renderQuestionFormula(element,label){
       }
     }finally{unregister();probe.remove();}
   }
-  return queueMathJax(draw,{kind:'question-paint',retryRecovery:true}).catch(error=>{console.warn('出題数式の描画に失敗しました。',error);if(current()){element.textContent=original;return typesetMathIn([element],()=>{if(current())element.style.visibility='';});}});
+  return queueMathJax(draw,{kind:'question-paint',retryRecovery:true}).catch(error=>{console.warn('出題数式の描画に失敗しました。',error);if(current()){element.textContent=original;if(!linearMaterial)element.style.visibility='';return typesetMathIn([element],()=>{if(current())element.style.visibility='';});}});
 }
 function typedQuestionLabel(adapter,q,context){
   const label=usesGenerationContract?window.MathLABEngine.getQuestionLabel(adapter,q,context):adapter.getQuestionLabel(q);
