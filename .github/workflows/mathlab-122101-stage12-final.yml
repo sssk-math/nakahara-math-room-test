@@ -1,0 +1,136 @@
+name: MathLAB 122101 Stage 12 final approval gate
+on:
+  push:
+    branches: [verify/mathlab-122101-release-20270102]
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  independent-product:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Independent approved 500 oracle and product state routes
+        run: |
+          mkdir -p evidence
+          sha256sum mathlab/*.js mathlab/*.html > evidence/product-sha256.txt
+          PATH_FIXTURES=tests/122101-expected-paths.ndjson.gz node tests/122101-approved-product-audit.cjs
+          node --test mathlab/tests/*.test.cjs > evidence/unit.tap
+          node tests/mathlab-stage10-judgment-contract.cjs > evidence/judgment-contract.log
+          node tests/mathlab-stage10-records-contract.cjs > evidence/records-contract.log
+          node tests/mathlab-stage10-storage-audit.cjs > evidence/storage-audit.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: final-independent-product, path: evidence}
+  exam-invariance:
+    strategy:
+      fail-fast: false
+      matrix: {phase: [early, middle, late]}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: |
+          git fetch --depth=1 origin 5831c70dceffcef3099d70e7d67317ae55c3ac71
+          git worktree add --detach /tmp/old-122101 FETCH_HEAD
+          node tests/122101-approved-exam-regression.cjs /tmp/old-122101/mathlab ${{matrix.phase}} 2000 evidence/exam.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'final-exam-${{matrix.phase}}', path: evidence}
+  numeric-invariance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: |
+          git fetch --depth=1 origin 1f4042e733f2706520b40af0735403197e26c837
+          git worktree add --detach /tmp/published FETCH_HEAD
+          for id in 112101 112102 112103 112104 112201 112202 112203 112204; do git diff --exit-code FETCH_HEAD HEAD -- "mathlab/${id}_mathlab.js"; done
+          mkdir -p evidence
+          set -o pipefail
+          node tests/122101-numeric-regression.cjs /tmp/published/mathlab | tee evidence/numeric-invariance.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: final-numeric, path: evidence}
+  actual-ui:
+    strategy:
+      fail-fast: false
+      matrix: {browser: [chromium, webkit], device: [pc, ipad-landscape, ipad-portrait]}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: npm install --no-save --no-package-lock playwright mathjax@3.2.2
+      - run: npx playwright install --with-deps ${{matrix.browser}}
+      - run: |
+          git fetch --depth=1 origin 1f4042e733f2706520b40af0735403197e26c837
+          git worktree add --detach /tmp/published FETCH_HEAD
+          mkdir -p evidence
+          sha256sum mathlab/*.js mathlab/*.html > evidence/product-sha256.txt
+          BASELINE_REPO=/tmp/published ENGINE=${{matrix.browser}} DEVICE=${{matrix.device}} OUT=evidence node tests/122101-resume-ui.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'final-ui-${{matrix.browser}}-${{matrix.device}}', path: evidence}
+  native-worker:
+    strategy:
+      fail-fast: false
+      matrix: {browser: [chromium, webkit], phase: [practice, early, middle, late]}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps ${{matrix.browser}}
+      - run: node tests/122101-resume-worker.cjs "$GITHUB_WORKSPACE" ${{matrix.browser}} ${{matrix.phase}} evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'final-worker-${{matrix.browser}}-${{matrix.phase}}', path: evidence}
+  numeric-worker:
+    strategy:
+      fail-fast: false
+      matrix: {browser: [chromium, webkit]}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps ${{matrix.browser}}
+      - run: |
+          git fetch --depth=1 origin 1f4042e733f2706520b40af0735403197e26c837
+          git worktree add --detach /tmp/published FETCH_HEAD
+          mkdir -p evidence
+          WORKER8_BROWSER=${{matrix.browser}} node tests/122101-worker8.cjs /tmp/published/mathlab "$PWD/mathlab" evidence/numeric-worker.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'final-numeric-worker-${{matrix.browser}}', path: evidence}
+  collection:
+    strategy:
+      fail-fast: false
+      matrix: {browser: [chromium, webkit], device: [pc, ipad-portrait]}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps ${{matrix.browser}}
+      - run: |
+          git fetch --depth=1 origin df017448a165a00d8cc973609f770d152134d1fd
+          git worktree add --detach /tmp/approved-stage7 FETCH_HEAD
+          node tests/122101-collection-browser.cjs "$GITHUB_WORKSPACE" /tmp/approved-stage7 evidence ${{matrix.browser}} ${{matrix.device}}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'final-collection-${{matrix.browser}}-${{matrix.device}}', path: evidence}
