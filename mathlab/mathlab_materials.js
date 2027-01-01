@@ -378,7 +378,7 @@ const DATA = [
    {
     "id": "21",
     "number": 1,
-    "name": "文字の式",
+    "name": "式の計算",
     "order": 1,
     "categories": [
      {
