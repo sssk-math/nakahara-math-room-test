@@ -1,0 +1,45 @@
+name: MathLAB 122101 supplementary 112202 late full regression
+on:
+  push:
+    branches: [verify/mathlab-122101-112202-late-regression-20270102]
+permissions: {contents: read}
+jobs:
+  division-late-regression:
+    strategy:
+      fail-fast: false
+      matrix:
+        chunk: [0, 1, 2, 3]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Exact product and published baseline
+        run: |
+          git fetch --depth=1 origin 2d76150ceda0d0d4f3a90541fbb37c9b8eec8771
+          git diff --exit-code FETCH_HEAD HEAD -- mathlab/
+          git fetch --depth=1 origin 1f4042e733f2706520b40af0735403197e26c837
+          git worktree add --detach /tmp/published FETCH_HEAD
+          mkdir -p evidence
+          sha256sum mathlab/*.js mathlab/*.html > evidence/product-sha256.txt
+      - name: 500 disjoint old/new actual late sets
+        env:
+          CHUNK: ${{ matrix.chunk }}
+        run: |
+          node <<'JS'
+          const A=require('node:assert/strict'),p=require('node:path'),f=require('node:fs'),C=require('node:crypto');
+          const base='/tmp/published/mathlab',candidate=p.resolve('mathlab'),id='112202',phase='late',chunk=+process.env.CHUNK;
+          const old=require(base+'/'+id+'_mathlab.js'),now=require(candidate+'/'+id+'_mathlab.js'),e=require(candidate+'/mathlab_engine.js'),o=require(base+'/mathlab_engine.js');
+          const h=C.createHash('sha256');let n=0;
+          (async()=>{for(let i=chunk*500;i<(chunk+1)*500;i++){
+            const req={material:id,mode:'exam',phase,seed:'full-regression-20270102-'+id+'-'+phase+'-'+i,count:e.resolveExamConfig(now.metadata,phase).questionCount,previous:[]};
+            const a=await e.execute(req,now),b=await o.execute(req,old);A.equal(a.ok,true);A.equal(b.ok,true);A.deepEqual(a.set,b.set);n+=a.set.questions.length;h.update(JSON.stringify(a.set));if(i%100===99)console.log(i+1,n);}
+            f.writeFileSync('evidence/summary.json',JSON.stringify({material:id,phase,chunk,start:chunk*500,end:(chunk+1)*500-1,sets:500,questions:n,errors:0,digest:h.digest('hex'),candidate:'2d76150ceda0d0d4f3a90541fbb37c9b8eec8771'}));
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: '112202-late-${{ matrix.chunk }}'
+          path: evidence/
