@@ -1,0 +1,57 @@
+name: Badge historical suite reconciliation
+on:
+  push:
+    branches: [feature/mathlab-badge-final-regression-20270102]
+jobs:
+  preserved-legacy-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save playwright mathjax@3.2.2
+      - run: npx playwright install chromium
+      - run: |
+          mkdir -p evidence
+          test "$(git rev-parse HEAD:mathlab)" = 448852d6dc54189b3bb9eea125d10159d2ab8bfd
+          node tests/mathlab-stage13-webkit-badges-browser.cjs --json evidence/report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: badge-preserved-legacy-engine, path: evidence/}
+  actual-webkit-baseline-diagnostic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save playwright mathjax@3.2.2
+      - run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources /etc/apt/sources.list.d/azure-cli.list
+          npx playwright install --with-deps webkit
+      - run: |
+          mkdir -p evidence
+          cp tests/mathlab-stage13-webkit-badges-browser.cjs tests/temporary-actual-webkit.cjs
+          sed -i "s/{chromium}=require('playwright')/{webkit}=require('playwright')/; s/chromium.launch({headless:true,args:\['--no-sandbox'\],...(exe?{executablePath:exe}:{})})/webkit.launch({headless:true})/" tests/temporary-actual-webkit.cjs
+          set +e
+          node tests/temporary-actual-webkit.cjs --only 'collection ' --json evidence/candidate.json > evidence/candidate.log 2>&1
+          candidate=$?
+          git show a838ccea1406022bd5862f2754ac6232715e8c00:mathlab/mathlab.html > mathlab/mathlab.html
+          node tests/temporary-actual-webkit.cjs --only 'collection ' --json evidence/baseline.json > evidence/baseline.log 2>&1
+          baseline=$?
+          set -e
+          echo "candidate=$candidate baseline=$baseline"
+          python3 - <<'PY'
+          import json
+          b=json.load(open('evidence/baseline.json'));c=json.load(open('evidence/candidate.json'))
+          assert not b['fatal'] and not c['fatal']
+          a=[(x['name'],x['pass']) for x in b['cases']]
+          d=[(x['name'],x['pass']) for x in c['cases']]
+          assert a and a==d,(a,d)
+          print('Exact baseline/candidate outcome comparison:',a)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: badge-webkit-baseline-diagnostic, path: evidence/}
