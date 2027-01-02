@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja">
 <head>
-<meta name="mathlab-version" content="6.69">
+<meta name="mathlab-version" content="6.70">
 <script>
 if(!/^(?:[1-3][1-5](?:0[1-9]|[12][0-9]|3[0-5])|6113|1013|0201|9999)$/.test(localStorage.getItem('mathlab_number')||'')){document.documentElement.style.visibility='hidden';location.replace('./index.html');}
 </script>
@@ -4590,8 +4590,15 @@ function showBadgeAward(award){
    button('badgeAwardSelection','演習一覧へ',()=>{close();viewingPastRoundNumber=null;showView('selection');updateSelectionFocus();});
  }else{
    if(combined){const stage=document.createElement('p');stage.textContent='「ステージ'+award.completedStage+'」をすべてクリアしたよ！\n次のステージへ進もう';dialog.append(stage);dialog.dataset.combinedStage=String(award.completedStage);}
-   button('badgeAwardOK','OK',()=>{if(combined)badgeStageNoticeRound=award.completedStage;close();});
-   if(combined)button('badgeAwardNextStage','「ステージ'+(award.completedStage+1)+'」へ',()=>{badgeStageNoticeRound=award.completedStage;advanceMaterialStage(award.completedStage,dialog,buttons[1]);});
+   if(combined){
+     let advancing=false;
+     const next=button('badgeAwardNextStage','「ステージ'+(award.completedStage+1)+'」へ',async()=>{
+       if(advancing||next.disabled)return;
+       advancing=true;
+       try{await advanceMaterialStage(award.completedStage,dialog,next);}
+       finally{advancing=false;}
+     });
+   }else button('badgeAwardOK','OK',close);
  }
  dialog.append(actions);document.body.append(dialog);dialog.addEventListener('cancel',e=>e.preventDefault());dialog.showModal();buttons[0].focus();
 }
