@@ -1,0 +1,83 @@
+name: MathLAB 122201 exam revision 8-7-1-7 acceptance
+on:
+  push:
+    branches: [verify/mathlab-122201-exam-revision-20270102]
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  product-contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: |
+          set -o pipefail
+          mkdir -p evidence
+          sha256sum mathlab/*.js mathlab/*.html > evidence/product-sha256.txt
+          node --test mathlab/tests/*.test.cjs | tee evidence/unit.tap
+          node tests/verify-122201-exam-clock.cjs | tee evidence/exam-clock.log
+          node tests/mathlab-stage10-judgment-contract.cjs | tee evidence/judgment.log
+          node tests/mathlab-stage10-records-contract.cjs | tee evidence/records.log
+          node tests/mathlab-stage10-storage-audit.cjs | tee evidence/storage-audit.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: exam-product-contract, path: evidence}
+  actual-ui:
+    strategy:
+      fail-fast: false
+      matrix: {browser: [chromium, webkit], device: [pc, ipad-landscape, ipad-portrait]}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: npm install --no-save --no-package-lock playwright mathjax@3.2.2
+      - run: npx playwright install --with-deps ${{matrix.browser}}
+      - run: |
+          set -o pipefail
+          git fetch --depth=1 origin edb9edaf4ee5e7a9988b6b0ebd57f00f2d844966
+          git worktree add --detach /tmp/published FETCH_HEAD
+          mkdir -p evidence/clear evidence/regression
+          sha256sum mathlab/*.js mathlab/*.html > evidence/product-sha256.txt
+          ENGINE=${{matrix.browser}} DEVICE=${{matrix.device}} OUT=evidence/clear node tests/verify-122201-exam-clear-ui.cjs 2>&1 | tee evidence/clear.log
+          BASELINE_REPO=/tmp/published ENGINE=${{matrix.browser}} DEVICE=${{matrix.device}} OUT=evidence/regression node tests/verify-122201-ui.cjs 2>&1 | tee evidence/regression.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'exam-ui-${{matrix.browser}}-${{matrix.device}}', path: evidence}
+  native-worker:
+    strategy:
+      fail-fast: false
+      matrix: {browser: [chromium, webkit], phase: [early, middle, late]}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps ${{matrix.browser}}
+      - run: node tests/verify-122201-worker.cjs "$GITHUB_WORKSPACE" ${{matrix.browser}} ${{matrix.phase}} evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'exam-worker-${{matrix.browser}}-${{matrix.phase}}', path: evidence}
+  existing-nine:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: |
+          set -o pipefail
+          git fetch --depth=1 origin edb9edaf4ee5e7a9988b6b0ebd57f00f2d844966
+          git worktree add --detach /tmp/published FETCH_HEAD
+          mkdir -p evidence
+          node tests/verify-existing9-numeric.cjs /tmp/published/mathlab | tee evidence/numeric.log
+          node tests/verify-existing9-display.cjs "$PWD/mathlab" /tmp/published/mathlab | tee evidence/display.log
+          node tests/verify-existing9-forced.cjs "$PWD/mathlab" /tmp/published/mathlab | tee evidence/forced.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'exam-existing-nine', path: evidence}
