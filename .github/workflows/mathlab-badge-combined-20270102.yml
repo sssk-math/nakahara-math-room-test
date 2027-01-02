@@ -1,0 +1,65 @@
+name: Badge simultaneous transition verification
+on:
+  push:
+    branches: [feature/mathlab-badge-20270102]
+jobs:
+  unit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: |
+          mkdir -p evidence
+          set -o pipefail
+          git diff --exit-code 4220b4ffce12591d48eaa5ae8947581eb2d5dd8f HEAD -- mathlab/
+          node --test mathlab/tests/*.test.cjs tests/mathlab-badge-combined.test.cjs | tee evidence/unit.log
+          node tests/mathlab-stage10-badges-contract.cjs --json evidence/contract.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: badge-unit, path: evidence/}
+  formal-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save playwright mathjax@3.2.2
+      - run: npx playwright install chromium
+      - run: |
+          mkdir -p evidence
+          set -o pipefail
+          node scripts/build-pages.mjs
+          python3 -m http.server 4173 > /tmp/server.log 2>&1 &
+          node tests/browser-smoke-formal.mjs | tee evidence/smoke.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: badge-smoke, path: evidence/}
+  badges-existing:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save playwright mathjax@3.2.2
+      - run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources /etc/apt/sources.list.d/azure-cli.list
+          npx playwright install --with-deps ${{ matrix.browser }}
+      - run: |
+          mkdir -p evidence
+          set -o pipefail
+          if [ "${{ matrix.browser }}" = chromium ]; then
+            node tests/mathlab-stage10-badges-browser.cjs --json evidence/report.json
+          else
+            node tests/mathlab-stage13-webkit-badges-browser.cjs --json evidence/report.json
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'badge-existing-${{ matrix.browser }}', path: evidence/}

@@ -72,7 +72,7 @@ try{
    const aw=await verifyImage(p,dialog.locator('.material-badge-icon'),kind,'notification');
    assert.ok(Math.abs(aw.rendered.width-aw.rendered.height)<2);assert.ok(aw.rendered.width>=100);
    await p.screenshot({path:path.join(OUT,kind+'-notification.png')});
-   if(kind==='mastery')await click(L(p,'badgeAwardRecords'));else{await click(L(p,'badgeAwardOK'));await direct(p);await records(p);}
+   if(kind==='mastery')await click(L(p,'badgeAwardRecords'));else{assert.equal(await L(p,'badgeAwardOK').count(),0);await click(L(p,'badgeAwardNextStage'));await wait(p,'selectionScreen');await direct(p);await records(p);}
    await wait(p,'recordBadges');
    const rec=await verifyImage(p,card(p,kind).locator('.material-badge-icon'),kind,'records');
    const boxes=await Promise.all(['learning','proficiency','mastery'].map(k=>card(p,k).boundingBox()));
