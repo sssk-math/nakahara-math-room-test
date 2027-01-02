@@ -22,7 +22,7 @@ jobs:
           npx playwright install --with-deps ${{ matrix.engine }}
       - run: |
           set -o pipefail
-          git diff --exit-code 3b62227a3d9c1038c36e2a0e9b2f56b43426f043 HEAD -- mathlab/
+          test "$(git rev-parse HEAD:mathlab)" = 448852d6dc54189b3bb9eea125d10159d2ab8bfd
           git worktree add --detach /tmp/baseline a838ccea1406022bd5862f2754ac6232715e8c00
           mkdir -p evidence
           BASE=/tmp/baseline REPO="$PWD" OUT="$PWD/evidence/result.json" ENGINE=${{ matrix.engine }} DEVICE=${{ matrix.device }} node tests/mathlab-badge-combined-independent.cjs | tee evidence/run.log

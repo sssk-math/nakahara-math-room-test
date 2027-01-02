@@ -1,7 +1,7 @@
 name: Badge simultaneous transition verification
 on:
   push:
-    branches: [feature/mathlab-badge-20270102]
+    branches: [feature/mathlab-badge-20270102, feature/mathlab-badge-independent-20270102]
 jobs:
   unit:
     runs-on: ubuntu-24.04
@@ -13,7 +13,7 @@ jobs:
       - run: |
           mkdir -p evidence
           set -o pipefail
-          git diff --exit-code 3b62227a3d9c1038c36e2a0e9b2f56b43426f043 HEAD -- mathlab/
+          test "$(git rev-parse HEAD:mathlab)" = 448852d6dc54189b3bb9eea125d10159d2ab8bfd
           node --test mathlab/tests/*.test.cjs tests/mathlab-badge-combined.test.cjs | tee evidence/unit.log
           node tests/mathlab-stage10-badges-contract.cjs --json evidence/contract.json
       - uses: actions/upload-artifact@v4
