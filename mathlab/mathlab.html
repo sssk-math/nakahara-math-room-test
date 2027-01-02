@@ -4595,6 +4595,7 @@ function showBadgeAward(award){
      const next=button('badgeAwardNextStage','「ステージ'+(award.completedStage+1)+'」へ',async()=>{
        if(advancing||next.disabled)return;
        advancing=true;
+       badgeStageNoticeRound=award.completedStage;
        try{await advanceMaterialStage(award.completedStage,dialog,next);}
        finally{advancing=false;}
      });

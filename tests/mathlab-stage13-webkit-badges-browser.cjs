@@ -3,7 +3,7 @@
 /* Independent actual product HTML + actual Worker/controller/policy/runtime +
  * IDB/LocalStorage integration using only synthetic disposable fixtures.
  * No product code or real learner data is selected or modified by the suite. */
-const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),{createHash}=require('node:crypto'),{chromium}=require('playwright');
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),{createHash}=require('node:crypto'),{webkit}=require('playwright');
 const root=path.resolve(__dirname,'../mathlab'),schema=require(path.join(root,'mathlab_storage_schema.js'));
 const argv=process.argv.slice(2),arg=(n,d)=>{const i=argv.indexOf(n);return i<0?d:argv[i+1]};
 const exe=arg('--executable',process.env.CHROMIUM_PATH||process.env.MATHLAB_CHROMIUM_EXECUTABLE),output=arg('--json',null);
@@ -125,7 +125,7 @@ async function expectStopped(p){await waitState(p,'entry');let d=await displays(
 (async()=>{let browser;
  try{
  await new Promise((r,j)=>server.listen(0,'127.0.0.1',r).once('error',j));const base='http://127.0.0.1:'+server.address().port;
- browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(exe?{executablePath:exe}:{})});report.browser=browser.version();
+ browser=await webkit.launch({headless:true});report.browser=browser.version();
  const ids=['112101','112102','112103','112104','112201','112202','112203','112204'],countById={112101:10,112102:10,112103:8,112104:6,112201:10,112202:8,112203:6,112204:6};
  const obj=async(p,id='112101')=>JSON.parse(await read(p,id)),allRaw=p=>p.evaluate(()=>Object.fromEntries(Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)])));
  const formalWrites=async p=>(await getAudit(p)).writeCalls.filter(x=>x.formal&&x.done).length;

@@ -13,7 +13,7 @@ jobs:
       - run: |
           mkdir -p evidence
           set -o pipefail
-          git diff --exit-code 4220b4ffce12591d48eaa5ae8947581eb2d5dd8f HEAD -- mathlab/
+          git diff --exit-code 3b62227a3d9c1038c36e2a0e9b2f56b43426f043 HEAD -- mathlab/
           node --test mathlab/tests/*.test.cjs tests/mathlab-badge-combined.test.cjs | tee evidence/unit.log
           node tests/mathlab-stage10-badges-contract.cjs --json evidence/contract.json
       - uses: actions/upload-artifact@v4
