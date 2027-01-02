@@ -41,7 +41,7 @@ async function main(){
    for(const bad of f.negatives){
     const got=E.judgeInput(ctx(q,bad),M);ck('negative_reject',got.result!=='correct'&&got.result!=='intermediate',{no:q.number,bad,got});
    }
-   const attempt=J.create({adapter:M,question:q,mode:'practice',roundNumber:Math.ceil(q.number/100),token:'oracle'});
+   let attempt=J.create({adapter:M,question:q,mode:'practice',roundNumber:Math.ceil(q.number/100),token:'oracle'});
    const sub=input=>{const t=attempt.begin(input,'oracle');return t.ok?attempt.finish(t,{saved:true,token:'oracle'}):t}
    let a=sub('999'+q.variable),b=sub('999'+q.variable),c=sub('998'+q.variable);
    ck('first_incorrect',a.result==='incorrect'&&a.state?.materialIncorrectCount===1,{no:q.number,a});
@@ -54,7 +54,13 @@ async function main(){
     const approved=f.paths.some(r=>r.input.length>1&&norm(r.input[0])===norm(model));
     ck('forced_model_approved',approved,{no:q.number,model,expected:f.paths.filter(r=>r.input.length>1).map(r=>r.input[0])});
     ck('forced_model_not_final',!f.answer.some(s=>norm(s)===norm(model)),{no:q.number,model});
-    const pending=sub(f.answer[0]);ck('forced_final_pending',pending.result==='pending'&&pending.state?.materialIncorrectCount===2,{no:q.number,pending});
+    const simultaneous=f.paths.some(r=>r.status==='同時'&&r.input.length===1&&norm(r.input[0])===norm(f.answer[0]));
+    const verdict=sub(f.answer[0]);
+    if(simultaneous){
+      ck('forced_simultaneous_final',verdict.result==='correct'&&verdict.state?.locked,{no:q.number,verdict});
+      attempt=J.create({adapter:M,question:q,mode:'practice',roundNumber:Math.ceil(q.number/100),token:'oracle'});
+      sub('999'+q.variable);sub('998'+q.variable);
+    }else ck('forced_final_pending',verdict.result==='pending'&&verdict.state?.materialIncorrectCount===2,{no:q.number,verdict});
     const wrong=sub('997'+q.variable);ck('forced_model_retained',wrong.state?.forcedModel?.input===model,{no:q.number,wrong});
     const accepted=sub(model);ck('forced_manual_release',accepted.result==='intermediate'&&accepted.state?.forceTarget===null,{no:q.number,accepted});
    } else {

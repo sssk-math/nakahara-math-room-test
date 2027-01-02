@@ -128,7 +128,9 @@ jobs:
           python3 tests/122201-oracle/exam_oracle.py | tee evidence/exam-oracle.log
           python3 tests/122201-oracle/make_exam_vectors.py | tee evidence/exam-vectors.log
           node tests/122201-oracle/exam_judgment.cjs "$PWD/mathlab" | tee evidence/exam-judgment.log
-          cp tests/122201-oracle/{product-audit.json,exam-actual.ndjson,exam-judgment.json} evidence/
+          python3 tests/122201-oracle/exam_progression_vectors.py | tee evidence/exam-progression-vectors.log
+          node tests/122201-oracle/exam_progression.cjs "$PWD/mathlab" | tee evidence/exam-progression.log
+          cp tests/122201-oracle/{product-audit.json,exam-actual.ndjson,exam-judgment.json,route-state-audit.json} evidence/
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: 122201-independent-oracle, path: evidence}

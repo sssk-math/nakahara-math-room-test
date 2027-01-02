@@ -46,14 +46,15 @@ def source_case(q):
         if z<0 and z.denominator>1:
             bad.append((f'({abs(z.numerator)})/(-{z.denominator})'+v,'negative_denominator'))
     return good,bad
-out=[]
-sampled=Counter()
-for line in (P/'exam-actual.ndjson').open():
-    row=json.loads(line);ph=row['phase']
-    if sampled[ph]>=250:continue
-    sampled[ph]+=1
-    for q in row['questions']:
-        good,bad=source_case(q)
-        out.append({'q':q,'phase':ph,'good':good,'bad':list(dict.fromkeys(bad)),'source':row['labels'][q['number']-1]})
-(P/'exam-vectors.json').write_text(json.dumps(out,ensure_ascii=False))
-print('exam questions sampled',len(out),'positive',sum(len(x['good']) for x in out),'negative',sum(len(x['bad']) for x in out))
+if __name__=='__main__':
+    out=[]
+    sampled=Counter()
+    for line in (P/'exam-actual.ndjson').open():
+        row=json.loads(line);ph=row['phase']
+        if sampled[ph]>=250:continue
+        sampled[ph]+=1
+        for q in row['questions']:
+            good,bad=source_case(q)
+            out.append({'q':q,'phase':ph,'good':good,'bad':list(dict.fromkeys(bad)),'source':row['labels'][q['number']-1]})
+    (P/'exam-vectors.json').write_text(json.dumps(out,ensure_ascii=False))
+    print('exam questions sampled',len(out),'positive',sum(len(x['good']) for x in out),'negative',sum(len(x['bad']) for x in out))
