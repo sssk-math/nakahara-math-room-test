@@ -18,7 +18,7 @@ const metadata=freeze({materialId:ID,materialName:'乗法・除法',questionType
  prerequisiteMaterials:['122101','112204'],prerequisiteStages:{'122101':[1,2],'112204':[1]},
  allowedInputKeys:['0','1','2','3','4','5','6','7','8','9','+','-','(',')','x','a','y','b','frac','left','right','.','*','÷'],
  supportsExam:true,supportsStageNavigation:true,examConfig:{phases:['early','middle','late'],
- phaseSettings:{early:{questionCount:8,rowTimeSeconds:30},middle:{questionCount:6,rowTimeSeconds:45},late:{questionCount:6,rowTimeSeconds:60}},
+ phaseSettings:{early:{questionCount:8,rowTimeSeconds:30},middle:{questionCount:8,rowTimeSeconds:45},late:{questionCount:6,rowTimeSeconds:60}},
  totalTimeSeconds:300,lpLimit:5,tpLimit:3,rowTimeoutMode:'cumulative',
  transitions:[{phase:'middle',completedStage:1,cumulativeStars:100},{phase:'late',completedStage:3,cumulativeStars:300}]}});
 const N=[[10,10,10,10,10,10,15,15,10],[10,12,8,10,12,8,15,16,9],[7,11,7,7,11,7,16,23,11],[6,12,7,6,12,7,13,26,11],[4,10,6,4,10,6,12,35,13]];
@@ -117,8 +117,115 @@ function question(row,number,letter){
 }
 function adjust(map,keys,delta){for(const k of keys)map.set(k,(map.get(k)||0)+delta)}
 function penalty(map,keys){let score=0;const seen=new Map;for(const k of keys){const n=(map.get(k)||0)+(seen.get(k)||0);score+=2*n+1;seen.set(k,(seen.get(k)||0)+1)}return score}
+// 2027-01-02 8-7-1-7: fixed categorical margins and exact rational numeric
+// domain. Domains are request-local, generated, not pre-generated exams.
+function revisedExam(r,rng,p) {
+ const level=[0,2,4][p],recent=new Set();
+ try{for(const q of r.previous)recent.add(decode(q).key)}catch{return{ok:false,code:'INVALID_REQUEST'}}
+ const domains=new Map(),slots=(type,div,sign,property)=>({type,div,sign,property});
+ function pool(slot){
+  const {type,div,property}=slot,k=[type,div].join(':');
+  if(!domains.has(k)){
+   const cv=positiveValues(level,type,true,div),ov=positiveValues(level,type,false,div);
+   const out=new Map();
+   for(const c of cv)for(const o of ov){
+    // Inherited calculation-load caps plus explicit 2-digit multiplication
+    // exclusion, including the integerized operands of decimal products.
+    if(!div&&c[0]>=10&&o[0]>=10)continue;
+    if(type===2){
+     if(!div&&(c[0]>20||o[0]>20))continue;
+     if(div&&(c[0]>100||o[0]>20))continue;
+    }
+    const ca=norm(c[0],c[1]),oa=norm(o[0],o[1]),[a,b]=ca,[u,v]=oa;
+    if(type===1&&((a>=10&&(div?v:u)>=10)||(b>=10&&(div?u:v)>=10)))continue;
+    const rn=div?a*v:a*u,rd=div?b*u:b*v,g=gcd(rn,rd),n=rn/g,d=rd/g;
+    const proper=type===1?Number(a<b)+Number(u<v):0,reduce=Number(type===1&&g>1);
+    if(type===1&&!reduce)continue;
+    let finalType=0;
+    if(d===1){if(n>AI[level])continue;}
+    else if(type===2){if(100%d!==0||n*100>AD[level]*d)continue;finalType=2;}
+    else{if(n>AF[level]||d>AF[level])continue;finalType=1;}
+    const feature=type===1?proper:type===0&&div?Number(d===1):null;
+    if(!out.has(feature))out.set(feature,[]);
+    out.get(feature).push({c,o,ca,oa,ans:[n,d,finalType],proper,reduce});
+   }
+   domains.set(k,out);
+  }
+  return domains.get(k).get(property)||[];
+ }
+ const S=[1,2,3],plans=[];
+ if(p===0){
+  for(const fracSign of S)plans.push([
+   ...S.map(s=>slots(0,false,s,null)),...S.map(s=>slots(0,true,s,Number(s!==fracSign))),
+   slots(1,false,0,2),slots(2,false,0,null)]);
+ }else if(p===1){
+  for(const mOmit of S)for(const dOmit of S)if(mOmit!==dOmit)
+   for(const fracSign of S.filter(s=>s!==dOmit))for(let f=0;f<=2;f++)
+    plans.push([...S.filter(s=>s!==mOmit).map(s=>slots(0,false,s,null)),
+     ...S.filter(s=>s!==dOmit).map(s=>slots(0,true,s,Number(s!==fracSign))),
+     slots(1,false,0,f),slots(1,true,0,2-f),slots(2,false,0,null),slots(2,true,0,null)]);
+ }else{
+  for(const fm of S)for(const dm of S)for(let a=0;a<=2;a++)for(let b=0;b<=2;b++){
+   const c=2-a-b;if(c<0||c>2)continue;
+   plans.push([slots(1,false,fm,a),...S.filter(s=>s!==fm).map((s,i)=>slots(1,true,s,[b,c][i])),
+    slots(2,false,dm,null),...S.filter(s=>s!==dm).map(s=>slots(2,true,s,null))]);
+  }
+ }
+ // Different property slots may share keys, so use a finite search across
+ // all plans. Start with zero previous overlap, then the unique smallest
+ // possible fallback count. A completely identical unordered set is
+ // forbidden even on fallback. Candidates retain the original signed
+ // operands and display direction (sign quotas are in display order).
+ function materialize(x,slot,rev){
+  const [ls,rs]=SGN[slot.sign],cs=rev?rs:ls,os=rev?ls:rs;
+  const c=[x.c[0]*cs,x.c[1],x.c[2]],o=[x.o[0]*os,x.o[1],x.o[2]];
+  return{id:slot.type+(slot.div?6:rev?3:0),c,o,ans:[x.ans[0]*cs*os,x.ans[1],x.ans[2]],
+    key:key(slot.div,[x.ca[0]*cs,x.ca[1]],[x.oa[0]*os,x.oa[1]]),type:slot.type,div:slot.div,proper:x.proper,reduce:x.reduce};
+ }
+ const shuffledPlans=shuffle(rng,plans);
+ let selected=null,visits=0,searchLimit=false;
+ // Normally a greedy first assignment suffices. Fail safe if a pathological
+ // constrained search exceeds its stated bound; never relax a mandatory quota.
+ for(let budget=0;budget<r.count&&!selected&&!searchLimit;budget++){
+  for(const plan of shuffledPlans){
+   const order=plan.map(slot=>({slot,rows:pool(slot)})).sort((a,b)=>a.rows.length-b.rows.length);
+   const used=new Set(),chosen=[];
+   function search(i,overlap){
+    if(++visits>250000){searchLimit=true;return false}
+    if(i===order.length)return true;
+    const {slot,rows}=order[i];if(!rows.length)return false;
+    const variants=slot.div?1:2,count=rows.length*variants,off=Math.floor(rng()*count);
+    for(let j=0;j<count;j++){
+     const k=(off+j)%count,x=materialize(rows[Math.floor(k/variants)],slot,k%variants),n=overlap+Number(recent.has(x.key));
+     if(n>budget||used.has(x.key))continue;
+     used.add(x.key);chosen.push(x);
+     if(search(i+1,n))return true;
+     chosen.pop();used.delete(x.key);
+     if(searchLimit)return false;
+    }
+    return false;
+   }
+   if(search(0,0)){selected=chosen;break}
+   if(searchLimit)break;
+  }
+ }
+ if(!selected)return{ok:false,code:'SEARCH_LIMIT_UNPROVEN'};
+ let rows;
+ if(p<2){
+  const mul=shuffle(rng,selected.filter(x=>x.type===0&&!x.div));
+  const div=shuffle(rng,selected.filter(x=>x.type===0&&x.div));
+  rows=[mul.pop(),...shuffle(rng,[...mul,...div.slice(0,-1)]),div.at(-1),...shuffle(rng,selected.filter(x=>x.type!==0))];
+ }else{
+  const mul=shuffle(rng,selected.filter(x=>!x.div)),div=shuffle(rng,selected.filter(x=>x.div));
+  rows=[mul.pop(),...shuffle(rng,[...mul,...div.slice(0,-1)]),div.at(-1)];
+ }
+ const sum=k=>rows.reduce((n,x)=>n+x[k],0),fractionProblems=rows.filter(x=>x.type===1).length;
+ return{material:r.material,mode:r.mode,phase:r.phase,seed:r.seed,generationVersion:VERSION,problemSetId:SET,
+  questions:rows.map((q,i)=>question(q,i+1,'x')),plan:{properCount:sum('proper'),reduceCount:sum('reduce'),fractionCount:2*fractionProblems,fractionProblems}};
+}
 function generate(r){
  const e=engine.requestError(r,metadata);if(e)return{ok:false,code:e};
+ if(r.mode==='exam')return revisedExam(r,engine.rngFor(r.seed),metadata.examConfig.phases.indexOf(r.phase));
  const practice=r.mode==='practice',p=practice?r.phase-1:metadata.examConfig.phases.indexOf(r.phase),level=practice?p:EX[p][0],rng=engine.rngFor(r.seed);
  const domains=new Map,recent=new Set,history=new Set,priorFreq=new Map;
  try{for(const q of r.previous){const d=decode(q);if(practice){history.add(d.key);adjust(priorFreq,frequencyKeys(d.c,d.o,q.answer.coefficient),1)}else recent.add(d.key)}}catch{return{ok:false,code:'INVALID_REQUEST'}}
@@ -243,22 +350,45 @@ function order(rows,st,check){const s=st-1;
  const rank=x=>(x.op===2?9:0)+x.c*3+x.o;check(rows.every((x,i)=>!i||rank(rows[i-1])<=rank(x)),'P-ORDER','fixed S1 subblocks');}
  if(st===2)check(rows.slice(0,60).every(x=>x.op!==2)&&rows.slice(60).every(x=>x.op===2),'P-ORDER','S2 multiplication first');
 }
-function exam(rows,ph,check){const s=P.indexOf(ph);
- check(eq(tally(rows,x=>x.op,3),EOPS[s]),'E-OP','exam operation quota');check(eq(tally(rows,x=>x.c,3),ECT[s]),'E-COEFF','coefficient quota');check(eq(tally(rows,x=>x.o,3),EOT[s]),'E-PARTNER','partner quota');check(eq(tally(rows,x=>x.sign,4),ESIGN[s]),'E-SIGN','sign quota');check(sum(rows.map(x=>x.mix))===EMIX[s],'E-MIX','mixed quota');if(s===0)check(rows.slice(0,4).every(x=>x.op!==2)&&rows.slice(4).every(x=>x.op===2),'E-ORDER','early multiplication first');
+function exam(rows,ph,check){
+ const p=P.indexOf(ph),type=x=>x.c,cat=x=>x.c*2+Number(x.op===2),displaySign=x=>x.op===1?((x.sign&1)<<1)|((x.sign&2)>>1):x.sign;
+ const distribution=[[3,3,1,0,1,0],[2,2,1,1,1,1],[0,0,1,2,1,2]][p];
+ check(rows.every(x=>x.c===x.o&&x.letter===0),'E-FORM','same numeric type, x only');
+ check(eq(tally(rows,cat,6),distribution),'E-QUOTA','six numeric/operation quotas');
+ const group=(t,div)=>rows.filter(x=>type(x)===t&&(div===undefined||Boolean(x.op===2)===div));
+ const signs=xs=>xs.map(displaySign).sort((a,b)=>a-b);
+ if(p===0){
+  check(eq(signs(group(0,false)),[1,2,3])&&eq(signs(group(0,true)),[1,2,3]),'E-SIGN','early integer signs');
+ }else if(p===1){
+  const m=signs(group(0,false)),d=signs(group(0,true)),all=[...m,...d];
+  check(m.length===2&&d.length===2&&new Set(m).size===2&&new Set(d).size===2&&all.every(x=>x>0)&&new Set(all).size===3,'E-SIGN','middle integer signs');
+ }else{
+  check(eq(signs(group(1)),[1,2,3])&&eq(signs(group(2)),[1,2,3]),'E-SIGN','late signs');
+ }
+ if(p<2)check(rows.filter(x=>x.c!==0).every(x=>displaySign(x)===0),'E-SIGN','positive fractions and decimals');
+ const isInt=x=>x.c===0,isMul=x=>x.op!==2,n=p===0?6:4;
+ if(p<2)check(rows.slice(0,n).every(isInt)&&rows.slice(n).every(x=>!isInt(x))&&isMul(rows[0])&&!isMul(rows[n-1]),'E-ORDER','integer prefix boundaries');
+ else check(isMul(rows[0])&&!isMul(rows[5]),'E-ORDER','late multiplication first, division last');
+ check(sum(rows.map(x=>x.proper))===2,'E-PROPER','two proper displayed fractions');
+ check(group(1).every(x=>x.reduction===1),'E-REDUCE','mandatory reduction after reciprocal if division');
+ if(p<2)check(group(0,true).filter(x=>x.answer[1]===1).length===(p===0?2:1),'E-INT-QUOTIENT','integer quotient quota');
+ check(group(2,true).every(x=>100%x.answer[1]===0),'E-DECIMAL-DIV','integer or finite decimal to hundredths');
+ check(group(2,false).every(x=>x.raw.some(a=>a.raw<10n)),'E-DECIMAL-MUL','integerized two digit pair excluded');
 }
 function validate(r,set){const errors=[],check=(b,code,detail)=>{if(!b)errors.push({code,detail})};try{
  const mode=r?.mode,p=r?.phase;need(obj(r)&&r.material==='122201'&&typeof r.seed==='string'&&r.seed.length>0&&r.seed.length<=1024,'ENVELOPE','request');need(mode==='practice'?Number.isInteger(p)&&p>=1&&p<=5:mode==='exam'&&P.includes(p),'ENVELOPE','mode phase');
- const n=mode==='practice'?100:p==='early'?8:6,st=mode==='practice'?p:[1,3,5][P.indexOf(p)];need(r.count===n&&dense(r.previous)&&(mode==='practice'?r.previous.length===(p-1)*100:r.previous.length===0||r.previous.length===n),'HISTORY','history count');
+ const n=mode==='practice'?100:p==='late'?6:8,st=mode==='practice'?p:[1,3,5][P.indexOf(p)];need(r.count===n&&dense(r.previous)&&(mode==='practice'?r.previous.length===(p-1)*100:r.previous.length===0||r.previous.length===n),'HISTORY','history count');
  need(mode!=='practice'||r.seed===['mathlab','122201',1,p,'practice'].join(':'),'SEED','canonical practice seed required');
  need(obj(set)&&set.material===r.material&&set.mode===mode&&set.phase===p&&set.seed===r.seed&&set.generationVersion===2&&set.problemSetId==='122201-approved-20270102'&&dense(set.questions)&&set.questions.length===n,'ENVELOPE','candidate');
  need(shape(set.plan,['properCount','reduceCount','fractionCount','fractionProblems'])&&Object.values(set.plan).every(Number.isSafeInteger),'PLAN','candidate plan counters');
  const parse=(qs,offset,s)=>qs.map((q,i)=>read(q,i+offset+1,s,mode==='exam')),rows=parse(set.questions,mode==='practice'?(p-1)*100:0,st),old=[];
  let hist=new Set();const unique=(rs,h,code)=>{for(const a of rs){check(!h.has(a.key),code,'duplicate signed mathematical key');h.add(a.key)}};
  if(mode==='practice'){for(let s=1;s<p;s++){const pr=parse(r.previous.slice((s-1)*100,s*100),(s-1)*100,s);order(pr,s,check);unique(pr,hist,'P-DUP');old.push(...pr)}order(rows,p,check);unique(rows,hist,'P-DUP')}
- else{if(r.previous.length){const pr=parse(r.previous,0,st);exam(pr,p,check);unique(pr,hist,'E-HISTORY-DUP');old.push(...pr)}exam(rows,p,check);unique(rows,new Set(),'E-DUP')}
+ else{if(r.previous.length){const pr=parse(r.previous,0,st);unique(pr,hist,'E-HISTORY-DUP');old.push(...pr)}exam(rows,p,check);unique(rows,new Set(),'E-DUP')}
  const properCount=sum(rows.map(x=>x.proper)),reduceCount=sum(rows.map(x=>x.reduction)),fractionCount=sum(rows.map(x=>x.frac)),fractionProblems=rows.filter(x=>x.frac>0).length;
  check(eq([set.plan.properCount,set.plan.reduceCount,set.plan.fractionCount,set.plan.fractionProblems],[properCount,reduceCount,fractionCount,fractionProblems]),'PLAN','counters differ from raw');
- check(sum(rows.map(x=>x.positive))===n/2,'ANSWER-SIGN','sign distribution');
+ if(mode==='practice')check(sum(rows.map(x=>x.positive))===n/2,'ANSWER-SIGN','sign distribution');
+ else if(old.length)check(!rows.every(x=>hist.has(x.key)),'E-REPEAT','identical previous complete set');
  const prev=new Set(old.map(x=>x.key)),overlap=rows.filter(x=>prev.has(x.key)).length;
  const goalP=mode==='practice'?[70,60,50,40,30][p-1]:p==='middle'?50:null,goalR=mode==='practice'?[60,70,80,85,90][p-1]:[60,80,90][P.indexOf(p)];
  const freq={integer:{},numerator:{},denominator:{},decimal:{},answer:{}},bump=(m,k)=>m[k]=(m[k]||0)+1;for(const x of rows){for(const a of x.raw){if(a.type===0)bump(freq.integer,''+abs(a.n));if(a.type===1){bump(freq.numerator,''+abs(a.n));bump(freq.denominator,''+a.d)}if(a.type===2)bump(freq.decimal,''+a.raw)}bump(freq.answer,x.answer.join('/'))}
