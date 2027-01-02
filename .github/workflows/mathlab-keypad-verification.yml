@@ -1,0 +1,86 @@
+name: MathLAB keypad isolated verification
+on:
+  push:
+    branches: [verify/mathlab-keypad-20270102]
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  focused-unit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: |
+          mkdir -p evidence
+          sha256sum mathlab/*.js mathlab/*.html > evidence/product-sha256.txt
+          set -o pipefail
+          node --test tests/mathlab-keypad-layout.test.cjs | tee evidence/keypad-unit.log
+          node --test mathlab/tests/*.test.cjs > evidence/existing-unit.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: keypad-unit, path: evidence}
+  keypad-browser:
+    strategy:
+      fail-fast: false
+      matrix: {browser: [chromium, webkit], device: [pc, landscape, portrait, phone]}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save --no-package-lock playwright mathjax@3.2.2
+      - run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources /etc/apt/sources.list.d/azure-cli.list
+          npx playwright install --with-deps ${{matrix.browser}}
+      - run: |
+          git worktree add --detach /tmp/baseline a838ccea1406022bd5862f2754ac6232715e8c00
+          mkdir -p evidence
+          sha256sum mathlab/*.js mathlab/*.html > evidence/product-sha256.txt
+          REPO="$PWD" BASE=/tmp/baseline ENGINE=${{matrix.browser}} DEVICE=${{matrix.device}} OUT=evidence/result.json node tests/keypad-independent.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'keypad-${{matrix.browser}}-${{matrix.device}}', path: evidence}
+  formal-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save --no-package-lock playwright mathjax@3.2.2
+      - run: npx playwright install chromium
+      - run: node scripts/build-pages.mjs
+      - run: |
+          mkdir -p evidence
+          python3 -m http.server 4173 > evidence/server.log 2>&1 &
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:4173/mathlab/index.html >/dev/null && break; sleep 1; done
+          set -o pipefail
+          node tests/browser-smoke-formal.mjs | tee evidence/formal-smoke.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: keypad-formal-smoke, path: evidence}
+  linear-regression:
+    strategy:
+      fail-fast: false
+      matrix: {browser: [chromium, webkit], device: [pc, ipad-landscape, ipad-portrait]}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save --no-package-lock playwright mathjax@3.2.2
+      - run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources /etc/apt/sources.list.d/azure-cli.list
+          npx playwright install --with-deps ${{matrix.browser}}
+      - run: |
+          git worktree add --detach /tmp/baseline a838ccea1406022bd5862f2754ac6232715e8c00
+          mkdir -p evidence
+          BASELINE_REPO=/tmp/baseline ENGINE=${{matrix.browser}} DEVICE=${{matrix.device}} OUT=evidence node tests/122101-resume-ui.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'keypad-linear-${{matrix.browser}}-${{matrix.device}}', path: evidence}
