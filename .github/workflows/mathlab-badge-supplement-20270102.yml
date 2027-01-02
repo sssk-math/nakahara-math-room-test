@@ -36,10 +36,10 @@ jobs:
           cp tests/mathlab-stage13-webkit-badges-browser.cjs tests/temporary-actual-webkit.cjs
           sed -i "s/{chromium}=require('playwright')/{webkit}=require('playwright')/; s/chromium.launch({headless:true,args:\['--no-sandbox'\],...(exe?{executablePath:exe}:{})})/webkit.launch({headless:true})/" tests/temporary-actual-webkit.cjs
           set +e
-          node tests/temporary-actual-webkit.cjs --only 'collection ' --json evidence/candidate.json > evidence/candidate.log 2>&1
+          node tests/temporary-actual-webkit.cjs --only 'all eight actual material details' --json evidence/candidate.json > evidence/candidate.log 2>&1
           candidate=$?
           git show a838ccea1406022bd5862f2754ac6232715e8c00:mathlab/mathlab.html > mathlab/mathlab.html
-          node tests/temporary-actual-webkit.cjs --only 'collection ' --json evidence/baseline.json > evidence/baseline.log 2>&1
+          node tests/temporary-actual-webkit.cjs --only 'all eight actual material details' --json evidence/baseline.json > evidence/baseline.log 2>&1
           baseline=$?
           set -e
           echo "candidate=$candidate baseline=$baseline"
