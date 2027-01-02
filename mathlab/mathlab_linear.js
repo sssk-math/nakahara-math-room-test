@@ -191,7 +191,11 @@ function render(expr,asList){
    case"binary":{
     let left=visit(e.left),right=visit(e.right);
     if(prec(e.left)<prec(e))left=paren(left);
-    if(prec(e.right)<prec(e)||(prec(e.right)===prec(e)&&e.right.kind==="binary"))right=paren(right);
+    // A canonical coefficient-letter monomial is the multiplication operand,
+    // not an extra displayed group. The explicit product 7×8x must preserve
+    // its approved spelling; actual parenthesized operands still use group.
+    const monomialRight=e.op==="*"&&e.multiplicationStyle==="explicit"&&e.right.kind==="binary"&&e.right.op==="*"&&e.right.multiplicationStyle==="implicit"&&e.right.right.kind==="variable"&&["integer","decimal","fraction","group"].includes(e.right.left.kind);
+    if(prec(e.right)<prec(e)||(prec(e.right)===prec(e)&&e.right.kind==="binary"&&!monomialRight))right=paren(right);
     const token=e.op==="*"?e.multiplicationStyle==="implicit"?"":"×":e.op==="/"? "÷":e.op;
     // Two adjacent number tokens would merge as one integer; preserve product.
     const a=left[left.length-1],b=right[0];

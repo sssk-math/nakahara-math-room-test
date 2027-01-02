@@ -28,7 +28,7 @@
   // Existing forced-target barrier. New adapter decides mathematical stage
   // validity; do not infer ordering violations from arbitrary numeric IDs.
   if(ctx.mode==='practice'&&ctx.forceTarget!==null&&ctx.forceTarget!=='final'&&
-     (v.result==='correct'||legacy&&v.result==='intermediate'&&v.stage>ctx.forceTarget))
+     ((v.result==='correct'&&(legacy||v.answerStage!==ctx.forceTarget||v.stage<ctx.forceTarget))||legacy&&v.result==='intermediate'&&v.stage>ctx.forceTarget))
     return {result:'pending',stage:null,reason:'requiredStep'};
   return clone(v);
  }

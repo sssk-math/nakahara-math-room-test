@@ -227,7 +227,7 @@ const DATA = [
         "formalName": "乗法・除法",
         "buttonName": "乗法・除法",
         "order": 6,
-        "status": "pending"
+        "status": "open"
        },
        {
         "id": "122202",
