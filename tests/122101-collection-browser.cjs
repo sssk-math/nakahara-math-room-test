@@ -64,7 +64,7 @@ async function main(){
   const registry=await page.evaluate(()=>Object.keys(MathLabStorageSchema.MATERIALS)),conflictRegistered=conflict?await page.evaluate(()=>window.__syntheticConflict):null;
   const access=conflict?await page.evaluate(()=>MathLabAccess.evaluate('122101')):null;
   assert.deepEqual(errors,[]);
-  if(which==='candidate'&&!conflict){assert(requests.some(x=>x.includes('mathlab_access.js?v=6.69-122101-approved-20270102-c1')));assert(requests.some(x=>x.includes('122101_mathlab.js?v=access-6.69-122101-approved-20270102-c1')));}
+  if(which==='candidate'&&!conflict){assert(requests.some(x=>x.includes('mathlab_access.js?v=6.72-122201-approved-20270102-c1')));assert(requests.some(x=>x.includes('122101_mathlab.js?v=access-6.72-122201-approved-20270102-c1')));}
   await context.close();return {rows,registry,conflictRegistered,access,errors,requests,recordsUnchanged:true};
  }
  try{

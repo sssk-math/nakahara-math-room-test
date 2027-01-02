@@ -11,7 +11,7 @@ const fixture=`
 `;
 const req={material:'112101',mode:'practice',phase:1,seed:'mathlab:112101:7:1:practice',count:100,previous:[]};
 function worker(material=fixture,{actual=false}={}){
- let closed=0;const output=[],imports=[];const ctx=vm.createContext({postMessage:m=>output.push(JSON.parse(JSON.stringify(m))),close:()=>closed++,importScripts(f){imports.push(f);if(f==='mathlab_linear.js?v=6.69-122101-approved-20270102'||f==='mathlab_engine.js?v=6.69-122101-approved-20270102')vm.runInContext(code(f.split('?')[0]),ctx);else{assert.ok(/^\d{6}_mathlab\.js\?v=6\.69-122101-approved-20270102$/.test(f));if(actual)vm.runInContext(code(f.split('?')[0]),ctx);else vm.runInContext(material,ctx)}}});
+ let closed=0;const output=[],imports=[];const ctx=vm.createContext({postMessage:m=>output.push(JSON.parse(JSON.stringify(m))),close:()=>closed++,importScripts(f){imports.push(f);if(f==='mathlab_linear.js?v=6.72-122201-approved-20270102'||f==='mathlab_engine.js?v=6.72-122201-approved-20270102')vm.runInContext(code(f.split('?')[0]),ctx);else{assert.ok(/^\d{6}_mathlab\.js\?v=6\.72-122201-approved-20270102$/.test(f));if(actual)vm.runInContext(code(f.split('?')[0]),ctx);else vm.runInContext(material,ctx)}}});
  vm.runInContext(code('mathlab_generation_worker.js'),ctx);const handle=ctx.onmessage;
  return {output,imports,closed:()=>closed,async post(request=req,token=1){ctx.input=JSON.stringify({data:{type:'generate',token,request}});await handle(vm.runInContext('JSON.parse(input)',ctx));return output.at(-1)?.result}};
 }
@@ -24,7 +24,7 @@ test('wrong mathematics, version and seed refused',async()=>{
  assert.equal((await worker().post({...req,seed:'arbitrary'})).code,'INVALID_SETTINGS');
 });
 test('S2, invalid count, exam-shaped practice, previous data denied before import',async()=>{
- for(const [r,c] of [[{...req,phase:2},'INVALID_PHASE'],[{...req,count:99},'INVALID_COUNT'],[{...req,phase:'early'},'INVALID_MODE'],[{...req,previous:[{}]},'INVALID_REQUEST']]){const h=worker();assert.equal((await h.post(r)).code,c);assert.deepEqual(h.imports,['mathlab_linear.js?v=6.69-122101-approved-20270102','mathlab_engine.js?v=6.69-122101-approved-20270102']);}
+ for(const [r,c] of [[{...req,phase:2},'INVALID_PHASE'],[{...req,count:99},'INVALID_COUNT'],[{...req,phase:'early'},'INVALID_MODE'],[{...req,previous:[{}]},'INVALID_REQUEST']]){const h=worker();assert.equal((await h.post(r)).code,c);assert.deepEqual(h.imports,['mathlab_linear.js?v=6.72-122201-approved-20270102','mathlab_engine.js?v=6.72-122201-approved-20270102']);}
 });
 test('old real 8 material adapters fail safely; no fallback',async()=>{
  for(const id of ['112101','112102','112103','112104','112201','112202','112203','112204']){const h=worker(null,{actual:true}),r=await h.post({...req,material:id,seed:'mathlab:'+id+':1:1:practice'});assert.equal(r.ok,false);assert.ok(['WORKER_FAILED','INVALID_SETTINGS'].includes(r.code));assert.equal(h.closed(),1);}

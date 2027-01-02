@@ -15,8 +15,8 @@
   const phases = ['early','middle','late'];
   let used=false, replied=false, engine=null;
   try {
-    scope.importScripts('mathlab_linear.js?v=6.69-122101-approved-20270102');
-    scope.importScripts('mathlab_engine.js?v=6.69-122101-approved-20270102');
+    scope.importScripts('mathlab_linear.js?v=6.72-122201-approved-20270102');
+    scope.importScripts('mathlab_engine.js?v=6.72-122201-approved-20270102');
     if(typeof scope.MathLABEngine?.execute==='function') engine=scope.MathLABEngine;
   } catch (_) { /* report a correlated failure on the one inbound request */ }
 
@@ -77,7 +77,7 @@
       try {
         // Fresh worker, no prior material definition may satisfy this request.
         delete scope.MathLabMaterial;
-        scope.importScripts(r.material+'_mathlab.js?v=6.69-122101-approved-20270102');
+        scope.importScripts(r.material+'_mathlab.js?v=6.72-122201-approved-20270102');
       } catch (_) {finish(token,fail('WORKER_FAILED'));return;}
       const adapter=scope.MathLabMaterial;
       if(!adapter||typeof adapter.generate!=='function'||typeof adapter.validate!=='function'||
