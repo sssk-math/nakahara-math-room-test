@@ -1,0 +1,59 @@
+name: MathLAB keypad final parent and updated historical oracle
+on:
+  push:
+    branches: [verify/mathlab-keypad-stage8-final-20270102]
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  exact-unit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: |
+          mkdir -p evidence
+          test "$(git rev-parse HEAD:mathlab)" = 6585397cb750b34d942a6a16048f78ded5a4eb5b
+          sha256sum mathlab/*.js mathlab/*.html > evidence/product-sha256.txt
+          set -o pipefail
+          node --test mathlab/tests/*.test.cjs tests/mathlab-keypad-layout.test.cjs tests/mathlab-badge-combined.test.cjs | tee evidence/unit.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: keypad-final-unit, path: evidence}
+  updated-historical-badge-webkit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save --no-package-lock playwright mathjax@3.2.2
+      - run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources /etc/apt/sources.list.d/azure-cli.list
+          npx playwright install --with-deps webkit
+      - run: |
+          mkdir -p evidence
+          sha256sum mathlab/*.js mathlab/*.html > evidence/product-sha256.txt
+          MATHLAB_BROWSER=webkit node tests/mathlab-stage13-webkit-badges-browser.cjs --json evidence/report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: keypad-final-webkit-badge, path: evidence}
+  exact-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save --no-package-lock playwright mathjax@3.2.2
+      - run: npx playwright install chromium
+      - run: node scripts/build-pages.mjs
+      - run: |
+          mkdir -p evidence
+          python3 -m http.server 4173 > evidence/server.log 2>&1 &
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:4173/mathlab/index.html >/dev/null && break; sleep 1; done
+          set -o pipefail
+          node tests/browser-smoke-formal.mjs | tee evidence/smoke.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: keypad-final-smoke, path: evidence}
