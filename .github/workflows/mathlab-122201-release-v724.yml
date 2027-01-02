@@ -44,6 +44,7 @@ jobs:
           sha256sum mathlab/*.js mathlab/*.html > evidence/product-sha256.txt
           ENGINE=${{matrix.browser}} DEVICE=${{matrix.device}} OUT=evidence/clear node tests/verify-122201-exam-clear-ui.cjs 2>&1 | tee evidence/clear.log
           BASELINE_REPO=/tmp/published ENGINE=${{matrix.browser}} DEVICE=${{matrix.device}} OUT=evidence/regression node tests/verify-122201-ui.cjs 2>&1 | tee evidence/regression.log
+          node tests/verify-release-collection.cjs "$GITHUB_WORKSPACE" /tmp/published evidence/collection ${{matrix.browser}} ${{matrix.device}} 2>&1 | tee evidence/collection.log
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: 'exam-ui-${{matrix.browser}}-${{matrix.device}}', path: evidence}
