@@ -1,0 +1,98 @@
+name: MathLAB approved keypad stage8 final integration
+on:
+  push:
+    branches: [verify/mathlab-keypad-stage8-20270102]
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  ui:
+    strategy:
+      fail-fast: false
+      matrix: {browser: [chromium, webkit], device: [pc, landscape, portrait, phone]}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save --no-package-lock playwright mathjax@3.2.2
+      - run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources /etc/apt/sources.list.d/azure-cli.list
+          npx playwright install --with-deps ${{matrix.browser}}
+      - run: |
+          git worktree add --detach /tmp/badge-baseline 55258c0e7511cd0ae00ea197a2afa5b701b2a880
+          mkdir -p evidence
+          sha256sum mathlab/*.js mathlab/*.html > evidence/product-sha256.txt
+          REPO="$PWD" BASE=/tmp/badge-baseline ENGINE=${{matrix.browser}} DEVICE=${{matrix.device}} OUT=evidence/keypad.json node tests/keypad-independent.cjs
+      - name: Independent badge regression (original pre-badge contrast baseline)
+        if: matrix.device != 'phone'
+        run: |
+          git worktree add --detach /tmp/pre-badge a838ccea1406022bd5862f2754ac6232715e8c00
+          REPO="$PWD" BASE=/tmp/pre-badge ENGINE=${{matrix.browser}} DEVICE=${{matrix.device}} OUT=evidence/badge.json node tests/mathlab-badge-combined-independent.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'keypad-stage8-${{matrix.browser}}-${{matrix.device}}', path: evidence}
+  unit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: |
+          mkdir -p evidence
+          sha256sum mathlab/*.js mathlab/*.html > evidence/product-sha256.txt
+          set -o pipefail
+          node --test mathlab/tests/*.test.cjs tests/mathlab-keypad-layout.test.cjs tests/mathlab-badge-combined.test.cjs | tee evidence/unit.log
+          node tests/mathlab-stage10-badges-contract.cjs --json evidence/badge-contract.json
+          node tests/mathlab-access-unit.mjs | tee evidence/access-unit.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: keypad-stage8-unit, path: evidence}
+  smoke-access:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save --no-package-lock playwright mathjax@3.2.2
+      - run: npx playwright install chromium
+      - run: node scripts/build-pages.mjs
+      - run: |
+          mkdir -p evidence
+          python3 -m http.server 4173 > evidence/server.log 2>&1 &
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:4173/mathlab/index.html >/dev/null && break; sleep 1; done
+          set -o pipefail
+          node tests/browser-smoke-formal.mjs | tee evidence/smoke.log
+          node tests/mathlab-access-browser.mjs | tee evidence/access-browser.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: keypad-stage8-smoke-access, path: evidence}
+  worker:
+    strategy:
+      fail-fast: false
+      matrix: {browser: [chromium, webkit], group: [numeric, linear]}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save --no-package-lock playwright
+      - run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources /etc/apt/sources.list.d/azure-cli.list
+          npx playwright install --with-deps ${{matrix.browser}}
+      - run: |
+          git worktree add --detach /tmp/badge-baseline 55258c0e7511cd0ae00ea197a2afa5b701b2a880
+          mkdir -p evidence
+          sha256sum mathlab/*.js mathlab/*.html > evidence/product-sha256.txt
+          if [ "${{matrix.group}}" = numeric ]; then
+            WORKER8_BROWSER=${{matrix.browser}} node tests/122101-worker8.cjs /tmp/badge-baseline/mathlab "$PWD/mathlab" evidence/worker.json
+          else
+            WORKER8_BROWSER=${{matrix.browser}} node tests/keypad-worker122101.cjs /tmp/badge-baseline/mathlab "$PWD/mathlab" evidence/worker.json
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'keypad-stage8-worker-${{matrix.browser}}-${{matrix.group}}', path: evidence}
