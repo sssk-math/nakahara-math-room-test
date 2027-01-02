@@ -4438,9 +4438,14 @@ async function renderProblemSelection(){
     const unlocked=usable&&(i===0||getRoundProblemStatus(currentRound,currentRound.questionOrder[i-1])===PROBLEM_STATUS.CLEAR||getRoundProblemStatus(currentRound,currentRound.questionOrder[i-1])===PROBLEM_STATUS.NO_MISS_CLEAR);
     const numberLine=document.createElement('span');numberLine.className='selection-item-number';numberLine.textContent=String(((Number(currentRound?.roundNumber)||1)-1)*QUESTIONS_PER_ROUND+number).padStart(3,'0');
     const formulaLine=document.createElement('span');formulaLine.className='selection-item-formula';
-    let label='';
-    if(usable){try{const value=adapter.getQuestionLabel(question);label=typeof value==='string'?value:'';}catch(error){label='';}}
-    formulaLine.textContent=label?'\\('+label+'\\)':'';
+    let label='',displayLabel='';
+    if(usable){try{
+      const value=adapter.getQuestionLabel(question);label=typeof value==='string'?value:'';
+      // Cards keep the existing compact inline fraction style. The shared
+      // semantic renderer supplies the structures; full-size views still use dfrac.
+      displayLabel=typedQuestionLabel(adapter,question,{mode:'practice',phase:selectionRound}).replace(/\\dfrac(?![A-Za-z])/g,'\\frac');
+    }catch(error){label='';displayLabel='';}}
+    formulaLine.textContent=displayLabel?'\\('+displayLabel+'\\)':'';
     if(status===PROBLEM_STATUS.CLEAR||status===PROBLEM_STATUS.NO_MISS_CLEAR){
       const star=document.createElement('span');star.className='selection-item-star';star.textContent=status===PROBLEM_STATUS.NO_MISS_CLEAR?'★':'☆';button.append(numberLine,star,formulaLine);
     }else button.append(numberLine,formulaLine);
@@ -5385,7 +5390,7 @@ function examShowReview(result,returnInfo={type:'start'}){
  const adapter=getMaterialAdapter(),sameGeneration=result.generationVersion===adapter?.metadata?.generationVersion;
  for(const item of reviewQuestions){
   const q=item.question;let text=null;
-  if(sameGeneration){try{text=window.MathLABEngine.getQuestionLabel(adapter,q,{mode:'exam',phase:result.phase});}catch(error){console.warn(error);}}
+  if(sameGeneration){try{text=typedQuestionLabel(adapter,q,{mode:'exam',phase:result.phase});}catch(error){console.warn(error);}}
   labels.set(q.number,text?{text,fallback:false}:{text:savedReviewFormula(q),fallback:true});
  }
  }catch(error){console.warn(error);showLearningSaveFailure('この形式の検定詳細記録は表示できません。元の記録は変更しません。');return;}}if(!reviewQuestions.length){if(returnInfo.type==='result'){examShowResult(result,returnInfo.saved,returnInfo.stats);return;}
