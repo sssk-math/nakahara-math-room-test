@@ -3976,9 +3976,34 @@ function renderQuestionFormula(element,label){
   }
   return queueMathJax(draw,{kind:'question-paint',retryRecovery:true}).catch(error=>{console.warn('出題数式の描画に失敗しました。',error);if(current()){element.textContent=original;if(!linearMaterial)element.style.visibility='';return typesetMathIn([element],()=>{if(current())element.style.visibility='';});}});
 }
+// Question-only visual projection: omit a redundant group around a bare
+// positive numerical fraction used as a letter coefficient. Keep the source
+// expression, signs, explicit operand groups, and the authored input/history
+// renderers unchanged.
+function questionDisplayExpression(e){
+  if(e.kind==='group'||e.kind==='unary'){
+    const child=questionDisplayExpression(e.child);
+    return child===e.child?e:{...e,child};
+  }
+  if(e.kind!=='binary')return e;
+  let left=questionDisplayExpression(e.left);
+  const right=questionDisplayExpression(e.right);
+  const ungroupCoefficient=n=>n.kind==='group'&&n.child.kind==='fraction'&&n.child.numerator.kind==='integer'&&n.child.denominator.kind==='integer'?n.child:n;
+  if(e.op==='*'&&e.multiplicationStyle==='implicit'&&right.kind==='variable'){
+    if(left.kind==='unary'&&(left.op==='-'||left.op==='+')){
+      const child=ungroupCoefficient(left.child);
+      if(child!==left.child)left={...left,child};
+    }else left=ungroupCoefficient(left);
+  }
+  return left===e.left&&right===e.right?e:{...e,left,right};
+}
+function questionDisplayMathList(q,adapter=null){
+  const expression=questionDisplayExpression(q.expression);
+  return expression===q.expression&&typeof adapter?.getQuestionMathList==='function'?adapter.getQuestionMathList(q):window.MathLABLinear.toMathList(expression);
+}
 function typedQuestionLabel(adapter,q,context){
   const label=usesGenerationContract?window.MathLABEngine.getQuestionLabel(adapter,q,context):adapter.getQuestionLabel(q);
-  return q.type==='linear'?mathListToTex(typeof adapter.getQuestionMathList==='function'?adapter.getQuestionMathList(q):window.MathLABLinear.toMathList(q.expression)):label;
+  return q.type==='linear'?mathListToTex(questionDisplayMathList(q,adapter)):label;
 }
 function renderMaterialQuestion(firstFormula=null){
   delete $('derivationHintHeading').dataset.verdict;
@@ -5339,7 +5364,7 @@ function examShowResult(result,saved,stats={}){
 function savedReviewFormula(q){
  if(q?.type==='linear'){
   if(!window.MathLABLinear.validateQuestion(q))throw Error('INVALID_HISTORY');
-  return mathListToTex(window.MathLABLinear.toMathList(q.expression));
+  return mathListToTex(questionDisplayMathList(q));
  }
 
  const term=([n,d])=>{
