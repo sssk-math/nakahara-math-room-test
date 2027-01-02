@@ -1,0 +1,12 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const source=fs.readFileSync('mathlab/mathlab.html','utf8');
+const code=source.slice(source.indexOf('function showBadgeAward('),source.indexOf('function openBadgeModal('));
+function run(award){const ids={},calls=[];const $=id=>ids[id];class El{constructor(tag){this.tagName=tag;this.children=[];this.dataset={};}append(...c){this.children.push(...c);for(const x of c){if(x.id)ids[x.id]=x}}setAttribute(){}addEventListener(k,v){this[k]=v}showModal(){this.open=true}close(){this.open=false}remove(){delete ids[this.id]}focus(){this.focused=true}}
+ let release;const ctx={badgeStageNoticeRound:null,$,badgeLabels:{learning:'修了',proficiency:'習熟',mastery:'制覇'},MAX_ROUNDS:5,document:{createElement:t=>new El(t),body:new El('body')},makeBadgeIcon:()=>new El('img'),advanceMaterialStage:async(...args)=>{calls.push(args);await new Promise(r=>release=r)},renderLearningRecords(){},showView(){},updateSelectionFocus(){}};
+ vm.createContext(ctx);vm.runInContext(code,ctx);ctx.showBadgeAward(award);return {dialog:ids.badgeAwardDialog,ids,calls,release:()=>release()}}
+for(const notification of ['learning','proficiency'])for(let completedStage=1;completedStage<=4;completedStage++)test(notification+' S'+completedStage+' simultaneous next only; guarded async repeat',async()=>{
+const {dialog,ids,calls,release}=run({notification,starCount:completedStage*100,completedStage});
+assert.equal(ids.badgeAwardOK,undefined);const next=ids.badgeAwardNextStage;assert.ok(next.focused);assert.equal(dialog.dataset.combinedStage,String(completedStage));assert.equal(dialog.children.at(-1).children.length,1);let p=next.click();await next.click();assert.equal(calls.length,1);assert.equal(calls[0][0],completedStage);assert.equal(calls[0][1],dialog);assert.equal(calls[0][2],next);release();await p;});
+for(const notification of ['learning','proficiency'])test(notification+' standalone OK',()=>{const {ids}=run({notification,starCount:100});assert.ok(ids.badgeAwardOK.focused);assert.equal(ids.badgeAwardNextStage,undefined)});
+test('mastery two actions retained',()=>{const {ids,dialog}=run({notification:'mastery',starCount:500,completedStage:5});assert.equal(dialog.children.at(-1).children.length,2);assert.ok(ids.badgeAwardRecords.focused);assert.ok(ids.badgeAwardSelection);assert.equal(ids.badgeAwardNextStage,undefined)});
