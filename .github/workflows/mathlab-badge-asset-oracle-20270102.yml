@@ -1,0 +1,46 @@
+name: Badge asset oracle modern engine reconciliation
+on:
+  push:
+    branches: [feature/mathlab-badge-asset-oracle-20270102]
+jobs:
+  full:
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save playwright mathjax@3.2.2
+      - run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources /etc/apt/sources.list.d/azure-cli.list
+          npx playwright install --with-deps ${{ matrix.engine }}
+      - run: |
+          mkdir -p evidence
+          test "$(git rev-parse HEAD:mathlab)" = 448852d6dc54189b3bb9eea125d10159d2ab8bfd
+          export MATHLAB_BROWSER=${{ matrix.engine }}
+          set -o pipefail
+          node tests/mathlab-stage13-webkit-badges-browser.cjs --json evidence/candidate.json | tee evidence/candidate.log
+          git show a838ccea1406022bd5862f2754ac6232715e8c00:mathlab/mathlab.html > mathlab/mathlab.html
+          node tests/mathlab-stage13-webkit-badges-browser.cjs --only 'collection detail twelve' --json evidence/baseline-geometry.json | tee evidence/baseline-geometry.log
+          node tests/mathlab-stage13-webkit-badges-browser.cjs --only 'all eight actual material details' --json evidence/baseline-eight.json | tee evidence/baseline-eight.log
+          python3 - <<'PY'
+          import json
+          def assets(f):
+            out=[]
+            for line in open(f):
+              if line.startswith('WEBKIT-BADGE-SOURCE-AND-RENDER '):
+                out.append([(x['src'],x['hash'],x['natural'],x['source'],x['rendered'],x['expectedRendered']) for x in json.loads(line.split(' ',1)[1])])
+            return out
+          b=assets('evidence/baseline-geometry.log')+assets('evidence/baseline-eight.log')
+          c=assets('evidence/candidate.log')
+          assert b and c and b==c,(len(b),len(c))
+          print('All baseline/candidate exact declared/source/dimensions/rendered measurements identical:',len(b),'asset batches')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'badge-assets-${{ matrix.engine }}', path: evidence/}

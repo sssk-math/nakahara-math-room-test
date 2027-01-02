@@ -3,7 +3,7 @@
 /* Independent actual product HTML + actual Worker/controller/policy/runtime +
  * IDB/LocalStorage integration using only synthetic disposable fixtures.
  * No product code or real learner data is selected or modified by the suite. */
-const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),{createHash}=require('node:crypto'),{chromium}=require('playwright');
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),{createHash}=require('node:crypto'),{chromium,webkit}=require('playwright');
 const root=path.resolve(__dirname,'../mathlab'),schema=require(path.join(root,'mathlab_storage_schema.js'));
 const argv=process.argv.slice(2),arg=(n,d)=>{const i=argv.indexOf(n);return i<0?d:argv[i+1]};
 const exe=arg('--executable',process.env.CHROMIUM_PATH||process.env.MATHLAB_CHROMIUM_EXECUTABLE),output=arg('--json',null);
@@ -125,7 +125,7 @@ async function expectStopped(p){await waitState(p,'entry');let d=await displays(
 (async()=>{let browser;
  try{
  await new Promise((r,j)=>server.listen(0,'127.0.0.1',r).once('error',j));const base='http://127.0.0.1:'+server.address().port;
- browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(exe?{executablePath:exe}:{})});report.browser=browser.version();
+ browser=process.env.MATHLAB_BROWSER==='webkit'?await webkit.launch({headless:true}):await chromium.launch({headless:true,args:['--no-sandbox'],...(exe?{executablePath:exe}:{})});report.browser=browser.version();
  const ids=['112101','112102','112103','112104','112201','112202','112203','112204'],countById={112101:10,112102:10,112103:8,112104:6,112201:10,112202:8,112203:6,112204:6};
  const obj=async(p,id='112101')=>JSON.parse(await read(p,id)),allRaw=p=>p.evaluate(()=>Object.fromEntries(Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)])));
  const formalWrites=async p=>(await getAudit(p)).writeCalls.filter(x=>x.formal&&x.done).length;
@@ -227,11 +227,12 @@ async function expectStopped(p){await waitState(p,'entry');let d=await displays(
  const closeDetail=async(p,key='Enter')=>{await p.keyboard.press(key);await modal(p).waitFor({state:'hidden'})};
 
  // WebKit 18.4 diagnostic job 161737977306: SVG naturalWidth/Height are
- // the 64px logical rendered size despite declared SVG source 650x650.
+ // 64px logical rendered size or intrinsic 650px depending on browser version.
+ // Both engines must verify exact asset bytes, source dimensions and rendered 64px.
  // The original Chromium suite is preserved, not edited. This engine-specific
  // independent oracle adds source byte SHA and dimensions and retains layout/UI checks.
  const webkitAssetCheck=async p=>{
-   await p.waitForFunction(()=>[...document.querySelectorAll('#collectionDialogDetail img')].length>0&&[...document.querySelectorAll('#collectionDialogDetail img')].every(x=>{const expected=x.getAttribute('src').endsWith('.svg')?64:650;return x.complete&&x.naturalWidth===expected&&x.naturalHeight===expected}),null,{timeout:10000});
+   await p.waitForFunction(()=>[...document.querySelectorAll('#collectionDialogDetail img')].length>0&&[...document.querySelectorAll('#collectionDialogDetail img')].every(x=>{const svg=x.getAttribute('src').endsWith('.svg');return x.complete&&x.naturalWidth===x.naturalHeight&&(x.naturalWidth===650||(svg&&x.naturalWidth===64))}),null,{timeout:10000});
    const measured=await p.evaluate(async()=>{
     const stage=document.querySelector('#stage'),scale=stage.getBoundingClientRect().width/stage.offsetWidth;
     const out=[];
@@ -244,7 +245,7 @@ async function expectStopped(p){await waitState(p,'entry');let d=await displays(
     }return out;
    });
    const assets=new Map(assetFiles.map(([name,buf])=>[name,hash(buf)]));
-   for(const item of measured){assert.equal(item.status,200);assert.equal(item.complete,true);assert.equal(item.hash,assets.get(item.src));assert.deepEqual(item.source,[650,650]);assert.deepEqual(item.natural,item.svg?[64,64]:[650,650]);
+   for(const item of measured){assert.equal(item.status,200);assert.equal(item.complete,true);assert.equal(item.hash,assets.get(item.src));assert.deepEqual(item.source,[650,650]);assert.equal(item.natural[0],item.natural[1]);assert.ok(item.natural[0]===650||(item.svg&&item.natural[0]===64),JSON.stringify(item));
      if(item.svg){assert.match(item.mime,/^image\/svg\+xml/);assert.equal(item.node,'svg');assert.equal(item.viewBox,'0 0 650 650')}
      else{assert.match(item.mime,/^image\/png/);assert.deepEqual(item.pngSignature,[137,80,78,71,13,10,26,10])}
      assert.ok(item.rendered.every(n=>Math.abs(n-item.expectedRendered)<.5),JSON.stringify(item));
