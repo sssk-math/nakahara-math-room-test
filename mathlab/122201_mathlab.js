@@ -315,7 +315,7 @@ function productFractionAllowed(node,a){
  const n=signedAtom(node.numerator),d=signedAtom(node.denominator);
  if(n&&d&&n.type!=='F'&&d.type!=='F'&&a.op==='/'&&!fracSrc){
    const orig=eq(positive(n.value),positive(a.c.value))&&eq(positive(d.value),positive(a.o.value))&&n.type===a.c.type&&d.type===a.o.type;
-   const shifted=decimalSrc&&a.o.type==='D'&&n.type==='I'&&d.type==='I'&&n.raw[0]===abs(a.c.raw[0])*(a.c.type==='D'?1n:10n)&&d.raw[0]===abs(a.o.raw[0]);
+   const shifted=decimalSrc&&n.type==='I'&&d.type==='I'&&n.raw[0]===abs(a.c.raw[0])*(a.c.type==='D'?1n:10n)&&d.raw[0]===abs(a.o.raw[0])*(a.o.type==='D'?1n:10n);
    if(orig||shifted)return true;
    if(decimalSrc&&n.type==='I'&&d.type==='I'&&gcd(n.raw[0],d.raw[0])>1n)return false;
  }
@@ -347,21 +347,27 @@ function productFractionAllowed(node,a){
    // Both integer factors in denominator are prohibited unless there are
    // genuinely two denominator factors; an unearned ×1 is not introduced.
    if(ds.length>1&&originD.length!==2)continue;
-   if(ns.length>1&&originN.some(x=>x===1n)&&o.type==='I'&&isMul)continue;
+   // A source-derived 1 remains a genuine factor; it is not the
+   // optional unit created solely by cancellation.
+   if(originN.some(x=>x===1n)&&N.length!==originN.length)continue;
    return true;
  }
  // Fully reduced common fraction during decimal division, e.g. 3/20.
  if(!isMul&&decimalSrc&&n?.type==='I'&&d?.type==='I'&&gcd(n.raw[0],d.raw[0])===1n)return true;
  return false;
 }
-function shape(ctx){
- const a=source(ctx.question);let x;try{x=linear.parseInput(ctx.input,a.v)}catch{return{kind:'wrong',reason:'format'}}
+function parseEducational(text,v){
+ let x=linear.parseInput(text,v);
  // The shared parser is left associative; here preserve the educational
  // operand boundary for unparenthesized number×positive monomial.
- if(implicit(x)&&variable(x.right,a.v)&&binary(x.left,'*')){
+ if(implicit(x)&&variable(x.right,v)&&binary(x.left,'*')){
   const product=x.left;
   x={...product,right:{kind:'binary',op:'*',multiplicationStyle:'implicit',left:product.right,right:x.right}};
  }
+ return x;
+}
+function shape(ctx){
+ const a=source(ctx.question);let x;try{x=parseEducational(ctx.input,a.v)}catch{return{kind:'wrong',reason:'format'}}
  let ev;try{ev=linear.evaluateExact(x,a.v)}catch{return{kind:'wrong',reason:'format'}}
  if(ev.constant[0]!==0n||!eq(ev.coefficient,a.answer))return{kind:'wrong',reason:'mathMismatch'};
  if(standard(x,a))return{kind:'final',stage:3};
@@ -372,13 +378,13 @@ function shape(ctx){
     (mono.type!=='F'||gcd(mono.raw[0],mono.raw[1])===1n))return{kind:'wrong',reason:'format'};
  const frac=a.c.type==='F'||a.o.type==='F',dec=a.c.type==='D'||a.o.type==='D',mix=frac&&dec,ex=coefficientExpression(x,a),sign=a.answer[0]<0n?-1n:1n;
  if(ex?.plus&&!(a.c.value[0]<0n&&a.o.value[0]<0n))return {kind:'wrong',reason:'format'};
- const prior=(ctx.acceptedSteps||[]).map(t=>{try{return linear.parseInput(t,a.v)}catch{return null}}).filter(Boolean);
+ const prior=(ctx.acceptedSteps||[]).map(t=>{try{return parseEducational(t,a.v)}catch{return null}}).filter(Boolean);
  const previousConverted=prior.some(t=>t.kind==='binary'&&['*','/'].includes(t.op)&&(readMono(t.left,a.v)?.type==='F'||readMono(t.right,a.v)?.type==='F'||signedAtom(t.left)?.type==='F'||signedAtom(t.right)?.type==='F'));
  if(ex&&ex.node?.kind==='fraction'){
    const rawN=signedAtom(ex.node.numerator),rawD=signedAtom(ex.node.denominator);
    // Negative denominator/numerator only for nonfraction original division and original-typed/allowed shifted pair.
    const inside=rawN&&rawD&&(rawN.value[0]<0n||rawD.value[0]<0n);
-   const shifted=dec&&!frac&&a.op==='/'&&a.o.type==='D'&&rawN?.type==='I'&&rawD?.type==='I'&&rawN.raw[0]===abs(a.c.raw[0])*(a.c.type==='D'?1n:10n)&&rawD.raw[0]===abs(a.o.raw[0]);
+   const shifted=dec&&!frac&&a.op==='/'&&rawN?.type==='I'&&rawD?.type==='I'&&rawN.raw[0]===abs(a.c.raw[0])*(a.c.type==='D'?1n:10n)&&rawD.raw[0]===abs(a.o.raw[0])*(a.o.type==='D'?1n:10n);
    const previousRatio=prior.some(t=>{const x=coefficientExpression(t,a);const n=signedAtom(x?.node?.numerator),d=signedAtom(x?.node?.denominator);return x?.node?.kind==='fraction'&&n?.type===a.c.type&&d?.type===a.o.type&&eq(positive(n.value),positive(a.c.value))&&eq(positive(d.value),positive(a.o.value));});
    if(!inside&&ex.sign===sign&&(!shifted||previousRatio||previousConverted)&&(!(a.op==='*'&&dec&&!frac)||previousConverted)&&productFractionAllowed(ex.node,a)){
     const step=rawN&&rawD&&rawN.type==='I'&&rawD.type==='I'?2:1;return{kind:'step',stage:step};
@@ -416,7 +422,7 @@ function judgeInput(ctx){if(typeof ctx.input!=='string'||!ctx.input.trim())retur
  if(f.kind==='wrong')return{result:'incorrect',stage:null,reason:f.reason};if(f.kind==='final'){if(Number.isInteger(force)&&reached<force)return{result:'pending',stage:null,reason:'requiredStep'};return{result:'correct',stage:3}}
  if(force==='final'||f.stage<reached)return{result:'incorrect',stage:null,reason:'nonProgress'};
  const last=ctx.acceptedSteps?.at(-1);
- if(last){const p=linear.parseInput(last,ctx.question.variable),q=linear.parseInput(ctx.input,ctx.question.variable);if(JSON.stringify(normalizedRawSignature(p))===JSON.stringify(normalizedRawSignature(q)))return{result:'incorrect',stage:null,reason:'nonProgress'};
+ if(last){const p=parseEducational(last,ctx.question.variable),q=parseEducational(ctx.input,ctx.question.variable);if(JSON.stringify(normalizedRawSignature(p))===JSON.stringify(normalizedRawSignature(q)))return{result:'incorrect',stage:null,reason:'nonProgress'};
    if(f.stage===reached){const a=source(ctx.question);
      const rank=x=>{const ex=coefficientExpression(x,a);if(ex?.node?.kind==='fraction'){const n=fractionFactors(ex.node.numerator),d=fractionFactors(ex.node.denominator);let weight=1n;if(n&&d){for(const v of [...n,...d])weight*=abs(v.raw[0])+1n;}return{rank:3,weight};}
        if(ex?.wrapped)return{rank:2,weight:0n};
