@@ -1,0 +1,49 @@
+name: MathLAB keypad examination and access verification
+on:
+  push:
+    branches: [verify/mathlab-keypad-exams-20270102]
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  keypad-browser:
+    strategy:
+      fail-fast: false
+      matrix: {browser: [chromium, webkit], device: [pc, landscape, portrait, phone]}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save --no-package-lock playwright mathjax@3.2.2
+      - run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources /etc/apt/sources.list.d/azure-cli.list
+          npx playwright install --with-deps ${{matrix.browser}}
+      - run: |
+          git worktree add --detach /tmp/baseline a838ccea1406022bd5862f2754ac6232715e8c00
+          mkdir -p evidence
+          sha256sum mathlab/*.js mathlab/*.html > evidence/product-sha256.txt
+          REPO="$PWD" BASE=/tmp/baseline ENGINE=${{matrix.browser}} DEVICE=${{matrix.device}} OUT=evidence/result.json node tests/keypad-independent.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'keypad-exam-${{matrix.browser}}-${{matrix.device}}', path: evidence}
+  access:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install chromium
+      - run: |
+          mkdir -p evidence
+          python3 -m http.server 4173 > evidence/server.log 2>&1 &
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:4173/mathlab/index.html >/dev/null && break; sleep 1; done
+          set -o pipefail
+          node tests/mathlab-access-unit.mjs | tee evidence/access-unit.log
+          node tests/mathlab-access-browser.mjs | tee evidence/access-browser.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: keypad-access, path: evidence}
