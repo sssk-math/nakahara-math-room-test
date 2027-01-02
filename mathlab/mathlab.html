@@ -1749,6 +1749,16 @@ function retireMathJax(g,error){
   if(mathJaxGenerationCurrent(next)&&tripleInputEnabled()&&materialCanEdit())renderMathInput();
  });
 }
+// MathJax's direct TeX-to-CHTML conversion does not automatically publish
+// adaptive wrapper styles. Commit the returned stylesheet before measuring
+// or displaying its output. Normal typesetPromise continues to own its styles.
+function ensureDirectCHTMLStyles(raw){
+ if(typeof raw?.chtmlStylesheet!=='function')return;
+ const style=raw.chtmlStylesheet();
+ if(!style||style.isConnected)return;
+ const doc=style.ownerDocument,prior=style.id?doc.getElementById(style.id):null;
+ if(prior&&prior!==style)prior.replaceWith(style);else doc.head.append(style);
+}
 function syncRecoveryStyles(g){
  mathJaxCheck(g);
  if(!g.frame)return;
@@ -1807,7 +1817,7 @@ function guardedMathJax(g,raw){
    },
    async tex2chtmlPromise(tex,opts){
      check();if(typeof raw.tex2chtmlPromise!=='function')throw Error('conversion-unavailable');
-     const result=await raw.tex2chtmlPromise(tex,options(opts));check();syncRecoveryStyles(g);return result;
+     const result=await raw.tex2chtmlPromise(tex,options(opts));check();ensureDirectCHTMLStyles(raw);syncRecoveryStyles(g);return result;
    }
  };
 }
@@ -3943,6 +3953,7 @@ function renderQuestionFormula(element,label){
         if(!current())return;
         const tex=original;
         const output=await mj.tex2chtmlPromise(tex.slice(2,-2),{display:false,em:24,ex:12,containerWidth:box.clientWidth});
+        ensureDirectCHTMLStyles(mj); // Legacy raw runtime; guarded runtime already synchronized.
         output.style.fontSize='24px';
         if(size<24){
           const ratio=size/24;
